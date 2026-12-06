@@ -7,7 +7,7 @@ Claude Code keeps this file up to date after **every** task.
 
 ## Current phase
 
-Phase 1 — Data model, auth, tenancy: **complete, waiting for the owner's review** ([PR #2](https://github.com/assemabdelmalak/demo/pull/2) from `phase/01-data-auth-tenancy` to `master`, Demo checkpoint P1). Next: the Phase 2 plan, in plan mode, on `phase/02-restaurant-menu`. **Start every session at `docs/HANDOFF.md`**: status, next task, session log. Phase 0 is merged ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)); `master` is green and the first four images are in GHCR.
+Phase 2 — Restaurant setup and menu management (console): **next is the plan**, in plan mode, on branch `phase/02-restaurant-menu` (created from `master`). Phase 1 is merged ([PR #2](https://github.com/assemabdelmalak/demo/pull/2), owner sign-off 2026-12-06). **Start every session at `docs/HANDOFF.md`**: status, next task, session log. Phase 0 is merged ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)); `master` is green and the first four images are in GHCR.
 
 **Environment note.** The agent's container has no Docker daemon. Anything that needs Docker (`pnpm dev:infra`, `pnpm test:int`, e2e-smoke, image builds) is verified in GitHub Actions. A task that depends on Docker is marked ✅ only after its CI job is green; until then it stays 🟨 "awaiting CI".
 
@@ -15,9 +15,9 @@ Phase 1 — Data model, auth, tenancy: **complete, waiting for the owner's revie
 
 ## Needs owner
 
-**Now: Phase 1 demo checkpoint**
+**Phase 1 demo checkpoint**
 
-- [ ] **Review [PR #2](https://github.com/assemabdelmalak/demo/pull/2)** (Demo checkpoint P1): try the demo steps in the PR, or look at the screens in `docs/demo/phase-01/`, then say "merge" or what to change. Phase 2 waits for it.
+- [x] **Review [PR #2](https://github.com/assemabdelmalak/demo/pull/2)** (Demo checkpoint P1): approved and merged on 2026-12-06.
 
 **Before or right after merging the Phase 0 PR**
 
@@ -101,4 +101,4 @@ Small items found by the Phase 0 acceptance audit that belong with later work. E
 | Phase | Date | Owner verdict | Notes |
 |---|---|---|---|
 | P0 | 2026-11-10 | Approved ("merge and continue") | The owner reviewed the screenshots, the clickable snapshot and the test report, then asked to merge PR #1 and start Phase 1. |
-| P1 | — | Waiting for review | [PR #2](https://github.com/assemabdelmalak/demo/pull/2) opened 2026-11-26 with the demo steps, screens in English and Arabic, test numbers and the open security items. |
+| P1 | 2026-12-06 | Approved ("I approve phase 1, you can merge PR2") | [PR #2](https://github.com/assemabdelmalak/demo/pull/2) opened 2026-11-26 with the demo steps, screens in English and Arabic, test numbers and the open security items; merged into `master` on approval. |

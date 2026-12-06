@@ -48,8 +48,8 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | Phase | Name | State |
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
-| **P1** | **Data model, auth, tenancy** | **🟨 complete, waiting for the owner's review** ([PR #2](https://github.com/assemabdelmalak/demo/pull/2), Demo checkpoint P1) |
-| P2 | Restaurant setup and menu management (console) | ⬜ |
+| P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
+| **P2** | **Restaurant setup and menu management (console)** | **⬜ next: the plan, in plan mode** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -90,10 +90,6 @@ second run wrote 0 rows. CI and Docker green on the docs head (all four images u
 
 Each has a detailed prompt in `docs/sessions/`; the universal prompt in §0 also works.
 
-**Waiting for the owner:** [PR #2](https://github.com/assemabdelmalak/demo/pull/2) is the Demo checkpoint P1 (CLAUDE §2.5). If the owner asks for
-changes to Phase 1, those changes are the next task, on `phase/01-data-auth-tenancy`, before
-anything below.
-
 1. **Phase 2 plan: start in plan mode** — `docs/sessions/06-phase-2-plan.md`. Create the Phase 2
    branch (§4), summarise the phase goal and Demo checkpoint P2, list P2-T01…T11 with the files to
    touch and the sub-task splits, list open questions with recommended defaults, write
@@ -130,11 +126,9 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/02-restaurant-menu` for Phase 2, created by the Phase 2
-  plan session (from `origin/master` if PR #2 is merged, otherwise from
-  `origin/phase/01-data-auth-tenancy`). Its PR goes to `master` at the end of Phase 2.
-  `phase/01-data-auth-tenancy` stays open for PR #2 only: changes the owner asks for in the
-  Phase 1 review go there.
+- **Phase branch (the shared truth):** `phase/02-restaurant-menu` for Phase 2. The Phase 2 plan
+  session creates it from `origin/master` (Phase 1 is merged there) and pushes it. Its PR goes to
+  `master` at the end of Phase 2. `phase/01-data-auth-tenancy` is finished: do not push to it.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
 - **At the start of a session,** find the newest work. The session log (§12) names the branch
@@ -150,10 +144,9 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. The Phase 1 docs pass was done on `ccr-a326ee4c-joutzo` and
-  `phase/01-data-auth-tenancy` was fast-forwarded to it (the owner's prompt allowed it); PR #2
-  goes from there to `master`. `phase/02-restaurant-menu` does not exist yet: the Phase 2 plan
-  session creates it as above.
+- **Right now:** nothing pending. PR #2 merged Phase 1 into `master` on 2026-12-06.
+  `phase/02-restaurant-menu` does not exist yet: the Phase 2 plan session creates it from
+  `origin/master`.
 
 ---
 
@@ -373,8 +366,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Review the Phase 1 demo checkpoint ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)).** Try the demo steps in the PR or look at the
-  screens in `docs/demo/phase-01/`, then say "merge" or what to change. Phase 2 waits for it.
+- **Phase 2 plan:** approve or change it when the Phase 2 plan session presents it. Before P2-T01
+  the plan needs the shadcn/ui answer (allow `ui.shadcn.com` for the agent, or keep hand-made
+  components, ADR-020).
 - **Seed decisions (ADR-033), say if you want them changed:** the side (fries, salad) and sugar
   options are seeded with their allergen impact **not confirmed** (SEED_DATA confirms only the
   protein and bread options), so diners will see "allergen impact not confirmed" on them; the local
@@ -391,6 +385,12 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-06 — Phase 1 signed off and merged · branch `ccr-a326ee4c-joutzo`
+- The owner approved the Demo checkpoint P1 and asked to merge. This file and PROGRESS were updated
+  on `phase/01-data-auth-tenancy` first, then [PR #2](https://github.com/assemabdelmalak/demo/pull/2) was merged into `master` (merge commit, like
+  PR #1). Phase 2 starts with its plan on a new branch `phase/02-restaurant-menu` from `master`.
+- **Session:** https://claude.ai/code/session_01YNpMitNWR3sRGk8wJDXNmF
 
 ### 2026-11-26 — Phase 1 docs pass, acceptance audit, PR #2 · branch `ccr-a326ee4c-joutzo`
 - **What now works:** nothing new in the product; Phase 1 is finished and documented as built, and
