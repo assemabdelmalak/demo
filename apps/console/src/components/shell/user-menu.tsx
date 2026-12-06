@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import {
   Alert,
@@ -15,27 +14,13 @@ import {
   DropdownMenuTrigger,
 } from '@radd/ui';
 
-import { authClient } from '@/lib/auth-client';
-import { runAuth } from '@/lib/auth-errors';
-import { SIGN_IN_PATH } from '@/lib/navigation';
+import { useSignOut } from './use-sign-out';
 
 /** The signed-in person's menu: who they are, two-factor settings and sign out. */
 export function UserMenu({ name, email }: { name: string; email: string }) {
   const t = useTranslations('shell');
   const router = useRouter();
-  const [failed, setFailed] = useState(false);
-
-  async function signOut() {
-    setFailed(false);
-    const result = await runAuth(() => authClient().signOut());
-    if (!result.ok) {
-      // The session would still be valid; say so instead of pretending.
-      setFailed(true);
-      return;
-    }
-    router.replace(SIGN_IN_PATH);
-    router.refresh();
-  }
+  const { signOut, failed } = useSignOut();
 
   return (
     <>

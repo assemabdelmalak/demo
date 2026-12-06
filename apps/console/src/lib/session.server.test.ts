@@ -63,8 +63,9 @@ describe('requireShell', () => {
   it("sends a member to their own role's home from another shell", async () => {
     apiAnswers(Response.json(me('kitchen')));
     await expect(requireShell('owner')).rejects.toThrow('redirect:/kitchen');
+    // Owners and managers go to the root, which picks their restaurant (ADR-036).
     apiAnswers(Response.json(me('manager')));
-    await expect(requireShell('staff')).rejects.toThrow('redirect:/menu');
+    await expect(requireShell('staff')).rejects.toThrow(/^redirect:\/$/);
   });
 
   it('lets owners and managers into the owner shell', async () => {
@@ -77,7 +78,7 @@ describe('requireShell', () => {
 
   it('lets only super admins into the admin shell', async () => {
     apiAnswers(Response.json(me('owner')));
-    await expect(requireShell('admin')).rejects.toThrow('redirect:/menu');
+    await expect(requireShell('admin')).rejects.toThrow(/^redirect:\/$/);
     apiAnswers(Response.json(me(null)));
     await expect(requireShell('admin')).rejects.toThrow('redirect:/onboarding/organization');
     apiAnswers(Response.json(me(null, true)));

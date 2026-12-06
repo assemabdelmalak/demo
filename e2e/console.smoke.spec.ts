@@ -106,8 +106,9 @@ test.describe('console shell basics @smoke', () => {
   test('sends signed-out visitors to sign-in, remembering the page', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/sign-in$/);
-    await page.goto('/team');
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Fteam$/);
+    const team = '/r/0199f2a4-5b6c-7d8e-9f01-23456789abcd/team';
+    await page.goto(team);
+    await expect(page).toHaveURL(new RegExp(`/sign-in\\?next=${encodeURIComponent(team)}$`));
   });
 
   test('answers the health check', async ({ request }) => {

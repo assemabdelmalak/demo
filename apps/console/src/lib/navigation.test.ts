@@ -6,18 +6,27 @@ import {
   destinationFor,
   homeForRole,
   isActivePath,
+  isRestaurantId,
   type Me,
   NAV_ITEMS,
   ONBOARDING_PATH,
+  ownerNavItems,
+  RESTAURANT_ONBOARDING_PATH,
+  restaurantHome,
+  restaurantIdFromPath,
+  restaurantPath,
   safeNextPath,
   shellForRole,
   signInHref,
+  switchRestaurantHref,
   verifyEmailHref,
   withNext,
 } from './navigation';
 
 const ORG_A = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
 const ORG_B = '0199f2a4-5b6c-7d8e-9f01-23456789abce';
+const RID_A = '0199f2a4-5b6c-7d8e-9f01-0000000000a1';
+const RID_B = '0199f2a4-5b6c-7d8e-9f01-0000000000b2';
 
 function me(
   memberships: Me['memberships'],
@@ -110,21 +119,43 @@ describe('roles and shells', () => {
     expect(shellForRole('manager')).toBe('owner');
     expect(shellForRole('staff')).toBe('staff');
     expect(shellForRole('kitchen')).toBe('kitchen');
-    expect(homeForRole('owner')).toBe('/menu');
-    expect(homeForRole('manager')).toBe('/menu');
+    // The root picks an owner's or manager's restaurant (ADR-036).
+    expect(homeForRole('owner')).toBe('/');
+    expect(homeForRole('manager')).toBe('/');
     expect(homeForRole('staff')).toBe('/floor');
     expect(homeForRole('kitchen')).toBe('/kitchen');
   });
 
   it('lists the sections of each shell', () => {
     const keys = (shell: keyof typeof NAV_ITEMS) => NAV_ITEMS[shell].map((item) => item.key);
-    expect(keys('owner')).toEqual(['menu', 'allergens', 'tables', 'team', 'insights', 'settings']);
+    expect(ownerNavItems(RID_A).map((item) => item.key)).toEqual([
+      'menu',
+      'allergens',
+      'tables',
+      'team',
+      'insights',
+      'settings',
+    ]);
     expect(keys('staff')).toEqual(['floor', 'bills']);
     expect(keys('kitchen')).toEqual(['kitchen']);
     expect(keys('admin')).toEqual(['organizations', 'queues']);
     // No two shells share a URL, so a role can never land on another role's page by its link.
-    const hrefs = Object.values(NAV_ITEMS).flatMap((items) => items.map((item) => item.href));
+    const hrefs = [...Object.values(NAV_ITEMS), ownerNavItems(RID_A)].flatMap((items) =>
+      items.map((item) => item.href),
+    );
     expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("puts every owner section under the restaurant's ID", () => {
+    expect(ownerNavItems(RID_A).map((item) => item.href)).toEqual([
+      `/r/${RID_A}/menu`,
+      `/r/${RID_A}/allergens`,
+      `/r/${RID_A}/tables`,
+      `/r/${RID_A}/team`,
+      `/r/${RID_A}/insights`,
+      `/r/${RID_A}/settings`,
+    ]);
+    expect(restaurantPath(RID_B)).toBe(`/r/${RID_B}/menu`);
   });
 
   it('marks a section and its sub-pages active, not a page that only shares a prefix', () => {
@@ -152,15 +183,18 @@ describe('where a signed-in person goes', () => {
 
   it('honours a safe next, also before onboarding (an invitation link)', () => {
     expect(destinationFor(me([]), '/accept-invitation/1')).toBe('/accept-invitation/1');
-    expect(destinationFor(me([member(ORG_A, 'owner')]), '//evil.example')).toBe('/menu');
-    expect(destinationFor(me([member(ORG_A, 'owner')]), '/')).toBe('/menu');
+    expect(destinationFor(me([member(ORG_A, 'owner')]), '//evil.example')).toBe('/');
+    expect(destinationFor(me([member(ORG_A, 'owner')]), '/')).toBe('/');
+    expect(destinationFor(me([member(ORG_A, 'owner')]), `/r/${RID_A}/team`)).toBe(
+      `/r/${RID_A}/team`,
+    );
   });
 });
 
 describe('super admins', () => {
   it('go to the admin shell when they belong to no organisation', () => {
     expect(destinationFor(me([], null, true))).toBe('/admin/organizations');
-    expect(destinationFor(me([member(ORG_A, 'owner')], ORG_A, true))).toBe('/menu');
+    expect(destinationFor(me([member(ORG_A, 'owner')], ORG_A, true))).toBe('/');
   });
 
   it('get a link to the admin shell from the other shells only', () => {
@@ -169,5 +203,40 @@ describe('super admins', () => {
     );
     expect(adminLinkFor(me([], null, true), 'admin')).toBeNull();
     expect(adminLinkFor(me([member(ORG_A, 'owner')]), 'owner')).toBeNull();
+  });
+});
+
+describe('restaurant scope (ADR-036)', () => {
+  it('reads a well-formed restaurant ID from an owner path, in lower case', () => {
+    expect(restaurantIdFromPath(`/r/${RID_A}/menu`)).toBe(RID_A);
+    expect(restaurantIdFromPath(`/r/${RID_A.toUpperCase()}`)).toBe(RID_A);
+    expect(restaurantIdFromPath(`/r/${RID_A}/menu/items/1?x=1`)).toBe(RID_A);
+    for (const path of ['/menu', '/r/', '/r/abc/menu', `/x/r/${RID_A}/menu`, `/r/${RID_A}x/menu`]) {
+      expect(restaurantIdFromPath(path), path).toBeNull();
+    }
+    expect(isRestaurantId(RID_B)).toBe(true);
+    expect(isRestaurantId(`${RID_B} `)).toBe(false);
+  });
+
+  it('keeps the section when switching restaurant, and nothing deeper', () => {
+    expect(switchRestaurantHref(`/r/${RID_A}/allergens`, RID_B)).toBe(`/r/${RID_B}/allergens`);
+    expect(switchRestaurantHref(`/r/${RID_A}/menu/items/7`, RID_B)).toBe(`/r/${RID_B}/menu`);
+    expect(switchRestaurantHref(`/r/${RID_A}`, RID_B)).toBe(`/r/${RID_B}/menu`);
+    expect(switchRestaurantHref(`/r/${RID_A}/unknown`, RID_B)).toBe(`/r/${RID_B}/menu`);
+    expect(switchRestaurantHref('/floor', RID_B)).toBe(`/r/${RID_B}/menu`);
+  });
+
+  it('opens the restaurant used last only while the API still lists it', () => {
+    const restaurants = [{ id: RID_A }, { id: RID_B }];
+    expect(restaurantHome(restaurants, RID_B)).toBe(`/r/${RID_B}/menu`);
+    expect(restaurantHome(restaurants, null)).toBe(`/r/${RID_A}/menu`);
+    expect(restaurantHome(restaurants, undefined)).toBe(`/r/${RID_A}/menu`);
+    // Another organisation's restaurant, or one since removed, is ignored.
+    expect(restaurantHome(restaurants, ORG_A)).toBe(`/r/${RID_A}/menu`);
+    expect(restaurantHome([{ id: RID_A }], RID_B)).toBe(`/r/${RID_A}/menu`);
+  });
+
+  it('sends an organisation without restaurants to "No restaurant yet"', () => {
+    expect(restaurantHome([], RID_A)).toBe(RESTAURANT_ONBOARDING_PATH);
   });
 });

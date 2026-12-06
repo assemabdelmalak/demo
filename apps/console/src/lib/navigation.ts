@@ -13,6 +13,18 @@ export type Shell = 'owner' | 'staff' | 'kitchen' | 'admin';
 
 export const SIGN_IN_PATH = '/sign-in';
 export const ONBOARDING_PATH = '/onboarding/organization';
+/** Where an owner or manager goes while their organisation has no restaurant (ADR-036). */
+export const RESTAURANT_ONBOARDING_PATH = '/onboarding/restaurant';
+/**
+ * The console's front door. For owners and managers it is also their home: which restaurant they
+ * land in needs the API, so the root page decides it (`restaurantHome`).
+ */
+export const CONSOLE_HOME = '/';
+/**
+ * Remembers the restaurant last opened, set by proxy.ts on `/r/{id}/…`. A hint only: the root page
+ * uses it just when the API still lists that restaurant for the visitor.
+ */
+export const LAST_RESTAURANT_COOKIE = 'radd_console_restaurant';
 
 const SHELL_BY_ROLE: Readonly<Record<MemberRole, Exclude<Shell, 'admin'>>> = {
   owner: 'owner',
@@ -25,38 +37,81 @@ export function shellForRole(role: MemberRole): Exclude<Shell, 'admin'> {
   return SHELL_BY_ROLE[role];
 }
 
+/** The owner shell's sections; each lives under one restaurant, `/r/{id}/{section}` (ADR-036). */
+export const OWNER_SECTIONS = [
+  'menu',
+  'allergens',
+  'tables',
+  'team',
+  'insights',
+  'settings',
+] as const;
+export type OwnerSection = (typeof OWNER_SECTIONS)[number];
+
 /** Message keys under `nav`. */
-export type NavKey =
-  | 'menu'
-  | 'allergens'
-  | 'tables'
-  | 'team'
-  | 'insights'
-  | 'settings'
-  | 'floor'
-  | 'bills'
-  | 'kitchen'
-  | 'organizations'
-  | 'queues';
+export type NavKey = OwnerSection | 'floor' | 'bills' | 'kitchen' | 'organizations' | 'queues';
 
 export interface NavItem {
   key: NavKey;
   href: string;
 }
 
+/** A page of one restaurant in the owner shell. The restaurant is in the URL, never in a cookie. */
+export function restaurantPath(restaurantId: string, section: OwnerSection = 'menu'): string {
+  return `/r/${restaurantId}/${section}`;
+}
+
+const RESTAURANT_PATH = /^\/r\/([^/?#]+)(?:\/([^/?#]+))?/;
+// A local check rather than `isUuid` from `@radd/shared`: this file reaches client bundles, and
+// the shared package's root would come with it.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isRestaurantId(value: string): boolean {
+  return UUID.test(value);
+}
+
+/** The restaurant ID in an owner-shell path, if it is a well-formed one. */
+export function restaurantIdFromPath(pathname: string): string | null {
+  const id = RESTAURANT_PATH.exec(pathname)?.[1];
+  return id && isRestaurantId(id) ? id.toLowerCase() : null;
+}
+
+function isOwnerSection(value: string | undefined): value is OwnerSection {
+  return (OWNER_SECTIONS as readonly string[]).includes(value ?? '');
+}
+
 /**
- * Navigation per shell. The first item is the shell's home. Super admins also get a link to the
- * admin shell from the others (`adminLinkFor`).
+ * The same section in another restaurant, for the switcher: the menu stays the menu. Anything
+ * deeper (a dish, later) belongs to the old restaurant, so only the section is kept.
  */
-export const NAV_ITEMS: Readonly<Record<Shell, readonly NavItem[]>> = {
-  owner: [
-    { key: 'menu', href: '/menu' },
-    { key: 'allergens', href: '/allergens' },
-    { key: 'tables', href: '/tables' },
-    { key: 'team', href: '/team' },
-    { key: 'insights', href: '/insights' },
-    { key: 'settings', href: '/settings' },
-  ],
+export function switchRestaurantHref(pathname: string, restaurantId: string): string {
+  const section = RESTAURANT_PATH.exec(pathname)?.[2];
+  return restaurantPath(restaurantId, isOwnerSection(section) ? section : 'menu');
+}
+
+/**
+ * Where an owner or manager lands: the restaurant they used last if the API still lists it for
+ * them, else the first one, else the "No restaurant yet" step.
+ */
+export function restaurantHome(
+  restaurants: readonly { id: string }[],
+  lastUsed: string | null | undefined,
+): string {
+  const remembered = restaurants.find((restaurant) => restaurant.id === lastUsed);
+  const chosen = remembered ?? restaurants[0];
+  return chosen ? restaurantPath(chosen.id) : RESTAURANT_ONBOARDING_PATH;
+}
+
+/** The owner shell's navigation inside one restaurant. */
+export function ownerNavItems(restaurantId: string): NavItem[] {
+  return OWNER_SECTIONS.map((key) => ({ key, href: restaurantPath(restaurantId, key) }));
+}
+
+/**
+ * Navigation of the shells that do not depend on a restaurant. The first item is the shell's
+ * home. Super admins also get a link to the admin shell from the others (`adminLinkFor`).
+ */
+export const NAV_ITEMS: Readonly<Record<Exclude<Shell, 'owner'>, readonly NavItem[]>> = {
   staff: [
     { key: 'floor', href: '/floor' },
     { key: 'bills', href: '/bills' },
@@ -69,9 +124,10 @@ export const NAV_ITEMS: Readonly<Record<Shell, readonly NavItem[]>> = {
 };
 
 export function homeForShell(shell: Shell): string {
+  if (shell === 'owner') return CONSOLE_HOME;
   const [first] = NAV_ITEMS[shell];
   // Every shell has at least one item; the fallback only satisfies the type checker.
-  return first?.href ?? '/';
+  return first?.href ?? CONSOLE_HOME;
 }
 
 export function homeForRole(role: MemberRole): string {
@@ -147,7 +203,8 @@ export function signInHref(path: string | null | undefined): string {
 /**
  * Where a signed-in person goes: the page they asked for (an invitation, typically; a shell page
  * still sends someone without an organisation to onboarding), else their role's home, else the
- * admin shell for a super admin, else onboarding while they belong to no organisation.
+ * admin shell for a super admin, else onboarding while they belong to no organisation. For an
+ * owner or manager the home is the root, which picks their restaurant.
  */
 export function destinationFor(me: Me, next?: string | null): string {
   const asked = safeNextPath(next);

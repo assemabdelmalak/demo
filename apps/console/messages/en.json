@@ -223,7 +223,9 @@
     "twoFactor": "Two-step verification",
     "signOut": "Sign out",
     "signOutFailed": "We couldn't sign you out. Check your connection and try again.",
-    "admin": "Super admin"
+    "admin": "Super admin",
+    "restaurant": "Restaurant",
+    "switchRestaurant": "Switch restaurant"
   },
   "nav": {
     "menu": "Menu",
@@ -244,5 +246,10 @@
   "toast": {
     "region": "Notifications",
     "close": "Dismiss"
+  },
+  "noRestaurant": {
+    "title": "No restaurant yet",
+    "body": "This organisation has no restaurant yet. Creating one from the console arrives in the next update.",
+    "signOut": "Sign out"
   }
 }
