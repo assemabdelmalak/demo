@@ -9,6 +9,7 @@ ignoredBuiltDependencies:
   # Prebuilt binaries ship as optional dependencies; their postinstall is only a fallback.
   - '@swc/core'
   - unrs-resolver
+  - esbuild
   # Optional native speed-ups of the Docker client used by Testcontainers (SSH transport only).
   - cpu-features
   - ssh2
@@ -31,6 +32,11 @@ overrides:
   # never do. Dropping the edge keeps their images under 250 MB. @sentry/nextjs keeps its own
   # dependency for source-map upload.
   '@sentry/node>@sentry/bundler-plugins': '-'
+  # engine.io-client 6.6.8 (the latest, via socket.io-client) still pins ws ~8.21.0, which has a
+  # high advisory (GHSA-37g9-w4hg-h9qr, memory exhaustion through unbounded pong replies).
+  # 8.23.1 is a compatible 8.x release. Browsers never load ws (they use the native WebSocket);
+  # only Node-side clients do. Drop this once engine.io-client allows >=8.23.
+  'engine.io-client>ws': 8.23.1
 
 peerDependencyRules:
   allowedVersions:
