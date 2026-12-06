@@ -25,11 +25,14 @@ import {
   uniqueEmail,
 } from './support/auth-client';
 import { testEnv } from './support/env';
+import { type Auth } from '../src/auth/auth.config';
+import { AUTH } from '../src/auth/auth.module';
 import { VALKEY } from '../src/valkey/valkey.module';
 
 const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 
 const CONSOLE = 'http://localhost:3001';
+const DINER = 'http://localhost:3000';
 const PASSWORD = 'correct horse battery';
 const NEW_PASSWORD = 'another long passphrase';
 const SESSION_COOKIE = 'radd-test.session_token';
@@ -550,6 +553,42 @@ describe.skipIf(!runtime.ready)('auth (Better Auth at /v1/auth)', () => {
       expect(res.statusCode).toBe(403);
       expect((await client.get('/v1/me')).statusCode).toBe(200);
     });
+
+    // ADR-045: the diner site shares the cookie's site, so a script there must not reach account
+    // writes with a signed-in owner's cookie. The API's rule refuses it first; Better Auth's own
+    // check, now trusting the console only, refuses it too.
+    it('refuses account changes from the diner origin, at both layers', async () => {
+      const { email, client } = await verifiedUser('diner-origin');
+      const renamed = await client.post(
+        '/v1/auth/update-user',
+        { name: 'From the diner' },
+        { origin: DINER },
+      );
+      expect(renamed.statusCode).toBe(403);
+      expect(renamed.json()).toMatchObject({ code: 'FORBIDDEN' });
+      expect((await client.post('/v1/auth/sign-out', {}, { origin: DINER })).statusCode).toBe(403);
+
+      const cookie = [...client.jar].map(([name, value]) => `${name}=${value}`).join('; ');
+      const direct = (origin: string, name: string) =>
+        app.get<Auth>(AUTH).handler(
+          new Request('http://localhost:4000/v1/auth/update-user', {
+            method: 'POST',
+            headers: { origin, cookie, 'content-type': 'application/json' },
+            body: JSON.stringify({ name }),
+          }),
+        );
+      expect((await direct(DINER, 'Behind the rule')).status).toBe(403);
+      const [before] = await query<{ name: string }>('select name from "user" where email = $1', [
+        email,
+      ]);
+      expect(before?.name).toBe('diner-origin');
+
+      // The same direct call from the console works, so the 403 above is the origin's doing.
+      expect((await direct(CONSOLE, 'From the console')).status).toBe(200);
+      expect((await client.get('/v1/me')).json()).toMatchObject({
+        user: { name: 'From the console' },
+      });
+    });
   });
 
   describe('with staging-like settings (https, parent-domain cookies)', () => {
@@ -564,7 +603,7 @@ describe.skipIf(!runtime.ready)('auth (Better Auth at /v1/auth)', () => {
         {
           BETTER_AUTH_URL: 'https://api.radd.test/v1/auth',
           AUTH_COOKIE_DOMAIN: 'radd.test',
-          TRUSTED_ORIGINS: 'https://app.radd.test',
+          CONSOLE_PUBLIC_URL: 'https://app.radd.test',
         },
       );
     });

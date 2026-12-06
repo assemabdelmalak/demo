@@ -260,8 +260,23 @@ class TenantTestController {
   }
 }
 
+/** A stand-in for the diner's public routes (P3, P4): the Origin rule lets the diner call these. */
+@Public()
+@Controller('public/__test')
+class PublicTestController {
+  @Post('echo')
+  echo(@Body() body: OrderDto) {
+    return { item: body.item, qty: body.qty };
+  }
+
+  @Get('echo')
+  read() {
+    return { ok: true };
+  }
+}
+
 @Module({
-  controllers: [TestController, UndeclaredController, TenantTestController],
+  controllers: [TestController, UndeclaredController, TenantTestController, PublicTestController],
   providers: [{ provide: RestaurantsRepository, useValue: new RestaurantsRepository() }],
 })
 export class TestRoutesModule {}

@@ -118,9 +118,9 @@ describe('parseEnv', () => {
     const issues = issuesFor('api', {
       ...example,
       API_PORT: 'eighty',
-      TRUSTED_ORIGINS: 'not a url',
+      SUPER_ADMIN_EMAILS: 'not an email',
     });
-    expect(issues.map((issue) => issue.key).sort()).toEqual(['API_PORT', 'TRUSTED_ORIGINS.0']);
+    expect(issues.map((issue) => issue.key).sort()).toEqual(['API_PORT', 'SUPER_ADMIN_EMAILS.0']);
   });
 
   it('coerces numbers, booleans and comma lists', () => {
@@ -128,18 +128,21 @@ describe('parseEnv', () => {
       ...example,
       DATABASE_POOL_MAX: '7',
       AI_ENABLED: 'false',
-      TRUSTED_ORIGINS: 'http://a.test, http://b.test',
+      SUPER_ADMIN_EMAILS: 'a@radd.test, ,b@radd.test',
     });
     if (!result.ok) throw new Error('expected valid env');
     expect(result.env.DATABASE_POOL_MAX).toBe(7);
     expect(result.env.AI_ENABLED).toBe(false);
-    expect(result.env.TRUSTED_ORIGINS).toEqual(['http://a.test', 'http://b.test']);
+    expect(result.env.SUPER_ADMIN_EMAILS).toEqual(['a@radd.test', 'b@radd.test']);
   });
 
-  it('requires at least one trusted origin', () => {
-    expect(issuesFor('api', { ...example, TRUSTED_ORIGINS: ' , ' })[0]?.key).toBe(
-      'TRUSTED_ORIGINS',
-    );
+  it('needs the console and diner addresses, which decide the allowed origins (ADR-045)', () => {
+    const keys = issuesFor('api', {
+      ...example,
+      CONSOLE_PUBLIC_URL: 'console',
+      DINER_PUBLIC_URL: '',
+    }).map((issue) => issue.key);
+    expect(keys.sort()).toEqual(['CONSOLE_PUBLIC_URL', 'DINER_PUBLIC_URL']);
   });
 });
 

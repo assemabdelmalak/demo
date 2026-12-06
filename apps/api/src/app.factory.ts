@@ -19,6 +19,12 @@ import { AUTH, AUTH_OPTIONS, AUTH_RATE_LIMITER, type AuthModuleOptions } from '.
 import { authUrlParts, LOCALE_HEADER } from './auth/auth.utils';
 import { PinSessionGate } from './auth/pin-session';
 import { resolveClientIp } from './common/actor';
+import {
+  allowedOriginsFor,
+  originPolicyFrom,
+  policyPath,
+  registerOriginPolicy,
+} from './common/origin-policy';
 import { problemTypeBase, toProblem } from './common/problem';
 import { sendProblem } from './common/problem.filter';
 import { genRequestId, REQUEST_ID_HEADER } from './common/request-id';
@@ -28,6 +34,10 @@ import { buildOpenApiDocument, DOCS_PATH } from './openapi/document';
 import { QueueProducer } from './queues/queue-producer';
 
 export const API_PREFIX = 'v1';
+
+/** `@fastify/cors` options as Nest passes them through (the package is not a direct dependency). */
+type CorsOptions = NonNullable<Parameters<NestFastifyApplication['enableCors']>[0]>;
+type CorsDelegatorCallback = (error: Error | null, options?: CorsOptions) => void;
 
 /**
  * Builds the configured Nest/Fastify app without listening. Used by `main.ts` and the integration
@@ -68,6 +78,15 @@ export async function createApp(
     done();
   });
 
+  // Before the auth bridge and Bull Board: cookie-carrying writes must come from an allowed
+  // origin for their path (ADR-045). CORS below follows the same rule.
+  const origins = originPolicyFrom({
+    CONSOLE_PUBLIC_URL: env.CONSOLE_PUBLIC_URL,
+    DINER_PUBLIC_URL: env.DINER_PUBLIC_URL,
+    API_ORIGIN: env.BETTER_AUTH_URL,
+  });
+  registerOriginPolicy(fastify, origins, typeBase);
+
   // After the client-IP hook: the auth bridge forwards `request.clientIp`, and its session hook
   // must set `request.principal` before the global throttler guard reads it (ADR-016).
   const authOptions = app.get<Required<AuthModuleOptions>>(AUTH_OPTIONS);
@@ -93,8 +112,10 @@ export async function createApp(
     },
   });
 
-  app.enableCors({
-    origin: env.TRUSTED_ORIGINS,
+  // Credentialed CORS by path (ADR-045): the diner origin may read `/v1/public/*` only, so a
+  // script on the diner site cannot read console data (the team list, the allergen matrix) with
+  // an owner's cookie. Bull Board is same-origin and gets no CORS at all.
+  const cors = {
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: [
@@ -106,6 +127,14 @@ export async function createApp(
     ],
     exposedHeaders: [REQUEST_ID_HEADER, IDEMPOTENT_REPLAYED_HEADER, 'retry-after'],
     maxAge: 600,
+  };
+  app.enableCors({
+    delegator: (request: FastifyRequest, callback: CorsDelegatorCallback) => {
+      const allowed = allowedOriginsFor(policyPath(request), origins).filter(
+        (origin) => origin !== origins.api,
+      );
+      callback(null, { ...cors, origin: [...allowed] });
+    },
   });
 
   // Full CSP with nonces is P10-T01 (ADR-017). Outside production the API serves Swagger UI,

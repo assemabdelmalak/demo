@@ -29,16 +29,17 @@ export function authCookieHeader(cookie: string | null): string | null {
  * proxy.ts, so the API logs this call under the same ID as the page request (P0-T09), and the
  * visitor's session cookie, so the API answers as them. Nothing else from the page request is
  * passed on.
+ *
+ * Node's `fetch` sends no `Origin`, and the API refuses a cookie-carrying write without one
+ * (ADR-045), so every request names the console's own origin, as the browser would.
  */
 export async function serverApiClient(): Promise<ApiClient> {
   const incoming = await headers();
+  const env = loadEnv('console');
   const requestId = incoming.get(REQUEST_ID_HEADER);
   const cookie = authCookieHeader(incoming.get('cookie'));
-  const forwarded: Record<string, string> = {};
+  const forwarded: Record<string, string> = { origin: new URL(env.CONSOLE_PUBLIC_URL).origin };
   if (requestId) forwarded[REQUEST_ID_HEADER] = requestId;
   if (cookie) forwarded.cookie = cookie;
-  return createApiClient({
-    baseUrl: loadEnv('console').API_PUBLIC_URL,
-    ...(Object.keys(forwarded).length > 0 ? { headers: forwarded } : {}),
-  });
+  return createApiClient({ baseUrl: env.API_PUBLIC_URL, headers: forwarded });
 }

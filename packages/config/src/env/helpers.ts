@@ -20,8 +20,8 @@ export const bool = z.preprocess(emptyToUndefined, z.stringbool());
 /** A probability such as a trace sample rate. */
 export const sampleRate = z.preprocess(emptyToUndefined, z.coerce.number().min(0).max(1));
 
-/** Comma-separated list, e.g. `TRUSTED_ORIGINS=http://a,http://b`. */
-export function csv<T extends z.ZodType>(item: T, { min = 0 }: { min?: number } = {}) {
+/** Comma-separated list, e.g. `SUPER_ADMIN_EMAILS=a@example.com,b@example.com`; blanks are dropped. */
+export function csv<T extends z.ZodType>(item: T) {
   return z.preprocess(
     (value: unknown) =>
       typeof value === 'string'
@@ -30,7 +30,7 @@ export function csv<T extends z.ZodType>(item: T, { min = 0 }: { min?: number } 
             .map((part) => part.trim())
             .filter((part) => part.length > 0)
         : value,
-    z.array(item).min(min),
+    z.array(item),
   );
 }
 

@@ -441,6 +441,39 @@ describe.skipIf(!runtime.ready)('staff devices and PIN sessions (ADR-026)', () =
       });
     });
 
+    // ADR-045: the switch is a public route, but it rides on the tablet's cookies, so only the
+    // console's own page may call it.
+    it('accepts a switch from the console only', async () => {
+      const t = await team('switch-origin');
+      await setPin(t, t.members.staff, '2580');
+      const { client, deviceId } = await tablet(t);
+      for (const origin of ['http://localhost:3000', 'https://evil.example', 'null']) {
+        const res = await client.post(
+          `/v1/staff-devices/${deviceId}/switch`,
+          { memberId: t.members.staff, pin: '2580' },
+          { origin },
+        );
+        expect(res.statusCode, origin).toBe(403);
+      }
+      const cookie = [...client.jar].map(([name, value]) => `${name}=${value}`).join('; ');
+      const withoutOrigin = await app.inject({
+        method: 'POST',
+        url: `/v1/staff-devices/${deviceId}/switch`,
+        payload: { memberId: t.members.staff, pin: '2580' },
+        headers: { cookie },
+        remoteAddress: client.options.ip,
+      });
+      expect(withoutOrigin.statusCode).toBe(403);
+      expect(withoutOrigin.json()).toMatchObject({ detail: 'Origin header required' });
+
+      // Nothing was opened, and the right PIN from the console still works.
+      expect((await client.get('/v1/me')).json()).toMatchObject({
+        user: { id: t.manager.userId },
+      });
+      expect((await switchTo(client, deviceId, t.members.staff, '2580')).statusCode).toBe(200);
+      expect((await client.get('/v1/me')).json()).toMatchObject({ user: { id: t.staff.userId } });
+    });
+
     it('locks the PIN after 5 failures until the lock ends', async () => {
       const t = await team('lock');
       await setPin(t, t.members.staff, '2580');

@@ -136,7 +136,6 @@ export const apiEnvSchema = z
     BETTER_AUTH_SECRET: requiredString,
     BETTER_AUTH_URL: url,
     AUTH_COOKIE_DOMAIN: requiredString,
-    TRUSTED_ORIGINS: csv(z.url(), { min: 1 }),
     PARTICIPANT_TOKEN_SECRET: requiredString,
     DEVICE_COOKIE_SECRET: requiredString,
     RECEIPT_TOKEN_SECRET: requiredString,

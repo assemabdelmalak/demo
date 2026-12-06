@@ -204,7 +204,9 @@ export function createAuth({
     baseURL: origin,
     basePath,
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: env.TRUSTED_ORIGINS,
+    // The console is the only page that may call Better Auth with a session (ADR-045); the diner
+    // shares the cookie's site but never signs anyone in.
+    trustedOrigins: [new URL(env.CONSOLE_PUBLIC_URL).origin],
     // Nothing about our users or setup may be sent to a third party (CLAUDE §3.8).
     telemetry: { enabled: false, debug: false },
     logger: authLogger(logger),
