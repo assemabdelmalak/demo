@@ -11,7 +11,9 @@ vi.mock('next/navigation', () => ({
     throw new Error(`redirect:${to}`);
   }),
 }));
-vi.mock('@radd/config/env', () => ({ loadEnv: () => ({ API_PUBLIC_URL: 'http://api.test' }) }));
+vi.mock('@radd/config/env', () => ({
+  loadEnv: () => ({ API_PUBLIC_URL: 'http://api.test', CONSOLE_PUBLIC_URL: 'http://app.test' }),
+}));
 
 const ORG = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
 
