@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **⬜ next: the plan, in plan mode** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); next: P2-T01.a** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -58,6 +58,36 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
 | P10 | Hardening and launch | ⬜ |
+
+### Phase 2 tasks
+
+The owner approved the plan in `docs/plans/phase-02-plan.md` on 2026-12-06; its design decisions
+(ADR-035 to ADR-045) are binding. Each ADR is written into `docs/DECISIONS.md` by the task that
+builds it. One sub-task per session; T05 and T06 share a session.
+
+| Task | State | Notes |
+|---|---|---|
+| Phase 2 plan | ✅ approved 2026-12-06 | `docs/plans/phase-02-plan.md` |
+| P2-T01.a Groundwork: console components, `/r/[rid]` routing, Origin rule, advisories | ⬜ next | ADR-035, ADR-036, ADR-045 |
+| P2-T01.b Restaurant settings API | ⬜ | ADR-037; migration `0007` |
+| P2-T01.c Onboarding "Create your restaurant" and settings screens | ⬜ | |
+| P2-T02.a Storage package and assets API | ⬜ | ADR-040 |
+| P2-T02.b Image processing in the worker | ⬜ | |
+| P2-T02.c Upload component and seed photos | ⬜ | |
+| P2-T03 Categories (and kitchen stations in the picker) | ⬜ | |
+| P2-T04.a Money, menu rules, items API | ⬜ | ADR-038, ADR-039 (basis hash) |
+| P2-T04.b Item list and item drawer | ⬜ | |
+| P2-T05 + P2-T06 Modifier groups, options, ingredients | ⬜ | one session |
+| P2-T07.a Allergen API and seed | ⬜ | ADR-039 |
+| P2-T07.b Allergen tab, confirm modal, matrix | ⬜ | |
+| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ⬜ | ADR-041 |
+| P2-T08.b Publish bar and dialog, versions, diner preview page | ⬜ | |
+| P2-T09 Live availability | ⬜ | ADR-042 |
+| P2-T10.a Tables, areas, QR SVG and PDF | ⬜ | ADR-043; Arabic PDF check first |
+| P2-T10.b Tables screens and print dialog | ⬜ | |
+| P2-T11 Team management, devices, PIN switch screen | ⬜ | ADR-044 |
+| Security review of Phase 2 | ⬜ | `docs/SECURITY_REVIEW_P2.md` |
+| Docs pass, acceptance audit, Phase 2 PR, Demo checkpoint P2 | ⬜ | |
 
 ### Phase 1 tasks
 
@@ -77,7 +107,7 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-11-26, Phase 1 docs pass, head of the phase branch):** lint,
+**Last verified numbers (2026-11-26, Phase 1 docs pass; the Phase 2 plan changed no code):** lint,
 typecheck, format and build pass. Unit tests: 851 (shared 524, api 110, config 62, console 50,
 ui 46, db 32, mail 10, worker 9, diner 6, api-client 2). Integration: api 124, db 52, worker 14,
 config 2 of 4 (the other 2 assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16
@@ -88,20 +118,23 @@ second run wrote 0 rows. CI and Docker green on the docs head (all four images u
 
 ## 3. Next up (in this order, one per session)
 
-Each has a detailed prompt in `docs/sessions/`; the universal prompt in §0 also works.
+Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
+are in `docs/plans/phase-02-plan.md`.
 
-1. **Phase 2 plan: start in plan mode** — `docs/sessions/06-phase-2-plan.md`. Create the Phase 2
-   branch (§4), summarise the phase goal and Demo checkpoint P2, list P2-T01…T11 with the files to
-   touch and the sub-task splits, list open questions with recommended defaults, write
-   `docs/plans/phase-02-plan.md` and wait for approval (CLAUDE §2.2). No code.
-2. **P2-T01 Restaurant settings** — the first Phase 2 task once the plan is approved; it settles
-   the shadcn/ui question first (ADR-020). Then one task per session, in plan order.
+1. **P2-T01.a Groundwork for the first screens** (plan §"Tasks", P2-T01 .a). The console
+   components decision (ADR-035: hand-adapted on `radix-ui`, `lucide-react`, delete
+   `packages/ui/components.json`) and the new primitives with a mounted toast; owner pages move
+   under `/r/[rid]/…` with the root redirect and a restaurant switcher (ADR-036); the
+   idempotent-mutation helper; the Origin rule for cookie-authenticated writes, CORS split by path
+   and Better Auth's `trustedOrigins` reduced to the console (ADR-045, review item L3); the 18
+   moderate and 1 low advisories (§10). Write ADR-035, ADR-036 and ADR-045.
+2. **P2-T01.b Restaurant settings API**, then **P2-T01.c** the onboarding and settings screens.
+3. Then one sub-task per session in the plan's order: T02.a → T02.b → T02.c → T03 → T04.a →
+   T04.b → T05 + T06 → T07.a → T07.b → T08.a → T08.b → T09 → T10.a → T10.b → T11 → security
+   review → docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2).
 
-After Phase 1 the queue is the plan itself, task by task (titles from `IMPLEMENTATION_PLAN.md`):
+Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
-- **P2** settings · assets pipeline · categories · items editor · modifier groups · ingredients ·
-  allergen workflow · preview and publish · live availability · tables and QR printing · team
-  management (device and PIN screens go here).
 - **P3** routing and data · menu layout and theming · money formatting · dish sheet · search and
   filters · PWA and offline · analytics client · performance and accessibility pass.
 - **P4** device identity · join flow · realtime gateway · session state · draft items · shared
@@ -126,9 +159,9 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/02-restaurant-menu` for Phase 2. The Phase 2 plan
-  session creates it from `origin/master` (Phase 1 is merged there) and pushes it. Its PR goes to
-  `master` at the end of Phase 2. `phase/01-data-auth-tenancy` is finished: do not push to it.
+- **Phase branch (the shared truth):** `phase/02-restaurant-menu` for Phase 2, created from
+  `origin/master` on 2026-12-06. Its PR goes to `master` at the end of Phase 2.
+  `phase/01-data-auth-tenancy` is finished: do not push to it.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
 - **At the start of a session,** find the newest work. The session log (§12) names the branch
@@ -144,9 +177,9 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. PR #2 merged Phase 1 into `master` on 2026-12-06.
-  `phase/02-restaurant-menu` does not exist yet: the Phase 2 plan session creates it from
-  `origin/master`.
+- **Right now:** nothing pending. `phase/02-restaurant-menu` holds `master` plus the approved
+  Phase 2 plan and this handoff update; the plan session's branch `claude/laughing-gates-2ujoid`
+  is identical to it. Start P2-T01.a from `origin/phase/02-restaurant-menu`.
 
 ---
 
@@ -207,7 +240,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0005` are applied). Never `drizzle-kit push`.
+  migration (`0000`–`0006` are applied; Phase 2 starts at `0007`). Never `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
   live in `packages/db`. Inside a Drizzle `sql` template, columns render **without their table**:
   qualify by hand in correlated subqueries.
@@ -256,8 +289,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 |---|---|
 | Project rules | `CLAUDE.md` |
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
+| Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-034, all written) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-034, all written; ADR-035 to ADR-045 are decided in the Phase 2 plan and written by the task that builds each) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -274,7 +308,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Browser tests | `e2e/*.spec.ts` (shared console helpers in `e2e/console-helpers.ts`; seeded roles in `console.roles.spec.ts`), `playwright.config.ts` |
 | Phase 1 security review (findings, requests, real outputs) | `docs/SECURITY_REVIEW_P1.md` |
 | Phase 1 demo screens (en, ar) | `docs/demo/phase-01/` |
-| Per-session prompts | `docs/sessions/` (06 is the Phase 2 plan) |
+| Per-session prompts | `docs/sessions/` (01–06, done; from P2-T01 on the universal prompt in §0 is enough) |
 | Agent setup without Docker | `infra/scripts/agent-env.sh`, `infra/scripts/agent-services.sh`, `infra/scripts/mail-catcher.mjs` |
 
 ## 9. Docs debt (clear it in the task that touches the area)
@@ -343,10 +377,11 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **L1:** `/v1/auth/list-sessions` returns the user's other sessions with raw tokens (a full
     session only since F1); disable it or strip `token` before a sessions screen exists.
   - **L2:** `user.image` accepts any string, `javascript:` URLs included; validate before a
-    screen shows it.
+    screen shows it. The Phase 2 team list shows initials only (ADR-044).
   - **L3:** our own `/v1/*` writes do not check `Origin`; CSRF protection rests on SameSite=Lax
     and every write needing JSON or `Idempotency-Key` (preflight). Add an Origin check on
-    cookie-authenticated writes, since `m.` and `cdn.` share the cookie's site.
+    cookie-authenticated writes, since `m.` and `cdn.` share the cookie's site. Scheduled:
+    P2-T01.a (ADR-045), which also stops Better Auth and CORS trusting the diner origin.
   - **L4/L5:** rate limits trust `CLIENT_IP_HEADER` (hold the Cloudflare-only firewall rule;
     Tunnel or Authenticated Origin Pulls in P10) and give each IPv6 /64 its own bucket.
   - **L6:** the seed refuses `APP_ENV=production` but does not look at the target database; a local
@@ -365,7 +400,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - `pnpm audit` still lists 18 moderate and 1 low advisories (esbuild, glob, js-yaml, minimatch,
     next); the CI gate stops at high, so they do not fail CI. Renovate is not installed, so
     nothing updates dependencies automatically: new advisories turn the `audit` job red without
-    warning (as on 2026-12-06). Review the moderates early in Phase 2.
+    warning (as on 2026-12-06). Scheduled: P2-T01.a reviews the moderates.
   - Override `'engine.io-client>ws': 8.23.1` in `pnpm-workspace.yaml`: drop it once
     engine.io-client allows `ws` >= 8.23.
 
@@ -374,9 +409,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Phase 2 plan:** approve or change it when the Phase 2 plan session presents it. Before P2-T01
-  the plan needs the shadcn/ui answer (allow `ui.shadcn.com` for the agent, or keep hand-made
-  components, ADR-020).
+- **Phase 2 decisions (approved plan, "Open questions"):** work goes ahead on these defaults; say
+  if you want a different choice, ideally before the task named.
+  1. Console components: hand-made in shadcn's style; you do nothing (P2-T01.a).
+  2. New restaurants default to "diners order, staff approve" (P2-T01.b).
+  3. LBP prices for new restaurants rounded to the nearest 5,000 (P2-T01.b).
+  4. Product name and domain: needed before tents are printed for real tables (P2-T10).
+  5. Old menu versions answer "gone" with the new number, never served again (P2-T08).
+  6. A "free" tag allows a price of 0 (P2-T04).
+  7. Seed photos: two generated placeholders, unless you send two real dish photos (P2-T02).
 - **Seed decisions (ADR-033), say if you want them changed:** the side (fries, salad) and sugar
   options are seeded with their allergen impact **not confirmed** (SEED_DATA confirms only the
   protein and bread options), so diners will see "allergen impact not confirmed" on them; the local
@@ -385,14 +426,26 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   `docs/sessions/` already include it).
 - Repository visibility (public vs private), the licence text, branch protection on `master`,
   GHCR package visibility, the Renovate app.
-- Sentry projects, a native-speaker review of the Arabic copy, Node 26 timing, and the shadcn
-  registry host (before Phase 2).
-- From Phase 2 on: product name and domain, pricing, default ordering mode, LBP rounding, pilot
-  restaurants (`OWNER_CHECKLIST.md` §1).
+- Sentry projects, a native-speaker review of the Arabic copy (Phase 2 adds many console
+  strings), Node 26 timing.
+- Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-06 — Phase 2 plan · branch `claude/laughing-gates-2ujoid`
+- Created `phase/02-restaurant-menu` from `origin/master` (`a96b00f`) and pushed it. Planned Phase 2
+  in plan mode: two read-only explorations of the code, network checks (the shadcn registry and
+  GitHub downloads are still blocked; npm and the Docker Hub registry API work), then an
+  independent design review that changed the allergen confirmation rule (one basis hash,
+  confirm echoes it), the seed's second run (publish owns the restaurant's status), the Origin
+  rule (Better Auth and CORS stop trusting the diner origin), the preview (kept in Valkey, no new
+  secret), HEIC (refused) and the task order.
+- **The owner approved the plan** the same day. It is in `docs/plans/phase-02-plan.md`
+  (`c07fbe9`): ADR-035 to ADR-045, 11 tasks split into 18 sessions plus the security review and
+  the docs pass, 7 owner decisions answered with defaults (§11). No code changed.
+- **Session:** https://claude.ai/code/session_01YNpMivCk6kznniteZctQox
 
 ### 2026-12-06 — Phase 1 signed off and merged · branch `ccr-a326ee4c-joutzo`
 - The owner approved the Demo checkpoint P1 and asked to merge. This file and PROGRESS were updated

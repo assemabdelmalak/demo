@@ -7,13 +7,22 @@ Claude Code keeps this file up to date after **every** task.
 
 ## Current phase
 
-Phase 2 — Restaurant setup and menu management (console): **next is the plan**, in plan mode, on branch `phase/02-restaurant-menu` (created from `master`). Phase 1 is merged ([PR #2](https://github.com/assemabdelmalak/demo/pull/2), owner sign-off 2026-12-06). **Start every session at `docs/HANDOFF.md`**: status, next task, session log. Phase 0 is merged ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)); `master` is green and the first four images are in GHCR.
+Phase 2 — Restaurant setup and menu management (console): **plan approved on 2026-12-06** ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); **next is P2-T01.a**, on branch `phase/02-restaurant-menu` (created from `master`). Phase 1 is merged ([PR #2](https://github.com/assemabdelmalak/demo/pull/2), owner sign-off 2026-12-06). **Start every session at `docs/HANDOFF.md`**: status, next task, session log. Phase 0 is merged ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)); `master` is green and the first four images are in GHCR.
 
 **Environment note.** The agent's container has no Docker daemon. Anything that needs Docker (`pnpm dev:infra`, `pnpm test:int`, e2e-smoke, image builds) is verified in GitHub Actions. A task that depends on Docker is marked ✅ only after its CI job is green; until then it stays 🟨 "awaiting CI".
 
 **Local database (Phase 1).** The container does have PostgreSQL 16 and Redis binaries, so integration tests also run locally against them through `TEST_DATABASE_URL` and `TEST_VALKEY_URL`. CI stays the reference (PostgreSQL 17 with pgvector, Valkey 8): the two harness tests that assert that exact database fail locally by design, and a Docker-dependent task is still marked ✅ only after CI is green.
 
 ## Needs owner
+
+**Phase 2 decisions** (the approved plan's "Open questions"; work goes ahead on these defaults, say if you want a different choice before the task named)
+
+- [ ] **Default ordering mode for new restaurants:** "diners order, staff approve" (GROUP_ORDERING §2, ADR-007); the database default changes from `browse_only` to match (P2-T01.b). No effect until ordering exists (Phase 4).
+- [ ] **LBP display for new restaurants:** rounded to the nearest 5,000; each restaurant can change it (P2-T01.b).
+- [ ] **Product name and domain:** needed before tents are printed for real tables, since a tent shows `m.<domain>/t/…` (P2-T10). Until then, print only test tents.
+- [ ] **Old menu versions:** only the current version is served; an older link answers "gone" with the new number, so a corrected allergen fact is never served again from our servers (P2-T08).
+- [ ] **Free dishes:** a new "free" tag allows a price of 0 (tap water, bread); every other dish needs a price above 0 (P2-T04).
+- [ ] **Seed photos:** two generated placeholder images, unless you send two real dish photos (P2-T02).
 
 **Phase 1 demo checkpoint**
 
@@ -31,9 +40,9 @@ Phase 2 — Restaurant setup and menu management (console): **next is the plan**
 **When convenient (code is ready; it stays off until you do this)**
 
 - [ ] **Sentry** (OWNER_CHECKLIST §2): an org and four projects (api, worker, diner, console). DSNs go into Coolify when we deploy. For readable browser stack traces, add the GitHub secret `SENTRY_AUTH_TOKEN` and the variables `SENTRY_ORG`, `SENTRY_PROJECT_DINER` and `SENTRY_PROJECT_CONSOLE`.
-- [ ] **Arabic copy review.** The few Arabic UI strings in `apps/*/messages/ar.json` were written by the agent. A native-speaker review before pilots, please.
+- [ ] **Arabic copy review.** The Arabic UI strings in `apps/*/messages/ar.json` were written by the agent, and Phase 2 adds many console strings. A native-speaker review before pilots, please.
 - [ ] **Node.js 26.** Node 26 becomes LTS on 2026-10-28; we're on Node 24 (supported until April 2028, ADR-011). Say if you want the move planned; Renovate holds Node majors on its dependency dashboard until approved.
-- [ ] **Before Phase 2: shadcn/ui registry.** The agent's environment blocks `ui.shadcn.com`, so `shadcn add` cannot run (ADR-020). Either allow that host in the cloud environment's network settings, or say that hand-adapted components are fine.
+- [x] **Before Phase 2: shadcn/ui registry.** Settled by the approved Phase 2 plan: components stay hand-adapted in shadcn's style, nothing for you to do (ADR-035, written in P2-T01.a). Allowing `ui.shadcn.com` later is still possible and changes nothing already built.
 - [ ] **Seed decisions (ADR-033).** SEED_DATA does not say whether the side (fries, salad) and sugar options have a confirmed allergen impact, so they are seeded as not confirmed and diners will see "allergen impact not confirmed" on them. Say if they should be confirmed as adding nothing. The local super admin's password is `DemoAdmin!2026`.
 - [ ] **Before staging exists: demo passwords there.** The seed's accounts use the passwords written in this repository, wherever it runs. Fine locally; on staging anyone who reads the repository could sign in to the demo organisation. Decide whether staging gets its own demo passwords.
 - [x] **Security review (2026-11-26): per-address limits.** Approved by the owner on 2026-11-26 and built (ADR-034). Sign-in by password and by emailed code is limited per IP only (M1, M2 in `docs/SECURITY_REVIEW_P1.md`). Adding a per-address limit stops guessing from many IPs but lets anyone hold a victim's sign-in shut for a few minutes by failing on purpose. Recommended: add it before staging (5 codes an hour per address; a 15-minute pause after 10 wrong passwords). Say yes, or a different trade.
@@ -86,13 +95,21 @@ Plan approved by the owner on 2026-11-11. Sub-task splits and run order: T01 →
 
 Add rows as each task completes.
 
+### Phase 2
+
+Plan approved by the owner on 2026-12-06 (`docs/plans/phase-02-plan.md`). Sub-task splits and run order: T01.a–c → T02.a–c → T03 → T04.a–b → T05 + T06 (one session) → T07.a–b → T08.a–b → T09 → T10.a–b → T11 → security review → docs pass and PR. Decisions are ADR-035 to ADR-045, each written by the task that builds it.
+
+| Task | Status | Date | Notes / follow-ups | PR |
+|---|---|---|---|---|
+| Phase 2 plan | ✅ | 2026-12-06 | Branch `phase/02-restaurant-menu` created from `master` (`a96b00f`). Plan written in plan mode after two read-only explorations, network checks and an independent design review (allergen basis hash echoed by confirm, seed publish owning the restaurant's status, Origin and CORS rules, preview kept in Valkey, HEIC refused, task order). Owner decisions answered with defaults ("Needs owner" above). No code changed. | |
+
 ## Carried into later phases
 
 Small items found by the Phase 0 acceptance audit that belong with later work. Each is picked up by the task named.
 
 - ~~**P1-T06 (first real queue producer):**~~ done 2026-11-23: the stack E2E (`e2e/console.auth.spec.ts`) invites a staff member through the API and waits for the worker's email in Mailpit. An in-process test was not possible without importing one app into the other.
 - ~~**P1-T08:**~~ done 2026-11-26: the e2e-smoke job migrates, seeds twice (the second run must write nothing) and runs the seeded-role browser tests.
-- **P2-T01 (first console screens):** finish the shadcn/ui setup or keep hand-adapting components (ADR-020).
+- **P2-T01 (first console screens):** settled by the Phase 2 plan: keep hand-adapting components (ADR-035, written in P2-T01.a; supersedes the open part of ADR-020).
 - **P3 (first diner sheet):** the 220 ms open and close animation for sheets (UX §4), verified in a browser. `SheetContent` has the transition classes but no open or closed transform yet.
 - **P7:** the `eval-ai` CI job (TESTING §6).
 
