@@ -361,6 +361,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     but a later hardening pass (P10-T01 at the latest) could disable the ones never needed.
   - `docs/demo/phase-NN/` holds review screenshots in the repository (about 0.7 MB per phase).
 
+- **New on 2026-12-06:**
+  - `pnpm audit` still lists 18 moderate and 1 low advisories (esbuild, glob, js-yaml, minimatch,
+    next); the CI gate stops at high, so they do not fail CI. Renovate is not installed, so
+    nothing updates dependencies automatically: new advisories turn the `audit` job red without
+    warning (as on 2026-12-06). Review the moderates early in Phase 2.
+  - Override `'engine.io-client>ws': 8.23.1` in `pnpm-workspace.yaml`: drop it once
+    engine.io-client allows `ws` >= 8.23.
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -390,6 +398,12 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
 - The owner approved the Demo checkpoint P1 and asked to merge. This file and PROGRESS were updated
   on `phase/01-data-auth-tenancy` first, then [PR #2](https://github.com/assemabdelmalak/demo/pull/2) was merged into `master` (merge commit, like
   PR #1). Phase 2 starts with its plan on a new branch `phase/02-restaurant-menu` from `master`.
+- **Found before merging:** the `audit` job had turned red since 2026-11-26 because new advisories
+  were published: `cross-spawn` 7.0.6 (one critical, two high; Windows-only, dev tools via ESLint)
+  and `ws` 8.21.3 (high; Node-side Socket.IO client). `cross-spawn` moved to 7.1.2 in the
+  lockfile; `ws` needs an override (`'engine.io-client>ws': 8.23.1` in `pnpm-workspace.yaml`)
+  because the latest engine.io-client still pins `~8.21.0` (`20a3ea1`). Gates and the 851 unit
+  tests pass.
 - **Session:** https://claude.ai/code/session_01YNpMitNWR3sRGk8wJDXNmF
 
 ### 2026-11-26 — Phase 1 docs pass, acceptance audit, PR #2 · branch `ccr-a326ee4c-joutzo`
