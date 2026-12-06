@@ -240,5 +240,9 @@
   },
   "placeholder": {
     "body": "This page arrives in a later phase. There's nothing to set up here yet."
+  },
+  "toast": {
+    "region": "Notifications",
+    "close": "Dismiss"
   }
 }
