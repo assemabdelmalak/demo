@@ -25,6 +25,7 @@ import { Switch } from './switch.js';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table.js';
 import { Textarea } from './textarea.js';
 import { Toaster, useToast } from './toaster.js';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -267,6 +268,28 @@ describe('Popover', () => {
     expect($('[data-slot="popover-content"]')?.textContent).toBe('Pick a colour');
     press($('[data-slot="popover-content"]'), 'Escape');
     expect($('[data-slot="popover-content"]')).toBeNull();
+  });
+});
+
+describe('Tooltip', () => {
+  it('opens on keyboard focus, describes its trigger and closes on Escape', () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <Tooltip>
+          <TooltipTrigger>Help</TooltipTrigger>
+          <TooltipContent>Shown to diners at the next publish</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>,
+    );
+    const trigger = $('button');
+    act(() => {
+      trigger?.focus();
+    });
+    const tooltip = $('[role="tooltip"]');
+    expect(tooltip?.textContent).toBe('Shown to diners at the next publish');
+    expect(trigger?.getAttribute('aria-describedby')).toBe(tooltip?.id);
+    press(trigger, 'Escape');
+    expect($('[role="tooltip"]')).toBeNull();
   });
 });
 
