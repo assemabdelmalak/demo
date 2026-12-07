@@ -40,7 +40,7 @@ export function namespacesForRoom(room: string): readonly RealtimeNamespace[] | 
 export const realtimeRoomSchema = z
   .string()
   .max(100)
-  .refine((room) => namespacesForRoom(room) !== undefined, { message: 'Unknown realtime room' });
+  .refine((room) => namespacesForRoom(room) !== undefined, { error: 'Unknown realtime room' });
 
 /** Dotted lower-case names, e.g. `session.updated`; never one of Socket.IO's reserved events. */
 export const realtimeEventTypeSchema = z
@@ -54,7 +54,7 @@ export const MAX_REALTIME_PAYLOAD_BYTES = 8_192;
 const payloadSchema = z
   .record(z.string(), z.unknown())
   .refine((payload) => JSON.stringify(payload).length <= MAX_REALTIME_PAYLOAD_BYTES, {
-    message: `Payload over ${String(MAX_REALTIME_PAYLOAD_BYTES)} bytes`,
+    error: `Payload over ${String(MAX_REALTIME_PAYLOAD_BYTES)} bytes`,
   });
 
 /** What a mutation puts in the outbox, in the same transaction as the change. */

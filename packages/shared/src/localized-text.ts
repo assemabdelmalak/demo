@@ -14,6 +14,6 @@ export function localizedTextSchema(maxLength = 200) {
   return z
     .strictObject(Object.fromEntries(LOCALES.map((locale) => [locale, text.optional()])))
     .refine((value) => Object.values(value).some((entry) => entry !== undefined), {
-      message: 'At least one language is required',
+      error: 'At least one language is required',
     }) as z.ZodType<LocalizedText>;
 }
