@@ -20,7 +20,7 @@
     "@radd/db": "workspace:*",
     "@radd/mail": "workspace:*",
     "@radd/shared": "workspace:*",
-    "@sentry/node": "11.8.0",
+    "@sentry/node": "11.23.0",
     "bullmq": "6.3.17",
     "ioredis": "5.11.1",
     "nestjs-pino": "5.3.1",
