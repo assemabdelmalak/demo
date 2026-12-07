@@ -129,7 +129,7 @@ One sub-task per session; T05 and T06 share a session. The splits follow IMPLEME
 - **.a Groundwork for the first screens**
   - ADR-035 primitives in `packages/ui/src/components/` with tests; `ToastProvider` in `apps/console/src/app/layout.tsx`; delete `packages/ui/components.json`; add `lucide-react`.
   - ADR-036 routing: owner pages move to `apps/console/src/app/(owner)/r/[rid]/…`; `lib/navigation.ts` links; `lib/restaurant.server.ts` (`requireRestaurant(rid)`); the root redirect (`destinationFor`); the restaurant switcher in `components/shell/`; `e2e/console.roles.spec.ts` follows the new links with the same assertions. An organisation without a restaurant sees a short "No restaurant yet" page until T01.c.
-  - `apps/console/src/lib/use-idempotent-mutation.ts`: one key per attempt, kept across network retries, dropped after a 4xx (generalises the onboarding form).
+  - `apps/console/src/lib/use-idempotent-mutation.ts`: one key per attempt, kept across network retries, dropped after a final 4xx (not 408, 429 or `409 IDEMPOTENCY_IN_PROGRESS`, ADR-046) (generalises the onboarding form).
   - ADR-045: the Origin rule (Fastify `onRequest` hook in `apps/api/src/app.factory.ts`), CORS split by path, Better Auth's `trustedOrigins` (`apps/api/src/auth/auth.config.ts`), `Origin` set by `apps/console/src/lib/api.server.ts`; integration tests (each path rule, missing and `null` origins, the PIN switch, Better Auth from the diner origin refused).
   - The 18 moderate and 1 low advisories (HANDOFF §10): upgrade where a fixed version is at least 3 days old; record what remains.
   - Tests: UI component tests; console unit tests (navigation, redirect, mutation helper); API Origin and CORS tests; the role browser tests.

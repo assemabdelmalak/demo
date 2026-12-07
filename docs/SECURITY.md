@@ -38,6 +38,7 @@ Baseline is OWASP ASVS L1 for the whole system, with L2 for authentication, sess
 
 **AuthN / AuthZ**
 - Better Auth configured with trusted origins, secure cookies on the parent domain, and session expiry of 7 days (sliding) for the console. Staff device sessions last 12 h.
+- Every write that carries a cookie must send an `Origin` allowed for its path: the diner origin only on `/v1/public/*`, the console origin everywhere else (ADR-045). CORS follows the same rule. Realtime handshakes check it too (P4).
 - Permission checks happen in services (`assertCan(actor, action, resource)`) using `packages/shared/permissions.ts`. Controllers never decide permissions alone.
 - Super admin requires an allowlisted email and TOTP. All admin actions are audited. Impersonation is read-only and time-boxed.
 

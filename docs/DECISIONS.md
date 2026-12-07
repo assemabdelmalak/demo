@@ -165,6 +165,7 @@ Format: `ADR-NNN — Title · Date · Status`, then Context, Decision, Consequen
 - **Context.** P0-T06 asks for shadcn/ui "initialised in the package". The shadcn registry (`ui.shadcn.com`) is blocked by the agent environment's network policy, so `shadcn init` and `shadcn add` cannot run. The Phase 0 acceptance audit also found that `packages/ui/components.json` does not describe a working setup: its aliases (`@radd/ui/components`, `@radd/ui/lib/cn`, `@radd/ui/hooks`) match no package export or tsconfig path, `lucide-react` is not installed, and `console.css` maps no `muted`, `accent` or `primary-foreground` colour, because `muted`, `accent` and `primary` already name restaurant tokens used by the shared primitives.
 - **Decision.** The Phase 0 primitives (Button, Sheet, Tabs, Chip, Price, Avatar, Skeleton, Toast) stay hand-written on Radix in shadcn's style, reading the Radd tokens. `components.json` stays as the record of the intended setup. P2-T01 decides, before the first console screen, between two options: make the CLI usable (working aliases, `lucide-react`, shadcn colour names mapped inside the console scope only) or keep adapting each component by hand.
 - **Consequences.** A stock shadcn component pasted into the console today would be mis-coloured, so none may be added before P2-T01 settles this. The diner is unaffected: it uses only the shared primitives.
+- **Superseded by ADR-035** (2026-12-07): components stay hand-adapted; `components.json` is deleted.
 
 ## ADR-021 — Database roles: superuser bootstrap, migrations as the schema owner · 2026-11-13 · Accepted
 
@@ -208,6 +209,7 @@ Format: `ADR-NNN — Title · Date · Status`, then Context, Decision, Consequen
   - **Organisations.** Creator becomes `owner`; only verified users may create one; at most 3 owned organisations (`MAX_OWNED_ORGANIZATIONS`). Better Auth's role statements are kept for the endpoints our services delegate to: owners get its owner statements, managers its admin statements, staff and kitchen none; `auth-roles.test.ts` fails if they drift from ADR-025. Suspended organisations cannot invite or accept invitations. Organisation fields `plan`, `status`, `country` and the terms fields are not writable by clients.
   - **Privacy.** Telemetry is off. Better Auth's logger goes to ours at warn and above, keeping only messages and error names.
 - **Consequences.** The console uses Better Auth's React client for the account pages and our typed client for everything else. A Better Auth upgrade must be checked against this list (disabled paths, hooks, schema); the pinned version's docs live in its GitHub tag (HANDOFF §7). With Valkey down nobody can sign in, by design.
+- **Superseded in part by ADR-045** (2026-12-07): Better Auth's trusted origins are the console origin only, taken from `CONSOLE_PUBLIC_URL`; `TRUSTED_ORIGINS` is gone.
 
 ## ADR-024 — Request model: default-deny route policies, one tenant transaction per request · 2026-11-15 · Accepted
 
@@ -341,3 +343,47 @@ Format: `ADR-NNN — Title · Date · Status`, then Context, Decision, Consequen
   - The pause fails closed like the auth limiter: if Valkey cannot be read, password sign-in answers `429`.
   - `AuthModule` options `codeRequestLimit` (both code caps) and `signInLockout` let tests turn them off; both are on by default.
 - **Consequences.** Anyone who knows an address can keep its owner from signing in by password for up to 15 minutes at a time, and from receiving codes for up to an hour; the owner accepted this trade. Code sign-in (`/sign-in/email-otp`) is not paused by wrong passwords, so a paused user can still get in by code while their codes last. Support may need to explain the pause; it ends by itself.
+
+## ADR-035 — Console components: hand-adapted on Radix, icons from lucide · 2026-12-07 · Accepted
+
+Supersedes ADR-020.
+
+- **Context.** ADR-020 left P2-T01 to choose between making the shadcn CLI work and adapting components by hand. The registry (`ui.shadcn.com`) is still blocked in the agent environment, the Phase 1 primitives work, and Phase 2's screens need dialogs, selects, switches, tables and toasts.
+- **Decision.**
+  - Components stay hand-adapted from shadcn's patterns on the `radix-ui` package, reading the Radd tokens. No CLI; `packages/ui/components.json` is deleted, as it described a setup that never worked.
+  - Added in P2-T01.a, with tests (focus, keyboard, labels, RTL): Dialog, AlertDialog, Select, Switch, Checkbox, Textarea, SegmentedControl (a Radix radio group), Popover, Tooltip, Table, and a `Toaster` with `useToast()` mounted in the console's root layout (its region and close labels come from the catalogues).
+  - Icons come from `lucide-react`, always decorative (`aria-hidden`) next to visible or screen-reader text.
+  - Drag and drop (`@dnd-kit/core`, `@dnd-kit/sortable`) and `@tanstack/react-table` are added with the first screen that uses them (P2-T03 and P2-T04/T07), not before.
+- **Consequences.** Each new component costs a little hand work and its own tests. A stock shadcn component still may not be pasted in unadapted. If the owner later allows `ui.shadcn.com`, components can be pulled one at a time and adapted the same way.
+
+## ADR-036 — The restaurant lives in the console's URL · 2026-12-07 · Accepted
+
+- **Context.** An organisation can have several restaurants, and every owner API route is `/v1/restaurants/{rid}/…`, but the Phase 1 owner pages (`/menu`, `/team`, …) named none. A restaurant kept in a hidden cookie or in local state would let two tabs edit different restaurants by mistake and would make links unshareable.
+- **Decision.**
+  - Owner and manager pages live under `/r/{rid}/{section}` (menu, allergens, tables, team, insights, settings); `/r/{rid}` opens the menu. The layout checks the shell (ADR-030), then asks the API for the restaurant: a malformed ID, a missing restaurant and another organisation's restaurant all show the console's 404 page, as the API answers 404 for all three.
+  - `/` sends an owner or manager to the restaurant they used last, else the first in creation order, else to "No restaurant yet" (`/onboarding/restaurant`). The last one is a cookie, `radd_console_restaurant` (HttpOnly, SameSite=Lax, 180 days), that `proxy.ts` sets on owner pages but not on router prefetches. It is a hint only: `/` uses it just when `GET /v1/restaurants` lists that restaurant for the visitor.
+  - With more than one restaurant, a switcher sits at the top of the navigation (the column from `md`, the menu sheet below it). Each choice is a link to the same section of the other restaurant; anything deeper belongs to the old restaurant and is dropped.
+  - The header names the restaurant (in the reader's language, else its default language, else any, else its slug), then the organisation and role.
+  - "No restaurant yet" says the organisation has none and offers sign-out; once a restaurant exists it redirects there. P2-T01.c turns it into "Create your restaurant".
+  - Staff and kitchen shells keep their flat paths for now; their restaurant scope is decided with their screens.
+- **Consequences.** Links can be shared and two tabs can work on different restaurants. Next.js renders a layout and its page in parallel, so a page under `/r/[rid]` that loads data must call `requireRestaurant(rid)` itself (it is cached per request) rather than rely on the layout's check. The Phase 1 paths (`/menu`, `/team`, …) now answer 404; the console has no users yet. The restaurant list is one page of 100, more than any plan allows; a larger organisation would need a paged switcher.
+
+## ADR-045 — An allowed Origin for every cookie-carrying write, by path · 2026-12-07 · Accepted
+
+Supersedes ADR-023's origin bullet. Closes security review item L3.
+
+- **Context.** The session cookie lives on the parent domain, so the diner (`m.`) and the CDN (`cdn.`) are the same site as the console: SameSite=Lax does not stop a script there from writing with an owner's cookie. Our own `/v1/*` writes did not check `Origin` (L3 of `docs/SECURITY_REVIEW_P1.md`); Better Auth did, but `TRUSTED_ORIGINS` included the diner, so a script on `m.` could call its account writes; and credentialed CORS let the diner origin read any route, the team list included.
+- **Decision.**
+  - A root Fastify `onRequest` hook (`apps/api/src/common/origin-policy.ts`), which runs before the auth bridge, Bull Board and every Nest route, checks each POST, PUT, PATCH and DELETE that carries a non-empty `Cookie` header. A missing, empty or `null` `Origin` answers `403 FORBIDDEN` ("Origin header required"); an origin not allowed for the path answers `403 FORBIDDEN` ("Cross-origin request refused").
+  - Allowed origins by path: `/v1/public/*` accepts the diner and the console; Bull Board (`/v1/admin/queues/*`) accepts the API's own origin, where its page runs; every other route, `/v1/auth/*` and the PIN switch included, accepts the console only. The path is the matched route's template, so percent-encoding cannot make a console route look public; preflights and unmatched requests use the URL's path.
+  - Requests without a cookie are not checked: nothing ambient acts in anyone's name.
+  - CORS follows the same lists (the API's own origin needs none).
+  - Better Auth's `trustedOrigins` is the console origin only, a second layer on its routes. The origins come from `CONSOLE_PUBLIC_URL`, `DINER_PUBLIC_URL` and `BETTER_AUTH_URL`; `TRUSTED_ORIGINS` is removed.
+  - Node's `fetch` sends no `Origin`, so the console's `serverApiClient` sends its own on every call. The diner's server-side client must do the same from P3.
+- **Consequences.** A script on another subdomain can no longer act or read as a signed-in owner. A new browser app or origin has to be added to the policy on purpose. Scripts and tests that call the API with a cookie must send `Origin` (the browser tests do). The P4 `/staff` socket namespace must check `Origin` on its handshake too (P4-T03).
+
+## ADR-046 — The console keeps an Idempotency-Key until the outcome is final · 2026-12-07 · Accepted
+
+- **Context.** API §1 and ADR-015 make every menu, session and payment write take an `Idempotency-Key`; the API replays 2xx and deterministic 4xx outcomes but never 5xx, 401, 403, 408 or 429. P2-T01.a asks for one helper for the console's forms ("one key per attempt, kept across network retries, dropped after a 4xx"). Some 4xx answers do not mean the write was refused: `409 IDEMPOTENCY_IN_PROGRESS` means the first request is still running, and a 502 from a proxy can hide a write that completed.
+- **Decision.** `useIdempotentMutation` (`apps/console/src/lib/use-idempotent-mutation.ts`) keys each attempt by its input (a fingerprint with object keys sorted). The same input reuses the key; a different input gets a new one. The key is **kept** after no answer, any 5xx, 408, 429 and `409 IDEMPOTENCY_IN_PROGRESS`, and **dropped** after a success or any other 4xx. An older attempt's answer never ends a newer one.
+- **Consequences.** Retrying after a lost, failed or uncertain answer cannot write twice. After a final refusal (`SLUG_TAKEN`, validation) the corrected form is checked afresh. The onboarding form now keeps its key after a 5xx or 429, where it used to drop it.

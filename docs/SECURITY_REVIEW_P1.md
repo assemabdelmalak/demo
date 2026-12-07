@@ -16,7 +16,8 @@ position can send; **Medium** = weakens a control or needs resources (many IPs) 
 | F2 | Better Auth's member reads gave every member everyone's PIN hash | High | Fixed, `3a225db` |
 | M1 | Emailed sign-in codes are limited per IP only | Medium | Fixed, `f7e8962` (ADR-034) |
 | M2 | Password sign-in is limited per IP only | Medium | Fixed, `f7e8962` (ADR-034) |
-| L1–L7 | Defence in depth and operations | Low | Open (HANDOFF §10) |
+| L3 | Our own `/v1/*` writes did not check `Origin` | Low | Fixed, `7bc8d25` (ADR-045) |
+| L1, L2, L4–L7 | Defence in depth and operations | Low | Open (HANDOFF §10) |
 
 ## F1 · PIN session escape through the cookie header (High, fixed)
 
@@ -119,7 +120,9 @@ Both failed before the fix (`expected 200 to be 429`) and pass after.
   write needs JSON or an `Idempotency-Key` header (a `text/plain` cross-origin POST got
   `400 IDEMPOTENCY_KEY_REQUIRED`), and the preflight gives a foreign origin no CORS headers. But
   the session cookie lives on the parent domain, so `m.` and `cdn.` are the same site; an `Origin`
-  check on cookie-authenticated writes would stop that ever mattering.
+  check on cookie-authenticated writes would stop that ever mattering. **Fixed** in `7bc8d25`
+  (P2-T01.a, ADR-045): such writes now need an allowed `Origin` by path, and the diner origin is
+  no longer trusted by Better Auth.
 - **L4 · Rate limits trust `CLIENT_IP_HEADER`.** With `cf-connecting-ip` configured, anyone who
   reaches the origin directly picks their own IP. SECURITY §6 already says the firewall accepts
   only Cloudflare's ranges; Cloudflare Tunnel or Authenticated Origin Pulls would make it hold

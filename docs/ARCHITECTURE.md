@@ -126,7 +126,7 @@ Route groups:
 
 Layouts are role-gated and work on phone and tablet. Built with shadcn/ui (hand-adapted for now, ADR-020).
 
-As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-in (password or code, then two-factor), password reset, two-factor settings, invitation acceptance and onboarding step 0. `(owner)` serves owners and managers. The console's server checks the role on every shell and sends a member to their own shell; super admins see `(admin)`. Shared tablets switch staff by PIN through the API (ADR-026); their screens arrive in P2-T11.
+As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-in (password or code, then two-factor), password reset, two-factor settings, invitation acceptance and onboarding step 0. `(owner)` serves owners and managers, under `/r/{restaurant}/…` since P2-T01.a (ADR-036): `/` opens the restaurant used last, and an organisation without one sees "No restaurant yet". The console's server checks the role on every shell and sends a member to their own shell; super admins see `(admin)`. Shared tablets switch staff by PIN through the API (ADR-026); their screens arrive in P2-T11.
 
 ### apps/api (NestJS + Fastify)
 
@@ -146,7 +146,7 @@ As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-
   - problem+json filter
   - throttler (Valkey storage)
   - Helmet
-  - CORS allowlist
+  - CORS and the `Origin` rule, by path (ADR-045)
   - idempotency interceptor
 
 ### apps/worker (NestJS standalone + BullMQ)

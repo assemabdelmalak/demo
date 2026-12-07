@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); next: P2-T01.a** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07; next: P2-T01.b** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -68,8 +68,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | Task | State | Notes |
 |---|---|---|
 | Phase 2 plan | ✅ approved 2026-12-06 | `docs/plans/phase-02-plan.md` |
-| P2-T01.a Groundwork: console components, `/r/[rid]` routing, Origin rule, advisories | ⬜ next | ADR-035, ADR-036, ADR-045 |
-| P2-T01.b Restaurant settings API | ⬜ | ADR-037; migration `0007` |
+| P2-T01.a Groundwork: console components, `/r/[rid]` routing, Origin rule, advisories | ✅ CI green ([CI 127](https://github.com/assemabdelmalak/demo/actions/runs/47865237198), [Docker 86](https://github.com/assemabdelmalak/demo/actions/runs/47865237528)) | Done 2026-12-07, see §12; ADR-035, ADR-036, ADR-045, ADR-046 |
+| P2-T01.b Restaurant settings API | ⬜ next | ADR-037; migration `0007` |
 | P2-T01.c Onboarding "Create your restaurant" and settings screens | ⬜ | |
 | P2-T02.a Storage package and assets API | ⬜ | ADR-040 |
 | P2-T02.b Image processing in the worker | ⬜ | |
@@ -107,12 +107,12 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-11-26, Phase 1 docs pass; the Phase 2 plan changed no code):** lint,
-typecheck, format and build pass. Unit tests: 851 (shared 524, api 110, config 62, console 50,
-ui 46, db 32, mail 10, worker 9, diner 6, api-client 2). Integration: api 124, db 52, worker 14,
-config 2 of 4 (the other 2 assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16
-by design; green in CI). Playwright: 57 passed (en + ar, full stack, seeded twice). The seed's
-second run wrote 0 rows. CI and Docker green on the docs head (all four images under 250 MB).
+**Last verified numbers (2026-12-07, P2-T01.a):** lint, typecheck, format and build pass.
+Unit tests: 912 (shared 524, api 123, console 79, ui 65, config 62, db 32, mail 10, worker 9,
+diner 6, api-client 2). Integration: api 133, db 52, worker 14, config 2 of 4 (the other 2
+assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16 by design; green in CI).
+Playwright: 57 passed (en + ar, full stack). `pnpm audit`: 5 moderate, all in test or build
+tools (§10). CI and Docker green on the code head (all four images under 250 MB).
 
 ---
 
@@ -121,14 +121,13 @@ second run wrote 0 rows. CI and Docker green on the docs head (all four images u
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T01.a Groundwork for the first screens** (plan §"Tasks", P2-T01 .a). The console
-   components decision (ADR-035: hand-adapted on `radix-ui`, `lucide-react`, delete
-   `packages/ui/components.json`) and the new primitives with a mounted toast; owner pages move
-   under `/r/[rid]/…` with the root redirect and a restaurant switcher (ADR-036); the
-   idempotent-mutation helper; the Origin rule for cookie-authenticated writes, CORS split by path
-   and Better Auth's `trustedOrigins` reduced to the console (ADR-045, review item L3); the 18
-   moderate and 1 low advisories (§10). Write ADR-035, ADR-036 and ADR-045.
-2. **P2-T01.b Restaurant settings API**, then **P2-T01.c** the onboarding and settings screens.
+1. **P2-T01.b Restaurant settings API** (plan §"Tasks", P2-T01 .b): settings schemas in
+   `packages/shared/src/dto/restaurants.ts` (`RestaurantTheme` moves to shared), `PATCH
+   /restaurants/{rid}`, the exchange rate and its history, slug availability, migration `0007`
+   (`slug_changed_at`, `restaurant_slug_available()`, the ordering-mode default), the
+   `restaurant.settings_changed` outbox event, `pnpm openapi`. Write ADR-037.
+2. **P2-T01.c** "Create your restaurant" at `/onboarding/restaurant` (it replaces the "No
+   restaurant yet" page, ADR-036; use `useIdempotentMutation`, ADR-046) and the settings screens.
 3. Then one sub-task per session in the plan's order: T02.a → T02.b → T02.c → T03 → T04.a →
    T04.b → T05 + T06 → T07.a → T07.b → T08.a → T08.b → T09 → T10.a → T10.b → T11 → security
    review → docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2).
@@ -177,9 +176,9 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` holds `master` plus the approved
-  Phase 2 plan and this handoff update; the plan session's branch `claude/laughing-gates-2ujoid`
-  is identical to it. Start P2-T01.a from `origin/phase/02-restaurant-menu`.
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T01.a
+  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T01.b from
+  `origin/phase/02-restaurant-menu`.
 
 ---
 
@@ -378,10 +377,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     session only since F1); disable it or strip `token` before a sessions screen exists.
   - **L2:** `user.image` accepts any string, `javascript:` URLs included; validate before a
     screen shows it. The Phase 2 team list shows initials only (ADR-044).
-  - **L3:** our own `/v1/*` writes do not check `Origin`; CSRF protection rests on SameSite=Lax
-    and every write needing JSON or `Idempotency-Key` (preflight). Add an Origin check on
-    cookie-authenticated writes, since `m.` and `cdn.` share the cookie's site. Scheduled:
-    P2-T01.a (ADR-045), which also stops Better Auth and CORS trusting the diner origin.
+  - **L3 is fixed** (P2-T01.a, ADR-045): cookie-carrying writes need an allowed `Origin` by
+    path, and Better Auth and CORS no longer trust the diner origin.
   - **L4/L5:** rate limits trust `CLIENT_IP_HEADER` (hold the Cloudflare-only firewall rule;
     Tunnel or Authenticated Origin Pulls in P10) and give each IPv6 /64 its own bucket.
   - **L6:** the seed refuses `APP_ENV=production` but does not look at the target database; a local
@@ -397,12 +394,29 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - `docs/demo/phase-NN/` holds review screenshots in the repository (about 0.7 MB per phase).
 
 - **New on 2026-12-06:**
-  - `pnpm audit` still lists 18 moderate and 1 low advisories (esbuild, glob, js-yaml, minimatch,
-    next); the CI gate stops at high, so they do not fail CI. Renovate is not installed, so
-    nothing updates dependencies automatically: new advisories turn the `audit` job red without
-    warning (as on 2026-12-06). Scheduled: P2-T01.a reviews the moderates.
+  - Renovate is not installed, so nothing updates dependencies automatically: new advisories
+    turn the `audit` job red without warning (as on 2026-12-06).
   - Override `'engine.io-client>ws': 8.23.1` in `pnpm-workspace.yaml`: drop it once
     engine.io-client allows `ws` >= 8.23.
+
+- **New in P2-T01.a:**
+  - `pnpm audit` lists 5 moderate advisories with no fixed release reachable, all in test or
+    build tools and never in an image: `esbuild` 0.18.20 inside `drizzle-kit` 0.31.11 (the
+    latest; the advisory is about esbuild's dev server, which drizzle-kit never starts), and
+    `glob` 10.5.0 with `minimatch` 9.0.9 inside `testcontainers` 12.2.2 (the latest; it still
+    uses `archiver` 7). The CI gate stops at high. Recheck when either package updates.
+  - The Sentry SDKs moved from 11.8 to 11.23 to clear a build-time advisory. No DSN is set
+    yet, so error reporting to a real Sentry project is untested until the owner creates one (§11).
+  - Pages under `/r/[rid]` that load data must call `requireRestaurant(rid)` themselves: Next.js
+    renders a layout and its page in parallel, so the layout's check does not guard the page's
+    own fetches (ADR-036). The API still answers 404 for another organisation's restaurant.
+  - The restaurant list is read as one page of 100; an organisation with more would need a
+    paged switcher. Staff and kitchen shells are not scoped to a restaurant yet.
+  - Anything that calls the API with a cookie must send `Origin` (ADR-045): the diner's
+    server-side client in P3, scripts using `curl`, and the P4 `/staff` socket handshake, which
+    must check it too (P4-T03).
+  - One local `pnpm test` run stopped after 6 of 16 tasks without showing a failure; the next
+    three runs and CI passed. Watch for a flaky unit test.
 
 ## 11. Owner: what only you can do
 
@@ -433,6 +447,38 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-06 to 2026-12-07 — P2-T01.a Groundwork for the first screens · branch `claude/cool-goodall-wrp3w2`
+- **What now works:** owner and manager pages live under each restaurant's address
+  (`/r/{restaurant}/menu`, …). Signing in opens the restaurant used last; an organisation with
+  several gets a switcher (same section, other restaurant) at the top of the navigation, on phones
+  in the menu sheet; one with none sees "No restaurant yet" until P2-T01.c. Another
+  organisation's restaurant is a 404. The header names the restaurant, then the organisation and
+  role. Cookie-carrying writes need an allowed `Origin` (security review L3 fixed): the diner
+  site can no longer act or read as a signed-in owner, at our routes or Better Auth's.
+- **Built:** ADR-045 Origin hook and CORS by path, `TRUSTED_ORIGINS` removed, the console's
+  server client sends its own origin (`7bc8d25`); ADR-035 primitives (Dialog, AlertDialog,
+  Select, Switch, Checkbox, Textarea, SegmentedControl, Popover, Tooltip, Table, Toaster),
+  `lucide-react`, `components.json` deleted (`3ac150f`, `c29f8ed`); ADR-046
+  `useIdempotentMutation`, the onboarding form uses it (`f86a180`); ADR-036 routing, switcher,
+  last-restaurant cookie in `proxy.ts`, "No restaurant yet" (`42b70ae`).
+- **Advisories:** 19 → 5. Next.js 16.4.6, @nestjs/swagger 11.4.8 (js-yaml), Sentry 11.23.0
+  (`7a41bd6`); ESLint 10.16.0, typescript-eslint 8.74.0, eslint-plugin-import-x 4.18.1
+  (`f28e23f`: its import-order fix moved 110 import lines by `eslint --fix` only; a new rule is
+  off for the Nest apps). zod's deprecated `message` option replaced (`29d30a2`). The 5 left
+  have no fixed release (§10).
+- **Found on the way:** the Origin commit broke the console's session tests (their env mock
+  lacked `CONSOLE_PUBLIC_URL`; CI 123 red); fixed in `331e5b7` with only the mock changed.
+- **Tests:** unit 912 (api +13 Origin rule, console +29 routing, cookie, helper, restaurant
+  loading, ui +19 primitives); integration api 133 (+9: CORS and Origin by path, Better Auth
+  refusing the diner origin at both layers, the PIN switch from the console only); Playwright 57
+  (the account journey now covers "No restaurant yet", a foreign restaurant's 404 and switching
+  between two restaurants; the role tests follow the new links with the same assertions).
+- **Docs:** ADR-035, ADR-036, ADR-045, ADR-046 (ADR-020 superseded, ADR-023 in part); API.md
+  §1 and §2, DEPLOYMENT, SECURITY, ARCHITECTURE, the review report (L3 fixed), the plan's helper
+  wording.
+- **CI:** [CI 127](https://github.com/assemabdelmalak/demo/actions/runs/47865237198), [Docker 86](https://github.com/assemabdelmalak/demo/actions/runs/47865237528) on the code head; the phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-06 — Phase 2 plan · branch `claude/laughing-gates-2ujoid`
 - Created `phase/02-restaurant-menu` from `origin/master` (`a96b00f`) and pushed it. Planned Phase 2
