@@ -4,8 +4,8 @@ import { type Redis } from 'ioredis';
 
 import { DEFAULT_JOB_OPTIONS, QUEUE_NAMES, QUEUE_PREFIX } from '@radd/shared';
 
-import { QueueProducer } from './queue-producer';
 import { VALKEY } from '../valkey/valkey.module';
+import { QueueProducer } from './queue-producer';
 
 /** Producer side only: the API enqueues, `apps/worker` processes. */
 @Global()

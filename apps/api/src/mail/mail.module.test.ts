@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMailer } from './mail.module';
 import { type ApiEnv } from '../config/env.module';
+import { createMailer } from './mail.module';
 
 const env = (overrides: Partial<ApiEnv>): ApiEnv =>
   ({

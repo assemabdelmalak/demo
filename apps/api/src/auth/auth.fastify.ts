@@ -2,6 +2,9 @@ import { type LoggerService } from '@nestjs/common';
 import { fromNodeHeaders } from 'better-auth/node';
 import { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 
+import { problemTypeBase, toProblem } from '../common/problem';
+import { sendProblem } from '../common/problem.filter';
+import { type ApiEnv } from '../config/env.module';
 import {
   ADDRESS_CODE_LIMIT,
   requestAddress,
@@ -13,9 +16,6 @@ import { type AuthSession } from './auth-session';
 import { type Auth } from './auth.config';
 import { authUrlParts, CLIENT_IP_HEADER, toAuthClientIp } from './auth.utils';
 import { PIN_SESSION_AUTH_PATHS, type PinSessionGate } from './pin-session';
-import { problemTypeBase, toProblem } from '../common/problem';
-import { sendProblem } from '../common/problem.filter';
-import { type ApiEnv } from '../config/env.module';
 
 /** Endpoints that email a code. Better Auth allows 3 a minute per IP and path; this caps the total. */
 export const CODE_REQUEST_PATHS: ReadonlySet<string> = new Set([

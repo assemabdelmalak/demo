@@ -3,9 +3,9 @@ import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/s
 import { SkipThrottle } from '@nestjs/throttler';
 import { type FastifyReply } from 'fastify';
 
+import { Public } from '../authz/access.decorators';
 import { HealthLiveDto, type HealthReady, HealthReadyDto } from './health.dto';
 import { ReadinessService } from './readiness.service';
-import { Public } from '../authz/access.decorators';
 
 @ApiTags('health')
 @Public()

@@ -4,6 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PRESETS } from '../theme/presets.js';
+import { ThemeProvider } from '../theme/theme-provider.js';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,8 +25,6 @@ import { Switch } from './switch.js';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table.js';
 import { Textarea } from './textarea.js';
 import { Toaster, useToast } from './toaster.js';
-import { PRESETS } from '../theme/presets.js';
-import { ThemeProvider } from '../theme/theme-provider.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

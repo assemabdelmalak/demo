@@ -5,8 +5,8 @@ import { type Job, UnrecoverableError } from 'bullmq';
 import { emailDomain, type EmailTemplate, type Mailer, redact, renderEmail } from '@radd/mail';
 import { type NotifyEmailPayload, QUEUES } from '@radd/shared';
 
-import { ReportingWorkerHost } from './reporting-worker-host';
 import { MAILER } from '../mail/mail.module';
+import { ReportingWorkerHost } from './reporting-worker-host';
 
 type TemplateBuilders = {
   [K in NotifyEmailPayload['template']]: (

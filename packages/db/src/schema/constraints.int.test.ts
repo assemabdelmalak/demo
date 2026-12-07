@@ -3,7 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { detectIntegrationRuntime, type StartedService, startPostgres } from '@radd/config/testing';
 
-import * as schema from './index.js';
 import { createDb, type DbHandle } from '../client.js';
 import {
   createCategory,
@@ -19,6 +18,7 @@ import {
   type Scope,
   type TestDatabase,
 } from '../testing/index.js';
+import * as schema from './index.js';
 
 const runtime = await detectIntegrationRuntime(['postgres']);
 

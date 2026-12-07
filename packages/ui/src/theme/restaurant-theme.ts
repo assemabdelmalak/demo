@@ -1,5 +1,5 @@
-import { DEFAULT_PRESET, PRESET_IDS, PRESETS, type PresetId, type ThemeColors } from './presets.js';
 import { contrastRatio, isHexColor, readableOn } from '../lib/contrast.js';
+import { DEFAULT_PRESET, PRESET_IDS, PRESETS, type PresetId, type ThemeColors } from './presets.js';
 
 /** `restaurants.theme` (DATA_MODEL §3); fields beyond these arrive with the theme editor (P2-T01). */
 export interface RestaurantTheme {

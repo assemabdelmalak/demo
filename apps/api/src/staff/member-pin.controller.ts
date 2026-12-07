@@ -3,9 +3,9 @@ import { ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 
 import { type MemberActor } from '@radd/shared';
 
+import { CurrentActor, RequirePermission } from '../authz/access.decorators';
 import { MemberPinService } from './member-pin.service';
 import { MemberParamsDto, SetMemberPinDto } from './staff.dto';
-import { CurrentActor, RequirePermission } from '../authz/access.decorators';
 
 /** Quick-switch PINs of the active organisation's staff and kitchen members (ADR-026). */
 @ApiTags('staff')

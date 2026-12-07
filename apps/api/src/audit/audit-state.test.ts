@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { type RequestContextState } from '../authz/request-context';
 import { auditIpHash, REDACTED, sanitizeAuditState } from './audit-state';
 import { actorOf } from './audit.service';
-import { type RequestContextState } from '../authz/request-context';
 
 describe('auditIpHash', () => {
   it('is stable for one secret, differs between secrets and never contains the address', () => {

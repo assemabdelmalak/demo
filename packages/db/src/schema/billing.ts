@@ -3,12 +3,12 @@ import { bigint, check, index, integer, jsonb, pgTable, text, uuid } from 'drizz
 
 import { type Currency } from '@radd/shared';
 
+import { createdAt, id, money, tstz } from '../columns.js';
 import { user } from './auth.js';
 import { currencyEnum, discountScopeEnum, discountTypeEnum, paymentMethodEnum } from './enums.js';
 import { restaurants } from './restaurants.js';
 import { sessionParticipants, tableSessions } from './sessions.js';
 import { organizationId, restaurantId, tenantFk, type TenantParent } from './tenant.js';
-import { createdAt, id, money, tstz } from '../columns.js';
 
 export const discounts = pgTable(
   'discounts',

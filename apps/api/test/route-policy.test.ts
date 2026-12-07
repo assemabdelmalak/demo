@@ -7,9 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { isAction } from '@radd/shared';
 
-import { testEnv } from './support/env';
 import { AppModule } from '../src/app.module';
 import { accessPolicyOf, type AccessPolicy } from '../src/authz/access.decorators';
+import { testEnv } from './support/env';
 
 interface RouteHandler {
   name: string;

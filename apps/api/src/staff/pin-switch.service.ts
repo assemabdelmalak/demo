@@ -20,6 +20,11 @@ import {
   type PinSwitchResult,
 } from '@radd/shared';
 
+import { AuditService } from '../audit/audit.service';
+import { type Auth } from '../auth/auth.config';
+import { AUTH } from '../auth/auth.module';
+import { CLIENT_IP_HEADER, toAuthClientIp } from '../auth/auth.utils';
+import { DB } from '../db/db.module';
 import { type DeviceCookieSpec, hashDeviceToken, readDeviceToken } from './device-cookie';
 import { PinHasher } from './pin-hasher';
 import {
@@ -30,11 +35,6 @@ import {
   pinGeneration,
   retryAfterSeconds,
 } from './pin-lockout';
-import { AuditService } from '../audit/audit.service';
-import { type Auth } from '../auth/auth.config';
-import { AUTH } from '../auth/auth.module';
-import { CLIENT_IP_HEADER, toAuthClientIp } from '../auth/auth.utils';
-import { DB } from '../db/db.module';
 
 /** Injection token of the device cookie's name and attributes. */
 export const DEVICE_COOKIE = Symbol('DEVICE_COOKIE');

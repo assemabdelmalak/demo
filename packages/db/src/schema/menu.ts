@@ -14,6 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { createdAt, id, localizedText, money, softDelete, timestamps, tstz } from '../columns.js';
 import { importJobs } from './ai.js';
 import { user } from './auth.js';
 import {
@@ -31,7 +32,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-import { createdAt, id, localizedText, money, softDelete, timestamps, tstz } from '../columns.js';
 
 export interface AvailabilityWindow {
   /** 0 = Sunday … 6 = Saturday. */

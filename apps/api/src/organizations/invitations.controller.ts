@@ -4,12 +4,12 @@ import { type FastifyRequest } from 'fastify';
 
 import { type InvitationView, type MemberActor } from '@radd/shared';
 
-import { InvitationsService } from './invitations.service';
-import { CreateInvitationDto, InvitationDto } from './organizations.dto';
-import { authHeaders, requestLocale } from './request-context';
 import { LOCALE_HEADER } from '../auth/auth.utils';
 import { CurrentActor, RequirePermission } from '../authz/access.decorators';
 import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
+import { InvitationsService } from './invitations.service';
+import { CreateInvitationDto, InvitationDto } from './organizations.dto';
+import { authHeaders, requestLocale } from './request-context';
 
 @ApiTags('organizations')
 @Controller('invitations')

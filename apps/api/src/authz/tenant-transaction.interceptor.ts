@@ -10,9 +10,9 @@ import { defer, lastValueFrom, Observable } from 'rxjs';
 
 import { type DbHandle, withTenant } from '@radd/db';
 
+import { DB } from '../db/db.module';
 import { NO_TENANT_TRANSACTION } from './access.decorators';
 import { requestContextStorage } from './request-context';
-import { DB } from '../db/db.module';
 
 /**
  * Runs each tenant-scoped handler inside one `withTenant` transaction (ADR-024), with the request

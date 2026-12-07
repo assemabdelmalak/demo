@@ -8,11 +8,11 @@ import { uuidv7 } from '@radd/shared';
 import { createDb, type DbHandle } from '../client.js';
 import { derivePinPepper, verifyPassword, verifyPin } from '../crypto.js';
 import { withTenant } from '../tenant.js';
+import { createTestDatabase, type TestDatabase } from '../testing/index.js';
 import { SEED_MEMBERS, SEED_SUPER_ADMIN } from './data.js';
 import { base32Encode, seedTotpSecret } from './ids.js';
 import { accountId, SEED_IDS, seedIds, twoFactorId } from './rows.js';
 import { runSeed, type SeedOptions, SeedConflictError, totals } from './run.js';
-import { createTestDatabase, type TestDatabase } from '../testing/index.js';
 
 const runtime = await detectIntegrationRuntime(['postgres']);
 

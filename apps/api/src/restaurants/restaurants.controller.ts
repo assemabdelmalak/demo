@@ -3,6 +3,8 @@ import { ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/s
 
 import { type MemberActor, type RestaurantList, type RestaurantView } from '@radd/shared';
 
+import { CurrentActor, RequirePermission } from '../authz/access.decorators';
+import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
 import {
   CreateRestaurantDto,
   ListRestaurantsQueryDto,
@@ -11,8 +13,6 @@ import {
   RestaurantParamsDto,
 } from './restaurants.dto';
 import { RestaurantsService } from './restaurants.service';
-import { CurrentActor, RequirePermission } from '../authz/access.decorators';
-import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
 
 @ApiTags('restaurants')
 @Controller('restaurants')

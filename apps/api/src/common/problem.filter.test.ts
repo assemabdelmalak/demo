@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DomainError } from '@radd/shared';
 
-import { ProblemDetailsFilter } from './problem.filter';
 import { type ApiEnv } from '../config/env.module';
+import { ProblemDetailsFilter } from './problem.filter';
 
 vi.mock('@sentry/nestjs', () => ({ captureException: vi.fn() }));
 

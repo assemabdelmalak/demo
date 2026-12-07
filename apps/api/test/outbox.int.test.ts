@@ -16,10 +16,10 @@ import { type RealtimeEnvelope, uuidv7 } from '@radd/shared';
 import { type RealtimePublisher } from '@radd/shared/realtime-publisher';
 
 import { createApp } from '../src/app.factory';
+import { REALTIME_PUBLISHER } from '../src/outbox/outbox.service';
 import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
 import { testEnv } from './support/env';
 import { TestRoutesModule } from './support/test-routes.module';
-import { REALTIME_PUBLISHER } from '../src/outbox/outbox.service';
 
 const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 

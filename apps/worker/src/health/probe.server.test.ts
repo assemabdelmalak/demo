@@ -3,9 +3,9 @@ import { type AddressInfo } from 'node:net';
 
 import { describe, expect, it } from 'vitest';
 
+import { type WorkerEnv } from '../config/env.module';
 import { type HeartbeatService } from './heartbeat.service';
 import { ProbeServer } from './probe.server';
-import { type WorkerEnv } from '../config/env.module';
 
 describe('ProbeServer', () => {
   it('fails start-up when its port is already in use', async () => {

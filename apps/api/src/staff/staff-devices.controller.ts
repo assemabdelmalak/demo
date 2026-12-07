@@ -27,6 +27,8 @@ import {
   type StaffDeviceView,
 } from '@radd/shared';
 
+import { CurrentActor, Public, RequirePermission } from '../authz/access.decorators';
+import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
 import { type DeviceCookieSpec, serializeDeviceCookie } from './device-cookie';
 import { DEVICE_COOKIE, PinSwitchService } from './pin-switch.service';
 import { StaffDevicesService } from './staff-devices.service';
@@ -40,8 +42,6 @@ import {
   StaffDeviceParamsDto,
   StaffDeviceRestaurantParamsDto,
 } from './staff.dto';
-import { CurrentActor, Public, RequirePermission } from '../authz/access.decorators';
-import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
 
 /** Shared tablets and the PIN quick-switch (ADR-026, API §2 and §4 "Team"). */
 @ApiTags('staff')

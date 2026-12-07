@@ -14,14 +14,14 @@ import { MemoryMailer } from '@radd/mail';
 import { type MemberRole, REQUEST_ID_HEADER, uuidv7 } from '@radd/shared';
 
 import { createApp } from '../src/app.factory';
-import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
-import { testEnv } from './support/env';
-import { TestRoutesModule } from './support/test-routes.module';
 import { AuthzGuard } from '../src/authz/authz.guard';
 import { TenantTransactionInterceptor } from '../src/authz/tenant-transaction.interceptor';
 import { IdempotencyInterceptor } from '../src/idempotency/idempotency.interceptor';
 import { deviceCookieSpec, hashDeviceToken, newDeviceToken } from '../src/staff/device-cookie';
 import { ActorThrottlerGuard } from '../src/throttling/actor-throttler.guard';
+import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
+import { testEnv } from './support/env';
+import { TestRoutesModule } from './support/test-routes.module';
 
 const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 

@@ -3,9 +3,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from './sheet.js';
 import { PRESETS } from '../theme/presets.js';
 import { ThemeProvider } from '../theme/theme-provider.js';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from './sheet.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

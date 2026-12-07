@@ -15,6 +15,9 @@ import { isUuidV7, uuidv7 } from '@radd/shared';
 
 import { createApp } from '../src/app.factory';
 import { type AppModuleOptions } from '../src/app.module';
+import { type Auth } from '../src/auth/auth.config';
+import { AUTH } from '../src/auth/auth.module';
+import { VALKEY } from '../src/valkey/valkey.module';
 import {
   hashedOtp,
   latestCode,
@@ -25,9 +28,6 @@ import {
   uniqueEmail,
 } from './support/auth-client';
 import { testEnv } from './support/env';
-import { type Auth } from '../src/auth/auth.config';
-import { AUTH } from '../src/auth/auth.module';
-import { VALKEY } from '../src/valkey/valkey.module';
 
 const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 

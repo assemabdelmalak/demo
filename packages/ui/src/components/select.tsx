@@ -4,9 +4,9 @@ import { Check, ChevronDown } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { type ComponentProps } from 'react';
 
-import { inputClasses } from './input.js';
 import { cn } from '../lib/cn.js';
 import { useThemeScopeProps } from '../theme/theme-scope.js';
+import { inputClasses } from './input.js';
 
 // Radix Select: typeahead, arrow keys, Home and End, and the list opens on the side the text
 // starts from in RTL (direction from DirectionProvider).

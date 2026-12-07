@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, integer, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 
+import { citext, createdAt, id, localizedText, softDelete, timestamps, tstz } from '../columns.js';
 import { organization, user } from './auth.js';
 import {
   assetKindEnum,
@@ -17,7 +18,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-import { citext, createdAt, id, localizedText, softDelete, timestamps, tstz } from '../columns.js';
 
 export interface RestaurantTheme {
   preset: string;

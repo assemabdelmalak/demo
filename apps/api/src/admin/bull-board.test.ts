@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { bullBoardRefusal } from './bull-board';
 import { type AuthSession } from '../auth/auth-session';
+import { bullBoardRefusal } from './bull-board';
 
 const NOW = new Date('2026-11-23T12:00:00.000Z');
 const API = 'https://api.radd.test';

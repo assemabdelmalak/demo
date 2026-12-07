@@ -2,10 +2,10 @@ import { Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/comm
 
 import { createDb, type DbHandle } from '@radd/db';
 
+import { API_ENV, type ApiEnv } from '../config/env.module';
 import { ADMIN_DB, ADMIN_POOL_MAX } from './admin-db';
 import { AdminOrganizationsController } from './admin-organizations.controller';
 import { AdminOrganizationsService } from './admin-organizations.service';
-import { API_ENV, type ApiEnv } from '../config/env.module';
 
 /**
  * Super-admin endpoints (`/v1/admin/*`, ADR-027). Not global: the admin pool is visible to this

@@ -19,14 +19,14 @@ import {
   organizationSchema,
 } from '@radd/shared';
 
-import { assertCanCreateOrganization, assertOrganizationWritable } from './organization.rules';
-import { slugCandidates } from './slug';
 import { AuditService } from '../audit/audit.service';
 import { authErrorCode, toDomainError } from '../auth/auth-errors';
 import { type AuthSession } from '../auth/auth-session';
 import { type Auth } from '../auth/auth.config';
 import { AUTH } from '../auth/auth.module';
 import { DB } from '../db/db.module';
+import { assertCanCreateOrganization, assertOrganizationWritable } from './organization.rules';
+import { slugCandidates } from './slug';
 
 export function toOrganizationView(row: OrganizationRow): OrganizationView {
   return organizationSchema.parse({ ...row, createdAt: row.createdAt.toISOString() });

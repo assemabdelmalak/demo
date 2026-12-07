@@ -16,8 +16,6 @@ import { MemoryMailer } from '@radd/mail';
 import { type MemberRole, uuidv7 } from '@radd/shared';
 
 import { createApp } from '../src/app.factory';
-import { latestCode, randomIp, setCookies, TestBrowser, uniqueEmail } from './support/auth-client';
-import { testEnv } from './support/env';
 import { deviceCookieSpec } from '../src/staff/device-cookie';
 import { PinHasher } from '../src/staff/pin-hasher';
 import {
@@ -25,6 +23,8 @@ import {
   PinLockout,
   PinLockoutUnavailableError,
 } from '../src/staff/pin-lockout';
+import { latestCode, randomIp, setCookies, TestBrowser, uniqueEmail } from './support/auth-client';
+import { testEnv } from './support/env';
 
 const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 

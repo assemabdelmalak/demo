@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { AA_TEXT, contrastRatio, readableOn, relativeLuminance } from '../lib/contrast.js';
 import { PARTICIPANT_PALETTE, PRESET_IDS, PRESETS } from './presets.js';
 import { resolveTheme, themeCssVariables } from './restaurant-theme.js';
-import { AA_TEXT, contrastRatio, readableOn, relativeLuminance } from '../lib/contrast.js';
 
 describe('contrast', () => {
   it('matches the WCAG reference values', () => {

@@ -7,8 +7,8 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 
-import { HeartbeatService } from './heartbeat.service';
 import { WORKER_ENV, type WorkerEnv } from '../config/env.module';
+import { HeartbeatService } from './heartbeat.service';
 
 /**
  * Tiny HTTP probe for Docker and Coolify (DEPLOYMENT §1): `GET /healthz` is 200 while the

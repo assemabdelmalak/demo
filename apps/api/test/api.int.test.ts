@@ -6,9 +6,9 @@ import { detectIntegrationRuntime, startValkey, type StartedService } from '@rad
 import { isUuidV7, uuidv7 } from '@radd/shared';
 
 import { createApp } from '../src/app.factory';
+import { IdempotencyStore } from '../src/idempotency/idempotency.store';
 import { testEnv } from './support/env';
 import { calls, TestRoutesModule } from './support/test-routes.module';
-import { IdempotencyStore } from '../src/idempotency/idempotency.store';
 
 const runtime = await detectIntegrationRuntime(['valkey']);
 

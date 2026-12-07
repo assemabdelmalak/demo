@@ -18,8 +18,8 @@ import {
   type SuperAdminActor,
 } from '@radd/shared';
 
-import { ADMIN_DB } from './admin-db';
 import { AuditService } from '../audit/audit.service';
+import { ADMIN_DB } from './admin-db';
 
 export function toAdminOrganizationView(row: AdminOrganizationRow): AdminOrganizationView {
   return adminOrganizationSchema.parse({ ...row, createdAt: row.createdAt.toISOString() });

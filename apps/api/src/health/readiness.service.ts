@@ -3,10 +3,10 @@ import { type Redis } from 'ioredis';
 
 import { type DbHandle } from '@radd/db';
 
-import { type HealthReady } from './health.dto';
 import { DB } from '../db/db.module';
 import { QueueProducer } from '../queues/queue-producer';
 import { VALKEY } from '../valkey/valkey.module';
+import { type HealthReady } from './health.dto';
 
 const CHECK_TIMEOUT_MS = 1_500;
 

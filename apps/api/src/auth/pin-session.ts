@@ -5,8 +5,8 @@ import {
   type StaffDeviceIdentity,
 } from '@radd/db';
 
-import { type AuthSession } from './auth-session';
 import { type DeviceCookieSpec, hashDeviceToken, readDeviceToken } from '../staff/device-cookie';
+import { type AuthSession } from './auth-session';
 
 /**
  * A PIN session ends 12 hours after it was opened, whatever Better Auth's sliding refresh would

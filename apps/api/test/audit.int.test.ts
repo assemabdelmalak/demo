@@ -13,10 +13,10 @@ import { MemoryMailer } from '@radd/mail';
 import { REQUEST_ID_HEADER, uuidv7 } from '@radd/shared';
 
 import { createApp } from '../src/app.factory';
+import { auditIpHash, REDACTED } from '../src/audit/audit-state';
 import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
 import { testEnv } from './support/env';
 import { TestRoutesModule } from './support/test-routes.module';
-import { auditIpHash, REDACTED } from '../src/audit/audit-state';
 
 const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 

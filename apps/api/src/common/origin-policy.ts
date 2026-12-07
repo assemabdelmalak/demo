@@ -2,9 +2,9 @@ import { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fa
 
 import { DomainError } from '@radd/shared';
 
+import { BULL_BOARD_PATH } from '../admin/bull-board';
 import { toProblem } from './problem';
 import { sendProblem } from './problem.filter';
-import { BULL_BOARD_PATH } from '../admin/bull-board';
 
 /**
  * Which browser origins may use the API with cookies (ADR-045, security review item L3).

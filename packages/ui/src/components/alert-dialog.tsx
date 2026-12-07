@@ -3,10 +3,10 @@
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import { type ComponentProps } from 'react';
 
-import { buttonVariants } from './button.js';
-import { modalOverlayClasses, modalPanelClasses } from './dialog.js';
 import { cn } from '../lib/cn.js';
 import { useThemeScopeProps } from '../theme/theme-scope.js';
+import { buttonVariants } from './button.js';
+import { modalOverlayClasses, modalPanelClasses } from './dialog.js';
 
 /**
  * A confirmation that must be answered (e.g. "Old printed codes will stop working"): it does not

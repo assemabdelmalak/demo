@@ -13,9 +13,9 @@ import { MemoryMailer } from '@radd/mail';
 import { type MemberRole, uuidv7 } from '@radd/shared';
 
 import { createApp } from '../src/app.factory';
+import { QueueProducer } from '../src/queues/queue-producer';
 import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
 import { testEnv } from './support/env';
-import { QueueProducer } from '../src/queues/queue-producer';
 
 const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 
