@@ -1,8 +1,44 @@
-import { PlaceholderPage } from '@/components/shell/placeholder-page';
+import { getTranslations } from 'next-intl/server';
+
+import { Alert } from '@radd/ui';
+
+import { RestaurantSettings } from '@/components/settings/restaurant-settings';
 import { pageMetadata } from '@/lib/metadata';
+import { SETTINGS_SECTIONS } from '@/lib/restaurant-settings';
+import { requireRestaurant } from '@/lib/restaurant.server';
 
 export const generateMetadata = () => pageMetadata('nav.settings');
 
-export default function SettingsPage() {
-  return <PlaceholderPage section="settings" />;
+/**
+ * Restaurant settings (P2-T01.c): profile, opening hours, languages, currency and charges, the
+ * exchange rate, ordering and theme. Logo and cover arrive with uploads (P2-T02). Owners and
+ * managers may change all of it (`restaurant.update`).
+ */
+export default async function SettingsPage({ params }: { params: Promise<{ rid: string }> }) {
+  const { rid } = await params;
+  const [restaurant, t] = await Promise.all([requireRestaurant(rid), getTranslations()]);
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-title font-semibold">{t('nav.settings')}</h1>
+        <p className="text-body text-muted">{t('settings.intro')}</p>
+      </header>
+      <Alert tone="info">{t('settings.publishNote')}</Alert>
+      <nav aria-label={t('settings.sectionsNav')}>
+        <ul className="flex flex-wrap gap-2">
+          {SETTINGS_SECTIONS.map((section) => (
+            <li key={section}>
+              <a
+                href={`#${section}`}
+                className="inline-flex min-h-11 items-center rounded-chip border border-border px-3 text-small font-semibold hover:bg-muted/40"
+              >
+                {t(`settings.sections.${section}`)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <RestaurantSettings initial={restaurant} />
+    </div>
+  );
 }

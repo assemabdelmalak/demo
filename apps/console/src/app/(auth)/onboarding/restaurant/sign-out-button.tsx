@@ -6,7 +6,7 @@ import { Alert, Button } from '@radd/ui';
 
 import { useSignOut } from '@/components/shell/use-sign-out';
 
-/** The way out of "No restaurant yet", which has no shell and so no account menu. */
+/** The way out of "Create your restaurant", which has no shell and so no account menu. */
 export function SignOutButton() {
   const t = useTranslations();
   const { signOut, failed } = useSignOut();
@@ -19,7 +19,7 @@ export function SignOutButton() {
           void signOut();
         }}
       >
-        {t('noRestaurant.signOut')}
+        {t('createRestaurant.signOut')}
       </Button>
     </>
   );

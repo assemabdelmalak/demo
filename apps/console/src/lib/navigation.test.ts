@@ -236,7 +236,7 @@ describe('restaurant scope (ADR-036)', () => {
     expect(restaurantHome([{ id: RID_A }], RID_B)).toBe(`/r/${RID_A}/menu`);
   });
 
-  it('sends an organisation without restaurants to "No restaurant yet"', () => {
+  it('sends an organisation without restaurants to "Create your restaurant"', () => {
     expect(restaurantHome([], RID_A)).toBe(RESTAURANT_ONBOARDING_PATH);
   });
 });

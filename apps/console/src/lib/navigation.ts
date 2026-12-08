@@ -91,7 +91,7 @@ export function switchRestaurantHref(pathname: string, restaurantId: string): st
 
 /**
  * Where an owner or manager lands: the restaurant they used last if the API still lists it for
- * them, else the first one, else the "No restaurant yet" step.
+ * them, else the first one, else the "Create your restaurant" step.
  */
 export function restaurantHome(
   restaurants: readonly { id: string }[],

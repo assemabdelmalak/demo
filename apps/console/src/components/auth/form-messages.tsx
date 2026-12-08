@@ -9,7 +9,30 @@ import { type Failure, failureMessage } from '@/lib/auth-errors';
 
 /** Validation message groups under `validation`; each maps zod issue codes to a sentence. */
 export type ValidationField =
-  'email' | 'name' | 'organizationName' | 'newPassword' | 'password' | 'code' | 'backupCode';
+  | 'email'
+  | 'name'
+  | 'organizationName'
+  | 'newPassword'
+  | 'password'
+  | 'code'
+  | 'backupCode'
+  // Restaurant settings (P2-T01.c)
+  | 'restaurantName'
+  | 'slug'
+  | 'description'
+  | 'address'
+  | 'city'
+  | 'phone'
+  | 'whatsappNumber'
+  | 'instagramHandle'
+  | 'timezone'
+  | 'openingHours'
+  | 'openingHoursClose'
+  | 'enabledLocales'
+  | 'percent'
+  | 'serviceChargeLabel'
+  | 'lbpRate'
+  | 'primaryColor';
 
 /**
  * Translates a react-hook-form error. The zod resolver puts the issue code (`too_small`,
@@ -17,11 +40,13 @@ export type ValidationField =
  */
 export function useFieldMessage(): (
   field: ValidationField,
-  error?: FieldError,
+  error?: { type?: FieldError['type'] | undefined },
 ) => string | undefined {
   const t = useTranslations('validation');
   return (field, error) => {
-    if (!error) return undefined;
+    // A group of fields (a localized name, a row of opening hours) has a type only when the
+    // error is its own, not one of its fields'.
+    if (!error?.type) return undefined;
     const key = `${field}.${error.type}`;
     return t.has(key) ? t(key) : t('generic');
   };

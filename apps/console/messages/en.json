@@ -16,7 +16,8 @@
     },
     "name": {
       "en": "English",
-      "ar": "العربية"
+      "ar": "العربية",
+      "fr": "Français"
     }
   },
   "notFound": {
@@ -185,7 +186,67 @@
       "too_small": "Enter a backup code.",
       "too_big": "That's longer than a backup code."
     },
-    "generic": "Check this field."
+    "generic": "Check this field.",
+    "restaurantName": {
+      "too_small": "Enter your restaurant's name.",
+      "too_big": "Use 100 characters or fewer.",
+      "custom": "Enter the restaurant's name in at least one language."
+    },
+    "slug": {
+      "invalid_format": "Use 3 to 48 lower-case letters (a–z), digits or hyphens.",
+      "taken": "This web address is taken. Try another."
+    },
+    "description": {
+      "too_big": "Use 500 characters or fewer."
+    },
+    "address": {
+      "too_big": "Use 200 characters or fewer."
+    },
+    "city": {
+      "too_big": "Use 100 characters or fewer."
+    },
+    "phone": {
+      "invalid_format": "Use 6 to 15 digits. Spaces, brackets, dashes and a leading + are fine.",
+      "custom": "Use 6 to 15 digits. Spaces, brackets, dashes and a leading + are fine."
+    },
+    "whatsappNumber": {
+      "invalid_format": "Use the international format: + then the country code, then the number."
+    },
+    "instagramHandle": {
+      "invalid_format": "Use letters, digits, dots and underscores, with no spaces."
+    },
+    "timezone": {
+      "custom": "Choose a timezone from the list."
+    },
+    "openingHours": {
+      "custom": "This overlaps another opening time.",
+      "invalid_format": "Use a time like 09:30.",
+      "too_big": "Use at most 28 opening times."
+    },
+    "openingHoursClose": {
+      "custom": "The closing time must differ from the opening time.",
+      "invalid_format": "Use a time like 23:30."
+    },
+    "enabledLocales": {
+      "custom": "Turn on the main language, or choose another main language.",
+      "too_small": "Turn on at least one language."
+    },
+    "percent": {
+      "invalid_type": "Enter a percentage like 11 or 11.5.",
+      "too_small": "Use 0 or more.",
+      "too_big": "Use 30% or less."
+    },
+    "serviceChargeLabel": {
+      "too_big": "Use 40 characters or fewer."
+    },
+    "lbpRate": {
+      "invalid_type": "Enter a whole number, like 89,500.",
+      "too_small": "Enter a rate of at least 1.",
+      "too_big": "That rate looks too high. Check the number of zeros."
+    },
+    "primaryColor": {
+      "invalid_format": "Use a colour code like #4e6b2f."
+    }
   },
   "errors": {
     "invalidCredentials": "That email and password don't match. Check them and try again, or sign in with an email code.",
@@ -211,7 +272,12 @@
     "notRecipient": "This invitation was sent to a different email address. Sign in with that address to answer it.",
     "alreadyMember": "You're already a member of this organisation.",
     "signedOut": "You've been signed out. Sign in again to continue.",
-    "generic": "Something went wrong. Try again, and if it keeps happening, contact support."
+    "generic": "Something went wrong. Try again, and if it keeps happening, contact support.",
+    "slugTaken": "That web address is already taken. Choose another.",
+    "slugLocked": "The web address has already been changed once. Contact support if you need to change it again.",
+    "validationFailed": "Some details weren't accepted. Check the highlighted fields and try again.",
+    "forbidden": "You don't have permission to do this. Ask the organisation's owner.",
+    "notFound": "This restaurant no longer exists, or you no longer have access to it."
   },
   "shell": {
     "skipToContent": "Skip to content",
@@ -247,9 +313,188 @@
     "region": "Notifications",
     "close": "Dismiss"
   },
-  "noRestaurant": {
-    "title": "No restaurant yet",
-    "body": "This organisation has no restaurant yet. Creating one from the console arrives in the next update.",
+  "currency": {
+    "USD": "US dollar (USD)",
+    "LBP": "Lebanese pound (LBP)"
+  },
+  "createRestaurant": {
+    "title": "Create your restaurant",
+    "intro": "Start with the basics. You can change them later in Settings.",
+    "name": "Restaurant name",
+    "nameHint": "As diners will see it. You can add other languages in Settings.",
+    "slug": "Web address",
+    "slugHint": "Part of your menu's link: 3 to 48 lower-case letters (<ltr>a–z</ltr>), digits or hyphens.",
+    "defaultLocale": "Main language",
+    "defaultLocaleHint": "Diners see the menu in this language first.",
+    "baseCurrency": "Menu prices are in",
+    "baseCurrencyHint": "You can also show prices in the other currency, at your exchange rate.",
+    "submit": "Create restaurant",
     "signOut": "Sign out"
+  },
+  "slugCheck": {
+    "checking": "Checking whether this address is free…",
+    "available": "This address is free.",
+    "taken": "This address is taken. Try another.",
+    "failed": "We couldn't check this address now. It will be checked when you save.",
+    "current": "This is your current address."
+  },
+  "settings": {
+    "intro": "How your restaurant looks and works for diners.",
+    "publishNote": "Diners see these changes after you publish your menu. The exchange rate is the exception: a new rate reaches them right away.",
+    "sectionsNav": "On this page",
+    "save": "Save",
+    "saved": "Saved. Publish your menu to show this to diners.",
+    "sectionNote": "Publish to show this to diners.",
+    "profile": {
+      "title": "Profile",
+      "description": "What diners read about your restaurant.",
+      "name": "Name in {language}",
+      "nameHint": "Fill in at least one language.",
+      "slug": "Web address",
+      "slugOnce": "You can change the web address once. Links you've shared with the old address will stop working.",
+      "slugLocked": "The web address has been changed once and is now fixed. Contact support if you need a new one.",
+      "descriptionLabel": "Description in {language}",
+      "address": "Address in {language}",
+      "city": "City",
+      "phone": "Phone",
+      "phoneHint": "As printed on your menu.",
+      "whatsapp": "WhatsApp number",
+      "whatsappHint": "With the country code, like <ltr>+961 70 123 456</ltr>.",
+      "instagram": "Instagram",
+      "instagramHint": "Your handle, with or without the <ltr>@</ltr>.",
+      "timezone": "Timezone",
+      "timezoneHint": "Opening hours and reports use it.",
+      "slugConfirm": {
+        "title": "Change the web address?",
+        "body": "You can change it only once. The old address, <ltr>{old}</ltr>, will stop working, and links or posts that use it will no longer open your menu.",
+        "confirm": "Change address",
+        "cancel": "Cancel"
+      }
+    },
+    "hours": {
+      "title": "Opening hours",
+      "hint": "A closing time before the opening time means you close after midnight.",
+      "empty": "No opening hours yet.",
+      "day": "Day",
+      "open": "Opens",
+      "close": "Closes",
+      "add": "Add opening time",
+      "remove": "Remove opening time {number}",
+      "row": "Opening time {number}"
+    },
+    "days": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "languages": {
+      "title": "Languages",
+      "description": "The languages of your diner menu.",
+      "default": "Main language",
+      "defaultHint": "Diners see the menu in this language first.",
+      "enabled": "Menu languages",
+      "enabledHint": "Diners can switch between these. Add your menu's text in each one."
+    },
+    "charges": {
+      "title": "Currency and charges",
+      "description": "Prices, VAT and the service charge.",
+      "baseCurrency": "Menu prices are in",
+      "showSecondary": "Also show prices in the other currency",
+      "showSecondaryHint": "Converted at your exchange rate.",
+      "rounding": "Round Lebanese pound amounts to",
+      "roundingNone": "Don't round",
+      "roundingStep": "{step} LBP",
+      "roundingMode": "How to round",
+      "roundingNearest": "To the nearest",
+      "roundingUp": "Always up",
+      "tax": "VAT (%)",
+      "taxHint": "A percentage, like 11. Use 0 if you don't charge VAT.",
+      "taxInclusive": "Menu prices already include VAT",
+      "taxOnService": "Charge VAT on the service charge too",
+      "service": "Service charge (%)",
+      "serviceHint": "A percentage. Use 0 for none.",
+      "serviceLabel": "Name on the bill in {language}",
+      "serviceLabelHint": "Such as “Service” or “Cover”. Leave empty to use “Service”."
+    },
+    "rate": {
+      "title": "Exchange rate",
+      "description": "Lebanese pounds for 1 US dollar. A new rate reaches diners right away; it doesn't wait for a publish.",
+      "current": "Current rate: 1 USD = {rate} LBP",
+      "new": "New rate (LBP for 1 USD)",
+      "newHint": "A whole number, like 89,500.",
+      "save": "Set rate",
+      "saved": "Rate set. Diners see it now.",
+      "history": "Rate history",
+      "when": "Set on",
+      "rate": "Rate (LBP)",
+      "empty": "No rate has been set yet.",
+      "more": "Show older rates",
+      "loadFailed": "We couldn't load the rate history. Reload the page to try again.",
+      "note": "Diners see a new rate right away."
+    },
+    "ordering": {
+      "title": "Ordering",
+      "description": "How diners order at the table. A change applies to tables opened after it.",
+      "mode": "How diners order",
+      "modes": {
+        "browse_only": "Menu only",
+        "staff_entry": "Staff enter orders",
+        "diner_with_approval": "Diners order, staff accept",
+        "diner_direct": "Diners order directly"
+      },
+      "modeHints": {
+        "browse_only": "Diners browse the menu and staff take orders.",
+        "staff_entry": "Staff enter each order, and every diner sees their own tab on their phone.",
+        "diner_with_approval": "Orders reach the kitchen once a staff member accepts them. Right for most restaurants.",
+        "diner_direct": "Orders go straight to the kitchen. For cafés and trusted venues."
+      },
+      "group": "Group ordering",
+      "groupHint": "People at one table order together, and each sees their own share of the bill.",
+      "lockJoiners": "Ask before others join a table",
+      "lockJoinersHint": "The first person at a table lets each new guest in. This stops someone ordering from outside with a photo of the QR code."
+    },
+    "theme": {
+      "title": "Theme",
+      "description": "The colours of your diner menu.",
+      "preset": "Style",
+      "presets": {
+        "zaatar": "Zaatar",
+        "corniche": "Corniche",
+        "sumac": "Sumac",
+        "rooftop": "Rooftop (dark)",
+        "plain": "Plain"
+      },
+      "primary": "Main colour",
+      "primaryHint": "Used for buttons and highlights. A colour code like <ltr>#4e6b2f</ltr>.",
+      "pick": "Pick a colour",
+      "reset": "Use the style's colour",
+      "contrastSurface": "This colour is hard to see against the menu's background ({ratio}:1; at least 3:1 is needed). Diners may miss buttons in it.",
+      "contrastText": "Text on this colour is hard to read ({ratio}:1; at least 4.5:1 is needed). Choose a darker or lighter shade.",
+      "preview": "Preview",
+      "previewCategory": "Mezze",
+      "previewDish": "Hummus",
+      "previewDescription": "Chickpeas, tahini, lemon and olive oil.",
+      "previewTag": "Vegetarian",
+      "previewPrice": "$6.50",
+      "previewAdd": "Add"
+    },
+    "sections": {
+      "profile": "Profile",
+      "hours": "Opening hours",
+      "languages": "Languages",
+      "charges": "Currency and charges",
+      "rate": "Exchange rate",
+      "ordering": "Ordering",
+      "theme": "Theme"
+    }
+  },
+  "contentLanguage": {
+    "en": "English",
+    "ar": "Arabic",
+    "fr": "French"
   }
 }
