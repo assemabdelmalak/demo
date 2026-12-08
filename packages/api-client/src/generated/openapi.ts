@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/slug-availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RestaurantsController_slugAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}": {
         parameters: {
             query?: never;
@@ -108,6 +124,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["RestaurantsController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["RestaurantsController_update"];
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/exchange-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RestaurantsController_setExchangeRate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RestaurantsController_exchangeRates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -342,6 +390,16 @@ export interface components {
                 fr?: string;
             };
             slug: string;
+            /**
+             * @default en
+             * @enum {string}
+             */
+            defaultLocale: "en" | "ar" | "fr";
+            /**
+             * @default USD
+             * @enum {string}
+             */
+            baseCurrency: "USD" | "LBP";
         };
         RestaurantDto: {
             /** Format: uuid */
@@ -377,6 +435,148 @@ export interface components {
                 timezone: string;
                 /** Format: date-time */
                 createdAt: string;
+            }[];
+            nextCursor: string | null;
+        };
+        SlugAvailabilityDto: {
+            slug: string;
+            available: boolean;
+        };
+        RestaurantDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organizationId: string;
+            slug: string;
+            name: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            status: "draft" | "live" | "suspended";
+            /** @enum {string} */
+            defaultLocale: "en" | "ar" | "fr";
+            timezone: string;
+            /** Format: date-time */
+            createdAt: string;
+            description: {
+                [key: string]: string;
+            } | null;
+            address: {
+                [key: string]: string;
+            } | null;
+            city: string[];
+            phone: string[];
+            whatsappNumber: string[];
+            instagramHandle: string[];
+            openingHours: {
+                day: number;
+                open: string;
+                close: string;
+            }[];
+            enabledLocales: ("en" | "ar" | "fr")[];
+            /** @enum {string} */
+            baseCurrency: "USD" | "LBP";
+            showSecondaryCurrency: boolean;
+            lbpRate: number;
+            lbpRoundingStep: number;
+            /** @enum {string} */
+            lbpRoundingMode: "nearest" | "up";
+            taxRateBps: number;
+            taxInclusive: boolean;
+            taxAppliesToService: boolean;
+            serviceChargeBps: number;
+            serviceChargeLabel: {
+                [key: string]: string;
+            } | null;
+            /** @enum {string} */
+            orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+            groupOrderingEnabled: boolean;
+            requireStaffApproval: boolean;
+            lockNewJoinersDefault: boolean;
+            theme: {
+                /** @enum {string} */
+                preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
+                primaryColor?: string;
+            };
+            slugChangedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UpdateRestaurantDto: {
+            name?: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            };
+            slug?: string;
+            description?: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            } | null;
+            address?: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            } | null;
+            city?: string | null;
+            phone?: string | null;
+            whatsappNumber?: string | null;
+            instagramHandle?: string | null;
+            timezone?: string;
+            openingHours?: {
+                day: number;
+                open: string;
+                close: string;
+            }[];
+            /** @enum {string} */
+            defaultLocale?: "en" | "ar" | "fr";
+            enabledLocales?: ("en" | "ar" | "fr")[];
+            /** @enum {string} */
+            baseCurrency?: "USD" | "LBP";
+            showSecondaryCurrency?: boolean;
+            lbpRoundingStep?: number;
+            /** @enum {string} */
+            lbpRoundingMode?: "nearest" | "up";
+            taxRateBps?: number;
+            taxInclusive?: boolean;
+            taxAppliesToService?: boolean;
+            serviceChargeBps?: number;
+            serviceChargeLabel?: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            } | null;
+            /** @enum {string} */
+            orderingMode?: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+            groupOrderingEnabled?: boolean;
+            requireStaffApproval?: boolean;
+            lockNewJoinersDefault?: boolean;
+            theme?: {
+                /** @enum {string} */
+                preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
+                primaryColor?: string;
+            };
+        };
+        SetExchangeRateDto: {
+            lbpRate: number;
+        };
+        ExchangeRateDto: {
+            /** Format: uuid */
+            id: string;
+            lbpRate: number;
+            /** Format: date-time */
+            effectiveAt: string;
+            setByUserId: string | null;
+        };
+        ExchangeRateListDto: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                lbpRate: number;
+                /** Format: date-time */
+                effectiveAt: string;
+                setByUserId: string | null;
             }[];
             nextCursor: string | null;
         };
@@ -483,7 +683,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -760,6 +960,36 @@ export interface operations {
             };
         };
     };
+    RestaurantsController_slugAvailability: {
+        parameters: {
+            query: {
+                slug: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlugAvailabilityDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     RestaurantsController_read: {
         parameters: {
             query?: never;
@@ -776,7 +1006,114 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RestaurantDto"];
+                    "application/json": components["schemas"]["RestaurantDetailDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RestaurantsController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRestaurantDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestaurantDetailDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RestaurantsController_setExchangeRate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetExchangeRateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RestaurantsController_exchangeRates: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateListDto"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */

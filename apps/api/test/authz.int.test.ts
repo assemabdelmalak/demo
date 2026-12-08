@@ -284,7 +284,17 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [201, 201, 403, 403, 403, 404, 401] },
         { name: 'GET /v1/restaurants', method: 'GET', url: () => '/v1/restaurants',
           expected: [200, 200, 200, 200, 403, 404, 401] },
+        { name: 'GET /v1/restaurants/slug-availability', method: 'GET', url: () => `/v1/restaurants/slug-availability?slug=${nextSlug()}`,
+          expected: [200, 200, 403, 403, 403, 404, 401] },
         { name: 'GET /v1/restaurants/:rid', method: 'GET', url: () => `/v1/restaurants/${restaurantA.id}`,
+          expected: [200, 200, 200, 200, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid', method: 'PATCH', url: () => `/v1/restaurants/${restaurantA.id}`,
+          body: () => ({ city: 'Matrix' }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/exchange-rate', method: 'PUT', url: () => `/v1/restaurants/${restaurantA.id}/exchange-rate`,
+          body: () => ({ lbpRate: 90_000 }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/exchange-rates', method: 'GET', url: () => `/v1/restaurants/${restaurantA.id}/exchange-rates`,
           expected: [200, 200, 200, 200, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/staff-devices', method: 'GET', url: () => `/v1/restaurants/${restaurantA.id}/staff-devices`,
           expected: [200, 200, 403, 403, 404, 404, 401] },
@@ -492,7 +502,10 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         key(),
       );
       expect(res.statusCode).toBe(409);
-      expect(res.json()).toMatchObject({ code: 'CONFLICT', detail: 'This slug is already taken' });
+      expect(res.json()).toMatchObject({
+        code: 'SLUG_TAKEN',
+        detail: 'This slug is already taken',
+      });
       expect(res.body).not.toContain(a.org.id);
       expect(res.body).not.toContain('slug-a');
     });

@@ -8,6 +8,7 @@ import {
   type UpdateRestaurantInput,
 } from '@radd/shared';
 
+import { isRestaurantSlugAvailable } from '../restaurant-queries.js';
 import { exchangeRateHistory, restaurants } from '../schema/restaurants.js';
 import { BaseTenantRepository } from '../tenant.js';
 
@@ -226,6 +227,11 @@ export class RestaurantsRepository extends BaseTenantRepository {
       .orderBy(desc(exchangeRateHistory.effectiveAt), desc(exchangeRateHistory.id))
       .limit(limit + 1);
     return { items: rows.slice(0, limit), hasMore: rows.length > limit };
+  }
+
+  /** Whether no restaurant in any organisation holds `slug` (ADR-037, `isRestaurantSlugAvailable`). */
+  isSlugAvailable(slug: string): Promise<boolean> {
+    return isRestaurantSlugAvailable(this.tx, slug);
   }
 
   /** One page in creation order (UUIDv7). `hasMore` says whether another page follows. */
