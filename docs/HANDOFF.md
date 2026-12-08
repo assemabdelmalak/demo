@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b done 2026-12-08; next: P2-T01.c** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08; next: P2-T02.a** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -70,8 +70,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | Phase 2 plan | ✅ approved 2026-12-06 | `docs/plans/phase-02-plan.md` |
 | P2-T01.a Groundwork: console components, `/r/[rid]` routing, Origin rule, advisories | ✅ CI green ([CI 127](https://github.com/assemabdelmalak/demo/actions/runs/47865237198), [Docker 86](https://github.com/assemabdelmalak/demo/actions/runs/47865237528)) | Done 2026-12-07, see §12; ADR-035, ADR-036, ADR-045, ADR-046 |
 | P2-T01.b Restaurant settings API | ✅ CI green ([CI 132](https://github.com/assemabdelmalak/demo/actions/runs/48118791958), [Docker 90](https://github.com/assemabdelmalak/demo/actions/runs/48118791844)) | Done 2026-12-08, see §12; ADR-037; migration `0007` |
-| P2-T01.c Onboarding "Create your restaurant" and settings screens | ⬜ next | |
-| P2-T02.a Storage package and assets API | ⬜ | ADR-040 |
+| P2-T01.c Onboarding "Create your restaurant" and settings screens | ✅ CI green ([CI 135](https://github.com/assemabdelmalak/demo/actions/runs/48162032536), [Docker 93](https://github.com/assemabdelmalak/demo/actions/runs/48162032560)) | Done 2026-12-08, see §12; ADR-047 |
+| P2-T02.a Storage package and assets API | ⬜ next | ADR-040 |
 | P2-T02.b Image processing in the worker | ⬜ | |
 | P2-T02.c Upload component and seed photos | ⬜ | |
 | P2-T03 Categories (and kitchen stations in the picker) | ⬜ | |
@@ -121,18 +121,21 @@ tools (§10). CI and Docker green on the code head (all four images under 250 MB
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T01.c** "Create your restaurant" at `/onboarding/restaurant` (it replaces the "No
-   restaurant yet" page, ADR-036; use `useIdempotentMutation`, ADR-046) and the settings screens
-   under `(owner)/r/[rid]/settings`: Profile, Languages, Currency & charges, Ordering, Theme
-   (preset, colour, contrast warning, mini diner mock with `ThemeProvider`), the exchange rate
-   with its history. The API is ready (ADR-037, API.md §4): `POST /restaurants` with
-   `defaultLocale` and `baseCurrency`, `GET /restaurants/slug-availability`, `GET|PATCH
-   /restaurants/{rid}`, `PUT …/exchange-rate`, `GET …/exchange-rates`. Validate forms with the
-   section schemas and `restaurantSettingsIssues` from `@radd/shared`; map `SLUG_TAKEN`,
-   `SLUG_LOCKED` and `VALIDATION_FAILED` field paths to messages in both catalogues. Show
-   "Publish to show this to diners" for everything but the exchange rate. E2E: create a
-   restaurant, then the settings form, in ar and en at 360 px with axe.
-2. Then one sub-task per session in the plan's order: T02.a → T02.b → T02.c → T03 → T04.a →
+1. **P2-T02.a** Storage and the assets API (ADR-040; plan §P2‑T02 and its "Quick checks
+   first"): new `packages/storage` (the `ObjectStorage` port, an S3 adapter with
+   `requestChecksumCalculation: 'WHEN_REQUIRED'` (ADR-013) and an in-memory adapter; CLAUDE §5
+   updated); `apps/api/src/assets/` with `POST /v1/assets/presign` (a `pending` row and a
+   10-minute presigned PUT into the private bucket at `uploads/{orgId}/{assetId}`, signing
+   `Content-Type` and `Content-Length`), `POST /v1/assets/{id}/complete` (reads the stored size
+   and type back, deletes a refused object, then queues `image.process`) and `GET
+   /v1/assets/{id}`; `packages/db/src/repositories/assets.ts`; `packages/shared/src/dto/assets.ts`
+   (kinds, the type allowlist without HEIC, limits); the `image.process` payload schema; errors
+   `UPLOAD_REJECTED` and `ASSET_NOT_READY`; `startSeaweedfs()` beside `startPostgres` for CI and
+   a local SeaweedFS in `infra/scripts/agent-services.sh` (the `weed` binary from the pinned
+   image through the registry API). Test whether SeaweedFS refuses a PUT whose length differs
+   from the signed one rather than assuming it. Processing is T02.b; the upload screen, logo and
+   cover in settings and the seed photos are T02.c.
+2. Then one sub-task per session in the plan's order: T02.b → T02.c → T03 → T04.a →
    T04.b → T05 + T06 → T07.a → T07.b → T08.a → T08.b → T09 → T10.a → T10.b → T11 → security
    review → docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2).
 
@@ -180,8 +183,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T01.b
-  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T01.c from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T01.c
+  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T02.a from
   `origin/phase/02-restaurant-menu`.
 
 ---
@@ -291,6 +294,13 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 - **Docs stay truthful:** a deviation from a spec is fixed in that spec and explained in
   `docs/DECISIONS.md` in the same PR.
 - **Arabic and English:** every console string in both catalogues; check RTL, 360 px, keyboard.
+- **Console forms** validate with the shared zod schemas through `inputResolver`
+  (`apps/console/src/lib/form-resolver.ts`); a field's message is
+  `validation.<field>.<zod issue code>` in both catalogues (`useFieldMessage`), and API field
+  errors map back with `serverFieldErrors`. Numbers show Western digits in both languages
+  (`formatNumber`, `formatDateTime`); number inputs also accept Arabic-Indic digits
+  (`apps/console/src/lib/numbers.ts`). Saves use `useIdempotentMutation`. Read form values with
+  `useWatch`, not `watch()` (the React Compiler lint). ADR-047.
 - **The owner is not a developer.** Reports: plain language, what works and what does not first,
   no file dumps.
 
@@ -302,7 +312,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-037, ADR-045 and ADR-046 written; ADR-038 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-037 and ADR-045 to ADR-047 written; ADR-038 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -313,6 +323,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Audit log | `apps/api/src/audit/*` (`AuditService`, IP hash and redaction in `audit-state.ts`), `packages/db/src/audit-queries.ts` |
 | Outbox and realtime | `apps/api/src/outbox/*`, `packages/db/src/outbox-queries.ts`, `packages/shared/src/realtime.ts` (rooms, envelope), `packages/shared/src/realtime-publisher.ts` (Redis emitter), worker `apps/worker/src/outbox/*`, migration `packages/db/drizzle/0006_outbox_dispatch.sql` |
 | Mail | `packages/mail`; worker processor `apps/worker/src/processors/notify-email.processor.ts` |
+| Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -443,6 +454,21 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     owner; slugs of live restaurants are public anyway). It is limited only by the per-actor
     rate limit.
 
+- **New in P2-T01.c:**
+  - The settings page has no "unsaved changes" warning: an owner who edits a section and leaves
+    without pressing its Save loses that edit (ADR-047). Add the guard with the menu editor.
+  - `require_staff_approval` is not shown in the console and keeps its stored value; Phase 4
+    (GROUP_ORDERING) must decide whether it adds anything to the ordering mode (ADR-047).
+  - Radix's hidden form inputs are kept on the page in Arabic by a global rule in
+    `packages/ui/src/styles/tokens.css` that targets their markup (a button with a radio,
+    checkbox or switch role followed by an `aria-hidden` input). A Radix upgrade that changes
+    that markup brings the sideways scroll back; the 360 px Arabic journey
+    (`e2e/console.settings.spec.ts`) would catch it.
+  - CI 133 (a docs-only commit) failed once in `apps/worker/test/worker.int.test.ts`: an ioredis
+    client logged connection errors after the test's Valkey stopped, and Vitest reported the log
+    during teardown. CI 132 and 135 passed on the same test. If it recurs, find the client that
+    outlives `afterAll` (one of the workers the drain test starts) and close it.
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -472,6 +498,32 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-08 — P2-T01.c "Create your restaurant" and the settings screens · branch `claude/cool-goodall-wrp3w2`
+- **What now works:** a new owner creates their first restaurant (name, web address with a
+  live "free or taken" check, main language, price currency) and lands on its settings page.
+  There, seven sections each save on their own: profile (names, descriptions and addresses in
+  each menu language, city, phone, WhatsApp, Instagram, timezone; the web address changes once,
+  after a warning), opening hours, menu languages, currency and charges (VAT and service in
+  percent, Lebanese pound rounding), the exchange rate with its history, how diners order, and
+  the theme with a live preview and contrast warnings. Mistakes show on the field before
+  anything is sent. Everything works in English and Arabic on a 360 px phone; numbers use
+  Western digits, and Arabic-Indic digits typed in are understood.
+- **Built:** the OpenAPI types for nullable text fixed (`c39eecd`); Radix's hidden form inputs no
+  longer make Arabic pages scroll sideways (`aa65ef2`); form logic on the shared schemas with
+  tests (`c3d1971`); the create form and settings screens, both catalogues,
+  `@tanstack/react-query` 5.104.5 (`cfa4e98`); the browser journey (`ec55c5e`); ADR-047
+  (`c882624`).
+- **Tests:** unit 976 (console 111, +32: numbers and percent to basis points, slugs, every
+  section's form mapping and resolver, API error mapping; shared +1: no DTO writes a list of
+  types into OpenAPI); integration api 142, db 53, worker 14 (unchanged); Playwright 59 (+2:
+  `e2e/console.settings.spec.ts` on new `phone-console` and `phone-console-ar` projects at
+  360 px: sign up, create a restaurant with the taken-address check, a refused WhatsApp number
+  and percentage, every section saved, axe on the create page, the settings page and the
+  contrast warning, no sideways scroll, the address changed once, a reload showing it all).
+- **Docs:** ADR-047; HANDOFF §7 (console forms) and §8.
+- **CI:** [CI 135](https://github.com/assemabdelmalak/demo/actions/runs/48162032536), [Docker 93](https://github.com/assemabdelmalak/demo/actions/runs/48162032560) green on `c882624`. CI 133 on the previous docs-only commit failed once in the worker integration test (§10). The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-08 — P2-T01.b Restaurant settings API · branch `claude/cool-goodall-wrp3w2`
 - **What now works (API only; the screens are P2-T01.c):** an owner or manager can change every
