@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { MEMBER_ROLES, ORGANIZATION_STATUSES, PLAN_CODES } from '../enums.js';
+import { nullableText } from './view.js';
 
 /**
  * A person's or organisation's name as typed in the console. Control characters (newlines in
@@ -46,7 +47,7 @@ export const memberSchema = z.object({
   name: z.string(),
   email: z.email(),
   role: z.enum(MEMBER_ROLES),
-  displayName: z.string().nullable(),
+  displayName: nullableText('Name shown on staff screens, if set'),
   createdAt: z.iso.datetime(),
 });
 export type MemberView = z.infer<typeof memberSchema>;

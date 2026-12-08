@@ -5,6 +5,7 @@ import { type Locale, LOCALES } from '../i18n.js';
 import { localizedTextSchema } from '../localized-text.js';
 import { openingHoursSchema, openingHoursSlotSchema } from '../opening-hours.js';
 import { restaurantThemeSchema, THEME_PRESETS } from '../theme.js';
+import { nullableText } from './view.js';
 
 /** The restaurant's public handle in diner URLs (DATA_MODEL §3: `[a-z0-9-]{3,48}`). */
 export const restaurantSlugSchema = z
@@ -258,10 +259,10 @@ export type RestaurantView = z.infer<typeof restaurantSchema>;
 export const restaurantDetailSchema = restaurantSchema.extend({
   description: localizedTextViewSchema.nullable(),
   address: localizedTextViewSchema.nullable(),
-  city: z.string().nullable(),
-  phone: z.string().nullable(),
-  whatsappNumber: z.string().nullable(),
-  instagramHandle: z.string().nullable(),
+  city: nullableText('City, shown under the address'),
+  phone: nullableText('Phone number as printed on the menu'),
+  whatsappNumber: nullableText('WhatsApp number in E.164, e.g. +96170123456'),
+  instagramHandle: nullableText('Instagram handle without the @'),
   openingHours: z.array(openingHoursSlotSchema),
   enabledLocales: z.array(z.enum(LOCALES)),
   baseCurrency: z.enum(CURRENCIES),

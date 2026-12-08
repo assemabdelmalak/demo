@@ -464,10 +464,10 @@ export interface components {
             address: {
                 [key: string]: string;
             } | null;
-            city: string[];
-            phone: string[];
-            whatsappNumber: string[];
-            instagramHandle: string[];
+            city: string | null;
+            phone: string | null;
+            whatsappNumber: string | null;
+            instagramHandle: string | null;
             openingHours: {
                 day: number;
                 open: string;

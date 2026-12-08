@@ -1423,9 +1423,14 @@
                   ]
                 },
                 "displayName": {
-                  "type": [
-                    "string",
-                    "null"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "Name shown on staff screens, if set"
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 },
                 "createdAt": {
@@ -1861,28 +1866,48 @@
             ]
           },
           "city": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "City, shown under the address"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "phone": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Phone number as printed on the menu"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "whatsappNumber": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "WhatsApp number in E.164, e.g. +96170123456"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "instagramHandle": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Instagram handle without the @"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "openingHours": {
             "type": "array",
