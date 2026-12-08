@@ -1,10 +1,10 @@
 import { type ReactNode } from 'react';
 
-import { type RestaurantTheme, resolveTheme, themeCssVariables } from './restaurant-theme.js';
+import { resolveTheme, themeCssVariables, type ThemeInput } from './restaurant-theme.js';
 import { ThemeScopeProvider } from './theme-scope.js';
 
 export interface ThemeProviderProps {
-  theme?: RestaurantTheme | null;
+  theme?: ThemeInput;
   children: ReactNode;
   className?: string;
 }

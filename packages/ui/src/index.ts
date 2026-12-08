@@ -20,6 +20,7 @@ export {
   themeCssVariables,
   type ResolvedTheme,
   type RestaurantTheme,
+  type ThemeInput,
 } from './theme/restaurant-theme.js';
 export { ThemeProvider, type ThemeProviderProps } from './theme/theme-provider.js';
 export { Alert, type AlertProps, type AlertTone } from './components/alert.js';

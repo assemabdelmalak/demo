@@ -57,6 +57,31 @@ const payloadSchema = z
     error: `Payload over ${String(MAX_REALTIME_PAYLOAD_BYTES)} bytes`,
   });
 
+// ── Event payloads ──────────────────────────────────────────────────────────────────────────
+// One schema per event type, so producers and (from P4) listeners agree on the payload. A payload
+// says what changed, never the state itself beyond a small value the listener shows at once.
+
+/**
+ * `restaurant.settings_changed` on the restaurant's public and staff rooms. Today only the
+ * exchange rate sends it (ADR-037): other settings reach diners with the next published menu.
+ */
+export const restaurantSettingsChangedPayloadSchema = z.strictObject({
+  restaurantId: z.uuid(),
+  /** Which settings changed; a listener refetches what shows them. */
+  fields: z.array(z.enum(['lbpRate'])).min(1),
+  /** The new LBP per 1 USD, already public in the availability payload. */
+  lbpRate: z.number().int().positive(),
+});
+export type RestaurantSettingsChangedPayload = z.infer<
+  typeof restaurantSettingsChangedPayloadSchema
+>;
+
+/** Every event type and its payload schema. Append-only, like the error codes. */
+export const REALTIME_EVENT_PAYLOADS = {
+  'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
+} as const;
+export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
+
 /** What a mutation puts in the outbox, in the same transaction as the change. */
 export const outboxEventInputSchema = z.strictObject({
   type: realtimeEventTypeSchema,

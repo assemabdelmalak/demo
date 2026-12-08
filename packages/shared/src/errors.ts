@@ -46,6 +46,10 @@ export const ERROR_CATALOGUE = {
   TWO_FACTOR_REQUIRED: { status: 403, title: 'A recent two-factor check is required' },
   DEVICE_REVOKED: { status: 403, title: 'This device has been revoked' },
   PIN_LOCKED: { status: 429, title: 'PIN temporarily locked' },
+
+  // Restaurant settings (P2-T01, ADR-037)
+  SLUG_TAKEN: { status: 409, title: 'This web address is already taken' },
+  SLUG_LOCKED: { status: 409, title: 'The web address has already been changed once' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

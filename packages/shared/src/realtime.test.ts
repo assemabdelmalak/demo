@@ -8,7 +8,10 @@ import {
   outboxEventInputSchema,
   realtimeEnvelopeSchema,
   realtimeEventFromOutbox,
+  REALTIME_EVENT_PAYLOADS,
+  realtimeEventTypeSchema,
   realtimeRooms,
+  restaurantSettingsChangedPayloadSchema,
 } from './realtime.js';
 
 const ID = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
@@ -32,6 +35,28 @@ describe('realtime rooms', () => {
       '',
     ]) {
       expect(namespacesForRoom(room), room).toBeUndefined();
+    }
+  });
+});
+
+describe('event payloads', () => {
+  it('names every registered event type in the dotted form', () => {
+    for (const type of Object.keys(REALTIME_EVENT_PAYLOADS)) {
+      expect(realtimeEventTypeSchema.safeParse(type).success, type).toBe(true);
+    }
+  });
+
+  it('keeps restaurant.settings_changed to what changed and the new rate', () => {
+    const payload = { restaurantId: ID, fields: ['lbpRate'], lbpRate: 89_500 };
+    expect(restaurantSettingsChangedPayloadSchema.parse(payload)).toEqual(payload);
+    for (const bad of [
+      { ...payload, fields: [] },
+      { ...payload, fields: ['taxRateBps'] },
+      { ...payload, lbpRate: 0 },
+      { ...payload, lbpRate: 1.5 },
+      { ...payload, name: 'Beit Tayta' },
+    ]) {
+      expect(restaurantSettingsChangedPayloadSchema.safeParse(bad).success).toBe(false);
     }
   });
 });

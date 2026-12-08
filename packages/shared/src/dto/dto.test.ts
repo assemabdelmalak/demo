@@ -73,7 +73,28 @@ describe('restaurant DTOs', () => {
         name: { en: ' Beit Tayta ', ar: 'بيت تيتا' },
         slug: ' Beit-Tayta ',
       }),
-    ).toEqual({ name: { en: 'Beit Tayta', ar: 'بيت تيتا' }, slug: 'beit-tayta' });
+    ).toEqual({
+      name: { en: 'Beit Tayta', ar: 'بيت تيتا' },
+      slug: 'beit-tayta',
+      defaultLocale: 'en',
+      baseCurrency: 'USD',
+    });
+  });
+
+  it('takes a default language and a base currency', () => {
+    expect(
+      createRestaurantSchema.parse({
+        name: { ar: 'بيت تيتا' },
+        slug: 'beit-tayta',
+        defaultLocale: 'ar',
+        baseCurrency: 'LBP',
+      }),
+    ).toMatchObject({ defaultLocale: 'ar', baseCurrency: 'LBP' });
+    for (const extra of [{ defaultLocale: 'de' }, { baseCurrency: 'EUR' }]) {
+      expect(
+        createRestaurantSchema.safeParse({ name: { en: 'A' }, slug: 'abc', ...extra }).success,
+      ).toBe(false);
+    }
   });
 
   it('refuses bad slugs, empty names and extra fields', () => {
