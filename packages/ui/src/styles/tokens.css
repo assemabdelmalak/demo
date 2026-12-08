@@ -75,6 +75,17 @@
     outline-offset: 2px;
   }
 
+  /*
+   * Radix renders a hidden native input after each radio, checkbox and switch inside a form and
+   * shifts it with translateX(-100%), which assumes left-to-right. In Arabic that pushes it past
+   * the left edge and the page scrolls sideways. The input is invisible and takes no pointer
+   * events, so it can stay where it sits.
+   */
+  :is(button[role='radio'], button[role='checkbox'], button[role='switch'])
+    + input[aria-hidden='true'] {
+    transform: none !important;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
