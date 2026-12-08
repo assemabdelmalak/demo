@@ -90,15 +90,20 @@ Every route declares its access policy: a permission action from `packages/share
 
 Error codes added in Phase 1 (`packages/shared/src/errors.ts`): `EMAIL_NOT_VERIFIED` (403), `NOT_A_MEMBER` (403), `ORG_SUSPENDED` (403), `ORG_LIMIT_REACHED` (409), `ALREADY_A_MEMBER` (409), `TWO_FACTOR_REQUIRED` (403), `DEVICE_REVOKED` (403), `PIN_LOCKED` (429, with `retryAfter` and `pinDisabled`). Better Auth's `PIN_SESSION_FORBIDDEN` and `INVALID_ID` appear only under `/v1/auth/*`.
 
+Error codes added in Phase 2: `SLUG_TAKEN` (409; the slug is in use by any restaurant, in any organisation, deleted ones included) and `SLUG_LOCKED` (409; the slug has already been changed once), ADR-037.
+
 **Organisation and restaurants**
 - ✅ `GET /me` → `{ user, session, isSuperAdmin, memberships }`. Any signed-in user, PIN sessions included. `isSuperAdmin` uses the same rule as the admin guard (ADR-027), so the console shows the admin area exactly when the API would allow it.
 - ✅ `GET /organizations/current` (`org.read`)
 - ✅ `POST /organizations` with `{ name }` (onboarding step 0; any verified signed-in user, not a PIN session; `Idempotency-Key`). The creator becomes owner and the new organisation becomes the session's active one. `403 EMAIL_NOT_VERIFIED`; `409 ORG_LIMIT_REACHED` at 3 owned organisations. The slug is derived from the name.
 - ✅ `PATCH /organizations/current` with `{ name }` (`org.update`)
 - ✅ `GET /restaurants` (`restaurant.read`, cursor pagination)
-- ✅ `POST /restaurants` with `{ name, slug }` (`restaurant.create`, `Idempotency-Key`). Minimal for now; P2-T01 adds the settings.
-- ✅ `GET /restaurants/{rid}` (`restaurant.read`); `PATCH` arrives in P2-T01
-- `PUT /restaurants/{rid}/exchange-rate` with `{ lbpRate }` (writes history)
+- ✅ `POST /restaurants` with `{ name, slug, defaultLocale?, baseCurrency? }` (`restaurant.create`, `Idempotency-Key`): a draft with English and Arabic plus the default language enabled. `409 SLUG_TAKEN`.
+- ✅ `GET /restaurants/slug-availability?slug=` → `{ slug, available }` (`restaurant.create`): whether the slug is free in every organisation, never whose it is (ADR-037).
+- ✅ `GET /restaurants/{rid}` (`restaurant.read`): every setting the console edits, the current `lbpRate` and `slugChangedAt`.
+- ✅ `PATCH /restaurants/{rid}` with any settings (`restaurant.update`, `Idempotency-Key`): profile (name, slug, description, address, city, phone, WhatsApp, Instagram, timezone, opening hours), languages, currency and charges, ordering, theme. Rules in ADR-037; a rule that spans fields is checked on the merged settings. Only changed values are written and audited. Diners see the change at the next publish, so no event is sent. `400 VALIDATION_FAILED`; `409 SLUG_TAKEN`; `409 SLUG_LOCKED` after the one slug change.
+- ✅ `PUT /restaurants/{rid}/exchange-rate` with `{ lbpRate }` (`restaurant.update`, `Idempotency-Key`; 1 to 10,000,000 LBP per USD) → the history entry. Updates the restaurant, writes `exchange_rate_history` and emits `restaurant.settings_changed`, in one transaction; diners get the rate at once.
+- ✅ `GET /restaurants/{rid}/exchange-rates` (`restaurant.read`, cursor pagination, newest first) → `{ items: [{ id, lbpRate, effectiveAt, setByUserId }], nextCursor }`
 - `GET|PUT /restaurants/{rid}/faq`
 - `GET|PUT /restaurants/{rid}/glossary`
 - `GET|PATCH /restaurants/{rid}/ai-settings`
@@ -253,7 +258,7 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
   - Session events are listed in GROUP_ORDERING §9.
   - Staff room adds `round.submitted`, `waiter_call.created`, `bill.requested`, `session.opened`, `session.flagged`.
   - Kitchen room adds `kitchen.item_added`, `kitchen.item_updated`.
-  - Public room adds `menu.availability_changed { itemIds, available }`, `menu.published { version }`, `restaurant.settings_changed`.
+  - Public room adds `menu.availability_changed { itemIds, available }`, `menu.published { version }`, `restaurant.settings_changed { restaurantId, fields: ['lbpRate'], lbpRate }` (also on the staff room; sent today only when the exchange rate changes, ADR-037). Payload schemas are registered in `REALTIME_EVENT_PAYLOADS` (`packages/shared/src/realtime.ts`).
   - Imports room adds `import.progress { importId, stage, pagesDone, pagesTotal }`, `import.ready`, `import.failed`.
 - **Event envelope:**
   ```

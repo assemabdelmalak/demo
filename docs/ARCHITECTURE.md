@@ -301,6 +301,7 @@ In short:
   - the `public_restaurants` view: public columns of live restaurants only
   - dedicated public repositories that never touch private tables without an explicit restaurant scope
 - **Before a tenant is known**, the API resolves a restaurant's organisation with the `restaurant_org(id)` function, which returns the ID and nothing else; it then checks membership and calls `withTenant`.
+- **Across tenants on purpose:** slugs are unique across organisations, so the slug check calls `restaurant_slug_available(slug)`, which returns one boolean and nothing about who holds a slug (API role only, ADR-037).
 - **Diner tokens** carry `rid` and `sid`. Every public session endpoint verifies the path `sid` equals the token `sid`.
 
 ## 10. Internationalisation

@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07; next: P2-T01.b** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b done 2026-12-08; next: P2-T01.c** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -69,8 +69,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 |---|---|---|
 | Phase 2 plan | ✅ approved 2026-12-06 | `docs/plans/phase-02-plan.md` |
 | P2-T01.a Groundwork: console components, `/r/[rid]` routing, Origin rule, advisories | ✅ CI green ([CI 127](https://github.com/assemabdelmalak/demo/actions/runs/47865237198), [Docker 86](https://github.com/assemabdelmalak/demo/actions/runs/47865237528)) | Done 2026-12-07, see §12; ADR-035, ADR-036, ADR-045, ADR-046 |
-| P2-T01.b Restaurant settings API | ⬜ next | ADR-037; migration `0007` |
-| P2-T01.c Onboarding "Create your restaurant" and settings screens | ⬜ | |
+| P2-T01.b Restaurant settings API | 🟨 awaiting CI: e2e-smoke still running; every other job and Docker green ([CI 131](https://github.com/assemabdelmalak/demo/actions/runs/48117640607), [Docker 89](https://github.com/assemabdelmalak/demo/actions/runs/48117640712)) | Done 2026-12-08, see §12; ADR-037; migration `0007` |
+| P2-T01.c Onboarding "Create your restaurant" and settings screens | ⬜ next | |
 | P2-T02.a Storage package and assets API | ⬜ | ADR-040 |
 | P2-T02.b Image processing in the worker | ⬜ | |
 | P2-T02.c Upload component and seed photos | ⬜ | |
@@ -107,9 +107,9 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-07, P2-T01.a):** lint, typecheck, format and build pass.
-Unit tests: 912 (shared 524, api 123, console 79, ui 65, config 62, db 32, mail 10, worker 9,
-diner 6, api-client 2). Integration: api 133, db 52, worker 14, config 2 of 4 (the other 2
+**Last verified numbers (2026-12-08, P2-T01.b):** lint, typecheck, format and build pass.
+Unit tests: 943 (shared 555, api 123, console 79, ui 65, config 62, db 32, mail 10, worker 9,
+diner 6, api-client 2). Integration: api 142, db 53, worker 14, config 2 of 4 (the other 2
 assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16 by design; green in CI).
 Playwright: 57 passed (en + ar, full stack). `pnpm audit`: 5 moderate, all in test or build
 tools (§10). CI and Docker green on the code head (all four images under 250 MB).
@@ -121,14 +121,18 @@ tools (§10). CI and Docker green on the code head (all four images under 250 MB
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T01.b Restaurant settings API** (plan §"Tasks", P2-T01 .b): settings schemas in
-   `packages/shared/src/dto/restaurants.ts` (`RestaurantTheme` moves to shared), `PATCH
-   /restaurants/{rid}`, the exchange rate and its history, slug availability, migration `0007`
-   (`slug_changed_at`, `restaurant_slug_available()`, the ordering-mode default), the
-   `restaurant.settings_changed` outbox event, `pnpm openapi`. Write ADR-037.
-2. **P2-T01.c** "Create your restaurant" at `/onboarding/restaurant` (it replaces the "No
-   restaurant yet" page, ADR-036; use `useIdempotentMutation`, ADR-046) and the settings screens.
-3. Then one sub-task per session in the plan's order: T02.a → T02.b → T02.c → T03 → T04.a →
+1. **P2-T01.c** "Create your restaurant" at `/onboarding/restaurant` (it replaces the "No
+   restaurant yet" page, ADR-036; use `useIdempotentMutation`, ADR-046) and the settings screens
+   under `(owner)/r/[rid]/settings`: Profile, Languages, Currency & charges, Ordering, Theme
+   (preset, colour, contrast warning, mini diner mock with `ThemeProvider`), the exchange rate
+   with its history. The API is ready (ADR-037, API.md §4): `POST /restaurants` with
+   `defaultLocale` and `baseCurrency`, `GET /restaurants/slug-availability`, `GET|PATCH
+   /restaurants/{rid}`, `PUT …/exchange-rate`, `GET …/exchange-rates`. Validate forms with the
+   section schemas and `restaurantSettingsIssues` from `@radd/shared`; map `SLUG_TAKEN`,
+   `SLUG_LOCKED` and `VALIDATION_FAILED` field paths to messages in both catalogues. Show
+   "Publish to show this to diners" for everything but the exchange rate. E2E: create a
+   restaurant, then the settings form, in ar and en at 360 px with axe.
+2. Then one sub-task per session in the plan's order: T02.a → T02.b → T02.c → T03 → T04.a →
    T04.b → T05 + T06 → T07.a → T07.b → T08.a → T08.b → T09 → T10.a → T10.b → T11 → security
    review → docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2).
 
@@ -239,7 +243,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0006` are applied; Phase 2 starts at `0007`). Never `drizzle-kit push`.
+  migration (`0000`–`0007` are applied; the next is `0008`). A generated migration may get
+  hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
+  `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
   live in `packages/db`. Inside a Drizzle `sql` template, columns render **without their table**:
   qualify by hand in correlated subqueries.
@@ -247,7 +253,13 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   (`recordIn` for the admin pool, `recordPlatform` for entries with no organisation); never pass
   secrets in `before`/`after` (a redaction list is only the backstop). **Realtime changes** go
   through `OutboxService.add(tx, ...)` in the same transaction, with rooms from `realtimeRooms`
-  (`@radd/shared`); never emit to Socket.IO directly. ADR-028, ADR-031.
+  (`@radd/shared`); never emit to Socket.IO directly. Each event type registers its payload
+  schema in `REALTIME_EVENT_PAYLOADS` (`packages/shared/src/realtime.ts`) and the producer
+  parses with it. ADR-028, ADR-031.
+- **A new `SECURITY DEFINER` function** goes in a new migration with a pinned `search_path`,
+  `REVOKE … FROM PUBLIC` and a grant to the one role that needs it, and is added to the catalogue
+  test and given its own grant test in `packages/db/src/rls.int.test.ts` (the list there is
+  exact).
 - **The worker reads `DATABASE_URL_WORKER`** (`app_worker`), not `DATABASE_URL`. A worker test
   without a database passes `outbox: false` to `WorkerModule.register`.
 - **Every API route declares a policy** (`@RequirePermission`, `@AuthenticatedOnly`, `@Public`,
@@ -290,14 +302,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-034, all written; ADR-035 to ADR-045 are decided in the Phase 2 plan and written by the task that builds each) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-037, ADR-045 and ADR-046 written; ADR-038 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
 | Permissions and the guard | `packages/shared/src/permissions.ts`, `apps/api/src/authz/*` |
 | Staff devices, PINs, PIN switch | `apps/api/src/staff/*`, `packages/db/src/staff-queries.ts`, `packages/db/src/repositories/staff-devices.ts` |
 | Super admin (`/v1/admin/orgs`, Bull Board) | `apps/api/src/admin/*`, `packages/db/src/admin-queries.ts` |
-| Organisations, invitations, restaurants | `apps/api/src/organizations/*`, `apps/api/src/restaurants/*` |
+| Organisations, invitations, restaurants | `apps/api/src/organizations/*`, `apps/api/src/restaurants/*`; settings rules in `packages/shared/src/dto/restaurants.ts`, `opening-hours.ts`, `theme.ts`; `packages/db/src/repositories/restaurants.ts` |
 | Audit log | `apps/api/src/audit/*` (`AuditService`, IP hash and redaction in `audit-state.ts`), `packages/db/src/audit-queries.ts` |
 | Outbox and realtime | `apps/api/src/outbox/*`, `packages/db/src/outbox-queries.ts`, `packages/shared/src/realtime.ts` (rooms, envelope), `packages/shared/src/realtime-publisher.ts` (Redis emitter), worker `apps/worker/src/outbox/*`, migration `packages/db/drizzle/0006_outbox_dispatch.sql` |
 | Mail | `packages/mail`; worker processor `apps/worker/src/processors/notify-email.processor.ts` |
@@ -418,6 +430,19 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - One local `pnpm test` run stopped after 6 of 16 tasks without showing a failure; the next
     three runs and CI passed. Watch for a flaky unit test.
 
+- **New in P2-T01.b:**
+  - A restaurant that needs a second slug change needs support, and no tool for it exists yet
+    (a super-admin action, later; ADR-037).
+  - `restaurant.settings_changed` reaches Valkey, but nothing listens until the diner client
+    (P3) and the gateway (P4). Settings other than the exchange rate send no event at all: they
+    reach diners at the next publish (P2-T08).
+  - The OpenAPI patterns for the WhatsApp number and Instagram handle describe the stored form;
+    the API also accepts spaces, brackets and a leading `@`, which it removes. A client that
+    validated against the OpenAPI pattern would be stricter than the API.
+  - Any owner or manager can ask whether a slug exists in any organisation (one boolean, no
+    owner; slugs of live restaurants are public anyway). It is limited only by the per-actor
+    rate limit.
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -447,6 +472,33 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-08 — P2-T01.b Restaurant settings API · branch `claude/cool-goodall-wrp3w2`
+- **What now works (API only; the screens are P2-T01.c):** an owner or manager can change every
+  restaurant setting: profile (name, description, address, city, phone, WhatsApp, Instagram,
+  timezone, opening hours), languages, currency and charges, ordering and theme. Bad values are
+  refused with the field named. The web address (slug) can change once; a taken one is refused
+  without saying whose it is, and anyone creating a restaurant can check first. The exchange
+  rate has its own endpoint that keeps a history and tells diners' screens at once (the first
+  realtime event). Every change is in the audit log with before and after. New restaurants
+  start with "diners order, staff approve".
+- **Built:** shared schemas and rules, `RestaurantTheme` moved to shared, `SLUG_TAKEN` and
+  `SLUG_LOCKED`, the event's payload schema (`14d1d27`); migration `0007`
+  (`slug_changed_at`, the ordering default, `restaurant_slug_available()` for the API role
+  only) and the repository methods (`fade1df`); the four routes, audit, outbox event,
+  OpenAPI (`70e3f65`). Create now answers a taken slug with `SLUG_TAKEN` instead of the
+  generic `CONFLICT`; the authz test's expected code changed with it (status, detail and the
+  no-leak checks unchanged).
+- **Tests:** unit 943 (shared +31: every rule, overlapping and past-midnight hours, phone
+  formats, the payload); integration api 142 (+9 in `restaurants.int.test.ts`: defaults, each
+  validation, audit of only what changed, replay, the slug once and across organisations,
+  availability, the rate with history, audit and outbox event, another organisation's
+  restaurant untouched; the matrix gains 4 rows), db 53 (+1: the definer function's grants and
+  behaviour across organisations, and the exact definer list); Playwright 57 unchanged.
+- **Docs:** ADR-037; API.md §4 and events, DATA_MODEL `restaurants`, ARCHITECTURE §9, HANDOFF
+  §7 (definer functions, event payloads, migrations through `0007`).
+- **CI:** [CI 131](https://github.com/assemabdelmalak/demo/actions/runs/48117640607) (e2e-smoke still running when this was written), [Docker 89](https://github.com/assemabdelmalak/demo/actions/runs/48117640712) green on the code head.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-06 to 2026-12-07 — P2-T01.a Groundwork for the first screens · branch `claude/cool-goodall-wrp3w2`
 - **What now works:** owner and manager pages live under each restaurant's address

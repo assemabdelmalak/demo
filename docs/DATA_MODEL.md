@@ -106,6 +106,7 @@ last_seen_at, revoked_at, created_at
 id                         uuid pk
 organization_id            uuid not null → organization.id
 slug                       citext unique not null            -- [a-z0-9-]{3,48}
+slug_changed_at            timestamptz null                  -- set by the one slug change (ADR-037)
 name                       jsonb LocalizedText not null
 description                jsonb LocalizedText null
 address                    jsonb LocalizedText null
@@ -116,21 +117,22 @@ instagram_handle           text null
 logo_asset_id              uuid null → assets.id
 cover_asset_id             uuid null → assets.id
 theme                      jsonb not null default '{"preset":"zaatar"}'
-                           -- { preset, primaryColor?, fontPair?, cornerStyle?: 'soft'|'sharp', dark?: boolean }
+                           -- { preset, primaryColor? } (ADR-037: `restaurantThemeSchema`; fontPair?,
+                           --   cornerStyle?: 'soft'|'sharp' and dark?: boolean wait for a task that needs them)
 timezone                   text not null default 'Asia/Beirut'
 default_locale             locale not null default 'en'      -- ADR-009
 enabled_locales            locale[] not null default '{en,ar}'
 base_currency              currency not null default 'USD'
 show_secondary_currency    boolean not null default true    -- LBP when base is USD (and vice versa)
 lbp_rate                   integer not null default 89500    -- LBP per 1 USD
-lbp_rounding_step          integer not null default 5000     -- 0 = no rounding; e.g. 1000, 5000, 10000
+lbp_rounding_step          integer not null default 5000     -- 0 = no rounding; the API allows 0, 1000, 5000, 10000
 lbp_rounding_mode          text not null default 'nearest'   -- 'nearest' | 'up'
 tax_rate_bps               integer not null default 1100     -- 11.00%
 tax_inclusive              boolean not null default true
 tax_applies_to_service     boolean not null default true
-service_charge_bps         integer not null default 0
+service_charge_bps         integer not null default 0        -- the API allows 0–3000 for tax and service
 service_charge_label       jsonb LocalizedText null
-ordering_mode              ordering_mode not null default 'browse_only'
+ordering_mode              ordering_mode not null default 'diner_with_approval'  -- 0007, GROUP_ORDERING §2
 group_ordering_enabled     boolean not null default true
 require_staff_approval     boolean not null default true
 lock_new_joiners_default   boolean not null default false
@@ -139,7 +141,8 @@ ai_settings                jsonb not null default '{}'
                            -- { assistantName?: LocalizedText, tone: 'friendly'|'formal', upsell: boolean,
                            --   showDisclaimerAlways: true }
 opening_hours              jsonb not null default '[]'
-                           -- [{ day: 0-6, open: "12:00", close: "23:30" }], close < open means past midnight
+                           -- [{ day: 0-6, open: "12:00", close: "23:30" }], close < open means past midnight;
+                           -- at most 28, no overlaps, stored sorted (`openingHoursSchema`, ADR-037)
 status                     restaurant_status not null default 'draft'
 published_menu_version_id  uuid null → menu_versions.id
 created_at, updated_at, deleted_at
