@@ -3,7 +3,7 @@ import { type ReactNode } from 'react';
 
 import { AppShell } from '@/components/shell/app-shell';
 import { restaurantName } from '@/lib/restaurant-name';
-import { loadRestaurants, requireRestaurant } from '@/lib/restaurant.server';
+import { loadRestaurants, type Restaurant, requireRestaurant } from '@/lib/restaurant.server';
 import { requireShell } from '@/lib/session.server';
 
 /**
@@ -25,7 +25,7 @@ export default async function RestaurantLayout({
     loadRestaurants(),
     getLocale(),
   ]);
-  const summary = (restaurant: typeof current) => ({
+  const summary = (restaurant: Restaurant) => ({
     id: restaurant.id,
     name: restaurantName(restaurant, locale),
   });

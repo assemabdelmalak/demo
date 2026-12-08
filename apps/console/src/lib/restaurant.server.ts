@@ -6,6 +6,7 @@ import { type components } from '@radd/api-client';
 
 import { serverApiClient } from './api.server';
 import { isRestaurantId, LAST_RESTAURANT_COOKIE, restaurantHome, signInHref } from './navigation';
+import { type RestaurantDetail } from './restaurant-settings';
 import { requestedPath } from './session.server';
 
 export type Restaurant = components['schemas']['RestaurantDto'];
@@ -36,7 +37,7 @@ export const loadRestaurants = cache(async (): Promise<Restaurant[]> => {
  * ID, a restaurant that does not exist and one of another organisation all look the same: the
  * console's 404 page, as the API answers 404 for all three.
  */
-export const requireRestaurant = cache(async (rid: string): Promise<Restaurant> => {
+export const requireRestaurant = cache(async (rid: string): Promise<RestaurantDetail> => {
   if (!isRestaurantId(rid)) notFound();
   const { data, response } = await (
     await serverApiClient()
@@ -49,7 +50,7 @@ export const requireRestaurant = cache(async (rid: string): Promise<Restaurant> 
 
 /**
  * Where an owner or manager lands: the restaurant they used last (the cookie proxy.ts keeps), if
- * the API still lists it for them, else the first one, else "No restaurant yet".
+ * the API still lists it for them, else the first one, else "Create your restaurant".
  */
 export async function ownerHome(): Promise<string> {
   const lastUsed = (await cookies()).get(LAST_RESTAURANT_COOKIE)?.value ?? null;

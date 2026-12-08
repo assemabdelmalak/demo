@@ -61,6 +61,43 @@ describe('toApiFailure', () => {
     ).toEqual({ kind: 'rate-limited', retryAfterSeconds: 30 });
     expect(toApiFailure(undefined, undefined)).toEqual({ kind: 'network' });
   });
+
+  it('keeps the fields a validation failure names, never its text', () => {
+    const problem = {
+      code: 'VALIDATION_FAILED',
+      errors: [
+        { path: 'openingHours.2.close', message: 'Opening and closing times must differ' },
+        { path: 'phone', message: 'Use 6 to 15 digits' },
+        { path: 'phone', message: 'again' },
+        { path: '(root)', message: 'Change at least one setting' },
+        { message: 'no path' },
+      ],
+    };
+    expect(toApiFailure(problem, new Response(null, { status: 400 }))).toEqual({
+      kind: 'code',
+      code: 'VALIDATION_FAILED',
+      status: 400,
+      fields: ['openingHours.2.close', 'phone'],
+    });
+    expect(
+      toApiFailure(
+        { code: 'VALIDATION_FAILED', errors: 'nope' },
+        new Response(null, { status: 400 }),
+      ),
+    ).toEqual({ kind: 'code', code: 'VALIDATION_FAILED', status: 400 });
+  });
+
+  it('has a message for the restaurant settings codes', () => {
+    for (const [code, key] of [
+      ['SLUG_TAKEN', 'slugTaken'],
+      ['SLUG_LOCKED', 'slugLocked'],
+      ['VALIDATION_FAILED', 'validationFailed'],
+      ['FORBIDDEN', 'forbidden'],
+      ['NOT_FOUND', 'notFound'],
+    ] as const) {
+      expect(failureMessage({ kind: 'code', code, status: 409 }).key).toBe(key);
+    }
+  });
 });
 
 describe('parseRetryAfter', () => {

@@ -117,7 +117,7 @@ describe('ownerHome', () => {
     await expect(ownerHome()).resolves.toBe(`/r/${RID_A}/menu`);
   });
 
-  it('goes to "No restaurant yet" when there is none', async () => {
+  it('goes to "Create your restaurant" when there is none', async () => {
     apiAnswers(Response.json({ items: [], nextCursor: null }));
     await expect(ownerHome()).resolves.toBe('/onboarding/restaurant');
   });
