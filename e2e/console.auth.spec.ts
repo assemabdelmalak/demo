@@ -1,70 +1,26 @@
 import { randomUUID } from 'node:crypto';
 
-import { type Page } from '@playwright/test';
-
-import { field, localeOf, submitPastRateLimit, text } from './console-helpers';
+import {
+  API_URL,
+  expectNoHorizontalScroll,
+  field,
+  latestCode,
+  latestMail,
+  localeOf,
+  PASSWORD,
+  submitPastRateLimit,
+  text,
+  uniqueEmail,
+} from './console-helpers';
 import { expect, test } from './fixtures';
 
 /**
  * The account journeys against the running stack (P1-T04): sign up, confirm the email with the
- * code from the mail catcher, create an organisation, see "No restaurant yet", open a restaurant
+ * code from the mail catcher, create an organisation, reach "Create your restaurant", open a restaurant
  * in the owner shell and switch to another (ADR-036), sign out and in.
  * Runs in English (tablet-console) and Arabic (tablet-console-ar). Needs the API, worker and a
  * Mailpit-compatible inbox (Mailpit in CI, infra/scripts/mail-catcher.mjs without Docker).
  */
-
-const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
-const API_URL = process.env.E2E_API_URL ?? 'http://localhost:4000';
-const PASSWORD = 'a long and memorable sentence';
-
-function uniqueEmail(label: string): string {
-  return `e2e.${label}.${String(Date.now())}.${String(Math.floor(Math.random() * 1e6))}@radd.test`;
-}
-
-interface MailSummary {
-  ID: string;
-  To: { Address: string }[];
-}
-
-/** The text of the newest email to `address` that `matches`, polling Mailpit's HTTP API. */
-async function latestMail(
-  page: Page,
-  address: string,
-  matches: (text: string) => boolean,
-): Promise<string> {
-  const deadline = Date.now() + 20_000;
-  while (Date.now() < deadline) {
-    const list = (await (
-      await page.request.get(`${MAILPIT_URL}/api/v1/messages?limit=200`)
-    ).json()) as { messages: MailSummary[] };
-    const message = list.messages.find((item) =>
-      item.To.some((to) => to.Address.toLowerCase() === address.toLowerCase()),
-    );
-    if (message) {
-      const full = (await (
-        await page.request.get(`${MAILPIT_URL}/api/v1/message/${message.ID}`)
-      ).json()) as { Text: string };
-      if (matches(full.Text)) return full.Text;
-    }
-    await page.waitForTimeout(250);
-  }
-  throw new Error(`no matching email to ${address}`);
-}
-
-/** The 6-digit code in the newest email to `address`. */
-async function latestCode(page: Page, address: string): Promise<string> {
-  const textOf = await latestMail(page, address, (body) => /^\d{6}\s*$/m.test(body));
-  const code = /^(\d{6})\s*$/m.exec(textOf)?.[1];
-  if (!code) throw new Error(`no code emailed to ${address}`);
-  return code;
-}
-
-async function expectNoHorizontalScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
 
 test.describe('console accounts @smoke', () => {
   test('sign up, confirm, create an organisation, sign out and back in', async ({
@@ -102,16 +58,18 @@ test.describe('console accounts @smoke', () => {
     await field(page, text('auth.onboarding.name')).fill(organization);
     await page.getByRole('button', { name: text('auth.onboarding.submit') }).click();
 
-    // No restaurant yet (ADR-036): the console says so until P2-T01.c lets the owner create one,
-    // and shell pages send the owner back here.
+    // No restaurant yet (ADR-036): the owner is asked to create one, and shell pages send them
+    // back here until they have.
     await expect(page).toHaveURL(/\/onboarding\/restaurant$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(text('noRestaurant.title'));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      text('createRestaurant.title'),
+    );
     await expect(page.getByText(organization)).toBeVisible();
     await expectAccessible();
     await page.goto('/floor');
     await expect(page).toHaveURL(/\/onboarding\/restaurant$/);
 
-    // Two restaurants through the API, as T01.c's form will create them.
+    // Two restaurants through the API; the form has its own journey (console.settings.spec.ts).
     const stamp = `${locale}-${String(Date.now())}`;
     const createRestaurant = async (label: string): Promise<{ id: string; name: string }> => {
       const name = `${label} ${stamp}`;
