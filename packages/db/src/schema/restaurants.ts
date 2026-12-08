@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, integer, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 
+import { type OpeningHours, type RestaurantTheme } from '@radd/shared';
+
 import { citext, createdAt, id, localizedText, softDelete, timestamps, tstz } from '../columns.js';
 import { organization, user } from './auth.js';
 import {
@@ -19,21 +21,8 @@ import {
   type TenantParent,
 } from './tenant.js';
 
-export interface RestaurantTheme {
-  preset: string;
-  primaryColor?: string;
-  fontPair?: string;
-  cornerStyle?: 'soft' | 'sharp';
-  dark?: boolean;
-}
-
-export interface OpeningHours {
-  /** 0 = Sunday … 6 = Saturday. */
-  day: number;
-  /** "HH:mm" in the restaurant's timezone; `close` before `open` means past midnight. */
-  open: string;
-  close: string;
-}
+/** Theme and opening hours are validated by their schemas in `@radd/shared` (ADR-037). */
+export type { OpeningHours, RestaurantTheme };
 
 export interface AssetVariant {
   format: 'avif' | 'webp';
@@ -78,6 +67,8 @@ export const restaurants = pgTable(
     id: id(),
     organizationId: organizationId().references(() => organization.id),
     slug: citext('slug').notNull().unique(),
+    /** Set when the slug is changed after creation; it can change only once (ADR-037). */
+    slugChangedAt: tstz('slug_changed_at'),
     name: localizedText('name').notNull(),
     description: localizedText('description'),
     address: localizedText('address'),
@@ -104,13 +95,14 @@ export const restaurants = pgTable(
     taxAppliesToService: boolean('tax_applies_to_service').notNull().default(true),
     serviceChargeBps: integer('service_charge_bps').notNull().default(0),
     serviceChargeLabel: localizedText('service_charge_label'),
-    orderingMode: orderingModeEnum('ordering_mode').notNull().default('browse_only'),
+    // GROUP_ORDERING §2: diners order, staff approve (plan open question 2, ADR-037).
+    orderingMode: orderingModeEnum('ordering_mode').notNull().default('diner_with_approval'),
     groupOrderingEnabled: boolean('group_ordering_enabled').notNull().default(true),
     requireStaffApproval: boolean('require_staff_approval').notNull().default(true),
     lockNewJoinersDefault: boolean('lock_new_joiners_default').notNull().default(false),
     aiAssistantEnabled: boolean('ai_assistant_enabled').notNull().default(true),
     aiSettings: jsonb('ai_settings').$type<Record<string, unknown>>().notNull().default({}),
-    openingHours: jsonb('opening_hours').$type<OpeningHours[]>().notNull().default([]),
+    openingHours: jsonb('opening_hours').$type<OpeningHours>().notNull().default([]),
     status: restaurantStatusEnum('status').notNull().default('draft'),
     publishedMenuVersionId: uuid('published_menu_version_id'),
     ...timestamps(),

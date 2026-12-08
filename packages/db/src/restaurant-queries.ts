@@ -20,3 +20,16 @@ export async function findRestaurantOrganization(
   );
   return result.rows[0]?.organization_id ?? undefined;
 }
+
+/**
+ * Whether no restaurant, in any organisation and deleted ones included, holds `slug`. Row Level
+ * Security hides other organisations' restaurants, so this goes through the narrow SECURITY
+ * DEFINER function `restaurant_slug_available()` (ADR-037), which answers one boolean and says
+ * nothing about who holds a taken slug. Only the API role may call it.
+ */
+export async function isRestaurantSlugAvailable(db: DbExecutor, slug: string): Promise<boolean> {
+  const result = await db.execute<{ available: boolean }>(
+    sql`select restaurant_slug_available(${slug}::citext) as available`,
+  );
+  return result.rows[0]?.available === true;
+}

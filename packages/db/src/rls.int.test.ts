@@ -425,6 +425,60 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         { role: 'app_worker', allowed: false },
       ]);
     });
+
+    it('tells the API whether a slug is free in any organisation, and nothing more (ADR-037)', async () => {
+      const [restaurant] = await admin.db
+        .select({ slug: schema.restaurants.slug })
+        .from(schema.restaurants)
+        .where(eq(schema.restaurants.id, orgA.restaurantId));
+      if (!restaurant) throw new Error('no fixture restaurant');
+      const available = async (db: Db, slug: string) => {
+        const { rows } = await db.execute<{ available: boolean }>(
+          sql`select restaurant_slug_available(${slug}::citext) as available`,
+        );
+        return rows[0]?.available;
+      };
+
+      // Organisation B cannot see A's restaurant, yet learns that its slug is taken.
+      const seenByB = await probe(app.db, orgB, async (tx) => ({
+        restaurants: await count(tx, 'restaurants'),
+        available: (
+          await tx.execute<{ available: boolean }>(
+            sql`select restaurant_slug_available(${restaurant.slug}::citext) as available`,
+          )
+        ).rows[0]?.available,
+      }));
+      expect(seenByB).toEqual({ restaurants: 0, available: false });
+      // Slugs compare without case, like the unique index.
+      expect(await available(app.db, restaurant.slug.toUpperCase())).toBe(false);
+      expect(await available(app.db, `free-${String(Date.now())}`)).toBe(true);
+
+      // A deleted restaurant keeps its slug.
+      const setDeleted = (deletedAt: Date | null) =>
+        admin.db
+          .update(schema.restaurants)
+          .set({ deletedAt })
+          .where(eq(schema.restaurants.id, orgA.restaurantId));
+      await setDeleted(new Date());
+      try {
+        expect(await available(app.db, restaurant.slug)).toBe(false);
+      } finally {
+        await setDeleted(null);
+      }
+
+      expect(await pgCode(available(worker.db, restaurant.slug))).toBe(INSUFFICIENT_PRIVILEGE);
+      const { rows: grants } = await catalog.query<{ role: string; allowed: boolean }>(`
+        select r.rolname::text as role,
+               has_function_privilege(r.oid, 'restaurant_slug_available(citext)', 'EXECUTE') as allowed
+          from pg_roles r
+         where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+         order by 1`);
+      expect(grants).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: true },
+        { role: 'app_worker', allowed: false },
+      ]);
+    });
   });
 
   describe('audit log and feature flags', () => {
@@ -622,6 +676,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         'is_published_menu_version',
         'mark_outbox_events_dispatched',
         'restaurant_org',
+        'restaurant_slug_available',
         'staff_device_by_token_hash',
       ]);
       expect(rows.filter((row) => !row.pinned || row.public)).toEqual([]);
