@@ -69,7 +69,7 @@ builds it. One sub-task per session; T05 and T06 share a session.
 |---|---|---|
 | Phase 2 plan | ✅ approved 2026-12-06 | `docs/plans/phase-02-plan.md` |
 | P2-T01.a Groundwork: console components, `/r/[rid]` routing, Origin rule, advisories | ✅ CI green ([CI 127](https://github.com/assemabdelmalak/demo/actions/runs/47865237198), [Docker 86](https://github.com/assemabdelmalak/demo/actions/runs/47865237528)) | Done 2026-12-07, see §12; ADR-035, ADR-036, ADR-045, ADR-046 |
-| P2-T01.b Restaurant settings API | 🟨 awaiting CI: e2e-smoke still running; every other job and Docker green ([CI 131](https://github.com/assemabdelmalak/demo/actions/runs/48117640607), [Docker 89](https://github.com/assemabdelmalak/demo/actions/runs/48117640712)) | Done 2026-12-08, see §12; ADR-037; migration `0007` |
+| P2-T01.b Restaurant settings API | ✅ CI green ([CI 132](https://github.com/assemabdelmalak/demo/actions/runs/48118791958), [Docker 90](https://github.com/assemabdelmalak/demo/actions/runs/48118791844)) | Done 2026-12-08, see §12; ADR-037; migration `0007` |
 | P2-T01.c Onboarding "Create your restaurant" and settings screens | ⬜ next | |
 | P2-T02.a Storage package and assets API | ⬜ | ADR-040 |
 | P2-T02.b Image processing in the worker | ⬜ | |
@@ -180,8 +180,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T01.a
-  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T01.b from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T01.b
+  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T01.c from
   `origin/phase/02-restaurant-menu`.
 
 ---
@@ -451,8 +451,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - **Phase 2 decisions (approved plan, "Open questions"):** work goes ahead on these defaults; say
   if you want a different choice, ideally before the task named.
   1. Console components: hand-made in shadcn's style; you do nothing (P2-T01.a).
-  2. New restaurants default to "diners order, staff approve" (P2-T01.b).
-  3. LBP prices for new restaurants rounded to the nearest 5,000 (P2-T01.b).
+  2. New restaurants default to "diners order, staff approve" (applied in P2-T01.b).
+  3. LBP prices for new restaurants rounded to the nearest 5,000 (applied in P2-T01.b).
   4. Product name and domain: needed before tents are printed for real tables (P2-T10).
   5. Old menu versions answer "gone" with the new number, never served again (P2-T08).
   6. A "free" tag allows a price of 0 (P2-T04).
@@ -497,7 +497,7 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
   behaviour across organisations, and the exact definer list); Playwright 57 unchanged.
 - **Docs:** ADR-037; API.md §4 and events, DATA_MODEL `restaurants`, ARCHITECTURE §9, HANDOFF
   §7 (definer functions, event payloads, migrations through `0007`).
-- **CI:** [CI 131](https://github.com/assemabdelmalak/demo/actions/runs/48117640607) (e2e-smoke still running when this was written), [Docker 89](https://github.com/assemabdelmalak/demo/actions/runs/48117640712) green on the code head.
+- **CI:** [CI 132](https://github.com/assemabdelmalak/demo/actions/runs/48118791958), [Docker 90](https://github.com/assemabdelmalak/demo/actions/runs/48118791844) green on `e67062e` (the code plus its docs; CI 131 on the code head had every job green but e2e-smoke, which the docs push cancelled through the workflow's `cancel-in-progress`). The phase branch was fast-forwarded to this branch.
 - **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-06 to 2026-12-07 — P2-T01.a Groundwork for the first screens · branch `claude/cool-goodall-wrp3w2`
