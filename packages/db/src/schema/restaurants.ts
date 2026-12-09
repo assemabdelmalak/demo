@@ -46,6 +46,8 @@ export const assets = pgTable(
     thumbhash: text('thumbhash'),
     variants: jsonb('variants').$type<AssetVariant[]>().notNull().default([]),
     status: text('status').notNull().default('pending'),
+    /** Why the worker failed the asset (ADR-040); set exactly when `status` is `failed`. */
+    failureReason: text('failure_reason'),
     originalFilename: text('original_filename'),
     uploadedByUserId: uuid('uploaded_by_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -57,6 +59,14 @@ export const assets = pgTable(
     orgIdUnique('assets', t),
     index('assets_organization_id_idx').on(t.organizationId),
     check('assets_status_check', sql`${t.status} in ('pending', 'ready', 'failed')`),
+    check(
+      'assets_failure_reason_check',
+      sql`${t.failureReason} in ('missing', 'size_mismatch', 'type_mismatch', 'too_large', 'unreadable', 'processing_failed')`,
+    ),
+    check(
+      'assets_failed_has_reason_check',
+      sql`(${t.status} = 'failed') = (${t.failureReason} is not null)`,
+    ),
     check('assets_bytes_check', sql`${t.bytes} >= 0`),
   ],
 );

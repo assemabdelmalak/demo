@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { type AssetKind } from '@radd/shared';
+import { type AssetFailureReason, type AssetKind } from '@radd/shared';
 
 import { type AssetVariant, assets } from '../schema/restaurants.js';
 import { BaseTenantRepository } from '../tenant.js';
@@ -16,7 +16,8 @@ export interface NewAsset {
   mime: string;
   bytes: number;
   originalFilename: string;
-  uploadedByUserId: string;
+  /** Null for files the platform adds itself, such as the seed's photos. */
+  uploadedByUserId: string | null;
 }
 
 const columns = {
@@ -32,12 +33,21 @@ const columns = {
   thumbhash: assets.thumbhash,
   variants: assets.variants,
   status: assets.status,
+  failureReason: assets.failureReason,
   originalFilename: assets.originalFilename,
   uploadedByUserId: assets.uploadedByUserId,
   createdAt: assets.createdAt,
 };
 
 export type { AssetVariant };
+
+/** What processing found out about an image; other kinds are ready with none of it. */
+export interface ProcessedAsset {
+  width: number | null;
+  height: number | null;
+  thumbhash: string | null;
+  variants: AssetVariant[];
+}
 
 /**
  * Uploaded files of the current tenant (DATA_MODEL §4). Rows start `pending`; the worker marks
@@ -67,5 +77,37 @@ export class AssetsRepository extends BaseTenantRepository {
       )
       .limit(1);
     return row;
+  }
+
+  /**
+   * Marks a pending asset processed. Only a `pending` row changes, so a late or repeated run can
+   * never undo another outcome; `undefined` when there was nothing to change.
+   */
+  async markReady(assetId: string, processed: ProcessedAsset): Promise<AssetRow | undefined> {
+    const [row] = await this.tx
+      .update(assets)
+      .set({ ...processed, status: 'ready', failureReason: null })
+      .where(this.pending(assetId))
+      .returning(columns);
+    return row;
+  }
+
+  /** Marks a pending asset failed, with the reason; `undefined` when it was not pending. */
+  async markFailed(assetId: string, reason: AssetFailureReason): Promise<AssetRow | undefined> {
+    const [row] = await this.tx
+      .update(assets)
+      .set({ status: 'failed', failureReason: reason })
+      .where(this.pending(assetId))
+      .returning(columns);
+    return row;
+  }
+
+  private pending(assetId: string) {
+    return and(
+      eq(assets.id, assetId),
+      eq(assets.organizationId, this.organizationId),
+      eq(assets.status, 'pending'),
+      isNull(assets.deletedAt),
+    );
   }
 }

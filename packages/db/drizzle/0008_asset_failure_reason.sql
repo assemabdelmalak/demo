@@ -1,0 +1,3 @@
+ALTER TABLE "assets" ADD COLUMN "failure_reason" text;--> statement-breakpoint
+ALTER TABLE "assets" ADD CONSTRAINT "assets_failure_reason_check" CHECK ("assets"."failure_reason" in ('missing', 'size_mismatch', 'type_mismatch', 'too_large', 'unreadable', 'processing_failed'));--> statement-breakpoint
+ALTER TABLE "assets" ADD CONSTRAINT "assets_failed_has_reason_check" CHECK (("assets"."status" = 'failed') = ("assets"."failure_reason" is not null));
