@@ -4,6 +4,8 @@ import { ERROR_CATALOGUE } from '../errors.js';
 import { parseQueuePayload } from '../queues.js';
 import {
   ASSET_UPLOAD_RULES,
+  assetSchema,
+  imageVariantWidths,
   presignAssetSchema,
   UPLOAD_REJECTION_REASONS,
   uploadRejection,
@@ -115,5 +117,44 @@ describe('uploads in the shared registries', () => {
     expect(parseQueuePayload('image.process', payload)).toEqual(payload);
     expect(() => parseQueuePayload('image.process', { ...payload, key: 'x' })).toThrow();
     expect(() => parseQueuePayload('image.process', { assetId: payload.assetId })).toThrow();
+  });
+});
+
+describe('imageVariantWidths (ADR-040)', () => {
+  it('makes 320, 640 and 1280 of a large image', () => {
+    expect(imageVariantWidths(4032)).toEqual([320, 640, 1280]);
+    expect(imageVariantWidths(1280)).toEqual([320, 640, 1280]);
+  });
+
+  it('never enlarges: a smaller image stops at its own width', () => {
+    expect(imageVariantWidths(1000)).toEqual([320, 640, 1000]);
+    expect(imageVariantWidths(500)).toEqual([320, 500]);
+    expect(imageVariantWidths(320)).toEqual([320]);
+    expect(imageVariantWidths(64)).toEqual([64]);
+  });
+});
+
+describe('assetSchema', () => {
+  const view = {
+    id: '0199f2a4-5b6c-7d8e-9f01-23456789abcd',
+    kind: 'image',
+    status: 'failed',
+    mime: 'image/png',
+    bytes: 10,
+    width: null,
+    height: null,
+    thumbhash: null,
+    variants: [],
+    failureReason: 'type_mismatch',
+    originalFilename: 'dish.png',
+    createdAt: '2026-12-09T10:00:00.000Z',
+  };
+
+  it('carries why processing failed, or null', () => {
+    expect(assetSchema.parse(view).failureReason).toBe('type_mismatch');
+    expect(
+      assetSchema.parse({ ...view, status: 'pending', failureReason: null }).failureReason,
+    ).toBeNull();
+    expect(() => assetSchema.parse({ ...view, failureReason: 'gremlins' })).toThrow();
   });
 });

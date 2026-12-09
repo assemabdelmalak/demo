@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ASSET_KINDS, ASSET_STATUSES } from '../enums.js';
+import { ASSET_FAILURE_REASONS, ASSET_KINDS, ASSET_STATUSES } from '../enums.js';
 import { nullableInt, nullableText } from './view.js';
 
 // ── Upload rules (ADR-040) ──────────────────────────────────────────────────────────────────
@@ -36,6 +36,27 @@ export const HEIC_MIMES: readonly string[] = [
 
 /** How long a presigned upload link stays valid. */
 export const UPLOAD_URL_TTL_SECONDS = 600;
+
+// ── Processing (ADR-040) ────────────────────────────────────────────────────────────────────
+
+/**
+ * The widths the worker makes of every image (ARCHITECTURE §11), never wider than the original:
+ * a 500 px logo gets 320 and 500. Each width comes in both formats.
+ */
+export const IMAGE_VARIANT_WIDTHS = [320, 640, 1280] as const;
+export const IMAGE_VARIANT_FORMATS = ['avif', 'webp'] as const;
+export type ImageVariantFormat = (typeof IMAGE_VARIANT_FORMATS)[number];
+
+/**
+ * The largest image the worker decodes, in pixels. Phones take 12 MP by default; this leaves room
+ * for 50 MP modes while refusing a small file that decodes to an enormous canvas.
+ */
+export const MAX_IMAGE_PIXELS = 100_000_000;
+
+/** The widths of an image `originalWidth` pixels wide, smallest first and without repeats. */
+export function imageVariantWidths(originalWidth: number): number[] {
+  return [...new Set(IMAGE_VARIANT_WIDTHS.map((width) => Math.min(width, originalWidth)))];
+}
 
 /**
  * Why an upload was refused: the `reason` of `422 UPLOAD_REJECTED`. The first three are decided
@@ -119,7 +140,7 @@ export const assetParamsSchema = z.strictObject({ id: z.uuid() });
 
 /** A processed size of an image on the CDN. */
 export const assetVariantSchema = z.object({
-  format: z.enum(['avif', 'webp']),
+  format: z.enum(IMAGE_VARIANT_FORMATS),
   width: z.int(),
   url: z.url(),
 });
@@ -135,6 +156,10 @@ export const assetSchema = z.object({
   height: nullableInt('Height in pixels, once processed'),
   thumbhash: nullableText('Placeholder shown while the image loads, once processed'),
   variants: z.array(assetVariantSchema),
+  failureReason: z
+    .enum(ASSET_FAILURE_REASONS)
+    .meta({ description: 'Why processing failed, when `status` is `failed`' })
+    .nullable(),
   originalFilename: nullableText('The name of the uploaded file'),
   createdAt: z.iso.datetime(),
 });

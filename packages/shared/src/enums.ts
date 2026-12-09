@@ -70,6 +70,20 @@ export type AssetKind = (typeof ASSET_KINDS)[number];
 export const ASSET_STATUSES = ['pending', 'ready', 'failed'] as const;
 export type AssetStatus = (typeof ASSET_STATUSES)[number];
 
+/**
+ * Why the worker failed an asset (ADR-040), stored in `assets.failure_reason`. All but
+ * `processing_failed` describe the file; that one means the worker gave up after its retries.
+ */
+export const ASSET_FAILURE_REASONS = [
+  'missing',
+  'size_mismatch',
+  'type_mismatch',
+  'too_large',
+  'unreadable',
+  'processing_failed',
+] as const;
+export type AssetFailureReason = (typeof ASSET_FAILURE_REASONS)[number];
+
 export const IMPORT_STATUSES = [
   'queued',
   'processing',
