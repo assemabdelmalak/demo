@@ -32,7 +32,7 @@ allergen_code         : 'gluten' | 'crustaceans' | 'eggs' | 'fish' | 'peanuts' |
 allergen_status       : 'contains' | 'may_contain' | 'free' | 'unknown'
 suggestion_source     : 'ai' | 'import_text' | 'owner'
 diet_tag              : 'vegetarian' | 'vegan' | 'pescatarian' | 'halal' | 'alcohol' | 'contains_pork'
-item_tag              : 'new' | 'chef_pick' | 'popular' | 'signature' | 'seasonal'
+item_tag              : 'new' | 'chef_pick' | 'popular' | 'signature' | 'seasonal' | 'free'   -- 'free': every price exactly 0 (ADR-038, migration 0009)
 asset_kind            : 'image' | 'pdf' | 'spreadsheet' | 'export' | 'other'
 import_status         : 'queued' | 'processing' | 'needs_review' | 'applying' | 'applied' | 'failed' | 'cancelled'
 session_status        : 'open' | 'bill_requested' | 'closed' | 'abandoned'
@@ -222,7 +222,7 @@ category_id             uuid not null → menu_categories.id
 name                    jsonb LocalizedText not null
 description             jsonb LocalizedText null
 position                integer not null
-base_price_minor        integer not null check (>= 0)   -- used when no variants
+base_price_minor        integer not null check (>= 0)   -- used when no variants; > 0 unless tagged 'free', then 0 (service rule, ADR-038)
 image_asset_id          uuid null
 is_available            boolean not null default true   -- "86" toggle
 is_visible              boolean not null default true
@@ -237,9 +237,10 @@ translation_meta        jsonb default '{}'              -- { name:{ar:'owner',en
 allergens_confirmed_at  timestamptz null   -- denormalised: all 14 explicitly set & confirmed
 allergens_confirmed_by  uuid null
 allergens_need_review   boolean not null default true   -- true when invalidated by changes
+allergens_basis_hash    text null          -- fingerprint of what the confirmation vouches for (ADR-039); null unless confirmed (check)
 search_text             text generated always as (lower(unaccent(coalesce(name->>'ar','')||' '||coalesce(name->>'en','')||' '||coalesce(name->>'fr','')))) stored
 source_import_job_id    uuid null
-content_version         integer not null default 1      -- bump on any diner-visible change
+content_version         integer not null default 1      -- bump on any diner-visible change (not the kitchen station, not the order within a category; ADR-038)
 created_at, updated_at, deleted_at
 INDEX (restaurant_id, category_id, position)
 INDEX gin (search_text gin_trgm_ops)
@@ -277,6 +278,7 @@ item_id              uuid → menu_items.id
 allergen             allergen_code
 organization_id, restaurant_id
 status               allergen_status not null default 'unknown'   -- the OWNER-SET status
+status_set_at        timestamptz null      -- when the owner explicitly set it (ADR-039, migration 0009)
 confirmed_at         timestamptz null      -- set when owner confirms (null ⇒ diners see 'unknown')
 confirmed_by_user_id uuid null
 suggested_status     allergen_status null  -- AI / import suggestion, never shown to diners
@@ -286,7 +288,11 @@ suggestion_confidence real null
 notes                jsonb LocalizedText null  -- optional owner note shown to diners
 updated_at
 PRIMARY KEY (item_id, allergen)
+CHECK (status = 'unknown' OR status_set_at IS NOT NULL)          -- a set status says when
+CHECK (confirmed_at IS NULL OR status_set_at IS NOT NULL)         -- only a set status is confirmed
 ```
+
+A confirmation is cleared, on the dish and its 14 rows, by `reconcileAllergenConfirmation` whenever its basis changes (ADR-039).
 
 **Invariant (enforced in service and tested):** what diners see is computed as
 
