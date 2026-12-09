@@ -2829,6 +2829,25 @@
               ]
             }
           },
+          "failureReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "missing",
+                  "size_mismatch",
+                  "type_mismatch",
+                  "too_large",
+                  "unreadable",
+                  "processing_failed"
+                ],
+                "description": "Why processing failed, when `status` is `failed`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "originalFilename": {
             "anyOf": [
               {
@@ -2856,6 +2875,7 @@
           "height",
           "thumbhash",
           "variants",
+          "failureReason",
           "originalFilename",
           "createdAt"
         ]

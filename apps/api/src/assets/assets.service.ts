@@ -60,6 +60,7 @@ export function toAssetView(row: AssetRow, cdnUrl: string): AssetView {
       width: variant.width,
       url: `${base}/${variant.key}`,
     })),
+    failureReason: row.failureReason,
     originalFilename: row.originalFilename,
     createdAt: row.createdAt.toISOString(),
   });

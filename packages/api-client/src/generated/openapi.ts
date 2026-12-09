@@ -667,6 +667,7 @@ export interface components {
                 /** Format: uri */
                 url: string;
             }[];
+            failureReason: ("missing" | "size_mismatch" | "type_mismatch" | "too_large" | "unreadable" | "processing_failed") | null;
             originalFilename: string | null;
             /** Format: date-time */
             createdAt: string;
