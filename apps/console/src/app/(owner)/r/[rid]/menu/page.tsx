@@ -1,8 +1,28 @@
-import { PlaceholderPage } from '@/components/shell/placeholder-page';
+import { getTranslations } from 'next-intl/server';
+
+import { Alert } from '@radd/ui';
+
+import { MenuEditor } from '@/components/menu/menu-editor';
+import { loadMenuDraft } from '@/lib/menu.server';
 import { pageMetadata } from '@/lib/metadata';
 
 export const generateMetadata = () => pageMetadata('nav.menu');
 
-export default function MenuPage() {
-  return <PlaceholderPage section="menu" />;
+/**
+ * The menu editor (P2-T03: categories and kitchen stations; dishes arrive with P2-T04). Owners
+ * and managers reach it (`menu.edit`); the API checks every change.
+ */
+export default async function MenuPage({ params }: { params: Promise<{ rid: string }> }) {
+  const { rid } = await params;
+  const [draft, t] = await Promise.all([loadMenuDraft(rid), getTranslations()]);
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-title font-semibold">{t('nav.menu')}</h1>
+        <p className="text-body text-muted">{t('menu.intro')}</p>
+      </header>
+      <Alert tone="info">{t('menu.publishNote')}</Alert>
+      <MenuEditor initial={draft} />
+    </div>
+  );
 }

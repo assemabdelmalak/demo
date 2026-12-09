@@ -32,7 +32,14 @@ export type ValidationField =
   | 'percent'
   | 'serviceChargeLabel'
   | 'lbpRate'
-  | 'primaryColor';
+  | 'primaryColor'
+  // Menu (P2-T03)
+  | 'categoryName'
+  | 'stationName'
+  | 'schedule'
+  | 'scheduleDays'
+  | 'scheduleTime'
+  | 'scheduleEnd';
 
 /**
  * Translates a react-hook-form error. The zod resolver puts the issue code (`too_small`,

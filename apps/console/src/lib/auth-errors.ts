@@ -57,6 +57,8 @@ export type ErrorMessageKey =
   | 'validationFailed'
   | 'forbidden'
   | 'notFound'
+  | 'categoryNotEmpty'
+  | 'orderOutOfDate'
   | 'generic';
 
 /**
@@ -98,6 +100,9 @@ const MESSAGES: Readonly<Record<string, ErrorMessageKey>> = {
   VALIDATION_FAILED: 'validationFailed',
   FORBIDDEN: 'forbidden',
   NOT_FOUND: 'notFound',
+  // Menu (ADR-038)
+  CATEGORY_NOT_EMPTY: 'categoryNotEmpty',
+  ORDER_OUT_OF_DATE: 'orderOutOfDate',
   RATE_LIMITED: 'rateLimitedLater',
   SERVICE_UNAVAILABLE: 'unavailable',
 };
@@ -195,6 +200,24 @@ export async function runApi<T>(
   } catch {
     return { ok: false, failure: { kind: 'network' } };
   }
+}
+
+/** True when the API refused with this problem code. */
+export function isCode(failure: Failure, code: string): boolean {
+  return failure.kind === 'code' && failure.code === code;
+}
+
+/**
+ * `runApi` for a write that answers `204 No Content`, which carries no body: a success is
+ * `null` data rather than the missing data `runApi` would read as a failure.
+ */
+export function runApiEmpty(
+  call: () => Promise<{ error?: unknown; response: Response }>,
+): Promise<Result<null>> {
+  return runApi(async () => {
+    const { error, response } = await call();
+    return response.ok ? { data: null, response } : { error, response };
+  });
 }
 
 export function failureMessage(failure: Failure): FailureMessage {

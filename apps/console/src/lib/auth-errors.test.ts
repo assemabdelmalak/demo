@@ -7,6 +7,8 @@ import {
   failureMessage,
   parseRetryAfter,
   runApi,
+  runApiEmpty,
+  isCode,
   runAuth,
   toApiFailure,
   toAuthFailure,
@@ -217,6 +219,27 @@ describe('runAuth and runApi', () => {
     expect(await runApi(() => Promise.reject(new TypeError('offline')))).toEqual({
       ok: false,
       failure: { kind: 'network' },
+    });
+  });
+
+  it('reads a 204 as a success with no data, and keeps refusals', async () => {
+    expect(
+      await runApiEmpty(() => Promise.resolve({ response: new Response(null, { status: 204 }) })),
+    ).toEqual({ ok: true, data: null });
+    const refused = await runApiEmpty(() =>
+      Promise.resolve({
+        error: { code: 'CATEGORY_NOT_EMPTY' },
+        response: new Response(null, { status: 409 }),
+      }),
+    );
+    expect(refused).toEqual({
+      ok: false,
+      failure: { kind: 'code', code: 'CATEGORY_NOT_EMPTY', status: 409 },
+    });
+    expect(!refused.ok && isCode(refused.failure, 'CATEGORY_NOT_EMPTY')).toBe(true);
+    expect(!refused.ok && isCode(refused.failure, 'NOT_FOUND')).toBe(false);
+    expect(failureMessage({ kind: 'code', code: 'ORDER_OUT_OF_DATE', status: 409 })).toEqual({
+      key: 'orderOutOfDate',
     });
   });
 });

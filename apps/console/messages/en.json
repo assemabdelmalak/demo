@@ -246,6 +246,31 @@
     },
     "primaryColor": {
       "invalid_format": "Use a colour code like #4e6b2f."
+    },
+    "categoryName": {
+      "too_small": "Enter the category's name.",
+      "too_big": "Use 80 characters or fewer.",
+      "custom": "Enter the name in your menu's main language."
+    },
+    "stationName": {
+      "too_small": "Enter the station's name.",
+      "too_big": "Use 40 characters or fewer.",
+      "custom": "Enter the station's name in at least one language."
+    },
+    "schedule": {
+      "too_small": "Add at least one time, or choose “Whenever you're open”.",
+      "too_big": "Use at most 14 times."
+    },
+    "scheduleDays": {
+      "too_small": "Choose at least one day.",
+      "custom": "Choose each day only once."
+    },
+    "scheduleTime": {
+      "invalid_format": "Use a time like 09:30."
+    },
+    "scheduleEnd": {
+      "invalid_format": "Use a time like 16:00.",
+      "custom": "The end time must differ from the start time."
     }
   },
   "errors": {
@@ -277,7 +302,9 @@
     "slugLocked": "The menu link has already been changed once. Contact support if you need to change it again.",
     "validationFailed": "Some details weren't accepted. Check the highlighted fields and try again.",
     "forbidden": "You don't have permission to do this. Ask the organisation's owner.",
-    "notFound": "This restaurant no longer exists, or you no longer have access to it."
+    "notFound": "This restaurant no longer exists, or you no longer have access to it.",
+    "categoryNotEmpty": "This category still has dishes. Choose where they go, then try again.",
+    "orderOutOfDate": "The list changed while you were moving a category. We loaded the latest order; try again."
   },
   "shell": {
     "skipToContent": "Skip to content",
@@ -542,6 +569,110 @@
       "signedOut": "You've been signed out. Sign in again, then try again.",
       "forbidden": "Only owners and managers can upload photos.",
       "generic": "Something went wrong with the upload. Try again."
+    }
+  },
+  "menu": {
+    "intro": "Organise your menu into categories, in the order diners see them, and choose the kitchen station that prepares each one.",
+    "publishNote": "Diners see menu changes after you publish your menu.",
+    "nameRequired": "Required. Diners see it when there is no name in their language.",
+    "categories": {
+      "title": "Categories",
+      "hint": "Drag a category by its handle, or use its menu, to change the order diners see.",
+      "empty": "No categories yet. Add your first, such as Mezze or Grills.",
+      "add": "Add category",
+      "listLabel": "Categories in menu order",
+      "sortable": "sortable category",
+      "instructions": "To move a category, press Space or Enter to lift it, use the up and down arrow keys to move it, then press Space or Enter to drop it. Press Escape to cancel.",
+      "drag": "Move {name}",
+      "actions": "Actions for {name}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "edit": "Edit",
+      "delete": "Delete",
+      "dishes": "{count, plural, =0 {No dishes} one {# dish} other {# dishes}}",
+      "hidden": "Hidden from diners",
+      "station": "Station: {name}",
+      "missingName": "No {language} name",
+      "everyDay": "Every day",
+      "moved": "{name} moved to position {position} of {total}.",
+      "deleted": "{name} deleted.",
+      "announce": {
+        "start": "Picked up {name}. It is in position {position} of {total}.",
+        "over": "{name} moved to position {position} of {total}.",
+        "outside": "{name} is outside the list.",
+        "end": "{name} dropped in position {position} of {total}.",
+        "cancel": "Moving {name} was cancelled."
+      }
+    },
+    "category": {
+      "newTitle": "Add a category",
+      "editTitle": "Edit category",
+      "sheetHint": "Name it in each language you show diners. You can hide it, or offer it only at set times.",
+      "close": "Close",
+      "name": "Name in {language}",
+      "visible": "Show to diners",
+      "visibleHint": "Turn off to keep it on your list without showing it on the menu.",
+      "when": "When it's offered",
+      "always": "Whenever you're open",
+      "limited": "Only at set times",
+      "station": "Kitchen station",
+      "stationHint": "The kitchen screen sends this category's dishes to this station.",
+      "noStations": "Add kitchen stations under Kitchen stations to choose one here.",
+      "noStation": "No station",
+      "save": "Save",
+      "create": "Add category",
+      "cancel": "Cancel",
+      "delete": "Delete category",
+      "saved": "Category saved. Publish your menu to show this to diners.",
+      "created": "Category added. Publish your menu to show it to diners.",
+      "gone": "This category no longer exists. Someone may have deleted it."
+    },
+    "schedule": {
+      "hint": "An end time before the start time means it runs past midnight.",
+      "window": "Times {number}",
+      "days": "Days",
+      "from": "From",
+      "to": "Until",
+      "remove": "Remove times {number}",
+      "add": "Add more times"
+    },
+    "deleteCategory": {
+      "title": "Delete {name}?",
+      "hasDishes": "It has {count, plural, one {# dish} other {# dishes}}. Choose the category they move to; they go at its end.",
+      "empty": "Diners won't see it after you publish your menu.",
+      "noTarget": "Add another category first, so its dishes have somewhere to go.",
+      "moveTo": "Move its dishes to",
+      "chooseTarget": "Choose a category for its dishes.",
+      "choose": "Choose a category",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "moveAndDelete": "Move dishes and delete"
+    },
+    "stations": {
+      "title": "Kitchen stations",
+      "hint": "Where the kitchen screen sends each category's dishes, such as Grill, Cold kitchen or Bar.",
+      "empty": "No kitchen stations yet. Add one for each part of your kitchen that prepares dishes.",
+      "usage": "{categories, plural, =0 {No categories} one {# category} other {# categories}}",
+      "usageDishes": "{dishes, plural, one {# dish set on its own} other {# dishes set on their own}}",
+      "rename": "Rename {name}",
+      "delete": "Delete {name}",
+      "add": "Add station",
+      "close": "Close",
+      "editTitle": "Rename station",
+      "newTitle": "Add a kitchen station",
+      "dialogHint": "Kitchen staff see this name on their screen.",
+      "name": "Name in {language}",
+      "save": "Save",
+      "create": "Add station",
+      "cancel": "Cancel",
+      "saved": "Station renamed.",
+      "created": "Station added.",
+      "deleted": "Station deleted.",
+      "gone": "This station no longer exists. Someone may have deleted it.",
+      "deleteTitle": "Delete {name}?",
+      "deleteUsed": "It is used by: {usage}. They will no longer go to a station.",
+      "deleteUnused": "Nothing uses it yet.",
+      "confirmDelete": "Delete station"
     }
   }
 }
