@@ -76,7 +76,7 @@ test.describe('seeded roles @smoke', () => {
       await submitPastRateLimit(page, text('auth.signIn.submit'));
 
       await expect(page).toHaveURL(new RegExp(`${account.home}$`));
-      const header = page.locator('header');
+      const header = page.getByRole('banner');
       await expect(header).toContainText(ORGANIZATION);
       await expect(header).toContainText(text(`roleBadge.${account.role}`));
       if (account.home === RESTAURANT_HOME) {

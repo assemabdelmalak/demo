@@ -87,7 +87,7 @@ test.describe('console accounts @smoke', () => {
 
     await page.goto('/');
     await expect(page).toHaveURL(home(first));
-    const header = page.locator('header');
+    const header = page.getByRole('banner');
     await expect(header).toContainText(organization);
     await expect(header).toContainText(text('roleBadge.owner'));
     const nav = page.getByRole('navigation', { name: text('shell.navLabel') });
@@ -152,7 +152,7 @@ test.describe('console accounts @smoke', () => {
     await field(page, text('auth.common.password')).fill(PASSWORD);
     await submitPastRateLimit(page, text('auth.signIn.submit'));
     await expect(page).toHaveURL(home(second));
-    await expect(page.locator('header')).toContainText(organization);
+    await expect(page.getByRole('banner')).toContainText(organization);
 
     // The API's queue reaches the worker (carried from P0 into P1-T06): an invitation is put on
     // `notify.email` by the API and only the worker sends it, so its arrival proves both halves
