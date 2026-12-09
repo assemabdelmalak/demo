@@ -86,7 +86,8 @@ export const SEED_RESTAURANT = {
   name: { ar: 'بيت تيتا', en: 'Beit Tayta' },
   city: 'Mar Mikhael, Beirut',
   defaultLocale: 'en',
-  enabledLocales: ['en', 'ar', 'fr'],
+  // French is supported but off for the demo until it has French text (owner, 2026-12-09).
+  enabledLocales: ['en', 'ar'],
   baseCurrency: 'USD',
   showSecondaryCurrency: true,
   lbpRate: 89_500,

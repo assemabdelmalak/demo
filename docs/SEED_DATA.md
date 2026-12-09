@@ -28,7 +28,7 @@ Every account has a verified email. Names (owner Mona Haddad, manager Ziad Khour
 | Slug | `beit-tayta` |
 | Name | ar: بيت تيتا · en: Beit Tayta |
 | City | Mar Mikhael, Beirut |
-| Locales | `en` (default), `ar`, `fr` (ADR-009) |
+| Locales | `en` (default), `ar` (ADR-009). French is supported but off for the demo, which has no French text (owner, 2026-12-09) |
 | Currency | USD base, show LBP, rate 89,500, rounding 5,000 nearest |
 | VAT | 11% inclusive, applies to service |
 | Service charge | 10% (label: ar «خدمة» / en "Service") |

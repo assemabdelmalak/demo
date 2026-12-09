@@ -237,7 +237,7 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
         status: 'draft',
         slug: 'beit-tayta',
         default_locale: 'en',
-        enabled_locales: '{en,ar,fr}',
+        enabled_locales: '{en,ar}',
         published_menu_version_id: null,
       });
       expect([365, 366]).toContain(setup?.days);

@@ -223,7 +223,7 @@ describe('Beit Tayta seed data (SEED_DATA)', () => {
     ]);
     expect(SEED_RESTAURANT).toMatchObject({
       defaultLocale: 'en',
-      enabledLocales: ['en', 'ar', 'fr'],
+      enabledLocales: ['en', 'ar'],
       lbpRate: 89_500,
       lbpRoundingStep: 5_000,
       taxRateBps: 1_100,
