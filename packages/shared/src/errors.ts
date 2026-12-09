@@ -55,6 +55,10 @@ export const ERROR_CATALOGUE = {
   /** Carries `reason`, one of `UPLOAD_REJECTION_REASONS`. */
   UPLOAD_REJECTED: { status: 422, title: 'Upload rejected' },
   ASSET_NOT_READY: { status: 409, title: 'This file is not ready yet' },
+
+  // Menu (P2-T03, ADR-038)
+  CATEGORY_NOT_EMPTY: { status: 409, title: 'This category still has dishes' },
+  ORDER_OUT_OF_DATE: { status: 409, title: 'The list has changed; reload it and try again' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

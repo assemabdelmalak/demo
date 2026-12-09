@@ -6,7 +6,11 @@ const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
 /** At most four opening times a day (lunch, dinner, late), seven days. */
 export const MAX_OPENING_HOURS = 28;
 
-const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a 24-hour time like 23:30');
+/** A time of day on a 24-hour clock, `00:00` to `23:59`. Also used by menu schedules. */
+export const timeOfDaySchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a 24-hour time like 23:30');
+const timeSchema = timeOfDaySchema;
 
 /**
  * One opening time in the restaurant's timezone (DATA_MODEL §3). `day` 0 is Sunday. A `close`

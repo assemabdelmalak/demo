@@ -5,6 +5,7 @@ export * from './i18n.js';
 export * from './localized-text.js';
 export * from './opening-hours.js';
 export * from './theme.js';
+export * from './menu/index.js';
 export * from './enums.js';
 export * from './dto/index.js';
 export * from './permissions.js';

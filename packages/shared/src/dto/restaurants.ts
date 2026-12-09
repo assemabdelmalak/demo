@@ -251,7 +251,7 @@ export type SlugAvailability = z.infer<typeof slugAvailabilitySchema>;
 // ── Views ───────────────────────────────────────────────────────────────────────────────────
 
 /** Owner-written text as returned: any of the supported languages. */
-const localizedTextViewSchema = z.partialRecord(z.enum(LOCALES), z.string());
+export const localizedTextViewSchema = z.partialRecord(z.enum(LOCALES), z.string());
 
 /** A restaurant in lists (the switcher, the organisation's restaurants). */
 export const restaurantSchema = z.object({
