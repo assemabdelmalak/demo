@@ -721,8 +721,9 @@
     },
     "dishes": {
       "title": "Dishes",
-      "hint": "Each category's dishes in the order diners see them. Drag a dish by its handle, or use its menu, to move it within its category.",
+      "hint": "Choose a category to see its dishes in the order diners see them. Drag a dish by its handle, or use its menu, to move it within its category.",
       "noCategories": "Add a category first: every dish belongs to one.",
+      "chooseCategory": "Category to show",
       "select": "Select dishes",
       "doneSelecting": "Done selecting",
       "count": "{count, plural, =0 {no dishes} one {# dish} other {# dishes}}",

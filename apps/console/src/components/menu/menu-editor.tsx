@@ -40,6 +40,7 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [dish, setDish] = useState<DishTarget>(null);
+  const [shownCategoryId, setShownCategoryId] = useState<string | null>(null);
   const [deletingDishId, setDeletingDishId] = useState<string | null>(null);
   const [deletingDish, setDeletingDish] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -171,6 +172,8 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
       <DishesSection
         draft={draft}
         locale={locale}
+        shownCategoryId={shownCategoryId}
+        onShowCategory={setShownCategoryId}
         setItems={setItems}
         onAdd={(categoryId) => {
           setDish({ dishId: null, categoryId, tab: 'basics' });
@@ -215,6 +218,8 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
         locale={locale}
         onSaved={(item) => {
           setItems((items) => upsertDish(items, item));
+          // Show where the dish now is, also when its category changed.
+          setShownCategoryId(item.categoryId);
         }}
         onDelete={(item) => {
           setDish(null);

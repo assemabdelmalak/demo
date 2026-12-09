@@ -13,9 +13,9 @@ import { expect, test } from './fixtures';
 
 /**
  * Dishes (P2-T04.b) on a 360 px phone, in English (phone-console) and Arabic (phone-console-ar):
- * a new owner adds dishes with one price and with sizes, marks one sold out, changes a price in
- * place, moves a dish to another category with the bulk bar, and is asked before an unsaved edit
- * is lost. In the seeded restaurant, editing the description of a dish whose allergens are
+ * a new owner picks a category with its chip (one category's dishes show at a time), adds dishes
+ * with one price and with sizes, marks one sold out, changes a price in place, moves a dish to
+ * another category with the bulk bar, and is asked before an unsaved edit is lost. In the seeded restaurant, editing the description of a dish whose allergens are
  * confirmed warns that they will need confirming again (nothing is saved there).
  */
 
@@ -36,6 +36,18 @@ function group(page: Page, category: keyof typeof CATEGORIES): Locator {
   return page
     .locator('section#dishes section')
     .filter({ has: page.getByRole('heading', { name: nameIn(CATEGORIES[category]) }) });
+}
+
+/** A category's chip above the dish list; one category's dishes show at a time. */
+function chip(page: Page, category: keyof typeof CATEGORIES): Locator {
+  return page
+    .locator('section#dishes')
+    .getByRole('tab', { name: new RegExp(`^${nameIn(CATEGORIES[category])}`) });
+}
+
+async function showCategory(page: Page, category: keyof typeof CATEGORIES) {
+  await chip(page, category).click();
+  await expect(chip(page, category)).toHaveAttribute('aria-selected', 'true');
 }
 
 function dishRow(page: Page, dish: keyof typeof DISHES): Locator {
@@ -83,8 +95,16 @@ test.describe('dishes @smoke', () => {
 
     await addCategory(page, 'mezze');
     await addCategory(page, 'grills');
+    // The first category shows; the arrow keys move between chips in reading order.
     await expect(group(page, 'mezze')).toContainText(text('menu.dishes.emptyCategory'));
+    await expect(group(page, 'grills')).toHaveCount(0);
     await expectAccessible();
+    await chip(page, 'mezze').focus();
+    await page.keyboard.press(locale === 'ar' ? 'ArrowLeft' : 'ArrowRight');
+    await expect(chip(page, 'grills')).toHaveAttribute('aria-selected', 'true');
+    await expect(group(page, 'grills')).toBeVisible();
+    await expect(group(page, 'mezze')).toHaveCount(0);
+    await showCategory(page, 'mezze');
 
     // A dish with one price. Saving without a price opens the Prices tab at the problem.
     await page
@@ -115,6 +135,7 @@ test.describe('dishes @smoke', () => {
     await expect(group(page, 'mezze')).toContainText(nameIn(DISHES.hummus));
 
     // A dish with two sizes in Grills.
+    await showCategory(page, 'grills');
     await page
       .getByRole('button', {
         name: format('menu.dishes.addTo', { category: nameIn(CATEGORIES.grills) }),
@@ -142,7 +163,9 @@ test.describe('dishes @smoke', () => {
     await expect(drawer).toBeHidden();
     await expect(dishRow(page, 'grill')).toContainText('$18.00 – $34.00');
 
-    // Sold out for now, and still so after a reload.
+    // Sold out for now, and still so after a reload (which shows the first category again).
+    await showCategory(page, 'mezze');
+    await expect(chip(page, 'mezze')).toContainText('1');
     save = saved(page, 'PATCH', /\/availability$/);
     await page
       .getByRole('switch', {
@@ -193,9 +216,10 @@ test.describe('dishes @smoke', () => {
       .getByRole('button', { name: text('menu.bulk.confirmMove'), exact: true })
       .click();
     expect((await save).status()).toBe(200);
-    await expect(group(page, 'grills')).toContainText(nameIn(DISHES.hummus));
     await expect(group(page, 'mezze')).toContainText(text('menu.dishes.emptyCategory'));
     await page.getByRole('button', { name: text('menu.dishes.doneSelecting') }).click();
+    await showCategory(page, 'grills');
+    await expect(group(page, 'grills')).toContainText(nameIn(DISHES.hummus));
 
     // An unsaved edit is not lost by accident: closing asks first.
     await dishRow(page, 'grill')
@@ -215,6 +239,7 @@ test.describe('dishes @smoke', () => {
     await discard.getByRole('button', { name: text('unsaved.discard') }).click();
     await expect(drawer).toBeHidden();
     await page.reload();
+    await showCategory(page, 'grills');
     await expect(dishRow(page, 'grill')).toBeVisible();
     await expect(group(page, 'grills')).toContainText(nameIn(DISHES.hummus));
     await expect(dishRow(page, 'hummus')).toContainText('$7.00');
@@ -233,9 +258,16 @@ test.describe('dishes @smoke', () => {
     await submitPastRateLimit(page, text('auth.signIn.submit'));
     await expect(page).toHaveURL(/\/r\/[0-9a-f-]{36}\/menu$/);
 
-    // Seeded dishes whose allergens were never confirmed say so in the list.
+    // Seeded dishes whose allergens were never confirmed say so in the list, and their category's
+    // chip says so too, so a category that is not shown still warns.
     await expect(
-      page.locator('section#dishes').getByText(text('menu.dishes.needsReview')).first(),
+      page.locator('section#dishes li').getByText(text('menu.dishes.needsReview')).first(),
+    ).toBeVisible();
+    await expect(
+      page
+        .locator('section#dishes')
+        .getByRole('tab', { name: new RegExp(text('menu.dishes.needsReview')) })
+        .first(),
     ).toBeVisible();
     await expectAccessible();
     await expectNoHorizontalScroll(page);

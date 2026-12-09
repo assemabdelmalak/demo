@@ -1,10 +1,10 @@
 'use client';
 
-import { ListChecks } from 'lucide-react';
+import { ListChecks, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { Button, useToast } from '@radd/ui';
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger, useToast } from '@radd/ui';
 
 import { type BulkAction, DishBulkBar, MoveDishesDialog } from './dish-actions';
 import { DishGroup, type DishListContext } from './dish-list';
@@ -28,13 +28,18 @@ import {
 } from '@/lib/menu-items';
 
 /**
- * The dishes of every category, in menu order (P2-T04.b). Each change is saved at once and the
- * API's answer becomes what the list shows; if someone else changed the menu meanwhile, the
- * editor reloads it. Select mode acts on many dishes at once.
+ * The dishes of one category at a time, in menu order (P2-T04.b; the owner chose this over one
+ * long list of every category). Chips above the list pick the category; each says how many
+ * dishes it has and whether any needs its allergens reviewed, so nothing is hidden by showing one
+ * category. Each change is saved at once and the API's answer becomes what the list shows; if
+ * someone else changed the menu meanwhile, the editor reloads it. Select mode acts on many
+ * dishes of the shown category at once.
  */
 export function DishesSection({
   draft,
   locale,
+  shownCategoryId,
+  onShowCategory,
   setItems,
   onAdd,
   onEdit,
@@ -44,6 +49,9 @@ export function DishesSection({
 }: {
   draft: MenuDraft;
   locale: string;
+  /** The category whose dishes are shown; the first one when null or gone. */
+  shownCategoryId: string | null;
+  onShowCategory: (categoryId: string) => void;
   setItems: (update: (items: MenuItem[]) => MenuItem[]) => void;
   onAdd: (categoryId: string) => void;
   onEdit: (item: MenuItem, tab?: DishTab) => void;
@@ -66,6 +74,8 @@ export function DishesSection({
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [moving, setMoving] = useState(false);
   const groups = dishesByCategory(draft.items);
+  const shown =
+    draft.categories.find((category) => category.id === shownCategoryId) ?? draft.categories[0];
   const nameOf = (item: MenuItem) => localizedName(item.name, locale, draft.defaultLocale);
 
   // A dish that no longer exists (or the menu changed under the owner): show the menu as it is.
@@ -185,19 +195,57 @@ export function DishesSection({
               {selecting ? t('doneSelecting') : t('select')}
             </Button>
           ) : null}
-          <div className="flex flex-col gap-6">
+          <Tabs
+            value={shown?.id ?? ''}
+            onValueChange={(categoryId) => {
+              // A selection is for the dishes on screen: switching category starts afresh.
+              setSelected(new Set());
+              onShowCategory(categoryId);
+            }}
+          >
+            {/* Positioned, so the chips' screen-reader labels (absolutely placed) scroll with the
+                row instead of widening the page. */}
+            <TabsList
+              aria-label={t('chooseCategory')}
+              className="relative -mx-1 flex w-full justify-start gap-2 overflow-x-auto border-0 px-1 py-1"
+            >
+              {draft.categories.map((category) => {
+                const dishes = groups.get(category.id) ?? [];
+                const review = dishes.some((item) => item.allergensNeedReview);
+                return (
+                  <TabsTrigger
+                    key={category.id}
+                    value={category.id}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-chip border border-border px-4 text-ink hover:bg-line/40 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-on-primary data-[state=active]:hover:bg-primary-hover"
+                  >
+                    <bdi>{localizedName(category.name, locale, draft.defaultLocale)}</bdi>
+                    <span aria-hidden="true" className="font-normal">
+                      {dishes.length}
+                    </span>
+                    <span className="sr-only">, {t('count', { count: dishes.length })}</span>
+                    {review ? (
+                      <>
+                        <TriangleAlert aria-hidden="true" className="size-4" />
+                        <span className="sr-only">, {t('needsReview')}</span>
+                      </>
+                    ) : null}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
             {draft.categories.map((category) => (
-              <DishGroup
-                key={category.id}
-                category={category}
-                items={groups.get(category.id) ?? []}
-                context={context}
-                onAdd={() => {
-                  onAdd(category.id);
-                }}
-              />
+              <TabsContent key={category.id} value={category.id}>
+                <DishGroup
+                  category={category}
+                  items={groups.get(category.id) ?? []}
+                  context={context}
+                  onAdd={() => {
+                    onAdd(category.id);
+                  }}
+                />
+              </TabsContent>
             ))}
-          </div>
+          </Tabs>
           {selecting && selected.size > 0 ? (
             <DishBulkBar
               count={selected.size}
