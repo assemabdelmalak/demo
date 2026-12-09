@@ -73,8 +73,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T01.c Onboarding "Create your restaurant" and settings screens | ✅ CI green ([CI 135](https://github.com/assemabdelmalak/demo/actions/runs/48162032536), [Docker 93](https://github.com/assemabdelmalak/demo/actions/runs/48162032560)) | Done 2026-12-08, see §12; ADR-047 |
 | P2-T02.a Storage package and assets API | ✅ CI green ([CI 139](https://github.com/assemabdelmalak/demo/actions/runs/48214261622), [Docker 97](https://github.com/assemabdelmalak/demo/actions/runs/48214261612)) | Done 2026-12-09, see §12; ADR-040. The slug is now called "Menu link" (ADR-048) |
 | P2-T02.b Image processing in the worker | ✅ CI green ([CI 142](https://github.com/assemabdelmalak/demo/actions/runs/48287651289), [Docker 100](https://github.com/assemabdelmalak/demo/actions/runs/48287651266)) | Done 2026-12-09, see §12; ADR-040 (processing section); migration `0008` |
-| P2-T02.c Upload component and seed photos | ⬜ next | |
-| P2-T03 Categories (and kitchen stations in the picker) | ⬜ | |
+| P2-T02.c Upload component and seed photos | ✅ CI green ([CI 145](https://github.com/assemabdelmalak/demo/actions/runs/48296381156), [Docker 103](https://github.com/assemabdelmalak/demo/actions/runs/48296380986)) | Done 2026-12-09, see §12; ADR-040 (T02.c section) |
+| P2-T03 Categories (and kitchen stations in the picker) | ⬜ next | |
 | P2-T04.a Money, menu rules, items API | ⬜ | ADR-038, ADR-039 (basis hash) |
 | P2-T04.b Item list and item drawer | ⬜ | |
 | P2-T05 + P2-T06 Modifier groups, options, ingredients | ⬜ | one session |
@@ -107,11 +107,11 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-09, P2-T02.b):** lint, typecheck, format and build pass.
-Unit tests: 1028 (shared 568, api 123, console 114, ui 65, config 62, worker 43, db 32, mail 10,
-diner 6, storage 3, api-client 2). Integration: api 165, db 57, worker 26, storage 8, config 2
+**Last verified numbers (2026-12-09, P2-T02.c):** lint, typecheck, format and build pass.
+Unit tests: 1056 (shared 569, console 134, api 123, ui 65, config 63, worker 45, db 36, mail 10,
+diner 6, storage 3, api-client 2). Integration: api 167, db 60, worker 26, storage 8, config 2
 of 4 (the other 2 assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16 by
-design; green in CI). Playwright: 59 passed (en + ar, full stack). `pnpm audit`: 5 moderate, all
+design; green in CI). Playwright: 62 passed (en + ar, full stack). `pnpm audit`: 5 moderate, all
 in test or build tools (§10). CI and Docker green on the code head (all four images under 250 MB).
 
 ---
@@ -121,25 +121,24 @@ in test or build tools (§10). CI and Docker green on the code head (all four im
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T02.c** Upload component and seed photos (ADR-040; plan §P2‑T02 ".c"):
-   - A console upload component (drag and drop, camera with `accept="image/*" capture`,
-     progress, preview, retry) that calls `POST /v1/assets/presign`, PUTs the file to the link
-     with exactly the signed `Content-Type` and `Content-Length`, calls `complete`, then polls
-     `GET /v1/assets/{id}` until `ready` or `failed` and shows the `failureReason` in plain words
-     in both languages (HEIC and the other `UPLOAD_REJECTED` reasons too). Declare a CSV's type
-     from its extension (`text/csv`), and ask for a new link with a new `Idempotency-Key` after
-     the 10-minute link expires (both in §10). Show images from the `variants` (AVIF, then WebP)
-     with the thumbhash as placeholder.
-   - Logo and cover pickers in the settings Profile section (they save the asset ID on the
-     restaurant); the dish photo field ready for P2-T04.
-   - Seed photos: generate the two placeholders once, run them through the worker's own
-     `processImage` (`apps/worker/src/images/process-image.ts`), and commit the original, the
-     variants and the thumbhash in `infra/seed-assets/`. The seed uploads them when storage is
-     configured and writes the asset rows as `ready` (its content never changes between runs; a
-     second run still writes nothing), and stops printing "images pending".
-   - E2E: upload a photo in ar and en at 360 px with axe; the e2e-smoke job already has
-     SeaweedFS (`infra/docker-compose.dev.yml`) and runs the worker.
-2. Then one sub-task per session in the plan's order: T03 → T04.a →
+1. **P2-T03** Categories, and kitchen stations in the category's picker (plan §P2‑T03;
+   `docs/plans/phase-02-plan.md` §P2‑T03):
+   - `packages/shared/src/dto/menu.ts`: category DTOs and **the one schedule schema** (days and
+     time ranges), which T04 and T09 reuse.
+   - A new API `menu` module: categories CRUD, order, visibility and schedule; kitchen stations
+     (add, rename, delete); `GET /v1/restaurants/{rid}/menu`, the draft tree that grows with
+     each task. Repositories `menu-categories.ts` and `kitchen-stations.ts` in `packages/db`.
+     Delete is a soft delete, refused while the category has dishes, with "Move dishes to…".
+   - Console `(owner)/r/[rid]/menu`: the category list with drag reorder by mouse, touch and
+     keyboard (dnd-kit), right to left in Arabic; a category sheet with names per language,
+     visibility, the schedule editor and the station picker.
+   - Tests: API integration (CRUD, order persists, delete refused, move, another
+     organisation's IDs answer 404); E2E reorder by drag and by keyboard in ar at 360 px.
+   - The upload component (`apps/console/src/components/uploads/image-upload.tsx`) is generic;
+     the dish photo field in P2-T04.b reuses it with `aspect="wide"`, and the API's
+     `AssetImagesService` (`apps/api/src/assets/asset-images.service.ts`) checks and shows the
+     photo the same way as the logo and cover.
+2. Then one sub-task per session in the plan's order: T04.a →
    T04.b → T05 + T06 → T07.a → T07.b → T08.a → T08.b → T09 → T10.a → T10.b → T11 → security
    review → docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2).
 
@@ -187,8 +186,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T02.b
-  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T02.c from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T02.c
+  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T03 from
   `origin/phase/02-restaurant-menu`.
 
 ---
@@ -340,6 +339,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Outbox and realtime | `apps/api/src/outbox/*`, `packages/db/src/outbox-queries.ts`, `packages/shared/src/realtime.ts` (rooms, envelope), `packages/shared/src/realtime-publisher.ts` (Redis emitter), worker `apps/worker/src/outbox/*`, migration `packages/db/drizzle/0006_outbox_dispatch.sql` |
 | Mail | `packages/mail`; worker processor `apps/worker/src/processors/notify-email.processor.ts` |
 | Uploads (assets) | `packages/storage` (port, S3 and memory adapters); `apps/api/src/assets/*`, `apps/api/src/storage/storage.module.ts`; rules in `packages/shared/src/dto/assets.ts`; `packages/db/src/repositories/assets.ts`; tests `apps/api/test/assets.int.test.ts`, `packages/storage/src/s3.int.test.ts` |
+| Upload screen and pictures (console) | `apps/console/src/components/uploads/` (`image-upload.tsx`, `use-upload.ts`, `asset-picture.tsx`), `apps/console/src/lib/uploads.ts` (browser checks, upload and wait, problem messages), `apps/console/src/lib/images.ts`; logo and cover in `apps/console/src/components/settings/images-section.tsx`; attaching in `apps/api/src/assets/asset-images.service.ts`; tests `e2e/console.uploads.spec.ts`, `apps/api/test/restaurants.int.test.ts` |
+| Seed photos | `infra/seed-assets/` (generated by `pnpm --filter @radd/worker seed-photos`, code in `apps/worker/src/images/seed-photos.ts`), copied by `packages/db/src/seed/photos.ts` |
 | Image processing (worker) | `apps/worker/src/processors/image-process.processor.ts`, `apps/worker/src/images/` (`process-image.ts`: sharp settings, widths, thumbhash; `file-signature.ts`: byte checks), `apps/worker/src/storage/storage.module.ts`; tests `apps/worker/test/image-process.int.test.ts`, `packages/db/src/assets.int.test.ts` |
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
@@ -496,10 +497,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     current volume; move the storage calls out of the transaction if uploads become frequent.
   - Whether R2 refuses a PUT of another size or type than presigned is untested (SeaweedFS does).
     The API reads the object back either way; check once on the real R2 (DEPLOYMENT §3).
-  - Some systems report a CSV file as `application/vnd.ms-excel` or with no type; the API takes
-    only `text/csv`, so the console must declare the type from the file extension (P2-T02.c).
-  - A presign replayed with the same `Idempotency-Key` after 10 minutes returns the stored,
-    expired link; the console must ask for a new link with a new key after an expiry (P2-T02.c).
+  - (The CSV type and the expired-link replay are handled by the console since P2-T02.c: it
+    declares a CSV's type from its extension and uses new keys for every upload attempt.)
 - **New in P2-T02.b:**
   - Originals stay in the private bucket with their metadata, phone location included, until an
     asset can be deleted (nothing deletes assets yet). Only re-encoded pixels are public.
@@ -514,6 +513,19 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     original and is never published (ADR-040).
   - Image sizes are getting close to the 250 MB limit: the worker is 219 MB with sharp (was
     197 MB) and the API 234 MB. A new dependency in either needs its size checked first (§7).
+- **New in P2-T02.c:**
+  - Replacing or removing a logo or cover leaves the old file and its six sizes in storage,
+    unused. Nothing deletes assets yet; the asset-deletion work must also refuse (or detach) an
+    image still attached to a restaurant or dish. Until then a deleted image simply reads as
+    `null`.
+  - The console stops waiting after about 90 seconds and shows "still preparing" with "Check
+    again". If the worker is down the asset stays `pending` (the `db.maintenance` item above).
+  - The seed photos are drawn by code and committed. Regenerating them with another sharp or
+    libvips version changes their bytes, so the next seed run copies them again and updates
+    their two rows once; that is expected, not a bug.
+  - The browser tests' accessibility check now waits for finite animations to end before it
+    measures colours (a colour caught mid-fade failed once). A long animation would slow every
+    check; keep UI transitions short.
 
 ## 11. Owner: what only you can do
 
@@ -528,7 +540,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   4. Product name and domain: needed before tents are printed for real tables (P2-T10).
   5. Old menu versions answer "gone" with the new number, never served again (P2-T08).
   6. A "free" tag allows a price of 0 (P2-T04).
-  7. Seed photos: two generated placeholders, unless you send two real dish photos (P2-T02).
+  7. Seed photos: two placeholders drawn by code are in (P2-T02.c, hummus and knefeh); send two
+     real dish photos if you want them instead.
 - **Seed decisions (ADR-033), say if you want them changed:** the side (fries, salad) and sugar
   options are seeded with their allergen impact **not confirmed** (SEED_DATA confirms only the
   protein and bread options), so diners will see "allergen impact not confirmed" on them; the local
@@ -544,6 +557,36 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-09 — P2-T02.c upload screen, logo and cover, seed photos · branch `claude/cool-goodall-wrp3w2`
+- **What now works:** in Settings, a new "Logo and cover" section lets an owner or manager add a
+  logo and a cover photo by choosing a file, dragging it in, or (on a phone) taking a photo. The
+  console refuses a wrong file at once in plain words (an iPhone HEIC, a file over 10 MB), shows
+  a preview and a progress bar, waits while the photo is prepared, then saves it straight away
+  and shows the prepared picture; "Remove" takes it off. A failure says why, with "Try again"
+  (or "Check again" when preparing takes over 90 seconds). The demo seed now gives hummus and
+  knefeh a photo (drawn by code, so no licence question); the other 26 dishes have none.
+- **Built:** the API attaches a logo or cover through the restaurant `PATCH` (only a processed
+  image of the same organisation; `ASSET_NOT_READY` or `VALIDATION_FAILED` otherwise) and returns
+  `logo` and `cover` as picture views (`20b5ca3`); the upload component, picture component and
+  settings section, `thumbhash` 0.1.1 in the console (`54dbac5`); the preview is released only
+  once replaced (`19715b8`); the uploads E2E and an accessibility check that waits for colour
+  fades (`6cff16b`); the seed photo generator and `infra/seed-assets/` (`31fc041`); the seed
+  copies them and points the two dishes at them, storage optional (`1096490`); ADR-040 "T02.c",
+  API.md and SEED_DATA (docs commit).
+- **Choices (ADR-040):** logo and cover save as soon as they are ready (no Save button); they
+  live in their own section after Profile rather than inside it; every upload attempt uses new
+  idempotency keys; a CSV's type comes from its extension.
+- **Tests:** unit 1056 (console 134, +20: browser checks, upload and wait, problem messages,
+  picture sizes; db 36, +4 seed photos; worker 45, +2 generator; config 63, +1; shared 569,
+  +1); integration api 167 (+2: attach, show and remove; refuse other organisation's, deleted,
+  pending, failed and non-image files), db 60 (+3: photos in storage and rows, rerun copies
+  nothing, a missing file is copied again; no storage leaves them out); Playwright 62 (+3: HEIC
+  refused, logo and cover uploaded and shown after a reload, logo removed, axe and no sideways
+  scroll, in en and ar on a phone and on a tablet). Seeding twice locally: 0 rows and 0 files
+  the second time.
+- **CI:** [CI 145](https://github.com/assemabdelmalak/demo/actions/runs/48296381156), [Docker 103](https://github.com/assemabdelmalak/demo/actions/runs/48296380986) green on `1096490`. The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-09 — P2-T02.b image processing in the worker · branch `claude/cool-goodall-wrp3w2`
 - **Owner answer first:** a menu link for an Arabic restaurant name is typed by the owner; the
