@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T03 done 2026-12-09; next: P2-T04.a** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T04.a done 2026-12-09; next: P2-T04.b** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -75,8 +75,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T02.b Image processing in the worker | ✅ CI green ([CI 142](https://github.com/assemabdelmalak/demo/actions/runs/48287651289), [Docker 100](https://github.com/assemabdelmalak/demo/actions/runs/48287651266)) | Done 2026-12-09, see §12; ADR-040 (processing section); migration `0008` |
 | P2-T02.c Upload component and seed photos | ✅ CI green ([CI 145](https://github.com/assemabdelmalak/demo/actions/runs/48296381156), [Docker 103](https://github.com/assemabdelmalak/demo/actions/runs/48296380986)) | Done 2026-12-09, see §12; ADR-040 (T02.c section) |
 | P2-T03 Categories and kitchen stations | ✅ CI green ([CI 152](https://github.com/assemabdelmalak/demo/actions/runs/48313892265), [Docker 109](https://github.com/assemabdelmalak/demo/actions/runs/48313892193)) | Done 2026-12-09, see §12; ADR-038 (T03 section); stations got their own section (review) |
-| P2-T04.a Money, menu rules, items API | ⬜ next | ADR-038 (extend it), ADR-039 (basis hash) |
-| P2-T04.b Item list and item drawer | ⬜ | |
+| P2-T04.a Money, menu rules, items API | ✅ CI green ([CI 155](https://github.com/assemabdelmalak/demo/actions/runs/48360449234), [Docker 112](https://github.com/assemabdelmalak/demo/actions/runs/48360449171), [Lighthouse 36](https://github.com/assemabdelmalak/demo/actions/runs/48360449342)) | Done 2026-12-09, see §12; ADR-038 (T04 section), ADR-039; migration `0009` |
+| P2-T04.b Item list and item drawer | ⬜ next | screens only; the API is built |
 | P2-T05 + P2-T06 Modifier groups, options, ingredients | ⬜ | one session |
 | P2-T07.a Allergen API and seed | ⬜ | ADR-039 |
 | P2-T07.b Allergen tab, confirm modal, matrix | ⬜ | |
@@ -121,39 +121,38 @@ in test or build tools (§10). CI and Docker green on the code head (all four im
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T04.a** Money, the dish rules and the items API (`docs/plans/phase-02-plan.md`
-   §P2‑T04 .a). Read `docs/ALLERGEN_SAFETY.md` §3 first: a dish's allergen confirmation is
-   touched here.
-   - `packages/shared/src/money/` (integers in minor units only; property tests, ≥ 95% lines and
-     branches); the dish rules in `packages/shared/src/menu/rules.ts`, next to
-     `defaultLanguageNameIssues` (price above 0 unless tagged `free`, variant names unique with
-     exactly one default); `packages/shared/src/allergens.ts` (the 14 codes, their names in en,
-     ar and fr, `allergenBasisHash`); item DTOs in `packages/shared/src/dto/menu.ts`.
-   - Migration `0009`: `item_tag` value `free`, `status_set_at` with its checks,
-     `allergens_basis_hash`.
-   - API in `apps/api/src/menu/`: items CRUD, `PUT /items/{id}/variants`, item order, bulk
-     actions (move, hide and show, 86 and un-86), `PATCH /items/{id}/availability` (database and
-     audit only; T09 adds the fast path); 14 `unknown` allergen rows on create;
-     `reconcileAllergenConfirmation` in `packages/db/src/repositories/menu-allergens.ts`, called
-     on description changes; `content_version` bumps; the draft (`GET …/menu`) gains dishes.
-   - Reuse what T03 built: the one schedule schema (`packages/shared/src/menu/schedule.ts`) for a
-     dish's times; the category service and repository as the pattern (`menu-categories.service.ts`,
-     `packages/db/src/repositories/menu-categories.ts`: a save that changes nothing is not
-     audited, order replaced whole with `409 ORDER_OUT_OF_DATE`, positions under a lock on the
-     restaurant row). Deleting a category with `moveItemsTo` already moves dishes and bumps
-     their `content_version`.
-   - Write ADR-038's T04 part (money, dish rules, `content_version`) and ADR-039.
-   - Tests: money property tests; rule and hash unit tests (canonical form); API integration
-     (validation, price and availability audited with before and after, `content_version`, a
-     description edit invalidates the allergen confirmation while price, photo, name, position
-     and availability do not (AS §3.6), bulk); a row in `apps/api/test/authz.int.test.ts` for
-     every new route.
-   - No screens in .a. T04.b builds the item list and drawer and reuses `LocalizedNameFields`,
-     `ScheduleEditor` and `use-menu-api.ts` (`apps/console/src/components/menu/`), `runApiEmpty`
-     and `isCode` (`apps/console/src/lib/auth-errors.ts`), and the upload component
-     (`apps/console/src/components/uploads/image-upload.tsx`) with `aspect="wide"`, checked by
-     the API's `AssetImagesService` like the logo and cover.
-2. Then one sub-task per session in the plan's order: T04.b → T05 + T06 → T07.a → T07.b →
+1. **P2-T04.b** The dish list and the dish drawer (`docs/plans/phase-02-plan.md` §P2‑T04 .b).
+   Screens only: T04.a built every route (API.md "Menu", ADR-038 T04 section).
+   - On `/r/{rid}/menu`, each category shows its dishes from the draft's `items` (already in
+     menu order; group them by `categoryId`): photo thumbnail (`image`, or a placeholder), name
+     and price editable in place, the 86 switch (`PATCH …/items/{id}/availability`), visibility,
+     and the badges "Allergens need review" (`allergensNeedReview`) and "Missing translation"
+     (an enabled language with no name). Reorder within a category like the categories
+     (dnd-kit, keyboard, Move up and Move down; `PUT …/categories/{id}/items/order`). A bulk bar
+     for selected dishes: hide, show, 86, un-86, move (`POST …/items/bulk`).
+   - Prices: typed through `parseMoney` and `moneyInputValue`, shown with `formatMoney`, in the
+     draft's `baseCurrency` (`packages/shared/src/money/`). Never a float.
+   - The dish drawer, a side sheet like the category sheet (full screen at 360 px), with tabs
+     Basics (names and descriptions per language, category, tags including `free`, diets, spice
+     0–3, calories, prep minutes, station, photo with `image-upload.tsx` `aspect="wide"`) ·
+     Prices (one price, or sizes through `PUT …/items/{id}/variants`, sending each kept size's
+     `id`) · Visibility (`ScheduleEditor`) · Translations (side by side; warn that changing a
+     description asks for the allergens to be confirmed again). Ingredients, Allergens and
+     Options tabs arrive with T05–T07.
+   - Validate in the browser with `defaultLanguageNameIssues`, `dishPriceIssues` and
+     `dishVariantIssues` (`packages/shared/src/menu/rules.ts`; translate
+     `validation.<field>.<code>`). The API answers `400` with the same field paths and an English
+     message only, so anything the console does not check shows a generic message.
+   - Add the "unsaved changes" guard (§10) to the drawer, the category sheet and settings.
+   - Where the row or drawer layout is a real choice, show the owner side-by-side screenshots
+     before building it out (they chose the logo and cover placement that way).
+   - Reuse `LocalizedNameFields`, `ScheduleEditor`, `use-menu-api.ts`
+     (`apps/console/src/components/menu/`), `runApiEmpty` and `isCode`
+     (`apps/console/src/lib/auth-errors.ts`).
+   - Tests: console unit (form logic, money input in both digit sets); E2E create and edit a
+     dish in ar and en at 360 px (sizes, 86, bulk move, a description edit flagging allergens),
+     axe on the list and the drawer.
+2. Then one sub-task per session in the plan's order: T05 + T06 → T07.a → T07.b →
    T08.a → T08.b → T09 → T10.a → T10.b → T11 → security review → docs pass, acceptance audit
    and the Phase 2 PR (Demo checkpoint P2).
 
@@ -201,8 +200,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T03
-  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T04.a from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T04.a
+  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T04.b from
   `origin/phase/02-restaurant-menu`.
 
 ---
@@ -355,7 +354,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-038, ADR-040 and ADR-045 to ADR-048 written, ADR-038 so far for categories and stations; ADR-039 and ADR-041 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-040 and ADR-045 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 so far for the fingerprint and the reconcile helper; ADR-041 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -570,6 +569,26 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - The keyboard-drag browser test depends on dnd-kit's timing (§7). A dnd-kit upgrade that
     changes it would show up as that test failing in Arabic first.
 
+- **New in P2-T04.a:**
+  - `reconcileAllergenConfirmation` protects only the writes that call it. T05 to T07, import
+    (P6) and translation jobs must call it on every change to a description, ingredient, attached
+    group, option impact, status or note. The snapshot rule of ADR-039 (T08) is the backstop;
+    until T08 nothing is published, so diners cannot see a stale confirmation yet.
+  - A new kind of data that a confirmation vouches for needs a line in the canonical form
+    (`allergenBasisCanonical`), a `format` bump (which asks for every confirmation again) and a
+    row in `menu-allergens.int.test.ts`.
+  - The API's `400` gives a field path and an English message, not the rule's `code`; the
+    console must run the shared rules itself to show translated messages (T04.b).
+  - Saving a dish's sizes, moving dishes and numbering positions take a lock on the restaurant
+    row, so two owners saving at the same moment wait for each other (milliseconds). Fine at
+    our scale; watch it if a restaurant has many editors.
+  - The draft menu returns every dish with its photo links in one response: a few hundred
+    kilobytes for a menu of several hundred dishes. Trim or page it if a pilot menu is huge.
+  - The 86 switch writes the database and the audit only. Diners see it after T08 (publish) and
+    T09 (live availability).
+  - After the container restarts, the local services stop: integration tests then fail by the
+    hundred with `ECONNREFUSED 127.0.0.1:6398`. Run `infra/scripts/agent-services.sh` again (§5).
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -603,6 +622,45 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-09 — P2-T04.a money, dish rules and the dishes API · branch `claude/cool-goodall-wrp3w2`
+- **What now works (behind the scenes; the screens come in T04.b):** the system can store and
+  check dishes. A dish has a name in each language, a description, a price or a list of sizes
+  (small, large…), a photo, tags (new, signature, free…), diets, spice level, calories,
+  preparation time, a kitchen station and times when it is offered. Prices are whole cents or
+  whole pounds, never fractions of them; typed prices in Arabic or Western digits, with «٫» or
+  a dot, are read exactly or refused. A dish needs a name in the restaurant's main language and a
+  price above 0, unless it is tagged "free", when it must cost exactly 0. Sizes need different
+  names and exactly one default. Owners and managers can add, edit, delete, reorder, hide, show,
+  mark sold out ("86") and move dishes, one or many at once; staff can mark a dish sold out and
+  back. Every price and availability change is recorded with before and after. A new dish
+  starts with all 14 allergens "not set, not confirmed". **Allergen safety:** changing a dish's
+  description in any language now cancels its allergen confirmation and flags it "needs
+  review"; changing its name, price, photo, sizes, order, category or availability does not
+  (ALLERGEN_SAFETY §3.5 and §3.6). One shared function decides this for every later screen.
+- **Built:** money parsing and formatting with property tests (`1ab123c`); migration `0009`
+  (`free` tag, `status_set_at` with two database checks, `allergens_basis_hash`), the allergen
+  names in en, ar and fr, the fingerprint, and the seed writing both (`98efe6e`); the dish price
+  and size rules and request schemas (`0c268bd`); the dish, size and allergen repositories with
+  `reconcileAllergenConfirmation` (`2dd086d`); the API: dish routes, sizes, bulk, the 86 switch,
+  the draft's dishes and currency, OpenAPI (`452c6fd`); ADR-038 T04 section, ADR-039, API.md and
+  DATA_MODEL (`9f4836d`).
+- **Choices (ADR-038, ADR-039):** "free" means every price is exactly 0 (stricter than the plan:
+  a Free badge on a charged dish would mislead); dish routes keep `/restaurants/{rid}` in
+  front, like the rest of the menu (review); reordering within a category does not count as a
+  change to the dish's content; the draft lists dishes as one flat list; the seed's set times and
+  fingerprints were pulled forward from T07.a because the new database check needs them.
+- **Tests:** unit 1219 (shared 716, +125: money 82 with property tests and ≥ 95 % coverage
+  enforced, dish rules, allergen names and canonical form, dish DTOs; db 37, +1: the seed's set
+  times and fingerprints); integration api 186 (+10 in `menu-items.int.test.ts`: create and
+  replay with 14 unset allergens, 16 refused inputs, audit and `content_version`, description
+  clears the confirmation while 9 §3.6 changes keep it, sizes replaced by ID, reorder and
+  `ORDER_OUT_OF_DATE`, bulk, soft delete, another organisation's IDs, idempotency keys; plus 8
+  authz rows), db 85 (+25: every §3.5 and §3.6 change against the seeded dishes, the new
+  checks), worker 26, storage 8; Playwright 64 (no screens changed).
+- **CI:** [CI 155](https://github.com/assemabdelmalak/demo/actions/runs/48360449234), [Docker 112](https://github.com/assemabdelmalak/demo/actions/runs/48360449171), [Lighthouse 36](https://github.com/assemabdelmalak/demo/actions/runs/48360449342) green on `9f4836d`. The phase branch was fast-forwarded to this
+  branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-09 — P2-T03 categories and kitchen stations · branch `claude/cool-goodall-wrp3w2`
 - **Owner answer first:** the logo and cover stay in their own section after Profile (layout A,
