@@ -9,6 +9,8 @@
   --muted: #5b6656;
   --primary: #4e6b2f;
   --on-primary: #ffffff;
+  /* hoverShade(primary, on-primary): hover darkens or lightens away from the text, never fades. */
+  --primary-hover: #46602a;
   --accent: #b8892b;
   --line: #e3e8dd;
 
@@ -16,6 +18,7 @@
   --success: #1e7a46;
   --warning: #a15c00;
   --danger: #b42318;
+  --danger-hover: #a22016;
   --info: #1d5fa8;
   /* Danger as text on the surface: the console's dark set lightens it to keep AA contrast. */
   --danger-text: var(--danger);
@@ -40,11 +43,13 @@
   --color-muted: var(--muted);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
+  --color-primary-hover: var(--primary-hover);
   --color-accent: var(--accent);
   --color-line: var(--line);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
   --color-info: var(--info);
   --color-danger-text: var(--danger-text);
   --color-allergen-contains: var(--allergen-contains);

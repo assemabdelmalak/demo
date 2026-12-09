@@ -12,12 +12,7 @@ function channel(value: number): number {
 }
 
 export function relativeLuminance(hex: string): number {
-  const match = HEX.exec(hex);
-  if (!match?.[1]) throw new Error(`not a #rrggbb colour: ${hex}`);
-  const n = Number.parseInt(match[1], 16);
-  const r = (n >> 16) & 0xff;
-  const g = (n >> 8) & 0xff;
-  const b = n & 0xff;
+  const [r, g, b] = hexChannels(hex);
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
@@ -37,4 +32,24 @@ export function readableOn(background: string): '#000000' | '#ffffff' {
   return contrastRatio(background, '#ffffff') >= contrastRatio(background, '#000000')
     ? '#ffffff'
     : '#000000';
+}
+
+function hexChannels(hex: string): [number, number, number] {
+  const match = HEX.exec(hex);
+  if (!match?.[1]) throw new Error(`not a #rrggbb colour: ${hex}`);
+  const n = Number.parseInt(match[1], 16);
+  return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+}
+
+/**
+ * The hover fill for a button whose text is `text`: `background` moved 10 % away from the text
+ * colour (darker under white text, lighter under black). Fading the fill instead lowered the
+ * text contrast below AA on hover, so a hovered button must never read worse than a resting one.
+ */
+export function hoverShade(background: string, text: '#000000' | '#ffffff'): string {
+  const target = text === '#ffffff' ? 0 : 255;
+  return `#${hexChannels(background)
+    .map((value) => Math.round(value + (target - value) * 0.1))
+    .map((value) => value.toString(16).padStart(2, '0'))
+    .join('')}`;
 }

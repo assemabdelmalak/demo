@@ -34,6 +34,7 @@
   --popover-foreground: #f3f1ec;
   --console-primary: #e5484d;
   --console-primary-foreground: #000000;
+  --console-primary-hover: #e85a5f;
   --secondary: #2c2f38;
   --secondary-foreground: #f3f1ec;
   --console-muted: #2c2f38;
@@ -52,6 +53,7 @@
   --muted: var(--muted-foreground);
   --primary: var(--console-primary);
   --on-primary: var(--console-primary-foreground);
+  --primary-hover: var(--console-primary-hover);
   --line: var(--border);
   /* #b42318 on the dark background is below AA; error text uses the lighter destructive red. */
   --danger-text: var(--destructive);

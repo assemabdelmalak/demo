@@ -1,6 +1,6 @@
 import { type RestaurantTheme } from '@radd/shared';
 
-import { contrastRatio, isHexColor, readableOn } from '../lib/contrast.js';
+import { contrastRatio, hoverShade, isHexColor, readableOn } from '../lib/contrast.js';
 import { DEFAULT_PRESET, PRESET_IDS, PRESETS, type PresetId, type ThemeColors } from './presets.js';
 
 export type { RestaurantTheme };
@@ -45,6 +45,7 @@ export function themeCssVariables(theme: ResolvedTheme): Record<`--${string}`, s
     '--muted': theme.muted,
     '--primary': theme.primary,
     '--on-primary': theme.onPrimary,
+    '--primary-hover': hoverShade(theme.primary, readableOn(theme.primary)),
     '--accent': theme.accent,
     '--line': theme.line,
   };
