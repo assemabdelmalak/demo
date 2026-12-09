@@ -185,7 +185,9 @@ id, organization_id, kind asset_kind, bucket text, storage_key text unique, mime
 width integer null, height integer null, thumbhash text null,
 variants jsonb not null default '[]'   -- [{ format:'avif'|'webp', width, key, bytes }]
 status text not null default 'pending' -- pending | ready | failed
-original_filename text, uploaded_by_user_id, created_at, deleted_at
+failure_reason text null               -- set exactly when status = 'failed' (ADR-040): missing | size_mismatch |
+                                       -- type_mismatch | too_large | unreadable | processing_failed
+original_filename text, uploaded_by_user_id null, created_at, deleted_at
 ```
 
 ---
