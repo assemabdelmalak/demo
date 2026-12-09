@@ -80,7 +80,7 @@ export default defineConfig({
     {
       // Restaurant setup at 360 px (CLAUDE §8: every screen at 360 px), in English and Arabic.
       name: 'phone-console',
-      testMatch: /console\.settings\.spec\.ts/,
+      testMatch: /console\.(settings|uploads)\.spec\.ts/,
       use: {
         viewport: { width: 360, height: 780 },
         baseURL: CONSOLE_URL,
@@ -90,7 +90,7 @@ export default defineConfig({
     },
     {
       name: 'phone-console-ar',
-      testMatch: /console\.settings\.spec\.ts/,
+      testMatch: /console\.(settings|uploads)\.spec\.ts/,
       use: {
         viewport: { width: 360, height: 780 },
         baseURL: CONSOLE_URL,
