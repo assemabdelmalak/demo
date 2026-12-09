@@ -286,7 +286,13 @@ test.describe('dishes @smoke', () => {
     await drawer
       .getByLabel(languageLabel('menu.dish.description', 'ar'), { exact: true })
       .fill('حمص بالطحينة');
-    await expect(drawer.getByText(text('menu.dish.descriptionWarning'))).toBeVisible();
+    await expect(
+      drawer.getByText(
+        format('menu.dish.allergenWarning', {
+          changes: text('menu.dish.allergenChange.description'),
+        }),
+      ),
+    ).toBeVisible();
     await expectAccessible();
     await expectNoHorizontalScroll(page);
 
