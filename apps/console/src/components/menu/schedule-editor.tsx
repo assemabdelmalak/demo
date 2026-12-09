@@ -15,28 +15,35 @@ import { Button, Chip, Field, Input } from '@radd/ui';
 
 import { useFieldMessage } from '@/components/auth/form-messages';
 import {
-  type CategoryForm,
-  type CategoryInput,
   MAX_SCHEDULE_WINDOWS,
   newScheduleWindow,
+  type ScheduleWindowForm,
   toggleDay,
   WEEK,
   weekdayName,
 } from '@/lib/menu-categories';
 
+/** Every form with a schedule (a category's, a dish's) keeps its windows under `windows`. */
+interface ScheduleForm {
+  windows: ScheduleWindowForm[];
+}
+
 /**
  * The times a category is offered (P2-T03): one or more windows, each some days of the week and
  * a start and end time. An end before the start runs past midnight, as opening hours do.
  */
-export function ScheduleEditor({
-  control,
-  register,
-  errors,
-}: {
-  control: Control<CategoryForm, unknown, CategoryInput>;
-  register: UseFormRegister<CategoryForm>;
-  errors: FieldErrors<CategoryForm>;
+export function ScheduleEditor<F extends ScheduleForm, O>(props: {
+  control: Control<F, unknown, O>;
+  register: UseFormRegister<F>;
+  errors: FieldErrors<F>;
 }) {
+  // The form's other fields do not matter here, and react-hook-form's types are invariant in
+  // the form, so each form with `windows` is seen as just that.
+  const { control, register, errors } = props as unknown as {
+    control: Control<ScheduleForm>;
+    register: UseFormRegister<ScheduleForm>;
+    errors: FieldErrors<ScheduleForm>;
+  };
   const t = useTranslations('menu.schedule');
   const tDays = useTranslations('settings.days');
   const locale = useLocale();
@@ -96,9 +103,9 @@ function WindowFields({
   onRemove,
 }: {
   index: number;
-  control: Control<CategoryForm, unknown, CategoryInput>;
-  register: UseFormRegister<CategoryForm>;
-  errors: FieldErrors<CategoryForm>;
+  control: Control<ScheduleForm>;
+  register: UseFormRegister<ScheduleForm>;
+  errors: FieldErrors<ScheduleForm>;
   dayLabel: (day: number) => string;
   dayShort: (day: number) => string;
   onRemove: () => void;

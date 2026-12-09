@@ -271,6 +271,51 @@
     "scheduleEnd": {
       "invalid_format": "Use a time like 16:00.",
       "custom": "The end time must differ from the start time."
+    },
+    "dishName": {
+      "too_small": "Enter the dish's name.",
+      "too_big": "Use 120 characters or fewer.",
+      "custom": "Enter the name in your menu's main language."
+    },
+    "dishDescription": {
+      "too_big": "Use 1,000 characters or fewer."
+    },
+    "dishCategory": {
+      "invalid_format": "Choose a category.",
+      "invalid_type": "Choose a category."
+    },
+    "price": {
+      "empty": "Enter a price.",
+      "invalid": "Enter a price like 6.50.",
+      "invalid_type": "Enter a price like 6.50.",
+      "too_precise": "Use no more decimals than your currency has.",
+      "negative": "A price can't be below 0.",
+      "too_large": "That price looks too high. Check the number of zeros.",
+      "too_big": "That price looks too high. Check the number of zeros.",
+      "price_required": "Enter a price above 0, or tag the dish Free.",
+      "free_priced": "A dish tagged Free has a price of 0."
+    },
+    "sizes": {
+      "too_small": "Add at least one size, or choose One price.",
+      "too_big": "Use at most 20 sizes.",
+      "default_count": "Choose one default size.",
+      "custom": "This dish changed meanwhile. Close it and open it again."
+    },
+    "sizeName": {
+      "too_small": "Enter the size's name.",
+      "too_big": "Use 60 characters or fewer.",
+      "custom": "Enter the size's name in your menu's main language.",
+      "duplicate_name": "Each size needs a different name."
+    },
+    "calories": {
+      "invalid_type": "Enter a whole number, like 350.",
+      "too_small": "Use 0 or more.",
+      "too_big": "Use 10,000 or less."
+    },
+    "prepMinutes": {
+      "invalid_type": "Enter a whole number of minutes, like 15.",
+      "too_small": "Use 0 or more.",
+      "too_big": "Use 600 minutes or less."
     }
   },
   "errors": {
@@ -572,7 +617,7 @@
     }
   },
   "menu": {
-    "intro": "Organise your menu into categories, in the order diners see them, and choose the kitchen station that prepares each one.",
+    "intro": "Organise your menu into categories and dishes, in the order diners see them, and choose the kitchen station that prepares each one.",
     "publishNote": "Diners see menu changes after you publish your menu.",
     "nameRequired": "Required. Diners see it when there is no name in their language.",
     "categories": {
@@ -673,6 +718,175 @@
       "deleteUsed": "It is used by: {usage}. They will no longer go to a station.",
       "deleteUnused": "Nothing uses it yet.",
       "confirmDelete": "Delete station"
+    },
+    "dishes": {
+      "title": "Dishes",
+      "hint": "Each category's dishes in the order diners see them. Drag a dish by its handle, or use its menu, to move it within its category.",
+      "noCategories": "Add a category first: every dish belongs to one.",
+      "select": "Select dishes",
+      "doneSelecting": "Done selecting",
+      "count": "{count, plural, =0 {no dishes} one {# dish} other {# dishes}}",
+      "selectAll": "Select all in {category}",
+      "emptyCategory": "No dishes in this category yet.",
+      "listLabel": "Dishes in {category}",
+      "add": "Add dish",
+      "addTo": "Add dish to {category}",
+      "sortable": "sortable dish",
+      "instructions": "To move a dish, press Space or Enter to lift it, use the up and down arrow keys to move it, then press Space or Enter to drop it. Press Escape to cancel.",
+      "drag": "Move {name}",
+      "selectDish": "Select {name}",
+      "actions": "Actions for {name}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "quickEdit": "Quick edit",
+      "edit": "Edit",
+      "delete": "Delete",
+      "sizes": "{count, plural, one {# size} other {# sizes}}",
+      "hidden": "Hidden from diners",
+      "needsReview": "Allergens need review",
+      "missingName": "No {language} name",
+      "free": "Free",
+      "editPrice": "Change the price of {name}, now {price}",
+      "editSizes": "Change the sizes and prices of {name}, now {price}",
+      "available": "Available",
+      "soldOut": "Sold out",
+      "availableSwitch": "{name} available",
+      "nowAvailable": "{name} is available again.",
+      "nowSoldOut": "{name} is marked sold out.",
+      "quickName": "Name in {language}",
+      "quickPrice": "Price ({currency})",
+      "quickSave": "Save",
+      "quickCancel": "Cancel",
+      "quickSaved": "Dish saved. Publish your menu to show this to diners.",
+      "moved": "{name} moved to position {position} of {total}.",
+      "deleted": "{name} deleted.",
+      "announce": {
+        "start": "Picked up {name}. It is in position {position} of {total}.",
+        "over": "{name} moved to position {position} of {total}.",
+        "outside": "{name} is outside the list.",
+        "end": "{name} dropped in position {position} of {total}.",
+        "cancel": "Moving {name} was cancelled."
+      }
+    },
+    "bulk": {
+      "label": "Selected dishes",
+      "selected": "{count, plural, one {# dish selected} other {# dishes selected}}",
+      "hide": "Hide",
+      "show": "Show",
+      "soldOut": "Mark sold out",
+      "available": "Mark available",
+      "move": "Move to…",
+      "clear": "Clear selection",
+      "moveTitle": "{count, plural, one {Move # dish} other {Move # dishes}}",
+      "moveHint": "They go at the end of the category you choose, in their menu order.",
+      "moveTo": "Category",
+      "choose": "Choose a category",
+      "chooseCategory": "Choose the category they move to.",
+      "cancel": "Cancel",
+      "confirmMove": "Move",
+      "done": {
+        "hide": "{count, plural, one {# dish hidden} other {# dishes hidden}}. Publish your menu to show this to diners.",
+        "show": "{count, plural, one {# dish shown} other {# dishes shown}}. Publish your menu to show this to diners.",
+        "86": "{count, plural, one {# dish marked sold out} other {# dishes marked sold out}}.",
+        "un86": "{count, plural, one {# dish marked available} other {# dishes marked available}}.",
+        "move": "{count, plural, one {# dish moved} other {# dishes moved}}. Publish your menu to show this to diners."
+      }
+    },
+    "deleteDish": {
+      "title": "Delete {name}?",
+      "description": "Diners won't see it after you publish your menu. Orders that already include it keep it.",
+      "cancel": "Cancel",
+      "delete": "Delete dish"
+    },
+    "dish": {
+      "newTitle": "Add a dish",
+      "editTitle": "Edit dish",
+      "close": "Close",
+      "sheetHint": "Diners see your changes after you publish your menu.",
+      "tabs": {
+        "basics": "Basics",
+        "prices": "Prices",
+        "visibility": "Visibility",
+        "translations": "Translations"
+      },
+      "tabHasErrors": "(has something to fix)",
+      "photo": "Photo",
+      "photoHint": "A wide photo of the dish, at least 1200 pixels across, looks best.",
+      "photoEmpty": "No photo yet",
+      "photoAlt": "Photo of {name}",
+      "name": "Name in {language}",
+      "description": "Description in {language}",
+      "descriptionHint": "What's in it and how it's made. Diners' allergen answers rely on your confirmed allergens, not on this text.",
+      "category": "Category",
+      "tags": "Tags",
+      "tagsHint": "A dish tagged Free has a price of 0, like tap water or bread.",
+      "tag": {
+        "new": "New",
+        "chef_pick": "Chef's pick",
+        "popular": "Popular",
+        "signature": "Signature",
+        "seasonal": "Seasonal",
+        "free": "Free"
+      },
+      "diets": "Diet",
+      "dietsHint": "Diners can filter the menu by these.",
+      "diet": {
+        "vegetarian": "Vegetarian",
+        "vegan": "Vegan",
+        "pescatarian": "Pescatarian",
+        "halal": "Halal",
+        "alcohol": "Contains alcohol",
+        "contains_pork": "Contains pork"
+      },
+      "spice": "How spicy",
+      "spiceLevel": {
+        "none": "Not said",
+        "0": "Not spicy",
+        "1": "Mild",
+        "2": "Medium",
+        "3": "Hot"
+      },
+      "calories": "Calories (kcal)",
+      "prepMinutes": "Preparation time (minutes)",
+      "optional": "Optional.",
+      "station": "Kitchen station",
+      "stationHint": "Leave it on its category's station unless this dish is prepared elsewhere.",
+      "noStations": "Add kitchen stations under Kitchen stations to choose one here.",
+      "sameStation": "Same as its category",
+      "pricing": "Price",
+      "onePrice": "One price",
+      "sizesOption": "Sizes or portions, each with its own price",
+      "sizesHint": "Diners choose one. The default is the one chosen for them at first.",
+      "size": "Size {number}",
+      "sizeName": "Size name in {language}",
+      "price": "Price ({currency})",
+      "priceHint": {
+        "USD": "As on your menu, such as 6.50.",
+        "LBP": "As on your menu, such as 580,000."
+      },
+      "freeHint": "Tagged Free: leave it empty or 0.",
+      "defaultSize": "Default size",
+      "removeSize": "Remove size {number}",
+      "addSize": "Add a size",
+      "visible": "Show to diners",
+      "visibleHint": "Turn off to keep it on your list without showing it on the menu. To mark it sold out for now, use its switch in the dish list.",
+      "when": "When it's offered",
+      "always": "Whenever its category is offered",
+      "limited": "Only at set times",
+      "translationsHint": "Diners who read another language see these. Where a name is missing, they see the {language} one.",
+      "allergenHint": "Changing a description asks you to confirm the dish's allergens again, as they may have changed.",
+      "noOtherLanguages": "Your menu shows one language. Turn on more under Settings, Languages, to translate this dish.",
+      "source": "In {language}",
+      "sourceEmpty": "No name yet",
+      "sourceNoDescription": "No description",
+      "descriptionWarning": "You changed a description. When you save, this dish's allergens will need confirming again.",
+      "save": "Save",
+      "create": "Add dish",
+      "cancel": "Cancel",
+      "delete": "Delete dish",
+      "saved": "Dish saved. Publish your menu to show this to diners.",
+      "created": "Dish added. Publish your menu to show it to diners.",
+      "gone": "This dish no longer exists. Someone may have deleted it."
     }
   },
   "unsaved": {

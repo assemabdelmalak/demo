@@ -9,34 +9,57 @@ import { Button, useToast } from '@radd/ui';
 import { CategoryList } from './category-list';
 import { CategorySheet } from './category-sheet';
 import { DeleteCategoryDialog } from './delete-category-dialog';
+import { DeleteDishDialog } from './dish-actions';
+import { DishSheet, type DishSheetTarget } from './dish-sheet';
+import { DishesSection } from './dishes-section';
 import { StationsSection } from './stations-section';
-import { useMenuReload, useReorderCategories } from './use-menu-api';
+import { useDeleteItem, useMenuReload, useReorderCategories } from './use-menu-api';
 
 import { SettingsSection } from '@/components/settings/settings-section';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
 import { type Failure, failureMessage, isCode } from '@/lib/auth-errors';
 import { localizedName, type MenuCategory, type MenuDraft } from '@/lib/menu-categories';
+import { type DishTab, type MenuItem, upsertDish, withDishCounts } from '@/lib/menu-items';
 
 type Sheet = { categoryId: string | null } | null;
+type DishTarget = { dishId: string | null; categoryId: string; tab: DishTab } | null;
 
 /**
- * The menu editor (P2-T03): categories in menu order and the kitchen stations. Items arrive with
- * P2-T04. What it shows is the API's draft; every change is saved at once and the answer, or a
- * reload, becomes what it shows next.
+ * The menu editor (P2-T03, dishes from P2-T04.b): categories in menu order, each category's
+ * dishes, and the kitchen stations. What it shows is the API's draft; every change is saved at
+ * once and the answer, or a reload, becomes what it shows next.
  */
 export function MenuEditor({ initial }: { initial: MenuDraft }) {
   const t = useTranslations('menu.categories');
   const tErrors = useTranslations('errors');
+  const tDishes = useTranslations('menu.dishes');
   const locale = useLocale();
   const { toast } = useToast();
   const signedOut = useSignedOutRedirect();
   const [draft, setDraft] = useState(initial);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [dish, setDish] = useState<DishTarget>(null);
+  const [deletingDishId, setDeletingDishId] = useState<string | null>(null);
+  const [deletingDish, setDeletingDish] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const reload = useMenuReload(draft.restaurantId);
   const reorder = useReorderCategories(draft.restaurantId);
+  const deleteItem = useDeleteItem(draft.restaurantId);
+  // Category dish counts follow the dishes as this page changes them.
+  const categories = withDishCounts(draft.categories, draft.items);
+  const findDish = (id: string | null) => draft.items.find((item) => item.id === id) ?? null;
+  // The dish being edited; if it disappears in a reload, the drawer closes.
+  const editingDish = dish?.dishId ? findDish(dish.dishId) : null;
+  const dishTarget: DishSheetTarget | null =
+    dish && (dish.dishId === null || editingDish)
+      ? { item: editingDish, categoryId: dish.categoryId, tab: dish.tab }
+      : null;
+  const dishToDelete = findDish(deletingDishId);
+  const setItems = (update: (items: MenuItem[]) => MenuItem[]) => {
+    setDraft((current) => ({ ...current, items: update(current.items) }));
+  };
   const find = (id: string | null) =>
     draft.categories.find((category) => category.id === id) ?? null;
   // The category being edited; if it disappears in a reload, the sheet closes rather than
@@ -76,6 +99,22 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
     showFailure(result.failure);
   };
 
+  const removeDish = async (item: MenuItem) => {
+    setDeletingDish(true);
+    const result = await deleteItem(item.id);
+    setDeletingDish(false);
+    setDeletingDishId(null);
+    if (result.ok || isCode(result.failure, 'NOT_FOUND')) {
+      setItems((items) => items.filter((candidate) => candidate.id !== item.id));
+      toast({
+        title: tDishes('deleted', { name: localizedName(item.name, locale, draft.defaultLocale) }),
+        tone: 'success',
+      });
+      return;
+    }
+    showFailure(result.failure);
+  };
+
   const saved = (category: MenuCategory) => {
     setDraft((current) => {
       const exists = current.categories.some((candidate) => candidate.id === category.id);
@@ -102,7 +141,7 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
           <p className="text-small text-muted">{t('empty')}</p>
         ) : (
           <CategoryList
-            categories={draft.categories}
+            categories={categories}
             stations={draft.kitchenStations}
             enabledLocales={draft.enabledLocales}
             locale={locale}
@@ -129,6 +168,23 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
         </Button>
       </SettingsSection>
 
+      <DishesSection
+        draft={draft}
+        locale={locale}
+        setItems={setItems}
+        onAdd={(categoryId) => {
+          setDish({ dishId: null, categoryId, tab: 'basics' });
+        }}
+        onEdit={(item, tab = 'basics') => {
+          setDish({ dishId: item.id, categoryId: item.categoryId, tab });
+        }}
+        onDelete={(item) => {
+          setDeletingDishId(item.id);
+        }}
+        onFailure={showFailure}
+        onStale={refresh}
+      />
+
       <StationsSection draft={draft} locale={locale} onChanged={refresh} />
 
       <CategorySheet
@@ -150,9 +206,39 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
         }}
       />
 
+      <DishSheet
+        target={dishTarget}
+        onClose={() => {
+          setDish(null);
+        }}
+        draft={draft}
+        locale={locale}
+        onSaved={(item) => {
+          setItems((items) => upsertDish(items, item));
+        }}
+        onDelete={(item) => {
+          setDish(null);
+          setDeletingDishId(item.id);
+        }}
+        onGone={async () => {
+          setDish(null);
+          await refresh();
+        }}
+      />
+
+      <DeleteDishDialog
+        item={dishToDelete}
+        name={dishToDelete ? localizedName(dishToDelete.name, locale, draft.defaultLocale) : ''}
+        busy={deletingDish}
+        onClose={() => {
+          setDeletingDishId(null);
+        }}
+        onDelete={(item) => void removeDish(item)}
+      />
+
       <DeleteCategoryDialog
-        category={find(deletingId)}
-        categories={draft.categories}
+        category={categories.find((category) => category.id === deletingId) ?? null}
+        categories={categories}
         restaurantId={draft.restaurantId}
         locale={locale}
         defaultLocale={draft.defaultLocale}

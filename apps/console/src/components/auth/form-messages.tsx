@@ -39,7 +39,16 @@ export type ValidationField =
   | 'schedule'
   | 'scheduleDays'
   | 'scheduleTime'
-  | 'scheduleEnd';
+  | 'scheduleEnd'
+  // Dishes (P2-T04.b)
+  | 'dishName'
+  | 'dishDescription'
+  | 'dishCategory'
+  | 'price'
+  | 'sizes'
+  | 'sizeName'
+  | 'calories'
+  | 'prepMinutes';
 
 /**
  * Translates a react-hook-form error. The zod resolver puts the issue code (`too_small`,

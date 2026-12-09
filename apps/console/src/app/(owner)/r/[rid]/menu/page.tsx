@@ -9,8 +9,8 @@ import { pageMetadata } from '@/lib/metadata';
 export const generateMetadata = () => pageMetadata('nav.menu');
 
 /**
- * The menu editor (P2-T03: categories and kitchen stations; dishes arrive with P2-T04). Owners
- * and managers reach it (`menu.edit`); the API checks every change.
+ * The menu editor (P2-T03 categories and kitchen stations, P2-T04.b dishes). Owners and managers
+ * reach it (`menu.edit`); the API checks every change.
  */
 export default async function MenuPage({ params }: { params: Promise<{ rid: string }> }) {
   const { rid } = await params;

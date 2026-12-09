@@ -259,9 +259,9 @@ function CategoryRow({
 /**
  * "Mon–Fri 12:00–16:00; Sat, Sun 10:00–14:00", or null when the category is always offered.
  * Runs of three or more days are shortened to their ends. A pure helper would need the
- * translations passed in, so this stays a hook next to the one row that uses it.
+ * translations passed in, so this stays a hook; the dish rows use it too.
  */
-function useScheduleSummary(schedule: MenuCategory['availabilitySchedule']): string | null {
+export function useScheduleSummary(schedule: MenuCategory['availabilitySchedule']): string | null {
   const t = useTranslations('menu.categories');
   const locale = useLocale();
   if (!schedule) return null;
