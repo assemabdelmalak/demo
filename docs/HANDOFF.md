@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a and P2-T02.b done 2026-12-09; next: P2-T02.c** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T03 done 2026-12-09; next: P2-T04.a** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -74,8 +74,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T02.a Storage package and assets API | ✅ CI green ([CI 139](https://github.com/assemabdelmalak/demo/actions/runs/48214261622), [Docker 97](https://github.com/assemabdelmalak/demo/actions/runs/48214261612)) | Done 2026-12-09, see §12; ADR-040. The slug is now called "Menu link" (ADR-048) |
 | P2-T02.b Image processing in the worker | ✅ CI green ([CI 142](https://github.com/assemabdelmalak/demo/actions/runs/48287651289), [Docker 100](https://github.com/assemabdelmalak/demo/actions/runs/48287651266)) | Done 2026-12-09, see §12; ADR-040 (processing section); migration `0008` |
 | P2-T02.c Upload component and seed photos | ✅ CI green ([CI 145](https://github.com/assemabdelmalak/demo/actions/runs/48296381156), [Docker 103](https://github.com/assemabdelmalak/demo/actions/runs/48296380986)) | Done 2026-12-09, see §12; ADR-040 (T02.c section) |
-| P2-T03 Categories (and kitchen stations in the picker) | ⬜ next | |
-| P2-T04.a Money, menu rules, items API | ⬜ | ADR-038, ADR-039 (basis hash) |
+| P2-T03 Categories and kitchen stations | ✅ CI green ([CI 152](https://github.com/assemabdelmalak/demo/actions/runs/48313892265), [Docker 109](https://github.com/assemabdelmalak/demo/actions/runs/48313892193)) | Done 2026-12-09, see §12; ADR-038 (T03 section); stations got their own section (review) |
+| P2-T04.a Money, menu rules, items API | ⬜ next | ADR-038 (extend it), ADR-039 (basis hash) |
 | P2-T04.b Item list and item drawer | ⬜ | |
 | P2-T05 + P2-T06 Modifier groups, options, ingredients | ⬜ | one session |
 | P2-T07.a Allergen API and seed | ⬜ | ADR-039 |
@@ -107,11 +107,11 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-09, P2-T02.c):** lint, typecheck, format and build pass.
-Unit tests: 1056 (shared 569, console 134, api 123, ui 65, config 63, worker 45, db 36, mail 10,
-diner 6, storage 3, api-client 2). Integration: api 167, db 60, worker 26, storage 8, config 2
+**Last verified numbers (2026-12-09, P2-T03):** lint, typecheck, format and build pass.
+Unit tests: 1093 (shared 591, console 149, api 123, ui 65, config 63, worker 45, db 36, mail 10,
+diner 6, storage 3, api-client 2). Integration: api 176, db 60, worker 26, storage 8, config 2
 of 4 (the other 2 assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16 by
-design; green in CI). Playwright: 62 passed (en + ar, full stack). `pnpm audit`: 5 moderate, all
+design; green in CI). Playwright: 64 passed (en + ar, full stack). `pnpm audit`: 5 moderate, all
 in test or build tools (§10). CI and Docker green on the code head (all four images under 250 MB).
 
 ---
@@ -121,26 +121,41 @@ in test or build tools (§10). CI and Docker green on the code head (all four im
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T03** Categories, and kitchen stations in the category's picker (plan §P2‑T03;
-   `docs/plans/phase-02-plan.md` §P2‑T03):
-   - `packages/shared/src/dto/menu.ts`: category DTOs and **the one schedule schema** (days and
-     time ranges), which T04 and T09 reuse.
-   - A new API `menu` module: categories CRUD, order, visibility and schedule; kitchen stations
-     (add, rename, delete); `GET /v1/restaurants/{rid}/menu`, the draft tree that grows with
-     each task. Repositories `menu-categories.ts` and `kitchen-stations.ts` in `packages/db`.
-     Delete is a soft delete, refused while the category has dishes, with "Move dishes to…".
-   - Console `(owner)/r/[rid]/menu`: the category list with drag reorder by mouse, touch and
-     keyboard (dnd-kit), right to left in Arabic; a category sheet with names per language,
-     visibility, the schedule editor and the station picker.
-   - Tests: API integration (CRUD, order persists, delete refused, move, another
-     organisation's IDs answer 404); E2E reorder by drag and by keyboard in ar at 360 px.
-   - The upload component (`apps/console/src/components/uploads/image-upload.tsx`) is generic;
-     the dish photo field in P2-T04.b reuses it with `aspect="wide"`, and the API's
-     `AssetImagesService` (`apps/api/src/assets/asset-images.service.ts`) checks and shows the
-     photo the same way as the logo and cover.
-2. Then one sub-task per session in the plan's order: T04.a →
-   T04.b → T05 + T06 → T07.a → T07.b → T08.a → T08.b → T09 → T10.a → T10.b → T11 → security
-   review → docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2).
+1. **P2-T04.a** Money, the dish rules and the items API (`docs/plans/phase-02-plan.md`
+   §P2‑T04 .a). Read `docs/ALLERGEN_SAFETY.md` §3 first: a dish's allergen confirmation is
+   touched here.
+   - `packages/shared/src/money/` (integers in minor units only; property tests, ≥ 95% lines and
+     branches); the dish rules in `packages/shared/src/menu/rules.ts`, next to
+     `defaultLanguageNameIssues` (price above 0 unless tagged `free`, variant names unique with
+     exactly one default); `packages/shared/src/allergens.ts` (the 14 codes, their names in en,
+     ar and fr, `allergenBasisHash`); item DTOs in `packages/shared/src/dto/menu.ts`.
+   - Migration `0009`: `item_tag` value `free`, `status_set_at` with its checks,
+     `allergens_basis_hash`.
+   - API in `apps/api/src/menu/`: items CRUD, `PUT /items/{id}/variants`, item order, bulk
+     actions (move, hide and show, 86 and un-86), `PATCH /items/{id}/availability` (database and
+     audit only; T09 adds the fast path); 14 `unknown` allergen rows on create;
+     `reconcileAllergenConfirmation` in `packages/db/src/repositories/menu-allergens.ts`, called
+     on description changes; `content_version` bumps; the draft (`GET …/menu`) gains dishes.
+   - Reuse what T03 built: the one schedule schema (`packages/shared/src/menu/schedule.ts`) for a
+     dish's times; the category service and repository as the pattern (`menu-categories.service.ts`,
+     `packages/db/src/repositories/menu-categories.ts`: a save that changes nothing is not
+     audited, order replaced whole with `409 ORDER_OUT_OF_DATE`, positions under a lock on the
+     restaurant row). Deleting a category with `moveItemsTo` already moves dishes and bumps
+     their `content_version`.
+   - Write ADR-038's T04 part (money, dish rules, `content_version`) and ADR-039.
+   - Tests: money property tests; rule and hash unit tests (canonical form); API integration
+     (validation, price and availability audited with before and after, `content_version`, a
+     description edit invalidates the allergen confirmation while price, photo, name, position
+     and availability do not (AS §3.6), bulk); a row in `apps/api/test/authz.int.test.ts` for
+     every new route.
+   - No screens in .a. T04.b builds the item list and drawer and reuses `LocalizedNameFields`,
+     `ScheduleEditor` and `use-menu-api.ts` (`apps/console/src/components/menu/`), `runApiEmpty`
+     and `isCode` (`apps/console/src/lib/auth-errors.ts`), and the upload component
+     (`apps/console/src/components/uploads/image-upload.tsx`) with `aspect="wide"`, checked by
+     the API's `AssetImagesService` like the logo and cover.
+2. Then one sub-task per session in the plan's order: T04.b → T05 + T06 → T07.a → T07.b →
+   T08.a → T08.b → T09 → T10.a → T10.b → T11 → security review → docs pass, acceptance audit
+   and the Phase 2 PR (Demo checkpoint P2).
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
@@ -186,8 +201,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T02.c
-  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T03 from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T03
+  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T04.a from
   `origin/phase/02-restaurant-menu`.
 
 ---
@@ -233,6 +248,11 @@ node infra/scripts/mail-catcher.mjs &                                    # stand
 E2E_NO_WEBSERVER=1 E2E_API_URL=http://localhost:4000 pnpm test:e2e
 # stop every server you started before you finish
 ```
+
+`pkill -f next-server` stops the console **and** the diner (both run as `next-server`): after
+restarting one, start the other too, or every diner test fails. Find the console's top bar with
+`page.getByRole('banner')`; a bare `locator('header')` also matches the headers inside sheets and
+dialogs.
 
 **CI is the reference** (PostgreSQL 17, Valkey 8, Mailpit, Docker images under 250 MB). CI runs
 on every push, any branch. After pushing, check the runs with the GitHub tools; a task that
@@ -292,7 +312,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   `@radd/db/seed`. Rows are written only when they differ, so a second run must print "0 rows
   created, 0 updated" (CI checks it). A new tenant table the demo needs gets its rows in
   `rows.ts`, written through `upsertRows` inside the seed's `withTenant`. P2-T08 must make the
-  seed publish and set the restaurant live; P2-T02 must add the photos.
+  seed publish and set the restaurant live.
 - **CodeQL** runs only on pull requests, `master` and nightly, so a phase branch is first scanned
   when its PR opens. Sessions cannot read code-scanning alerts through the API: open the CodeQL
   run's `analyze` job log, step "List results in the log", for rule, file, line and message.
@@ -316,6 +336,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   (`formatNumber`, `formatDateTime`); number inputs also accept Arabic-Indic digits
   (`apps/console/src/lib/numbers.ts`). Saves use `useIdempotentMutation`. Read form values with
   `useWatch`, not `watch()` (the React Compiler lint). ADR-047.
+- **Menu editing** (ADR-038): the rules live once in `packages/shared/src/menu/` and both the
+  API and the console use them; times use the one schedule schema (`menu/schedule.ts`). A save
+  that changes nothing writes and audits nothing. A list order is replaced whole and refused
+  with `409 ORDER_OUT_OF_DATE` when it is not exactly the live rows. Every drag in the console
+  also has Move up and Move down in the row's menu (WCAG 2.5.7). In a browser test, a keyboard
+  drag with dnd-kit must wait for the handle's `aria-pressed="true"` before pressing an arrow
+  (its key listener attaches a moment after Space), and the first arrow may only scroll the page
+  (see `e2e/console.menu.spec.ts`).
 - **The owner is not a developer.** Reports: plain language, what works and what does not first,
   no file dumps.
 
@@ -327,7 +355,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-037, ADR-040 and ADR-045 to ADR-048 written; ADR-038, ADR-039 and ADR-041 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-038, ADR-040 and ADR-045 to ADR-048 written, ADR-038 so far for categories and stations; ADR-039 and ADR-041 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -342,6 +370,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Upload screen and pictures (console) | `apps/console/src/components/uploads/` (`image-upload.tsx`, `use-upload.ts`, `asset-picture.tsx`), `apps/console/src/lib/uploads.ts` (browser checks, upload and wait, problem messages), `apps/console/src/lib/images.ts`; logo and cover in `apps/console/src/components/settings/images-section.tsx`; attaching in `apps/api/src/assets/asset-images.service.ts`; tests `e2e/console.uploads.spec.ts`, `apps/api/test/restaurants.int.test.ts` |
 | Seed photos | `infra/seed-assets/` (generated by `pnpm --filter @radd/worker seed-photos`, code in `apps/worker/src/images/seed-photos.ts`), copied by `packages/db/src/seed/photos.ts` |
 | Image processing (worker) | `apps/worker/src/processors/image-process.processor.ts`, `apps/worker/src/images/` (`process-image.ts`: sharp settings, widths, thumbhash; `file-signature.ts`: byte checks), `apps/worker/src/storage/storage.module.ts`; tests `apps/worker/test/image-process.int.test.ts`, `packages/db/src/assets.int.test.ts` |
+| Menu editor: categories and kitchen stations | rules and schedule `packages/shared/src/menu/`, DTOs `packages/shared/src/dto/menu.ts`; `packages/db/src/repositories/menu-categories.ts`, `kitchen-stations.ts`; `apps/api/src/menu/*`; console page `apps/console/src/app/(owner)/r/[rid]/menu/page.tsx`, components `apps/console/src/components/menu/`, form logic `apps/console/src/lib/menu-categories.ts`; tests `apps/api/test/menu.int.test.ts`, `e2e/console.menu.spec.ts` |
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
@@ -527,6 +556,20 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     measures colours (a colour caught mid-fade failed once). A long animation would slow every
     check; keep UI transitions short.
 
+- **New in P2-T03:**
+  - Deleting a kitchen station removes it for good and clears it from every category and dish
+    (ADR-038). Harmless now, but when P4 sends orders to the kitchen, a ticket must keep the
+    station's ID and name as they were, or this must become a soft delete, so a deleted station
+    never breaks an open ticket.
+  - Still no "unsaved changes" warning (from P2-T01.c): closing the category sheet with edits
+    loses them. The dish drawer (P2-T04.b) holds far more, so add the guard there, for the sheet
+    and the settings page too.
+  - The demo restaurant enables French, so every seeded category shows "No French name" until
+    French names are seeded or French is switched off (SEED_DATA has none).
+  - Category changes reach diners only at the next publish (P2-T08); the menu page says so.
+  - The keyboard-drag browser test depends on dnd-kit's timing (§7). A dnd-kit upgrade that
+    changes it would show up as that test failing in Arabic first.
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -542,8 +585,9 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   6. A "free" tag allows a price of 0 (P2-T04).
   7. Seed photos: two placeholders drawn by code are in (P2-T02.c, hummus and knefeh); send two
      real dish photos if you want them instead.
-  8. Logo and cover: their own section after Profile (built) or at the top of Profile;
-     screenshots of both were sent 2026-12-09. Saving as soon as uploaded is confirmed.
+  8. Kitchen stations are managed in their own section on the menu page, not inside the
+     category's station picker as the plan said (ADR-038, P2-T03). Say if you want them back in
+     the picker.
 - **Seed decisions (ADR-033), say if you want them changed:** the side (fries, salad) and sugar
   options are seeded with their allergen impact **not confirmed** (SEED_DATA confirms only the
   protein and bread options), so diners will see "allergen impact not confirmed" on them; the local
@@ -559,6 +603,46 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-09 — P2-T03 categories and kitchen stations · branch `claude/cool-goodall-wrp3w2`
+- **Owner answer first:** the logo and cover stay in their own section after Profile (layout A,
+  as built). Nothing changed.
+- **What now works:** the console has a Menu page. An owner or manager can add a category with
+  a name in each of the restaurant's languages, hide it from diners, offer it only at set times
+  (days plus from and until, past midnight allowed, up to 14 time slots) and send it to a kitchen
+  station. Categories are put in order by dragging a row's handle (mouse, or a finger after a
+  short hold), with the keyboard, or with Move up and Move down in each row's menu; the order is
+  saved at once and put back if saving fails. Deleting a category that has dishes asks which
+  category takes them. Kitchen stations (Grill, Bar…) are added, renamed and deleted in their own
+  section below; deleting one says which categories use it. If two people edit at once, a
+  reorder of an out-of-date list, a deleted category or a deleted station is caught and
+  explained, never silently overwritten. Rows show the dish count, hidden, the times, the
+  station, and which languages still lack a name. Everything works in English and Arabic (right
+  to left, screen-reader announcements in the page's language) on a 360 px phone.
+- **Built:** the schedule schema, menu rules and category and station DTOs in `@radd/shared`
+  (`eb810fb`); the category and station repositories, with ordered positions under a lock and
+  the move of dishes on delete (`7b3cbf9`); the API `menu` module: `GET …/menu`, categories CRUD,
+  `PUT …/categories/order`, kitchen stations CRUD, audit and idempotency, OpenAPI, authz rows
+  (`9793b59`); the console menu page with dnd-kit 6.3.1 (`0c0bfd1`); the menu browser test and
+  the top-bar locator fix (`6392c8a`, `56fa8d9`); ADR-038, API.md and DATA_MODEL (`869a7e2`).
+- **Choices (ADR-038):** an order that is not exactly the live categories is refused with
+  `409 ORDER_OUT_OF_DATE` and the console reloads; a category with dishes is refused with
+  `409 CATEGORY_NOT_EMPTY` unless `moveItemsTo` is given; a station needs a name in any one
+  language (diners never see it) and its delete is a hard delete that clears it from categories
+  and dishes; a save that changes nothing is not audited. **Deviation for the owner to review:**
+  stations have their own section instead of add, rename and delete inside the category's
+  station picker (cramped at 360 px, dialogs inside dialogs, and dishes need the same stations).
+- **Tests:** unit 1093 (shared 591, +22: schedule, rules and menu DTOs; console 149, +15: the
+  category and station form logic, move helpers, error helpers); integration api 176 (+9 in
+  `menu.int.test.ts`: create and replay, audit, default-language name, schedule checks, a no-op
+  save, order persists and `ORDER_OUT_OF_DATE`, delete refused and move to another category,
+  stations and their delete, another restaurant's station, another organisation's IDs answer
+  404, the idempotency key required; plus 9 new rows in the authz matrix), db 60, worker 26,
+  storage 8; Playwright 64 (+2: the menu journey in en and ar on a phone: empty states, add a
+  station and three categories, set times, reorder by mouse, keyboard and Move up, reload,
+  delete, axe on the page, sheet and dialog, no sideways scroll).
+- **CI:** [CI 151](https://github.com/assemabdelmalak/demo/actions/runs/48308355201), [Docker 108](https://github.com/assemabdelmalak/demo/actions/runs/48308355225), [Lighthouse 34](https://github.com/assemabdelmalak/demo/actions/runs/48308355043) green on the API commit `9793b59`; [CI 152](https://github.com/assemabdelmalak/demo/actions/runs/48313892265), [Docker 109](https://github.com/assemabdelmalak/demo/actions/runs/48313892193) green on `869a7e2`. The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-09 — P2-T02.c upload screen, logo and cover, seed photos · branch `claude/cool-goodall-wrp3w2`
 - **What now works:** in Settings, a new "Logo and cover" section lets an owner or manager add a
@@ -589,9 +673,8 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
   the second time.
 - **CI:** [CI 145](https://github.com/assemabdelmalak/demo/actions/runs/48296381156), [Docker 103](https://github.com/assemabdelmalak/demo/actions/runs/48296380986) green on `1096490`; CI 146 and 147 green on the docs commit `4ba544b`. The phase branch was fast-forwarded to this branch.
 - **Owner answers after the report (2026-12-09):** saving the logo and cover as soon as they
-  are uploaded is confirmed. Their placement (own section, or inside Profile) is open; the owner
-  was sent side-by-side screenshots of both. Moving them is a console-only change in
-  `restaurant-settings.tsx` and `images-section.tsx`.
+  are uploaded is confirmed. Placement: after side-by-side screenshots, the owner kept them in
+  their own section after Profile.
 - **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-09 — P2-T02.b image processing in the worker · branch `claude/cool-goodall-wrp3w2`
