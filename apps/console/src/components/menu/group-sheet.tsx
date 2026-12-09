@@ -545,7 +545,7 @@ function OptionFields({
           <Button
             type="button"
             variant="secondary"
-            className="self-start"
+            className="self-start py-2"
             onClick={() => {
               onConfirm(stored);
             }}
