@@ -317,6 +317,7 @@ is_available boolean default true, position int,
 adds_allergens allergen_code[] not null default '{}',   -- e.g. "add halloumi" adds milk
 adds_allergens_confirmed_at timestamptz null,           -- unconfirmed ⇒ treat option as "unknown impact"
 created_at, updated_at, deleted_at
+CHECK (price_delta_minor >= 0)                          -- migration 0010; no option lowers a price (ADR-038)
 ```
 
 ### `menu_item_modifier_groups`
