@@ -12,13 +12,18 @@ import {
   dishPriceIssues,
   dishVariantIssues,
   type ImageView,
+  ingredientIssues,
   ITEM_NAME_MAX,
   type ItemTag,
   type Locale,
   LOCALES,
+  MAX_INGREDIENTS,
+  MAX_ITEM_MODIFIER_GROUPS,
   MAX_VARIANTS,
   moneyInputValue,
   parseMoney,
+  replaceMenuItemIngredientsSchema,
+  replaceMenuItemModifierGroupsSchema,
   replaceMenuItemVariantsSchema,
 } from '@radd/shared';
 
@@ -28,16 +33,17 @@ import { parseWholeNumber } from './numbers';
 import { type LocalizedForm, localizedFromForm, localizedToForm } from './restaurant-settings';
 
 /**
- * The menu editor's dishes (P2-T04.b, ADR-038): what the dish drawer holds, what it sends, and
- * the small rules the dish list shows. Pure, so the rules are unit-tested without a browser.
+ * The menu editor's dishes (P2-T04.b, ingredients and groups of options from P2-T05/T06,
+ * ADR-038): what the dish drawer holds, what it sends, and the small rules the dish list shows. Pure, so the rules are unit-tested without a browser.
  * Prices are typed as text and become whole minor units through `parseMoney`; no float ever
  * holds an amount (CLAUDE §3.2).
  */
 
 export type MenuItem = components['schemas']['MenuItemDto'];
 export type MenuItemVariant = MenuItem['variants'][number];
+export type MenuItemIngredient = MenuItem['ingredients'][number];
 
-export { MAX_VARIANTS };
+export { MAX_INGREDIENTS, MAX_ITEM_MODIFIER_GROUPS, MAX_VARIANTS };
 
 // ── The dish form ───────────────────────────────────────────────────────────────────────────
 
@@ -48,6 +54,16 @@ export interface VariantForm {
   /** As typed: "6.50", "٦٫٥", "580,000". */
   price: string;
   isDefault: boolean;
+}
+
+export interface IngredientForm {
+  /** The ingredient's ID once saved, so a diner's "no onions" stays linked; empty for a new one. */
+  ingredientId: string;
+  name: LocalizedForm;
+  /** Shown to diners on the dish page. */
+  isKey: boolean;
+  /** Diners may ask for the dish without it, at no charge. */
+  isRemovable: boolean;
 }
 
 export interface DishForm {
@@ -72,10 +88,18 @@ export interface DishForm {
   itemTags: ItemTag[];
   /** A station's ID, or empty to follow the category's station. */
   kitchenStationId: string;
+  /** In the order diners see them. */
+  ingredients: IngredientForm[];
+  /** The groups of options diners choose from, in the order shown. */
+  modifierGroupIds: string[];
 }
 
 function variantsInOrder(item: MenuItem): MenuItemVariant[] {
   return [...item.variants].sort((a, b) => a.position - b.position);
+}
+
+function ingredientsInOrder(item: MenuItem): MenuItemIngredient[] {
+  return [...item.ingredients].sort((a, b) => a.position - b.position);
 }
 
 function numberText(value: number | null | undefined): string {
@@ -113,7 +137,21 @@ export function dishToForm(
     dietTags: [...(item?.dietTags ?? [])],
     itemTags: [...(item?.itemTags ?? [])],
     kitchenStationId: item?.kitchenStationId ?? '',
+    ingredients: item
+      ? ingredientsInOrder(item).map((ingredient) => ({
+          ingredientId: ingredient.id,
+          name: localizedToForm(ingredient.name),
+          isKey: ingredient.isKey,
+          isRemovable: ingredient.isRemovable,
+        }))
+      : [],
+    modifierGroupIds: [...(item?.modifierGroupIds ?? [])],
   };
+}
+
+/** A new ingredient: shown to diners, not one they can leave out. */
+export function newIngredient(): IngredientForm {
+  return { ingredientId: '', name: localizedToForm(null), isKey: true, isRemovable: false };
 }
 
 /** The first size an owner adds: the dish's price so far, chosen by default. */
@@ -205,12 +243,21 @@ export function dishInput(form: DishForm, currency: Currency): unknown {
           isDefault: variant.isDefault,
         }))
       : [],
+    ingredients: form.ingredients.map((ingredient) => ({
+      ...(ingredient.ingredientId ? { id: ingredient.ingredientId } : {}),
+      name: localizedFromForm(ingredient.name) ?? {},
+      isKey: ingredient.isKey,
+      isRemovable: ingredient.isRemovable,
+    })),
+    modifierGroupIds: form.modifierGroupIds,
   };
 }
 
 /** The whole dish as checked in the browser: a create, with each kept size's ID allowed. */
 const dishSchema = createMenuItemSchema.extend({
   variants: replaceMenuItemVariantsSchema.shape.variants,
+  ingredients: replaceMenuItemIngredientsSchema.shape.ingredients,
+  modifierGroupIds: replaceMenuItemModifierGroupsSchema.shape.groupIds,
 });
 export type DishInput = z.output<typeof dishSchema>;
 
@@ -261,6 +308,13 @@ export function dishPath(path: string, defaultLocale: Locale): string {
     if (rest === 'name') return `variants.${index}.name.${defaultLocale}`;
     if (rest === 'id' || rest === 'isDefault') return 'variants';
   }
+  const ingredient = /^ingredients\.(\d+)\.(.+)$/.exec(path);
+  if (ingredient) {
+    const [, index = '0', rest = ''] = ingredient;
+    if (rest === 'name') return `ingredients.${index}.name.${defaultLocale}`;
+    if (rest === 'id') return 'ingredients';
+  }
+  if (path.startsWith('modifierGroupIds.')) return 'modifierGroupIds';
   return path;
 }
 
@@ -291,6 +345,7 @@ export function dishResolver(
                 currency,
               )),
           ...dishVariantIssues(parsed.data.variants, defaultLocale),
+          ...ingredientIssues(parsed.data.ingredients, defaultLocale),
         ].map((issue) => ({ ...issue, code: issue.code ?? 'custom' }))
       : parsed.error.issues;
     // The typed price's reason comes first: the schema would only say "not a number".
@@ -310,11 +365,14 @@ export function dishResolver(
 }
 
 /** The tab of the drawer that shows a field, so a refused save opens where the problem is. */
-export type DishTab = 'basics' | 'prices' | 'visibility' | 'translations';
+export type DishTab =
+  'basics' | 'prices' | 'ingredients' | 'options' | 'visibility' | 'translations';
 
 export function dishTabOf(path: string, defaultLocale: Locale): DishTab {
   const [field = '', locale] = path.split('.');
   if (field === 'price' || field === 'variants') return 'prices';
+  if (field === 'ingredients') return 'ingredients';
+  if (field === 'modifierGroupIds') return 'options';
   if (field === 'isVisible' || field === 'windows') return 'visibility';
   if ((field === 'name' || field === 'description') && locale && locale !== defaultLocale) {
     return 'translations';
@@ -346,6 +404,13 @@ function storedInput(item: MenuItem): Record<string, unknown> {
       priceMinor: variant.priceMinor,
       isDefault: variant.isDefault,
     })),
+    ingredients: ingredientsInOrder(item).map((ingredient) => ({
+      id: ingredient.id,
+      name: ingredient.name,
+      isKey: ingredient.isKey,
+      isRemovable: ingredient.isRemovable,
+    })),
+    modifierGroupIds: item.modifierGroupIds,
   };
 }
 
@@ -376,7 +441,7 @@ export function dishPatch(item: MenuItem, input: DishInput): Partial<DishInput> 
   return patch;
 }
 
-/** A new dish's body: the sizes have no IDs yet. */
+/** A new dish's body: the sizes and ingredients have no IDs yet. */
 export function dishCreateBody(input: DishInput) {
   return {
     ...input,
@@ -385,6 +450,11 @@ export function dishCreateBody(input: DishInput) {
       priceMinor: variant.priceMinor,
       isDefault: variant.isDefault,
     })),
+    ingredients: input.ingredients.map((ingredient) => ({
+      name: ingredient.name,
+      isKey: ingredient.isKey,
+      isRemovable: ingredient.isRemovable,
+    })),
   };
 }
 
@@ -392,6 +462,37 @@ export function dishCreateBody(input: DishInput) {
 export function descriptionChanged(item: MenuItem | null, form: DishForm): boolean {
   if (!item) return false;
   return canonical(localizedFromForm(form.description)) !== canonical(item.description);
+}
+
+/**
+ * What an edit changes that a confirmation of the dish's allergens vouched for (ALLERGEN_SAFETY
+ * §3.5): its description, its ingredients (names, flags or order) or which groups of options it
+ * has. The order of the groups is not one of them. Empty for a dish that is not confirmed.
+ */
+export function allergenChanges(
+  item: MenuItem | null,
+  form: DishForm,
+): ('description' | 'ingredients' | 'options')[] {
+  if (!item?.allergensConfirmedAt) return [];
+  const changes: ('description' | 'ingredients' | 'options')[] = [];
+  if (descriptionChanged(item, form)) changes.push('description');
+  const typed = form.ingredients.map((ingredient) => ({
+    name: localizedFromForm(ingredient.name),
+    isKey: ingredient.isKey,
+    isRemovable: ingredient.isRemovable,
+  }));
+  const stored = ingredientsInOrder(item).map(({ name, isKey, isRemovable }) => ({
+    name,
+    isKey,
+    isRemovable,
+  }));
+  if (canonical(typed) !== canonical(stored)) changes.push('ingredients');
+  if (
+    canonical([...form.modifierGroupIds].sort()) !== canonical([...item.modifierGroupIds].sort())
+  ) {
+    changes.push('options');
+  }
+  return changes;
 }
 
 /** An uploaded image as a dish shows it; null until the worker has made it ready. */

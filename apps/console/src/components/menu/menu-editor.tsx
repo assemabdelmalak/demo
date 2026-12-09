@@ -12,6 +12,8 @@ import { DeleteCategoryDialog } from './delete-category-dialog';
 import { DeleteDishDialog } from './dish-actions';
 import { DishSheet, type DishSheetTarget } from './dish-sheet';
 import { DishesSection } from './dishes-section';
+import { GroupSheet } from './group-sheet';
+import { DeleteGroupDialog, OptionsSection } from './options-section';
 import { StationsSection } from './stations-section';
 import { useDeleteItem, useMenuReload, useReorderCategories } from './use-menu-api';
 
@@ -20,13 +22,15 @@ import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
 import { type Failure, failureMessage, isCode } from '@/lib/auth-errors';
 import { localizedName, type MenuCategory, type MenuDraft } from '@/lib/menu-categories';
 import { type DishTab, type MenuItem, upsertDish, withDishCounts } from '@/lib/menu-items';
+import { type ModifierGroup } from '@/lib/modifier-groups';
 
 type Sheet = { categoryId: string | null } | null;
 type DishTarget = { dishId: string | null; categoryId: string; tab: DishTab } | null;
+type GroupTarget = { groupId: string | null } | null;
 
 /**
- * The menu editor (P2-T03, dishes from P2-T04.b): categories in menu order, each category's
- * dishes, and the kitchen stations. What it shows is the API's draft; every change is saved at
+ * The menu editor (P2-T03, dishes from P2-T04.b, groups of options from P2-T05): categories in
+ * menu order, each category's dishes, the groups of options, and the kitchen stations. What it shows is the API's draft; every change is saved at
  * once and the answer, or a reload, becomes what it shows next.
  */
 export function MenuEditor({ initial }: { initial: MenuDraft }) {
@@ -43,6 +47,8 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
   const [shownCategoryId, setShownCategoryId] = useState<string | null>(null);
   const [deletingDishId, setDeletingDishId] = useState<string | null>(null);
   const [deletingDish, setDeletingDish] = useState(false);
+  const [group, setGroup] = useState<GroupTarget>(null);
+  const [deletingGroupId, setDeletingGroupId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const reload = useMenuReload(draft.restaurantId);
@@ -58,6 +64,26 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
       ? { item: editingDish, categoryId: dish.categoryId, tab: dish.tab }
       : null;
   const dishToDelete = findDish(deletingDishId);
+  const findGroup = (id: string | null) =>
+    draft.modifierGroups.find((candidate) => candidate.id === id) ?? null;
+  // The group being edited; if it disappears in a reload, the drawer closes.
+  const editingGroup = findGroup(group?.groupId ?? null);
+  const groupTarget =
+    group && (group.groupId === null || editingGroup) ? { group: editingGroup } : null;
+  const groupToDelete = findGroup(deletingGroupId);
+  const setGroupInDraft = (saved: ModifierGroup) => {
+    setDraft((current) => {
+      const exists = current.modifierGroups.some((candidate) => candidate.id === saved.id);
+      return {
+        ...current,
+        modifierGroups: exists
+          ? current.modifierGroups.map((candidate) =>
+              candidate.id === saved.id ? saved : candidate,
+            )
+          : [...current.modifierGroups, saved],
+      };
+    });
+  };
   const setItems = (update: (items: MenuItem[]) => MenuItem[]) => {
     setDraft((current) => ({ ...current, items: update(current.items) }));
   };
@@ -188,7 +214,56 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
         onStale={refresh}
       />
 
+      <OptionsSection
+        draft={draft}
+        locale={locale}
+        onAdd={() => {
+          setGroup({ groupId: null });
+        }}
+        onEdit={(target) => {
+          setGroup({ groupId: target.id });
+        }}
+        onDelete={(target) => {
+          setDeletingGroupId(target.id);
+        }}
+      />
+
       <StationsSection draft={draft} locale={locale} onChanged={refresh} />
+
+      <GroupSheet
+        target={groupTarget}
+        onClose={() => {
+          setGroup(null);
+        }}
+        draft={draft}
+        onSaved={(saved) => {
+          setGroupInDraft(saved);
+          // Its dishes may need their allergens confirmed again.
+          void refresh();
+        }}
+        onConfirmed={setGroupInDraft}
+        onDelete={(target) => {
+          setGroup(null);
+          setDeletingGroupId(target.id);
+        }}
+        onGone={async () => {
+          setGroup(null);
+          await refresh();
+        }}
+      />
+
+      <DeleteGroupDialog
+        group={groupToDelete}
+        name={groupToDelete ? localizedName(groupToDelete.name, locale, draft.defaultLocale) : ''}
+        restaurantId={draft.restaurantId}
+        onClose={() => {
+          setDeletingGroupId(null);
+        }}
+        onDeleted={async () => {
+          setDeletingGroupId(null);
+          await refresh();
+        }}
+      />
 
       <CategorySheet
         open={sheetOpen}

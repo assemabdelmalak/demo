@@ -8,6 +8,7 @@ import { useApiClient } from '@radd/api-client/react';
 import { type Result, runApi, runApiEmpty } from '@/lib/auth-errors';
 import { type KitchenStation, type MenuCategory, type MenuDraft } from '@/lib/menu-categories';
 import { type MenuItem } from '@/lib/menu-items';
+import { type ModifierGroup } from '@/lib/modifier-groups';
 import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
 
 type CategoryBody = components['schemas']['CreateMenuCategoryDto'];
@@ -15,6 +16,9 @@ type StationBody = components['schemas']['KitchenStationInputDto'];
 type ItemBody = components['schemas']['CreateMenuItemDto'];
 type ItemPatch = components['schemas']['UpdateMenuItemDto'];
 type BulkBody = components['schemas']['BulkMenuItemsDto'];
+type GroupBody = components['schemas']['CreateModifierGroupDto'];
+type GroupPatch = components['schemas']['UpdateModifierGroupDto'];
+type ConfirmBody = components['schemas']['ConfirmModifierOptionAllergensDto'];
 
 /**
  * The menu editor's writes (P2-T03, dishes from P2-T04.b), each with one idempotency key per attempt (ADR-046), and
@@ -196,5 +200,57 @@ export function useDeleteItem(rid: string) {
         params: { path: { rid, id }, header: { 'idempotency-key': key } },
       }),
     ),
+  );
+}
+
+// ── Groups of options (P2-T05) ──────────────────────────────────────────────────────────────
+
+export function useCreateGroup(rid: string) {
+  const api = useApiClient();
+  return useIdempotentMutation((body: GroupBody, key): Promise<Result<ModifierGroup>> =>
+    runApi(() =>
+      api.POST('/v1/restaurants/{rid}/modifier-groups', {
+        params: { path: { rid }, header: { 'idempotency-key': key } },
+        body,
+      }),
+    ),
+  );
+}
+
+export function useUpdateGroup(rid: string) {
+  const api = useApiClient();
+  return useIdempotentMutation(
+    ({ id, body }: { id: string; body: GroupPatch }, key): Promise<Result<ModifierGroup>> =>
+      runApi(() =>
+        api.PATCH('/v1/restaurants/{rid}/modifier-groups/{id}', {
+          params: { path: { rid, id }, header: { 'idempotency-key': key } },
+          body,
+        }),
+      ),
+  );
+}
+
+export function useDeleteGroup(rid: string) {
+  const api = useApiClient();
+  return useIdempotentMutation((id: string, key): Promise<Result<null>> =>
+    runApiEmpty(() =>
+      api.DELETE('/v1/restaurants/{rid}/modifier-groups/{id}', {
+        params: { path: { rid, id }, header: { 'idempotency-key': key } },
+      }),
+    ),
+  );
+}
+
+/** Confirms an option's allergen impact as the screen showed it (`addsAllergens`). */
+export function useConfirmOptionAllergens(rid: string) {
+  const api = useApiClient();
+  return useIdempotentMutation(
+    ({ id, body }: { id: string; body: ConfirmBody }, key): Promise<Result<ModifierGroup>> =>
+      runApi(() =>
+        api.POST('/v1/restaurants/{rid}/modifier-options/{id}/confirm-allergens', {
+          params: { path: { rid, id }, header: { 'idempotency-key': key } },
+          body,
+        }),
+      ),
   );
 }

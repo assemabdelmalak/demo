@@ -48,7 +48,15 @@ export type ValidationField =
   | 'sizes'
   | 'sizeName'
   | 'calories'
-  | 'prepMinutes';
+  | 'prepMinutes'
+  // Options and ingredients (P2-T05, P2-T06)
+  | 'groupName'
+  | 'optionName'
+  | 'selectCount'
+  | 'options'
+  | 'ingredients'
+  | 'ingredientName'
+  | 'modifierGroups';
 
 /**
  * Translates a react-hook-form error. The zod resolver puts the issue code (`too_small`,

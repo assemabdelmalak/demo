@@ -39,6 +39,8 @@ import {
   useToast,
 } from '@radd/ui';
 
+import { DishIngredients } from './dish-ingredients';
+import { DishOptions } from './dish-options';
 import { DishPrices } from './dish-prices';
 import { shownLocales } from './localized-name-fields';
 import { ScheduleEditor } from './schedule-editor';
@@ -58,8 +60,8 @@ import { type Failure, isCode } from '@/lib/auth-errors';
 import { errorPaths } from '@/lib/form-resolver';
 import { localizedName, type MenuDraft, newScheduleWindow } from '@/lib/menu-categories';
 import {
+  allergenChanges,
   assetImage,
-  descriptionChanged,
   dishCreateBody,
   type DishForm,
   type DishInput,
@@ -78,7 +80,14 @@ import { serverFieldErrors } from '@/lib/restaurant-settings';
 const SAME_AS_CATEGORY = 'category';
 const NOT_SAID = 'none';
 const SPICE_LEVELS = ['0', '1', '2', '3'] as const;
-const TABS: readonly DishTab[] = ['basics', 'prices', 'visibility', 'translations'];
+const TABS: readonly DishTab[] = [
+  'basics',
+  'prices',
+  'ingredients',
+  'options',
+  'visibility',
+  'translations',
+];
 
 export interface DishSheetTarget {
   /** The dish to edit, or null to add one to `categoryId`. */
@@ -88,10 +97,10 @@ export interface DishSheetTarget {
 }
 
 /**
- * Adds a dish or edits one (P2-T04.b), in tabs: Basics, Prices, Visibility and Translations.
- * Ingredients, Allergens and Options arrive with P2-T05 to T07. The form mounts fresh each time
- * the drawer opens, so it starts from the dish as the list shows it; a save sends only what
- * changed. Closing over an unsaved edit asks first.
+ * Adds a dish or edits one (P2-T04.b), in tabs: Basics, Prices, Ingredients (P2-T06), Options
+ * (P2-T05), Visibility and Translations; Allergens arrive with P2-T07. The form mounts fresh
+ * each time the drawer opens, so it starts from the dish as the list shows it; a save sends only
+ * what changed. Closing over an unsaved edit asks first.
  */
 export function DishSheet({
   target,
@@ -220,9 +229,9 @@ function DishFormBody({
     };
   }, [focusTarget, form]);
 
-  const [names, descriptions, limited, image] = useWatch({
+  const [names, descriptions, limited, image, ingredients, groupIds] = useWatch({
     control,
-    name: ['name', 'description', 'limited', 'image'],
+    name: ['name', 'description', 'limited', 'image', 'ingredients', 'modifierGroupIds'],
   });
   const locales = shownLocales(
     draft.enabledLocales,
@@ -230,12 +239,18 @@ function DishFormBody({
     names,
     initial.description,
     descriptions,
+    ...initial.ingredients.map((ingredient) => ingredient.name),
+    ...ingredients.map((ingredient) => ingredient.name),
   );
   const otherLocales = locales.filter((language) => language !== defaultLocale);
   const tabsWithErrors = new Set(errorPaths(errors).map((path) => dishTabOf(path, defaultLocale)));
-  const descriptionWarning =
-    item?.allergensConfirmedAt != null &&
-    descriptionChanged(item, { ...getValues(), description: descriptions });
+  // What this edit changes that the dish's allergen confirmation vouched for (AS §3.5).
+  const allergenWarnings = allergenChanges(item, {
+    ...getValues(),
+    description: descriptions,
+    ingredients,
+    modifierGroupIds: groupIds,
+  });
 
   const showFirst = (paths: readonly string[]) => {
     const [first] = paths;
@@ -294,9 +309,11 @@ function DishFormBody({
           setTab(value as DishTab);
         }}
       >
-        <TabsList className="flex w-full overflow-x-auto">
+        {/* Six tabs (seven with Allergens) do not fit one row on a phone: they wrap, so none is
+            hidden off the edge. Positioned, so the hidden "has something to fix" text stays inside. */}
+        <TabsList className="relative flex w-full flex-wrap justify-start">
           {TABS.map((name) => (
-            <TabsTrigger key={name} value={name} className="flex-1 px-2">
+            <TabsTrigger key={name} value={name} className="shrink-0 grow px-3">
               {t(`tabs.${name}`)}
               {tabsWithErrors.has(name) ? (
                 <>
@@ -502,6 +519,27 @@ function DishFormBody({
           />
         </TabsContent>
 
+        <TabsContent value="ingredients">
+          <DishIngredients
+            control={control}
+            register={register}
+            errors={errors}
+            getValues={getValues}
+            locales={locales}
+            defaultLocale={defaultLocale}
+          />
+        </TabsContent>
+
+        <TabsContent value="options">
+          <DishOptions
+            control={control}
+            errors={errors}
+            groups={draft.modifierGroups}
+            locale={locale}
+            defaultLocale={defaultLocale}
+          />
+        </TabsContent>
+
         <TabsContent value="visibility" className="flex flex-col gap-5">
           <Controller
             control={control}
@@ -569,7 +607,15 @@ function DishFormBody({
         </TabsContent>
       </Tabs>
 
-      {descriptionWarning ? <Alert tone="info">{t('descriptionWarning')}</Alert> : null}
+      {allergenWarnings.length > 0 ? (
+        <Alert tone="info">
+          {t('allergenWarning', {
+            changes: new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+              allergenWarnings.map((change) => t(`allergenChange.${change}`)),
+            ),
+          })}
+        </Alert>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <SubmitButton pending={isSubmitting}>{t(item ? 'save' : 'create')}</SubmitButton>

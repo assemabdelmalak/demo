@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { type AssetView, DIET_TAGS, ITEM_TAGS } from '@radd/shared';
 
 import {
+  allergenChanges,
   applyBulk,
   assetImage,
   chooseDefaultVariant,
@@ -20,6 +21,7 @@ import {
   dishToForm,
   type MenuItem,
   missingNameLocales,
+  newIngredient,
   newVariant,
   quickEditLocale,
   quickEditPatch,
@@ -134,6 +136,8 @@ describe('the dish form', () => {
       dietTags: [],
       itemTags: [],
       kitchenStationId: '',
+      ingredients: [],
+      modifierGroupIds: [],
     });
   });
 
@@ -491,5 +495,85 @@ describe('errorPaths', () => {
       // A list's rows come before its own error: JavaScript lists number keys first.
     ).toEqual(['name.en', 'variants.1.price', 'variants', 'calories']);
     expect(errorPaths(undefined)).toEqual([]);
+  });
+});
+
+describe('ingredients and groups of options (P2-T05, P2-T06)', () => {
+  const CHICKPEAS = '0199f2a4-5b6c-7d8e-9f01-23456789ac01';
+  const TAHINI = '0199f2a4-5b6c-7d8e-9f01-23456789ac02';
+  const PROTEIN = '0199f2a4-5b6c-7d8e-9f01-23456789ad01';
+  const SIDE = '0199f2a4-5b6c-7d8e-9f01-23456789ad02';
+  const hummus = dish({
+    ingredients: [
+      { id: TAHINI, name: { en: 'Tahini' }, position: 1, isKey: true, isRemovable: false },
+      { id: CHICKPEAS, name: { en: 'Chickpeas' }, position: 0, isKey: true, isRemovable: false },
+    ],
+    modifierGroupIds: [PROTEIN, SIDE],
+  });
+
+  it('shows ingredients in their order and groups as attached', () => {
+    const form = dishToForm(hummus, CATEGORY, 'USD');
+    expect(form.ingredients.map((entry) => entry.ingredientId)).toEqual([CHICKPEAS, TAHINI]);
+    expect(form.modifierGroupIds).toEqual([PROTEIN, SIDE]);
+    expect(newIngredient()).toMatchObject({ ingredientId: '', isKey: true, isRemovable: false });
+  });
+
+  it('sends only the lists an edit changed, keeping IDs; a new dish sends none', async () => {
+    const form = dishToForm(hummus, CATEGORY, 'USD');
+    const same = await resolve(form);
+    expect(dishPatch(hummus, same.values)).toEqual({});
+
+    const reordered = await resolve({ ...form, modifierGroupIds: [SIDE, PROTEIN] });
+    expect(dishPatch(hummus, reordered.values)).toEqual({ modifierGroupIds: [SIDE, PROTEIN] });
+
+    const garlic = { ...newIngredient(), name: { en: 'Garlic', ar: '', fr: '' } };
+    const added = await resolve({ ...form, ingredients: [...form.ingredients, garlic] });
+    expect(dishPatch(hummus, added.values).ingredients).toEqual([
+      { id: CHICKPEAS, name: { en: 'Chickpeas' }, isKey: true, isRemovable: false },
+      { id: TAHINI, name: { en: 'Tahini' }, isKey: true, isRemovable: false },
+      { name: { en: 'Garlic' }, isKey: true, isRemovable: false },
+    ]);
+    expect(dishCreateBody(added.values).ingredients.every((entry) => !('id' in entry))).toBe(true);
+  });
+
+  it('refuses unnamed and repeated ingredients, on the Ingredients tab', async () => {
+    const form = dishToForm(hummus, CATEGORY, 'USD');
+    const unnamed = { ...newIngredient(), name: { en: '', ar: 'ثوم', fr: '' } };
+    const repeated = { ...newIngredient(), name: { en: ' tahini', ar: '', fr: '' } };
+    const { errors } = await resolve({
+      ...form,
+      ingredients: [...form.ingredients, unnamed, repeated],
+    });
+    expect(errors).toMatchObject({
+      'ingredients.2.name.en': 'custom',
+      'ingredients.3.name.en': 'duplicate_name',
+    });
+    expect(dishTabOf('ingredients.2.name.en', 'en')).toBe('ingredients');
+    expect(dishTabOf('modifierGroupIds', 'en')).toBe('options');
+    expect(dishPath('ingredients.0.name', 'ar')).toBe('ingredients.0.name.ar');
+    expect(dishPath('ingredients.1.id', 'en')).toBe('ingredients');
+    expect(dishPath('modifierGroupIds.3', 'en')).toBe('modifierGroupIds');
+  });
+
+  it("says which edits ask for a confirmed dish's allergens again", () => {
+    const form = dishToForm(hummus, CATEGORY, 'USD');
+    expect(allergenChanges(hummus, form)).toEqual([]);
+    // The order of the groups is not an allergen fact; the set is.
+    expect(allergenChanges(hummus, { ...form, modifierGroupIds: [SIDE, PROTEIN] })).toEqual([]);
+    expect(allergenChanges(hummus, { ...form, modifierGroupIds: [SIDE] })).toEqual(['options']);
+    const flipped = form.ingredients.map((entry, index) =>
+      index === 0 ? { ...entry, isRemovable: true } : entry,
+    );
+    expect(allergenChanges(hummus, { ...form, ingredients: flipped })).toEqual(['ingredients']);
+    expect(
+      allergenChanges(hummus, { ...form, ingredients: [...form.ingredients].reverse() }),
+    ).toEqual(['ingredients']);
+    // An unconfirmed dish has nothing to lose.
+    expect(
+      allergenChanges(dish({ ...hummus, allergensConfirmedAt: null }), {
+        ...form,
+        ingredients: [],
+      }),
+    ).toEqual([]);
   });
 });

@@ -316,6 +316,44 @@
       "invalid_type": "Enter a whole number of minutes, like 15.",
       "too_small": "Use 0 or more.",
       "too_big": "Use 600 minutes or less."
+    },
+    "groupName": {
+      "too_small": "Enter the group's name.",
+      "too_big": "Use 60 characters or fewer.",
+      "custom": "Enter the name in your menu's main language."
+    },
+    "optionName": {
+      "too_small": "Enter the option's name.",
+      "too_big": "Use 60 characters or fewer.",
+      "custom": "Enter the option's name in your menu's main language.",
+      "duplicate_name": "Each option needs a different name."
+    },
+    "selectCount": {
+      "invalid": "Enter a whole number, such as 1.",
+      "invalid_type": "Enter a whole number, such as 1.",
+      "too_small": "Diners must be able to pick at least 1.",
+      "too_big": "Use 30 or fewer.",
+      "min_above_max": "The fewest can't be more than the most."
+    },
+    "options": {
+      "too_few_options": "Add more options: at least 1, and at least as many as the fewest choices.",
+      "too_many_defaults": "More options are chosen at first than diners may pick. Untick some.",
+      "too_big": "Use at most 30 options.",
+      "custom": "This group changed meanwhile. Close it and open it again."
+    },
+    "ingredients": {
+      "too_big": "List at most 50 ingredients.",
+      "custom": "This dish changed meanwhile. Close it and open it again."
+    },
+    "ingredientName": {
+      "too_small": "Enter the ingredient's name.",
+      "too_big": "Use 80 characters or fewer.",
+      "custom": "Enter the ingredient's name in your menu's main language.",
+      "duplicate_name": "Each ingredient needs a different name."
+    },
+    "modifierGroups": {
+      "too_big": "Add at most 20 groups to one dish.",
+      "custom": "This dish changed meanwhile. Close it and open it again."
     }
   },
   "errors": {
@@ -719,6 +757,78 @@
       "deleteUnused": "Nothing uses it yet.",
       "confirmDelete": "Delete station"
     },
+    "options": {
+      "title": "Options",
+      "hint": "Choices diners make on a dish, such as a sauce, a side or extra cheese. Make a group once, then add it to any dish from that dish's Options tab.",
+      "empty": "No groups of options yet. Add one for each choice diners make, such as Choose your sauce.",
+      "add": "Add a group",
+      "edit": "Edit {name}",
+      "delete": "Delete {name}",
+      "rule": {
+        "optionalOne": "Optional: pick 1",
+        "optionalUpTo": "Optional: up to {max}",
+        "exactly": "Required: pick {min}",
+        "between": "Required: pick {min} to {max}"
+      },
+      "optionCount": "{count, plural, =0 {No options} one {# option} other {# options}}",
+      "dishCount": "{count, plural, =0 {on no dishes} one {on # dish} other {on # dishes}}",
+      "unconfirmed": "{count, plural, one {Allergens of # option not confirmed} other {Allergens of # options not confirmed}}",
+      "deleteTitle": "Delete {name}?",
+      "deleteUsed": "{count, plural, one {It comes off # dish, whose allergens will then need confirming again.} other {It comes off # dishes, whose allergens will then need confirming again.}}",
+      "deleteUnused": "No dish uses it yet.",
+      "deleted": "{name} deleted.",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete group"
+    },
+    "group": {
+      "newTitle": "Add a group of options",
+      "editTitle": "Edit group of options",
+      "close": "Close",
+      "sheetHint": "Your changes reach every dish with this group. Diners see them after you publish your menu.",
+      "name": "Name in {language}",
+      "minSelect": "Fewest choices",
+      "minSelectHint": "0 lets diners skip it.",
+      "maxSelect": "Most choices",
+      "rule": {
+        "optionalOne": "Diners may skip this, or pick 1 option.",
+        "optionalUpTo": "Diners may skip this, or pick up to {max} options.",
+        "exactly": "{min, plural, one {Diners must pick # option.} other {Diners must pick # options.}}",
+        "between": "Diners must pick {min} to {max} options."
+      },
+      "options": "Options",
+      "optionsHint": "In the order diners see them.",
+      "option": "Option {number}",
+      "optionName": "Name in {language}",
+      "extraPrice": "Extra price ({currency})",
+      "extraPriceHint": "Added to the dish's price. Leave it empty or 0 for no extra.",
+      "isDefault": "Chosen at first",
+      "isAvailable": "Available",
+      "isAvailableHint": "Turn off when it runs out. Diners can't choose it until you turn it back on.",
+      "addsAllergens": "Allergens this option adds",
+      "addsAllergensHint": "Only what this option brings that the dish doesn't already have, such as milk in extra cheese.",
+      "impactConfirmed": "Allergens confirmed.",
+      "impactNotConfirmed": "Allergens not confirmed yet. Until you confirm them, diners are told to ask staff.",
+      "impactSaveFirst": "Save the group, then confirm this option's allergens.",
+      "confirmImpact": "Confirm the allergens of {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "removeOption": "Remove option {number}",
+      "addOption": "Add an option",
+      "save": "Save",
+      "create": "Add group",
+      "cancel": "Cancel",
+      "delete": "Delete group",
+      "saved": "Group saved. Publish your menu to show this to diners.",
+      "created": "Group added. Add it to dishes from their Options tab.",
+      "gone": "This group no longer exists. Someone may have deleted it.",
+      "confirmTitle": "Confirm the allergens of {name}?",
+      "confirmAdds": "This option adds: {allergens}.",
+      "confirmAddsNone": "This option adds no allergens.",
+      "confirmStatement": "I have checked the recipe, and this is right.",
+      "confirm": "Confirm",
+      "impactConfirmedToast": "Allergens of {name} confirmed.",
+      "impactStale": "This option changed meanwhile. Check it again before confirming."
+    },
     "dishes": {
       "title": "Dishes",
       "hint": "Choose a category to see its dishes in the order diners see them. Drag a dish by its handle, or use its menu, to move it within its category.",
@@ -807,6 +917,8 @@
       "tabs": {
         "basics": "Basics",
         "prices": "Prices",
+        "ingredients": "Ingredients",
+        "options": "Options",
         "visibility": "Visibility",
         "translations": "Translations"
       },
@@ -869,6 +981,24 @@
       "defaultSize": "Default size",
       "removeSize": "Remove size {number}",
       "addSize": "Add a size",
+      "ingredientsHint": "In the order diners see them. Diners can ask to leave out a removable one, such as no onions.",
+      "noIngredients": "No ingredients listed.",
+      "ingredient": "Ingredient {number}",
+      "ingredientName": "Name in {language}",
+      "isKey": "Main ingredient",
+      "isRemovable": "Diners can ask to leave it out",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "removeIngredient": "Remove ingredient {number}",
+      "addIngredient": "Add an ingredient",
+      "optionsHint": "The groups of options diners choose from on this dish, in the order they see them. Make and edit groups under Options on the menu page.",
+      "noGroups": "No groups of options yet. Make them under Options on the menu page, then add them to this dish here.",
+      "groupsOn": "On this dish",
+      "groupsNone": "None yet.",
+      "groupsAdd": "Add a group",
+      "takeOff": "Take {name} off this dish",
+      "putOn": "Add {name} to this dish",
+      "add": "Add",
       "visible": "Show to diners",
       "visibleHint": "Turn off to keep it on your list without showing it on the menu. To mark it sold out for now, use its switch in the dish list.",
       "when": "When it's offered",
@@ -880,7 +1010,12 @@
       "source": "In {language}",
       "sourceEmpty": "No name yet",
       "sourceNoDescription": "No description",
-      "descriptionWarning": "You changed a description. When you save, this dish's allergens will need confirming again.",
+      "allergenWarning": "You changed {changes}. When you save, this dish's allergens will need confirming again.",
+      "allergenChange": {
+        "description": "the description",
+        "ingredients": "the ingredients",
+        "options": "the options"
+      },
       "save": "Save",
       "create": "Add dish",
       "cancel": "Cancel",
