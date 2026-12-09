@@ -1,0 +1,449 @@
+import { randomUUID } from 'node:crypto';
+
+import { CreateBucketCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { type INestApplicationContext } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { type JobsOptions, Queue, QueueEvents } from 'bullmq';
+import sharp from 'sharp';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import {
+  detectIntegrationRuntime,
+  startPostgres,
+  startSeaweedfs,
+  startValkey,
+  type StartedS3,
+  type StartedService,
+} from '@radd/config/testing';
+import { AssetsRepository, createDb, type DbHandle, withTenant } from '@radd/db';
+import { createOrganization, createTestDatabase, type TestDatabase } from '@radd/db/testing';
+import { type AssetKind, QUEUE_PREFIX, uuidv7 } from '@radd/shared';
+import {
+  type ObjectInfo,
+  type ObjectStorage,
+  type PresignedPut,
+  type PresignPutInput,
+  type PutObjectInput,
+  S3ObjectStorage,
+} from '@radd/storage';
+
+import { type ImageProcessOutcome, variantKey } from '../src/processors/image-process.processor';
+import { WorkerModule } from '../src/worker.module';
+import { freePort, testEnv } from './env';
+
+vi.mock('@sentry/node', () => ({ captureException: vi.fn() }));
+
+const runtime = await detectIntegrationRuntime(['postgres', 'valkey', 's3']);
+
+const MB = 1024 * 1024;
+
+/** The real bucket, with a switch that makes every call fail as during a storage outage. */
+class SwitchableStorage implements ObjectStorage {
+  failing = false;
+
+  constructor(private readonly real: ObjectStorage) {}
+
+  private check(): void {
+    if (this.failing) throw new Error('storage unavailable (test)');
+  }
+  presignPut(input: PresignPutInput): Promise<PresignedPut> {
+    this.check();
+    return this.real.presignPut(input);
+  }
+  head(bucket: string, key: string): Promise<ObjectInfo | null> {
+    this.check();
+    return this.real.head(bucket, key);
+  }
+  get(bucket: string, key: string, maxBytes: number): Promise<Uint8Array | null> {
+    this.check();
+    return this.real.get(bucket, key, maxBytes);
+  }
+  put(input: PutObjectInput): Promise<void> {
+    this.check();
+    return this.real.put(input);
+  }
+  delete(bucket: string, key: string): Promise<void> {
+    this.check();
+    return this.real.delete(bucket, key);
+  }
+}
+
+/** A 12 MP phone photo: 4032 × 3024 stored sideways (orientation 6), with a location in EXIF. */
+async function phonePhoto() {
+  const noise = await sharp({
+    create: {
+      width: 4032,
+      height: 3024,
+      channels: 3,
+      background: { r: 180, g: 120, b: 60 },
+      noise: { type: 'gaussian', mean: 128, sigma: 40 },
+    },
+  })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return sharp(noise.data, { raw: noise.info })
+    .blur(1)
+    .jpeg({ quality: 90 })
+    .withMetadata({ orientation: 6 })
+    .withExif({
+      IFD0: { Make: 'RaddCam' },
+      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '33/1 53/1 0/1' },
+    })
+    .toBuffer();
+}
+
+describe.skipIf(!runtime.ready)('image.process (P2-T02.b, ADR-040)', () => {
+  let postgres: StartedService;
+  let valkey: StartedService;
+  let s3: StartedS3;
+  let database: TestDatabase;
+  let admin: DbHandle;
+  let api: DbHandle;
+  let direct: S3ObjectStorage;
+  let storage: SwitchableStorage;
+  let worker: INestApplicationContext;
+  let queue: Queue;
+  let events: QueueEvents;
+  let orgId: string;
+  const assets = new AssetsRepository();
+  // Buckets of their own, so a shared local server never mixes runs.
+  const privateBucket = `worker-private-${randomUUID()}`;
+  const publicBucket = `worker-public-${randomUUID()}`;
+
+  interface Upload {
+    kind?: AssetKind;
+    mime: string;
+    body: Uint8Array;
+    /** What the member declared, when it differs from what was stored. */
+    declaredBytes?: number;
+    /** Leave the bucket empty, as if the object had been deleted. */
+    store?: boolean;
+    organizationId?: string;
+  }
+
+  /** What the API leaves behind after a completed upload: a pending row and the original. */
+  async function uploaded({
+    kind = 'image',
+    mime,
+    body,
+    declaredBytes,
+    store = true,
+    organizationId = orgId,
+  }: Upload) {
+    const id = uuidv7();
+    const row = await withTenant(api.db, organizationId, () =>
+      assets.create({
+        id,
+        kind,
+        bucket: privateBucket,
+        storageKey: `uploads/${organizationId}/${id}`,
+        mime,
+        bytes: declaredBytes ?? body.byteLength,
+        originalFilename: 'upload',
+        uploadedByUserId: null,
+      }),
+    );
+    if (store) {
+      await direct.put({ bucket: privateBucket, key: row.storageKey, body, contentType: mime });
+    }
+    return row;
+  }
+
+  async function processAsset(
+    assetId: string,
+    organizationId = orgId,
+    options: JobsOptions = {},
+  ): Promise<ImageProcessOutcome> {
+    const job = await queue.add(
+      'image.process',
+      { assetId, organizationId },
+      { jobId: `asset-${assetId}-${uuidv7()}`, ...options },
+    );
+    return (await job.waitUntilFinished(events, 120_000)) as ImageProcessOutcome;
+  }
+
+  const rowOf = async (assetId: string) => {
+    const { rows } = await admin.pool.query<{
+      status: string;
+      failure_reason: string | null;
+      width: number | null;
+      height: number | null;
+      thumbhash: string | null;
+      variants: { format: string; width: number; key: string; bytes: number }[];
+    }>(
+      'select status, failure_reason, width, height, thumbhash, variants from assets where id = $1',
+      [assetId],
+    );
+    if (!rows[0]) throw new Error('no asset row');
+    return rows[0];
+  };
+
+  const variantsStored = async (assetId: string) => {
+    const keys = [320, 640, 1280].flatMap((width) =>
+      (['avif', 'webp'] as const).map((format) =>
+        variantKey({ organizationId: orgId, id: assetId }, width, format),
+      ),
+    );
+    const found = await Promise.all(keys.map((key) => direct.head(publicBucket, key)));
+    return found.filter((info) => info !== null).length;
+  };
+
+  beforeAll(async () => {
+    [postgres, valkey, s3] = await Promise.all([startPostgres(), startValkey(), startSeaweedfs()]);
+    database = await createTestDatabase(postgres.url);
+    admin = createDb({ url: database.urls.admin, max: 2 });
+    api = createDb({ url: database.urls.runtime, max: 2 });
+    orgId = (await createOrganization(admin.db)).id;
+    direct = new S3ObjectStorage({
+      endpoint: s3.url,
+      region: 'auto',
+      accessKeyId: s3.accessKeyId,
+      secretAccessKey: s3.secretAccessKey,
+      forcePathStyle: true,
+    });
+    for (const bucket of [privateBucket, publicBucket]) {
+      await direct.client.send(new CreateBucketCommand({ Bucket: bucket }));
+    }
+    storage = new SwitchableStorage(direct);
+
+    const env = testEnv({
+      DATABASE_URL_WORKER: database.urls.worker,
+      REDIS_URL: valkey.url,
+      S3_ENDPOINT: s3.url,
+      S3_ACCESS_KEY_ID: s3.accessKeyId,
+      S3_SECRET_ACCESS_KEY: s3.secretAccessKey,
+      S3_BUCKET_PRIVATE: privateBucket,
+      S3_BUCKET_PUBLIC: publicBucket,
+      WORKER_HEALTH_PORT: String(await freePort()),
+    });
+    worker = await NestFactory.createApplicationContext(
+      WorkerModule.register(env, { storage, outbox: false }),
+      { logger: false },
+    );
+    await worker.init();
+    queue = new Queue('image.process', { connection: { url: valkey.url }, prefix: QUEUE_PREFIX });
+    events = new QueueEvents('image.process', {
+      connection: { url: valkey.url },
+      prefix: QUEUE_PREFIX,
+    });
+    await events.waitUntilReady();
+  }, 180_000);
+
+  afterAll(async () => {
+    await worker.close();
+    await events.close();
+    await queue.close();
+    direct.close();
+    await Promise.all([admin.close(), api.close()]);
+    await database.drop();
+    await Promise.all([postgres.stop(), valkey.stop(), s3.stop()]);
+  });
+
+  it('publishes a 12 MP phone photo: upright, small, without its location', async () => {
+    const photo = await phonePhoto();
+    expect(photo.byteLength).toBeLessThan(10 * MB);
+    const asset = await uploaded({ mime: 'image/jpeg', body: photo });
+
+    await expect(processAsset(asset.id)).resolves.toEqual({ outcome: 'ready', variants: 6 });
+
+    const row = await rowOf(asset.id);
+    expect(row).toMatchObject({ status: 'ready', failure_reason: null, width: 3024, height: 4032 });
+    expect(row.thumbhash).toMatch(/^[A-Za-z0-9+/]+=*$/);
+    expect(row.variants.map((variant) => `${variant.format}:${String(variant.width)}`)).toEqual([
+      'avif:320',
+      'webp:320',
+      'avif:640',
+      'webp:640',
+      'avif:1280',
+      'webp:1280',
+    ]);
+
+    for (const variant of row.variants) {
+      expect(variant.key).toBe(variantKey(asset, variant.width, variant.format));
+      const head = await direct.client.send(
+        new HeadObjectCommand({ Bucket: publicBucket, Key: variant.key }),
+      );
+      expect(head.ContentType).toBe(`image/${variant.format}`);
+      expect(head.CacheControl).toBe('public, max-age=31536000, immutable');
+      expect(head.ContentLength).toBe(variant.bytes);
+
+      const body = await direct.get(publicBucket, variant.key, 5 * MB);
+      if (!body) throw new Error(`variant ${variant.key} missing`);
+      const metadata = await sharp(body).metadata();
+      expect(metadata.width).toBe(variant.width);
+      expect(metadata.height).toBeGreaterThan(variant.width);
+      expect(metadata.exif).toBeUndefined();
+      expect(Buffer.from(body).includes('RaddCam')).toBe(false);
+    }
+    // The quick check of plan §P2-T02: under 150 KB at 640 w in AVIF.
+    const avif640 = row.variants.find(
+      (variant) => variant.format === 'avif' && variant.width === 640,
+    );
+    expect(avif640?.bytes).toBeLessThan(150 * 1024);
+    // The original stays private and unchanged.
+    await expect(direct.head(privateBucket, asset.storageKey)).resolves.toMatchObject({
+      contentLength: photo.byteLength,
+    });
+  });
+
+  it('runs once: a repeated job finds the asset done and changes nothing', async () => {
+    const png = await sharp({
+      create: { width: 400, height: 300, channels: 4, background: '#2a7f62' },
+    })
+      .png()
+      .toBuffer();
+    const asset = await uploaded({ mime: 'image/png', body: png });
+    await expect(processAsset(asset.id)).resolves.toEqual({ outcome: 'ready', variants: 4 });
+    const first = await rowOf(asset.id);
+    await expect(processAsset(asset.id)).resolves.toEqual({ outcome: 'skipped' });
+    expect(await rowOf(asset.id)).toEqual(first);
+  });
+
+  it('makes no variants of a PDF or a spreadsheet, only checks their bytes', async () => {
+    const pdf = await uploaded({
+      kind: 'pdf',
+      mime: 'application/pdf',
+      body: Buffer.from('%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n'),
+    });
+    const csv = await uploaded({
+      kind: 'spreadsheet',
+      mime: 'text/csv',
+      body: Buffer.from('name,price\nFattoush,850\n'),
+    });
+    for (const asset of [pdf, csv]) {
+      await expect(processAsset(asset.id)).resolves.toEqual({ outcome: 'ready', variants: 0 });
+      expect(await rowOf(asset.id)).toMatchObject({
+        status: 'ready',
+        width: null,
+        thumbhash: null,
+        variants: [],
+      });
+    }
+  });
+
+  it.each([
+    [
+      'type_mismatch',
+      'a PNG declared as JPEG',
+      async () =>
+        uploaded({
+          mime: 'image/jpeg',
+          body: await sharp({ create: { width: 8, height: 8, channels: 3, background: '#000' } })
+            .png()
+            .toBuffer(),
+        }),
+    ],
+    [
+      'type_mismatch',
+      'an HTML page declared as PDF',
+      () =>
+        uploaded({
+          kind: 'pdf',
+          mime: 'application/pdf',
+          body: Buffer.from('<!DOCTYPE html><script>alert(1)</script>'),
+        }),
+    ],
+    [
+      'unreadable',
+      'a JPEG cut in half',
+      async () => {
+        const photo = await sharp({
+          create: { width: 600, height: 400, channels: 3, background: '#a33' },
+        })
+          .jpeg()
+          .toBuffer();
+        return uploaded({ mime: 'image/jpeg', body: photo.subarray(0, photo.length / 2) });
+      },
+    ],
+    [
+      'size_mismatch',
+      'a stored file of another size than declared',
+      () =>
+        uploaded({
+          kind: 'pdf',
+          mime: 'application/pdf',
+          body: Buffer.from('%PDF-1.7'),
+          declaredBytes: 99,
+        }),
+    ],
+    [
+      'too_large',
+      'a stored file over the kind’s limit',
+      () =>
+        uploaded({ kind: 'spreadsheet', mime: 'text/csv', body: Buffer.alloc(5 * MB + 1, 0x61) }),
+    ],
+    [
+      'missing',
+      'an upload whose file is gone',
+      () =>
+        uploaded({
+          kind: 'pdf',
+          mime: 'application/pdf',
+          body: Buffer.from('%PDF-'),
+          store: false,
+        }),
+    ],
+  ])('fails the asset as %s: %s', async (reason, _name, make) => {
+    const asset = await make();
+    await expect(processAsset(asset.id)).resolves.toEqual({ outcome: 'failed', reason });
+    expect(await rowOf(asset.id)).toMatchObject({
+      status: 'failed',
+      failure_reason: reason,
+      variants: [],
+    });
+    expect(await variantsStored(asset.id)).toBe(0);
+  });
+
+  it('never processes another organisation’s asset', async () => {
+    const otherOrg = (await createOrganization(admin.db)).id;
+    const asset = await uploaded({
+      kind: 'pdf',
+      mime: 'application/pdf',
+      body: Buffer.from('%PDF-1.7'),
+      organizationId: otherOrg,
+    });
+    // A payload naming the wrong organisation: Row Level Security hides the asset.
+    await expect(processAsset(asset.id, orgId)).resolves.toEqual({ outcome: 'skipped' });
+    expect(await rowOf(asset.id)).toMatchObject({ status: 'pending' });
+    await expect(processAsset(asset.id, otherOrg)).resolves.toEqual({
+      outcome: 'ready',
+      variants: 0,
+    });
+  });
+
+  it('retries a storage outage, and fails the asset after the last attempt', async () => {
+    const asset = await uploaded({
+      kind: 'pdf',
+      mime: 'application/pdf',
+      body: Buffer.from('%PDF-1.7'),
+    });
+    storage.failing = true;
+    try {
+      await expect(
+        processAsset(asset.id, orgId, { attempts: 2, backoff: { type: 'fixed', delay: 50 } }),
+      ).rejects.toThrow(/storage unavailable/);
+    } finally {
+      storage.failing = false;
+    }
+    expect(await rowOf(asset.id)).toMatchObject({
+      status: 'failed',
+      failure_reason: 'processing_failed',
+    });
+  });
+
+  it('recovers when the outage ends before the last attempt', async () => {
+    const asset = await uploaded({
+      kind: 'pdf',
+      mime: 'application/pdf',
+      body: Buffer.from('%PDF-1.7'),
+    });
+    storage.failing = true;
+    const job = processAsset(asset.id, orgId, {
+      attempts: 3,
+      backoff: { type: 'fixed', delay: 500 },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    storage.failing = false;
+    await expect(job).resolves.toEqual({ outcome: 'ready', variants: 0 });
+  });
+});
