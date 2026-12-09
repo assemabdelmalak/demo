@@ -45,6 +45,16 @@ export const invitationEmailJobSchema = z.strictObject({
  */
 export const outboxDispatchPayloadSchema = z.strictObject({});
 
+/**
+ * `image.process` (ADR-040): an upload the API has checked and completed. The worker checks it
+ * again from the bytes, makes the variants and marks the asset `ready` or `failed`. Every
+ * uploadable kind goes through it; only images get variants.
+ */
+export const imageProcessPayloadSchema = z.strictObject({
+  assetId: z.uuid(),
+  organizationId: z.uuid(),
+});
+
 /** `notify.email`: one variant per template sent through the queue. */
 export const notifyEmailPayloadSchema = z.discriminatedUnion('template', [
   invitationEmailJobSchema,
@@ -68,7 +78,7 @@ function queue<S extends z.ZodType>(spec: QueueSpec<S>): QueueSpec<S> {
 export const QUEUES = {
   'image.process': queue({
     concurrency: 4,
-    payload: notYetDefined,
+    payload: imageProcessPayloadSchema,
     description: 'sharp variants, thumbhash, EXIF strip',
   }),
   'menu.publish': queue({

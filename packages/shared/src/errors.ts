@@ -50,6 +50,11 @@ export const ERROR_CATALOGUE = {
   // Restaurant settings (P2-T01, ADR-037)
   SLUG_TAKEN: { status: 409, title: 'This web address is already taken' },
   SLUG_LOCKED: { status: 409, title: 'The web address has already been changed once' },
+
+  // Uploads (P2-T02, ADR-040)
+  /** Carries `reason`, one of `UPLOAD_REJECTION_REASONS`. */
+  UPLOAD_REJECTED: { status: 422, title: 'Upload rejected' },
+  ASSET_NOT_READY: { status: 409, title: 'This file is not ready yet' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

@@ -66,6 +66,10 @@ export type ItemTag = (typeof ITEM_TAGS)[number];
 export const ASSET_KINDS = ['image', 'pdf', 'spreadsheet', 'export', 'other'] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
 
+/** `assets.status` (DATA_MODEL §4): `pending` until the worker has checked and processed it. */
+export const ASSET_STATUSES = ['pending', 'ready', 'failed'] as const;
+export type AssetStatus = (typeof ASSET_STATUSES)[number];
+
 export const IMPORT_STATUSES = [
   'queued',
   'processing',

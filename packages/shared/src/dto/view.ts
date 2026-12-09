@@ -9,3 +9,8 @@ import { z } from 'zod';
 export function nullableText(description: string) {
   return z.string().meta({ description }).nullable();
 }
+
+/** A whole number or null in a response, written as `anyOf` for the same reason. */
+export function nullableInt(description: string) {
+  return z.int().meta({ description }).nullable();
+}
