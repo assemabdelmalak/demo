@@ -12,6 +12,7 @@ import { createDb, type DbHandle, RestaurantsRepository, withTenant } from '@rad
 import { createTestDatabase, type TestDatabase } from '@radd/db/testing';
 import { MemoryMailer } from '@radd/mail';
 import { type MemberRole, REQUEST_ID_HEADER, uuidv7 } from '@radd/shared';
+import { MemoryObjectStorage } from '@radd/storage';
 
 import { createApp } from '../src/app.factory';
 import { AuthzGuard } from '../src/authz/authz.guard';
@@ -75,6 +76,7 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
   let runtimeDb: DbHandle;
   let app: NestFastifyApplication;
   const mailer = new MemoryMailer();
+  const storage = new MemoryObjectStorage();
 
   const query = async <T>(text: string, values: unknown[] = []): Promise<T[]> =>
     (await sql.pool.query(text, values)).rows as T[];
@@ -232,7 +234,12 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         REDIS_URL: valkey.url,
         CONSOLE_PUBLIC_URL: CONSOLE,
       }),
-      { mailer, auth: { rateLimit: false, codeRequestLimit: false }, imports: [TestRoutesModule] },
+      {
+        mailer,
+        storage,
+        auth: { rateLimit: false, codeRequestLimit: false },
+        imports: [TestRoutesModule],
+      },
     );
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
@@ -261,6 +268,16 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           key(),
         )
       ).json<{ id: string }>();
+      const photo = { kind: 'image', mime: 'image/png', bytes: 4, filename: 'dish.png' };
+      const upload = await t.owner.client.post('/v1/assets/presign', photo, key());
+      expect(upload.statusCode, upload.body).toBe(201);
+      const { assetId } = upload.json<{ assetId: string }>();
+      const [assetRow] = await query<{ bucket: string; key: string }>(
+        'select bucket, storage_key as key from assets where id = $1',
+        [assetId],
+      );
+      if (!assetRow) throw new Error('no asset row');
+      storage.upload(assetRow.bucket, assetRow.key, new Uint8Array([1, 2, 3, 4]), 'image/png');
 
       // prettier-ignore
       const ROWS: readonly Row[] = [
@@ -313,6 +330,14 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/staff-devices/:id/switch', method: 'POST', url: () => `/v1/staff-devices/${device.id}/switch`,
           body: () => ({ memberId: staffMember.id, pin: '2580' }),
           expected: [403, 403, 403, 403, 403, 403, 403] },
+        { name: 'POST /v1/assets/presign', method: 'POST', url: () => '/v1/assets/presign',
+          body: () => photo,
+          expected: [201, 201, 403, 403, 403, 404, 401] },
+        // Completing twice queues the same job, so one upload serves every caller.
+        { name: 'POST /v1/assets/:id/complete', method: 'POST', url: () => `/v1/assets/${assetId}/complete`,
+          expected: [200, 200, 403, 403, 403, 404, 401] },
+        { name: 'GET /v1/assets/:id', method: 'GET', url: () => `/v1/assets/${assetId}`,
+          expected: [200, 200, 403, 403, 403, 404, 401] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },
         { name: 'GET /v1/health/live', method: 'GET', url: () => '/v1/health/live',
