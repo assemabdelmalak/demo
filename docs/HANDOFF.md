@@ -71,8 +71,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T01.a Groundwork: console components, `/r/[rid]` routing, Origin rule, advisories | ✅ CI green ([CI 127](https://github.com/assemabdelmalak/demo/actions/runs/47865237198), [Docker 86](https://github.com/assemabdelmalak/demo/actions/runs/47865237528)) | Done 2026-12-07, see §12; ADR-035, ADR-036, ADR-045, ADR-046 |
 | P2-T01.b Restaurant settings API | ✅ CI green ([CI 132](https://github.com/assemabdelmalak/demo/actions/runs/48118791958), [Docker 90](https://github.com/assemabdelmalak/demo/actions/runs/48118791844)) | Done 2026-12-08, see §12; ADR-037; migration `0007` |
 | P2-T01.c Onboarding "Create your restaurant" and settings screens | ✅ CI green ([CI 135](https://github.com/assemabdelmalak/demo/actions/runs/48162032536), [Docker 93](https://github.com/assemabdelmalak/demo/actions/runs/48162032560)) | Done 2026-12-08, see §12; ADR-047 |
-| P2-T02.a Storage package and assets API | ⬜ next | ADR-040 |
-| P2-T02.b Image processing in the worker | ⬜ | |
+| P2-T02.a Storage package and assets API | ✅ CI green ([CI 139](https://github.com/assemabdelmalak/demo/actions/runs/48214261622), [Docker 97](https://github.com/assemabdelmalak/demo/actions/runs/48214261612)) | Done 2026-12-09, see §12; ADR-040. The slug is now called "Menu link" (ADR-048) |
+| P2-T02.b Image processing in the worker | ⬜ next | |
 | P2-T02.c Upload component and seed photos | ⬜ | |
 | P2-T03 Categories (and kitchen stations in the picker) | ⬜ | |
 | P2-T04.a Money, menu rules, items API | ⬜ | ADR-038, ADR-039 (basis hash) |
@@ -107,12 +107,12 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-08, P2-T01.b):** lint, typecheck, format and build pass.
-Unit tests: 943 (shared 555, api 123, console 79, ui 65, config 62, db 32, mail 10, worker 9,
-diner 6, api-client 2). Integration: api 142, db 53, worker 14, config 2 of 4 (the other 2
-assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16 by design; green in CI).
-Playwright: 57 passed (en + ar, full stack). `pnpm audit`: 5 moderate, all in test or build
-tools (§10). CI and Docker green on the code head (all four images under 250 MB).
+**Last verified numbers (2026-12-09, P2-T02.a):** lint, typecheck, format and build pass.
+Unit tests: 991 (shared 565, api 123, console 114, ui 65, config 62, db 32, mail 10, worker 9,
+diner 6, storage 3, api-client 2). Integration: api 165, db 53, worker 14, storage 8, config 2
+of 4 (the other 2 assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16 by
+design; green in CI). Playwright: 59 passed (en + ar, full stack). `pnpm audit`: 5 moderate, all
+in test or build tools (§10). CI and Docker green on the code head (all four images under 250 MB).
 
 ---
 
@@ -121,21 +121,19 @@ tools (§10). CI and Docker green on the code head (all four images under 250 MB
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T02.a** Storage and the assets API (ADR-040; plan §P2‑T02 and its "Quick checks
-   first"): new `packages/storage` (the `ObjectStorage` port, an S3 adapter with
-   `requestChecksumCalculation: 'WHEN_REQUIRED'` (ADR-013) and an in-memory adapter; CLAUDE §5
-   updated); `apps/api/src/assets/` with `POST /v1/assets/presign` (a `pending` row and a
-   10-minute presigned PUT into the private bucket at `uploads/{orgId}/{assetId}`, signing
-   `Content-Type` and `Content-Length`), `POST /v1/assets/{id}/complete` (reads the stored size
-   and type back, deletes a refused object, then queues `image.process`) and `GET
-   /v1/assets/{id}`; `packages/db/src/repositories/assets.ts`; `packages/shared/src/dto/assets.ts`
-   (kinds, the type allowlist without HEIC, limits); the `image.process` payload schema; errors
-   `UPLOAD_REJECTED` and `ASSET_NOT_READY`; `startSeaweedfs()` beside `startPostgres` for CI and
-   a local SeaweedFS in `infra/scripts/agent-services.sh` (the `weed` binary from the pinned
-   image through the registry API). Test whether SeaweedFS refuses a PUT whose length differs
-   from the signed one rather than assuming it. Processing is T02.b; the upload screen, logo and
-   cover in settings and the seed photos are T02.c.
-2. Then one sub-task per session in the plan's order: T02.b → T02.c → T03 → T04.a →
+1. **P2-T02.b** Image processing in the worker (ADR-040; plan §P2‑T02): an `image.process`
+   processor in `apps/worker` that reads the original from the private bucket through
+   `@radd/storage` (`get` with the kind's size cap), checks the magic bytes against the declared
+   type and sharp's detected format (trailing data and polyglots refused), auto-orients, strips
+   metadata, writes 320/640/1280 AVIF and WebP to the public bucket at
+   `{orgId}/{assetId}/{width}.{ext}` plus a PNG for logos, computes the thumbhash and marks the
+   asset `ready`, or `failed` with a reason (a migration adds the reason column; `GET
+   /v1/assets/{id}` returns it). PDF, spreadsheet and CSV uploads get the byte check and become
+   `ready` with no variants. Safe to run twice. Jobs queued since T02.a are waiting for it.
+   Accept: a 12 MP phone photo gives a 640 w AVIF under 150 KB; EXIF (GPS) is gone from every
+   variant. Add sharp and the thumbhash library at exact versions and check the worker's
+   production install and image size (§7).
+2. Then one sub-task per session in the plan's order: T02.c → T03 → T04.a →
    T04.b → T05 + T06 → T07.a → T07.b → T08.a → T08.b → T09 → T10.a → T10.b → T11 → security
    review → docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2).
 
@@ -183,8 +181,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T01.c
-  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T02.a from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T02.a
+  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T02.b from
   `origin/phase/02-restaurant-menu`.
 
 ---
@@ -194,15 +192,18 @@ demo checkpoint (CLAUDE §2.5).
 ```bash
 git fetch origin && git checkout -B <your-branch> origin/<newest branch from §4>
 source infra/scripts/agent-env.sh        # Node 24, pnpm, Playwright's Chromium, TEST_* URLs
-infra/scripts/agent-services.sh          # local PostgreSQL 16 + Redis, dev database, .env
+infra/scripts/agent-services.sh          # local PostgreSQL 16, Redis, SeaweedFS (S3), dev database, .env
 pnpm install && pnpm db:migrate
 git status --short                       # anything uncommitted is unfinished work: read it first
 pnpm db:seed                             # optional: the demo restaurant (add --with-session for tables 5 and 9)
 ```
 
 - The cloud container has **no Docker**. `agent-services.sh` replaces `pnpm dev:infra`. Run it
-  again whenever Postgres or Redis is down (the container stops them when idle). It also appends
-  any variable `.env.example` gained to an existing `.env` (e.g. `DATABASE_URL_WORKER`).
+  again whenever Postgres, Redis or SeaweedFS is down (the container stops them when idle).
+  SeaweedFS serves S3 on `:9000` with the `radd-assets` and `radd-private` buckets; its binary is
+  taken once from the pinned image through the Docker registry and cached under
+  `~/.cache/radd-agent`. The script also appends any variable `.env.example` gained to an
+  existing `.env` (e.g. `DATABASE_URL_WORKER`).
 - A new shell loses the environment: `source infra/scripts/agent-env.sh` again.
 - On a normal developer machine with Docker, ignore both scripts and follow the README.
 
@@ -274,7 +275,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   Check the installed types under `apps/api/node_modules/better-auth/dist` before using an API.
 - **Dependencies:** exact versions, at least 3 days old. After adding one to the API or worker,
   check the production install: `pnpm --filter @radd/api deploy --prod --legacy --ignore-scripts <dir> && du -sm <dir>`
-  (193 MB raw after P1-T06; the image prunes maps and types). `.pnpmfile.cjs` strips optional
+  (203 MB raw after P2-T02.a, of which the AWS SDK is about 37 MB; the image prunes maps and
+  types). `.pnpmfile.cjs` strips optional
   peers that drag dev tools in (Better Auth's frameworks, valibot's TypeScript).
 - **The seed** (`pnpm db:seed [--with-session]`, ADR-033) is the demo restaurant of
   `docs/SEED_DATA.md`; later safety tests and evals rely on its allergen statuses. Change
@@ -291,6 +293,10 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   password sign-in for 15 minutes, and one address gets at most 5 code emails an hour. A test that
   fails a password more than 9 times for one address, or asks one address for more than 5 codes,
   boots with `auth: { signInLockout: false }` or `codeRequestLimit: false`.
+- **Object storage** goes through `ObjectStorage` from `@radd/storage` (`OBJECT_STORAGE` in the
+  API), never the AWS SDK directly. Tests use `MemoryObjectStorage` (`createApp(env, { storage })`)
+  or a real SeaweedFS from `startSeaweedfs()` with a bucket of their own. Originals stay in the
+  private bucket; only the worker's processed variants go to the public one (ADR-040).
 - **Docs stay truthful:** a deviation from a spec is fixed in that spec and explained in
   `docs/DECISIONS.md` in the same PR.
 - **Arabic and English:** every console string in both catalogues; check RTL, 360 px, keyboard.
@@ -312,7 +318,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-037 and ADR-045 to ADR-047 written; ADR-038 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-037, ADR-040 and ADR-045 to ADR-048 written; ADR-038, ADR-039 and ADR-041 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -323,6 +329,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Audit log | `apps/api/src/audit/*` (`AuditService`, IP hash and redaction in `audit-state.ts`), `packages/db/src/audit-queries.ts` |
 | Outbox and realtime | `apps/api/src/outbox/*`, `packages/db/src/outbox-queries.ts`, `packages/shared/src/realtime.ts` (rooms, envelope), `packages/shared/src/realtime-publisher.ts` (Redis emitter), worker `apps/worker/src/outbox/*`, migration `packages/db/drizzle/0006_outbox_dispatch.sql` |
 | Mail | `packages/mail`; worker processor `apps/worker/src/processors/notify-email.processor.ts` |
+| Uploads (assets) | `packages/storage` (port, S3 and memory adapters); `apps/api/src/assets/*`, `apps/api/src/storage/storage.module.ts`; rules in `packages/shared/src/dto/assets.ts`; `packages/db/src/repositories/assets.ts`; tests `apps/api/test/assets.int.test.ts`, `packages/storage/src/s3.int.test.ts` |
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
@@ -331,7 +338,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Phase 1 security review (findings, requests, real outputs) | `docs/SECURITY_REVIEW_P1.md` |
 | Phase 1 demo screens (en, ar) | `docs/demo/phase-01/` |
 | Per-session prompts | `docs/sessions/` (01–06, done; from P2-T01 on the universal prompt in §0 is enough) |
-| Agent setup without Docker | `infra/scripts/agent-env.sh`, `infra/scripts/agent-services.sh`, `infra/scripts/mail-catcher.mjs` |
+| Agent setup without Docker | `infra/scripts/agent-env.sh`, `infra/scripts/agent-services.sh` (PostgreSQL, Redis, SeaweedFS), `infra/scripts/mail-catcher.mjs` |
 
 ## 9. Docs debt (clear it in the task that touches the area)
 
@@ -469,6 +476,22 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     during teardown. CI 132 and 135 passed on the same test. If it recurs, find the client that
     outlives `afterAll` (one of the workers the drain test starts) and close it.
 
+- **New in P2-T02.a:**
+  - Abandoned uploads (a presign never completed, or a refused upload never retried) leave
+    `pending` asset rows and `uploads/` objects in the private bucket. Nothing deletes them yet;
+    add a cleanup to `db.maintenance` (older than a day, still pending).
+  - `POST /v1/assets/{id}/complete` calls storage (a HEAD, sometimes a DELETE) while its request
+    holds a database transaction, for up to the S3 timeouts (3 s connect, 30 s request). Fine at
+    current volume; move the storage calls out of the transaction if uploads become frequent.
+  - `image.process` jobs queue up with no processor until P2-T02.b; nothing shows them as
+    stuck. Uploaded assets stay `pending` until then.
+  - Whether R2 refuses a PUT of another size or type than presigned is untested (SeaweedFS does).
+    The API reads the object back either way; check once on the real R2 (DEPLOYMENT §3).
+  - Some systems report a CSV file as `application/vnd.ms-excel` or with no type; the API takes
+    only `text/csv`, so the console must declare the type from the file extension (P2-T02.c).
+  - A presign replayed with the same `Idempotency-Key` after 10 minutes returns the stored,
+    expired link; the console must ask for a new link with a new key after an expiry (P2-T02.c).
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -498,6 +521,37 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-09 — "Menu link" wording and P2-T02.a uploads API · branch `claude/cool-goodall-wrp3w2`
+- **Owner question first:** "Why do I need a web address if the restaurant has none?" The field
+  was the end of the menu link Radd Menu hosts, not a website. At the owner's request it is now
+  called **"Menu link"** everywhere in the console, with the whole link shown under the field as
+  it is typed and a note that no website is needed (`aac562a`, ADR-048 `4b1bb79`; CI 138 and
+  Docker 96 green).
+- **What now works (API only; the upload screen is P2-T02.c):** an owner or manager asks for an
+  upload link for a photo (JPEG, PNG or WebP up to 10 MB), a PDF (20 MB) or a spreadsheet or CSV
+  (5 MB); the browser sends the file straight to storage with that link, which accepts only that
+  exact file type and size for 10 minutes; the API then checks what arrived, throws away a file
+  that does not match, and queues it for processing. HEIC photos are refused with a clear
+  message. Staff, kitchen and other organisations cannot see or upload files.
+- **Built:** SeaweedFS for agent sessions and Testcontainers (`d2617af`); `packages/storage`
+  with the `ObjectStorage` port, S3 and in-memory adapters (`d8f5035`); upload rules, asset DTOs,
+  `UPLOAD_REJECTED` and `ASSET_NOT_READY`, the `image.process` payload (`6158da4`);
+  `AssetsRepository` (`5602e7f`); `POST /v1/assets/presign`, `POST /v1/assets/{id}/complete`,
+  `GET /v1/assets/{id}`, the replaceable `StorageModule`, OpenAPI regenerated (`0a74e36`); ADR-040
+  and the API, ARCHITECTURE, DEPLOYMENT (R2 CORS), IMPLEMENTATION_PLAN (HEIC) and CLAUDE §5
+  updates (`9f4f63a`).
+- **Quick check (plan §P2‑T02):** SeaweedFS 4.48 refuses a presigned PUT that is longer, shorter
+  or of another type than signed, and an expired link (403). R2 is not tested yet (§10).
+- **Tests:** unit 991 (console 114, +3 menu link; shared 565, +9 upload rules; storage 3 new);
+  integration api 165 (+23 in `assets.int.test.ts` against a real SeaweedFS: the full upload,
+  completing twice, six refusals, the size limits, seven malformed bodies, replay, missing keys,
+  not uploaded, the bucket refusing a wrong upload, size and type mismatches deleted, another
+  organisation's file hidden; 3 new rows in the access matrix), storage 8 new, db 53, worker 14;
+  Playwright 59 (the menu-link preview checked in both languages). API production install 203 MB
+  raw.
+- **CI:** [CI 139](https://github.com/assemabdelmalak/demo/actions/runs/48214261622), [Docker 97](https://github.com/assemabdelmalak/demo/actions/runs/48214261612) green on `9f4f63a`. The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-08 — P2-T01.c "Create your restaurant" and the settings screens · branch `claude/cool-goodall-wrp3w2`
 - **What now works:** a new owner creates their first restaurant (name, web address with a
