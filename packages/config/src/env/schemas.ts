@@ -226,6 +226,14 @@ export const seedEnvSchema = z
     DATABASE_URL_ADMIN: url,
     BETTER_AUTH_SECRET: requiredString,
     SUPER_ADMIN_EMAILS: csv(z.email()),
+    // Storage is optional: without it the seed leaves out the dish photos (P2-T02.c).
+    S3_ENDPOINT: optionalUrl,
+    S3_REGION: storage.S3_REGION,
+    S3_ACCESS_KEY_ID: optionalString,
+    S3_SECRET_ACCESS_KEY: optionalString,
+    S3_BUCKET_PUBLIC: optionalString,
+    S3_BUCKET_PRIVATE: optionalString,
+    S3_FORCE_PATH_STYLE: storage.S3_FORCE_PATH_STYLE,
   })
   .superRefine(refineSecrets(['BETTER_AUTH_SECRET']));
 

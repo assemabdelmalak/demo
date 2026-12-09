@@ -79,6 +79,17 @@ describe('database credentials', () => {
         .sort(),
     ).toEqual(['DATABASE_URL', 'DATABASE_URL_ADMIN']);
   });
+
+  it('lets the seed run without storage, leaving the photos out', () => {
+    const { S3_ENDPOINT: _endpoint, S3_ACCESS_KEY_ID: _key, ...rest } = example;
+    const without = parseEnv('seed', rest);
+    expect(without.ok && [without.env.S3_ENDPOINT, without.env.S3_ACCESS_KEY_ID]).toEqual([
+      undefined,
+      undefined,
+    ]);
+    const full = parseEnv('seed', example);
+    expect(full.ok && full.env.S3_BUCKET_PUBLIC).toBe(example.S3_BUCKET_PUBLIC);
+  });
 });
 
 describe('parseEnv', () => {

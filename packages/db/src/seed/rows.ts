@@ -17,6 +17,7 @@ import {
   type SeedSession,
 } from './data.js';
 import { SEED_EPOCH, seedId, seedQrToken } from './ids.js';
+import { seedPhotoAssetId } from './photos.js';
 
 import type * as schema from '../schema/index.js';
 
@@ -116,8 +117,15 @@ export interface TenantRows {
   menuItemModifierGroups: Insert<typeof schema.menuItemModifierGroups>[];
 }
 
-/** `secret` keys the QR tokens (see `seedQrToken`). */
-export function buildTenantRows(secret: string): TenantRows {
+/**
+ * `secret` keys the QR tokens (see `seedQrToken`). `photoDishes` are the dishes whose photo the
+ * seed has put in storage (`photos.ts`); the others show no image, as SEED_DATA asks.
+ */
+export function buildTenantRows(
+  secret: string,
+  { photoDishes = [] }: { photoDishes?: readonly string[] } = {},
+): TenantRows {
+  for (const dish of photoDishes) dishOf(dish);
   const owner = SEED_IDS.users.owner;
 
   const restaurants: TenantRows['restaurants'] = [
@@ -259,7 +267,7 @@ export function buildTenantRows(secret: string): TenantRows {
       description: null,
       position,
       basePriceMinor: dish.priceMinor,
-      imageAssetId: null,
+      imageAssetId: photoDishes.includes(dish.key) ? seedPhotoAssetId(dish.key) : null,
       isAvailable: true,
       isVisible: true,
       availabilitySchedule: null,

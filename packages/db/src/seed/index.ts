@@ -1,6 +1,16 @@
 export * from './data.js';
 export { base32Encode, SEED_EPOCH, seedId, seedQrToken, seedTotpSecret } from './ids.js';
 export {
+  loadSeedPhotos,
+  SEED_ASSETS_DIR,
+  type SeedPhoto,
+  seedPhotoAssetId,
+  seedPhotoKeys,
+  seedPhotoRow,
+  type SeedStorage,
+  uploadSeedPhotos,
+} from './photos.js';
+export {
   accountId,
   allergenStatuses,
   buildSessionRows,
