@@ -31,6 +31,7 @@ import { HealthModule } from './health/health.module';
 import { IdempotencyModule } from './idempotency/idempotency.module';
 import { type IdempotencyOptions } from './idempotency/idempotency.store';
 import { MailModule } from './mail/mail.module';
+import { MenuModule } from './menu/menu.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { OutboxModule } from './outbox/outbox.module';
 import { QueuesModule } from './queues/queues.module';
@@ -122,6 +123,7 @@ export class AppModule {
         AuthModule.register(options.auth),
         OrganizationsModule,
         RestaurantsModule,
+        MenuModule,
         AssetsModule,
         StaffModule.register(options.staff),
         AdminModule,

@@ -278,6 +278,42 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
       );
       if (!assetRow) throw new Error('no asset row');
       storage.upload(assetRow.bucket, assetRow.key, new Uint8Array([1, 2, 3, 4]), 'image/png');
+      // Menu rows (P2-T03). A delete answered once is a 404 the next time, so each caller of a
+      // delete row gets its own category or station.
+      const menuBase = `/v1/restaurants/${restaurantA.id}`;
+      const newCategory = async (name: string) => {
+        const res = await t.owner.client.post(
+          `${menuBase}/categories`,
+          { name: { en: name } },
+          key(),
+        );
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      const newStation = async (name: string) => {
+        const res = await t.owner.client.post(
+          `${menuBase}/kitchen-stations`,
+          { name: { en: name } },
+          key(),
+        );
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      const categoryId = await newCategory('Mezze');
+      const stationId = await newStation('Grill');
+      const doomedCategories: string[] = [];
+      const doomedStations: string[] = [];
+      for (const caller of CALLERS) {
+        doomedCategories.push(await newCategory(`Gone ${caller}`));
+        doomedStations.push(await newStation(`Gone ${caller}`));
+      }
+      // Fixed now: the order row runs before any row that adds or removes a category.
+      const categoryOrder = [...doomedCategories, categoryId].reverse();
+      const takeOne = (ids: string[]) => {
+        const id = ids.shift();
+        if (!id) throw new Error('ran out of rows to delete');
+        return id;
+      };
 
       // prettier-ignore
       const ROWS: readonly Row[] = [
@@ -338,6 +374,29 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [200, 200, 403, 403, 403, 404, 401] },
         { name: 'GET /v1/assets/:id', method: 'GET', url: () => `/v1/assets/${assetId}`,
           expected: [200, 200, 403, 403, 403, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/menu', method: 'GET', url: () => `${menuBase}/menu`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/categories/order', method: 'PUT', url: () => `${menuBase}/categories/order`,
+          body: () => ({ ids: categoryOrder }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/categories', method: 'POST', url: () => `${menuBase}/categories`,
+          body: () => ({ name: { en: 'Grills' } }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/categories/:id', method: 'PATCH', url: () => `${menuBase}/categories/${categoryId}`,
+          body: () => ({ isVisible: false }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/categories/:id', method: 'DELETE', url: () => `${menuBase}/categories/${takeOne(doomedCategories)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/kitchen-stations', method: 'GET', url: () => `${menuBase}/kitchen-stations`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/kitchen-stations', method: 'POST', url: () => `${menuBase}/kitchen-stations`,
+          body: () => ({ name: { en: 'Bar' } }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/kitchen-stations/:id', method: 'PATCH', url: () => `${menuBase}/kitchen-stations/${stationId}`,
+          body: () => ({ name: { en: 'Charcoal grill' } }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/kitchen-stations/:id', method: 'DELETE', url: () => `${menuBase}/kitchen-stations/${takeOne(doomedStations)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },
         { name: 'GET /v1/health/live', method: 'GET', url: () => '/v1/health/live',
