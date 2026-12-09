@@ -62,6 +62,18 @@ describe('toApiFailure', () => {
     expect(toApiFailure(undefined, undefined)).toEqual({ kind: 'network' });
   });
 
+  it('keeps the finer reason a code carries, such as an upload refusal', () => {
+    expect(
+      toApiFailure(
+        { code: 'UPLOAD_REJECTED', reason: 'heic_not_supported', detail: 'HEIC photos…' },
+        new Response(null, { status: 422 }),
+      ),
+    ).toEqual({ kind: 'code', code: 'UPLOAD_REJECTED', status: 422, reason: 'heic_not_supported' });
+    expect(
+      toApiFailure({ code: 'UPLOAD_REJECTED', reason: 7 }, new Response(null, { status: 422 })),
+    ).toEqual({ kind: 'code', code: 'UPLOAD_REJECTED', status: 422 });
+  });
+
   it('keeps the fields a validation failure names, never its text', () => {
     const problem = {
       code: 'VALIDATION_FAILED',

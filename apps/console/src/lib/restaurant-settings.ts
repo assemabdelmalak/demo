@@ -37,6 +37,7 @@ export type RestaurantDetail = components['schemas']['RestaurantDetailDto'];
  */
 export const SETTINGS_SECTIONS = [
   'profile',
+  'images',
   'hours',
   'languages',
   'charges',

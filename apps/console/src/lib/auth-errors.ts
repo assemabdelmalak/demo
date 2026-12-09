@@ -15,6 +15,8 @@ export type Failure =
        * `openingHours.2.close`), so a form can mark them. The API's text is never shown.
        */
       fields?: string[];
+      /** The finer reason some codes carry, such as `UPLOAD_REJECTED`'s `heic_not_supported`. */
+      reason?: string;
     }
   | { kind: 'unknown'; status: number | null };
 
@@ -146,9 +148,14 @@ export function toApiFailure(problem: unknown, response: Response | undefined): 
   const code = field(problem, 'code');
   if (typeof code === 'string' && code !== '') {
     const fields = problemFields(problem);
-    return fields.length > 0
-      ? { kind: 'code', code, status: response.status, fields }
-      : { kind: 'code', code, status: response.status };
+    const reason = field(problem, 'reason');
+    return {
+      kind: 'code',
+      code,
+      status: response.status,
+      ...(fields.length > 0 ? { fields } : {}),
+      ...(typeof reason === 'string' && reason !== '' ? { reason } : {}),
+    };
   }
   return { kind: 'unknown', status: response.status };
 }

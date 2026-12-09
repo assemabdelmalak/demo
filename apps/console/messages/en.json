@@ -374,6 +374,19 @@
         "cancel": "Cancel"
       }
     },
+    "images": {
+      "title": "Logo and cover photo",
+      "description": "Diners see them at the top of your menu.",
+      "logo": "Logo",
+      "logoHint": "A square image works best, at least 320 pixels wide.",
+      "logoEmpty": "No logo yet",
+      "logoAlt": "Your restaurant's logo",
+      "cover": "Cover photo",
+      "coverHint": "A wide photo, at least 1280 pixels across. The menu shows it in a 16:9 frame.",
+      "coverEmpty": "No cover photo yet",
+      "coverAlt": "Your restaurant's cover photo",
+      "removed": "Removed. Publish your menu to show this to diners."
+    },
     "hours": {
       "title": "Opening hours",
       "hint": "A closing time before the opening time means you close after midnight.",
@@ -487,6 +500,7 @@
     },
     "sections": {
       "profile": "Profile",
+      "images": "Logo and cover",
       "hours": "Opening hours",
       "languages": "Languages",
       "charges": "Currency and charges",
@@ -499,5 +513,35 @@
     "en": "English",
     "ar": "Arabic",
     "fr": "French"
+  },
+  "upload": {
+    "choose": "Choose a photo",
+    "replace": "Replace photo",
+    "camera": "Take a photo",
+    "remove": "Remove",
+    "dropHint": "You can also drop a JPEG, PNG or WebP photo on the frame, up to {limit} MB.",
+    "dropActive": "Drop the photo here",
+    "uploading": "Uploading… {percent}%",
+    "processing": "Preparing your photo…",
+    "progressLabel": "Upload progress",
+    "retry": "Try again",
+    "checkAgain": "Check again",
+    "dismiss": "Dismiss",
+    "problem": {
+      "typeNotAllowed": "This type of file can't be used. Choose a JPEG, PNG or WebP photo.",
+      "heic": "HEIC photos can't be used. Choose the photo again from your photo library, which sends it as a JPEG, or save it as a JPEG first.",
+      "tooLarge": "This photo is larger than {limit} MB. Choose a smaller one.",
+      "empty": "This file is empty. Choose another one.",
+      "changed": "The photo changed while it was uploading. Try again.",
+      "notImage": "This file isn't really a JPEG, PNG or WebP photo. Choose another one.",
+      "unreadable": "This photo can't be opened. It may be damaged or incomplete. Choose another one.",
+      "tooManyPixels": "This photo has too many pixels to prepare. Choose a smaller one.",
+      "retry": "The upload didn't finish. Try again.",
+      "slow": "Your photo is taking longer than usual to prepare. Check again in a minute.",
+      "network": "You seem to be offline. Check your connection and try again.",
+      "signedOut": "You've been signed out. Sign in again, then try again.",
+      "forbidden": "Only owners and managers can upload photos.",
+      "generic": "Something went wrong with the upload. Try again."
+    }
   }
 }

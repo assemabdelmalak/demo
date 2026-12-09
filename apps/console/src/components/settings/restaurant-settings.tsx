@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { ChargesSection } from './charges-section';
 import { ExchangeRateSection } from './exchange-rate-section';
+import { ImagesSection } from './images-section';
 import { LanguagesSection } from './languages-section';
 import { OpeningHoursSection } from './opening-hours-section';
 import { OrderingSection } from './ordering-section';
@@ -30,6 +31,7 @@ export function RestaurantSettings({
   return (
     <div className="flex flex-col gap-6">
       <ProfileSection {...props} menuLinkBase={menuLinkBase} />
+      <ImagesSection {...props} />
       <OpeningHoursSection {...props} />
       <LanguagesSection {...props} />
       <ChargesSection {...props} />

@@ -12,9 +12,9 @@ import { requireRestaurant } from '@/lib/restaurant.server';
 export const generateMetadata = () => pageMetadata('nav.settings');
 
 /**
- * Restaurant settings (P2-T01.c): profile, opening hours, languages, currency and charges, the
- * exchange rate, ordering and theme. Logo and cover arrive with uploads (P2-T02). Owners and
- * managers may change all of it (`restaurant.update`).
+ * Restaurant settings (P2-T01.c): profile, logo and cover (P2-T02.c), opening hours, languages,
+ * currency and charges, the exchange rate, ordering and theme. Owners and managers may change
+ * all of it (`restaurant.update`; uploading needs `assets.manage`, which both have).
  */
 export default async function SettingsPage({ params }: { params: Promise<{ rid: string }> }) {
   const { rid } = await params;
