@@ -197,8 +197,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T04.b
-  (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T05 + P2-T06 from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T05 +
+  P2-T06 (session branch `claude/cool-goodall-wrp3w2`, identical to it). Start P2-T07.a from
   `origin/phase/02-restaurant-menu`.
 
 ---
