@@ -566,8 +566,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     never breaks an open ticket.
   - ~~Still no "unsaved changes" warning~~ (done in P2-T04.b for the category sheet, the dish
     drawer and settings).
-  - The demo restaurant enables French, so every seeded category shows "No French name" until
-    French names are seeded or French is switched off (SEED_DATA has none).
+  - ~~The demo restaurant enables French~~: French is off for the demo since 2026-12-09
+    (owner); it is still supported for any restaurant.
   - Category changes reach diners only at the next publish (P2-T08); the menu page says so.
   - The keyboard-drag browser test depends on dnd-kit's timing (§7). A dnd-kit upgrade that
     changes it would show up as that test failing in Arabic first.
@@ -600,8 +600,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     then discarded stays in storage unattached, like a replaced logo (the asset clean-up above).
   - Quick edit in the dish list changes the name in one language (the console's, if the
     restaurant shows it, else the default); other languages are edited in the drawer.
-  - Every seeded dish shows "No French name", like the categories (French is enabled and
-    SEED_DATA has no French names). Seed French names or switch French off for the demo.
+  - ~~Every seeded dish shows "No French name"~~: French is off for the demo (owner,
+    2026-12-09).
   - Buttons now take their hover colour from `--primary-hover`, which `themeCssVariables` computes
     for any owner colour. A new place that sets `--primary` (a new theme or preset) must set
     `--primary-hover` too, or hover falls back to the Zaatar green; `theme.test.ts` checks the

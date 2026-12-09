@@ -25,7 +25,8 @@ Phase 2 — Restaurant setup and menu management (console): **plan approved on 2
 - [x] **Where the logo and cover sit in Settings:** their own section right after Profile (P2-T02.c, ADR-040). **Owner chose this layout (A) 2026-12-09** after side-by-side screenshots.
 - [x] **Logo and cover save as soon as they are uploaded**, with no Save button (P2-T02.c, ADR-040). **Owner confirmed 2026-12-09.**
 - [ ] **Kitchen stations have their own section** on the menu page instead of add, rename and delete inside the category's station picker as the plan said (P2-T03, ADR-038, marked for review). Say if you want them in the picker.
-- [ ] **Where the dishes sit on the menu page:** a Dishes section with every category's dishes in groups, each with its own "Add dish" (built, P2-T04.b, ADR-038), or one category at a time chosen with chips above the list. Side-by-side screenshots were sent with the P2-T04.b report; say if you want the second.
+- [x] **Where the dishes sit on the menu page:** one category at a time, picked with chips above the list (P2-T04.b, ADR-038). **Owner chose this (B) 2026-12-09** after side-by-side screenshots of it and of one long list.
+- [x] **French in the demo restaurant:** switched off; the demo has no French text (SEED_DATA). **Owner decided 2026-12-09.** French stays available to any restaurant.
 - [ ] **Seed photos:** two placeholder photos drawn by code are in use (hummus and knefeh, P2-T02.c); send two real dish photos if you want them instead.
 - [x] **Menu link for an Arabic name:** the owner types the end of the link; the console suggests one only from a name in Latin letters, since a transliteration would be a guess (P2-T01.c, ADR-047; called "Menu link" since ADR-048). **Owner confirmed 2026-12-09:** nothing is transliterated automatically; the owner types it.
 
