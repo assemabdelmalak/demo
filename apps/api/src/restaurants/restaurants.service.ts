@@ -12,6 +12,7 @@ import {
   DEFAULT_THEME_PRESET,
   DomainError,
   type ExchangeRateList,
+  type ImageView,
   type ExchangeRateView,
   type ListExchangeRatesQuery,
   type ListRestaurantsQuery,
@@ -30,6 +31,7 @@ import {
   type UpdateRestaurantInput,
 } from '@radd/shared';
 
+import { AssetImagesService } from '../assets/asset-images.service';
 import { AuditService } from '../audit/audit.service';
 import { OutboxService } from '../outbox/outbox.service';
 
@@ -37,13 +39,22 @@ export function toRestaurantView(row: RestaurantRow): RestaurantView {
   return restaurantSchema.parse({ ...row, createdAt: row.createdAt.toISOString() });
 }
 
-export function toRestaurantDetail(row: RestaurantDetailRow): RestaurantDetail {
+/** The images settings can attach; each is shown from the asset its ID names. */
+const IMAGE_SETTINGS = ['logoAssetId', 'coverAssetId'] as const;
+
+export function toRestaurantDetail(
+  row: RestaurantDetailRow,
+  images: ReadonlyMap<string, ImageView> = new Map(),
+): RestaurantDetail {
   // Saved themes are validated; an older or hand-edited one falls back to the default preset
   // rather than failing every read of the restaurant.
   const theme = restaurantThemeSchema.safeParse(row.theme);
+  const image = (assetId: string | null) => (assetId ? (images.get(assetId) ?? null) : null);
   return restaurantDetailSchema.parse({
     ...row,
     theme: theme.success ? theme.data : { preset: DEFAULT_THEME_PRESET },
+    logo: image(row.logoAssetId),
+    cover: image(row.coverAssetId),
     slugChangedAt: row.slugChangedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -85,7 +96,13 @@ export class RestaurantsService {
     private readonly restaurants: RestaurantsRepository,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly images: AssetImagesService,
   ) {}
+
+  /** The restaurant with its logo and cover as diners will see them. */
+  private async detail(row: RestaurantDetailRow): Promise<RestaurantDetail> {
+    return toRestaurantDetail(row, await this.images.views([row.logoAssetId, row.coverAssetId]));
+  }
 
   async create(actor: MemberActor, input: CreateRestaurantInput): Promise<RestaurantView> {
     assertCan(actor, 'restaurant.create');
@@ -114,7 +131,7 @@ export class RestaurantsService {
     assertCan(actor, 'restaurant.read');
     const row = await this.restaurants.findDetail(restaurantId);
     if (!row) throw new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
-    return toRestaurantDetail(row);
+    return this.detail(row);
   }
 
   /**
@@ -130,7 +147,7 @@ export class RestaurantsService {
     // Locked until commit, so a concurrent update cannot also pass the slug and language checks.
     const row = await this.restaurants.findDetail(restaurantId, { forUpdate: true });
     if (!row) throw new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
-    const before = toRestaurantDetail(row);
+    const before = await this.detail(row);
 
     const issues = restaurantSettingsIssues({
       defaultLocale: patch.defaultLocale ?? before.defaultLocale,
@@ -145,6 +162,11 @@ export class RestaurantsService {
     const changes = changedSettings(before, patch);
     const keys = Object.keys(changes);
     if (keys.length === 0) return before;
+    // A newly attached image must be one of ours and processed; removing one (null) always works.
+    for (const field of IMAGE_SETTINGS) {
+      const assetId = changes[field];
+      if (assetId) await this.images.assertAttachable(assetId, field);
+    }
 
     const slugChanged = changes.slug !== undefined;
     if (changes.slug !== undefined) {
@@ -165,7 +187,7 @@ export class RestaurantsService {
     if (result.status === 'not_found') {
       throw new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
     }
-    const after = toRestaurantDetail(result.row);
+    const after = await this.detail(result.row);
     const audited = slugChanged ? [...keys, 'slugChangedAt'] : keys;
     await this.audit.record(
       {

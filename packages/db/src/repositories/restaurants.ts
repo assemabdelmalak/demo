@@ -23,15 +23,10 @@ export interface RestaurantRow {
   createdAt: Date;
 }
 
-/** Every column the console's settings read; AI settings and assets have their own endpoints. */
+/** Every column the console's settings read; AI settings have their own endpoints. */
 export type RestaurantDetailRow = Omit<
   typeof restaurants.$inferSelect,
-  | 'aiAssistantEnabled'
-  | 'aiSettings'
-  | 'logoAssetId'
-  | 'coverAssetId'
-  | 'publishedMenuVersionId'
-  | 'deletedAt'
+  'aiAssistantEnabled' | 'aiSettings' | 'publishedMenuVersionId' | 'deletedAt'
 >;
 
 export interface ExchangeRateRow {
@@ -61,8 +56,6 @@ const columns = {
 const {
   aiAssistantEnabled: _ai,
   aiSettings: _aiSettings,
-  logoAssetId: _logo,
-  coverAssetId: _cover,
   publishedMenuVersionId: _published,
   deletedAt: _deleted,
   ...detailColumns

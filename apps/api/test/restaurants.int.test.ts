@@ -123,10 +123,13 @@ describe.skipIf(!runtime.ready)('restaurant settings (P2-T01, ADR-037)', () => {
       openingHours: [],
       timezone: 'Asia/Beirut',
       slugChangedAt: null,
+      logoAssetId: null,
+      coverAssetId: null,
+      logo: null,
+      cover: null,
     });
-    // AI settings and assets have their own endpoints.
+    // AI settings have their own endpoints.
     expect(Object.keys(res.json<object>())).not.toContain('aiSettings');
-    expect(Object.keys(res.json<object>())).not.toContain('logoAssetId');
   });
 
   it('saves a section, audits only what changed and replays the same key', async () => {
@@ -441,6 +444,134 @@ describe.skipIf(!runtime.ready)('restaurant settings (P2-T01, ADR-037)', () => {
         a.orgId,
       ]),
     ).toEqual([{ n: 2 }]);
+  });
+
+  /** An asset row as the worker leaves it (P2-T02.b), written past RLS for the test. */
+  async function asset(
+    orgId: string,
+    {
+      kind = 'image',
+      status = 'ready',
+      deleted = false,
+    }: { kind?: string; status?: string; deleted?: boolean } = {},
+  ): Promise<string> {
+    const id = uuidv7();
+    const ready = status === 'ready' && kind === 'image';
+    await query(
+      `insert into assets (id, organization_id, kind, bucket, storage_key, mime, bytes, width,
+         height, thumbhash, variants, status, failure_reason, original_filename, deleted_at)
+       values ($1, $2, $3, 'radd-private', $4, $5, 1000, $6, $7, $8, $9, $10, $11, 'x', $12)`,
+      [
+        id,
+        orgId,
+        kind,
+        `uploads/${orgId}/${id}`,
+        kind === 'image' ? 'image/jpeg' : 'application/pdf',
+        ready ? 800 : null,
+        ready ? 600 : null,
+        ready ? 'YJqGPQw7sFlslqhFafSE+Q6oJ1h2iHB2Rw' : null,
+        JSON.stringify(
+          ready
+            ? [320, 640].flatMap((width) =>
+                ['avif', 'webp'].map((format) => ({
+                  format,
+                  width,
+                  key: `${orgId}/${id}/${String(width)}.${format}`,
+                  bytes: 100,
+                })),
+              )
+            : [],
+        ),
+        status,
+        status === 'failed' ? 'unreadable' : null,
+        deleted ? new Date() : null,
+      ],
+    );
+    return id;
+  }
+
+  it('attaches a processed logo and cover, shows them, and removes them', async () => {
+    const a = await owner('images');
+    const { id } = await restaurant(a);
+    const logo = await asset(a.orgId);
+    const cover = await asset(a.orgId);
+
+    const res = await patch(a, id, { logoAssetId: logo, coverAssetId: cover });
+    expect(res.statusCode, res.body).toBe(200);
+    const cdn = testEnv().CDN_PUBLIC_URL.replace(/\/+$/, '');
+    expect(res.json()).toMatchObject({
+      logoAssetId: logo,
+      coverAssetId: cover,
+      logo: {
+        assetId: logo,
+        width: 800,
+        height: 600,
+        thumbhash: 'YJqGPQw7sFlslqhFafSE+Q6oJ1h2iHB2Rw',
+        variants: [
+          { format: 'avif', width: 320, url: `${cdn}/${a.orgId}/${logo}/320.avif` },
+          { format: 'webp', width: 320, url: `${cdn}/${a.orgId}/${logo}/320.webp` },
+          { format: 'avif', width: 640, url: `${cdn}/${a.orgId}/${logo}/640.avif` },
+          { format: 'webp', width: 640, url: `${cdn}/${a.orgId}/${logo}/640.webp` },
+        ],
+      },
+      cover: { assetId: cover },
+    });
+    // The original stays private: no link to the uploads bucket anywhere.
+    expect(res.body).not.toContain('uploads/');
+    expect((await a.client.get(`/v1/restaurants/${id}`)).json()).toEqual(res.json());
+    expect(await audits('restaurant.update', id)).toMatchObject([
+      {
+        before: { logoAssetId: null, coverAssetId: null },
+        after: { logoAssetId: logo, coverAssetId: cover },
+      },
+    ]);
+
+    // An image deleted later is not shown, rather than shown broken.
+    await query('update assets set deleted_at = now() where id = $1', [cover]);
+    expect((await a.client.get(`/v1/restaurants/${id}`)).json()).toMatchObject({
+      coverAssetId: cover,
+      cover: null,
+    });
+
+    const removed = await patch(a, id, { logoAssetId: null, coverAssetId: null });
+    expect(removed.statusCode, removed.body).toBe(200);
+    expect(removed.json()).toMatchObject({
+      logoAssetId: null,
+      coverAssetId: null,
+      logo: null,
+      cover: null,
+    });
+  });
+
+  it('refuses a file that is not a processed image of this organisation', async () => {
+    const a = await owner('images-refused');
+    const b = await owner('images-other');
+    const { id } = await restaurant(a);
+    const before = await query('select * from restaurants where id = $1', [id]);
+    const cases: [string, string, number, string][] = [
+      ['still processing', await asset(a.orgId, { status: 'pending' }), 409, 'ASSET_NOT_READY'],
+      ['failed', await asset(a.orgId, { status: 'failed' }), 409, 'ASSET_NOT_READY'],
+      ['a PDF', await asset(a.orgId, { kind: 'pdf' }), 400, 'VALIDATION_FAILED'],
+      ['deleted', await asset(a.orgId, { deleted: true }), 400, 'VALIDATION_FAILED'],
+      ['unknown', uuidv7(), 400, 'VALIDATION_FAILED'],
+      // Another organisation's image answers exactly like one that does not exist.
+      ["another organisation's", await asset(b.orgId), 400, 'VALIDATION_FAILED'],
+    ];
+    for (const [label, assetId, status, code] of cases) {
+      for (const field of ['logoAssetId', 'coverAssetId']) {
+        const res = await patch(a, id, { [field]: assetId });
+        expect(res.statusCode, `${label} ${field}`).toBe(status);
+        const problem = res.json<{ code: string; errors?: { path: string }[] }>();
+        expect(problem.code, label).toBe(code);
+        if (code === 'VALIDATION_FAILED') {
+          expect(problem.errors?.map((error) => error.path)).toEqual([field]);
+        }
+      }
+    }
+    const malformed = await patch(a, id, { logoAssetId: 'logo.png' });
+    expect(malformed.statusCode).toBe(400);
+    expect(await query('select * from restaurants where id = $1', [id])).toEqual(before);
+    expect(await audits('restaurant.update', id)).toEqual([]);
   });
 
   it("never reads or changes another organisation's restaurant", async () => {

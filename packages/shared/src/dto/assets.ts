@@ -164,3 +164,16 @@ export const assetSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type AssetView = z.infer<typeof assetSchema>;
+
+/**
+ * A processed image where it is used (a restaurant's logo and cover, a dish's photo): only what a
+ * page needs to show it. Only a `ready` image can be attached, so its size is always known.
+ */
+export const imageViewSchema = z.object({
+  assetId: z.uuid(),
+  width: z.int(),
+  height: z.int(),
+  thumbhash: nullableText('Placeholder shown while the image loads'),
+  variants: z.array(assetVariantSchema),
+});
+export type ImageView = z.infer<typeof imageViewSchema>;

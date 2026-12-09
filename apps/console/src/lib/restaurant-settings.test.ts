@@ -58,6 +58,10 @@ const restaurant: RestaurantDetail = {
   requireStaffApproval: true,
   lockNewJoinersDefault: false,
   theme: { preset: 'zaatar' },
+  logoAssetId: null,
+  coverAssetId: null,
+  logo: null,
+  cover: null,
   slugChangedAt: null,
   updatedAt: '2026-12-08T10:00:00.000Z',
 };

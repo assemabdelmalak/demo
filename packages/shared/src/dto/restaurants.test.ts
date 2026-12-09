@@ -48,6 +48,20 @@ describe('updateRestaurantSchema (ADR-037)', () => {
     }
   });
 
+  it('takes a logo and a cover by asset ID, or null to remove one', () => {
+    const id = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
+    expect(ok({ logoAssetId: id })).toBe(true);
+    expect(ok({ coverAssetId: id, logoAssetId: null })).toBe(true);
+    for (const patch of [
+      { logoAssetId: 'logo.png' },
+      { coverAssetId: '' },
+      { logo: { assetId: id } },
+      { cover: null },
+    ]) {
+      expect(ok(patch), JSON.stringify(patch)).toBe(false);
+    }
+  });
+
   it('allows only the LBP rounding steps 0, 1000, 5000 and 10000', () => {
     for (const step of [0, 1_000, 5_000, 10_000]) expect(ok({ lbpRoundingStep: step })).toBe(true);
     for (const step of [500, 2_000, 2_500, 50_000, -1_000, 1_000.5]) {

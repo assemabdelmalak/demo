@@ -5,6 +5,7 @@ import { type Locale, LOCALES } from '../i18n.js';
 import { localizedTextSchema } from '../localized-text.js';
 import { openingHoursSchema, openingHoursSlotSchema } from '../opening-hours.js';
 import { restaurantThemeSchema, THEME_PRESETS } from '../theme.js';
+import { imageViewSchema } from './assets.js';
 import { nullableText } from './view.js';
 
 /** The restaurant's public handle in diner URLs (DATA_MODEL §3: `[a-z0-9-]{3,48}`). */
@@ -107,7 +108,7 @@ const cityOrHandle = z.string().trim().min(1).max(100);
 
 // ── Settings, by console section ────────────────────────────────────────────────────────────
 
-/** Profile: what diners read about the restaurant. Logo and cover arrive with assets (P2-T02). */
+/** Profile: what diners read about the restaurant. The logo and cover are set on their own. */
 export const restaurantProfileSettingsSchema = z.strictObject({
   name: localizedTextSchema(100),
   /** Changeable once after creation (ADR-037): `409 SLUG_LOCKED` afterwards. */
@@ -151,12 +152,22 @@ export const restaurantOrderingSettingsSchema = z.strictObject({
 
 export const restaurantThemeSettingsSchema = z.strictObject({ theme: restaurantThemeSchema });
 
+/**
+ * Logo and cover (P2-T02.c): an uploaded image of the organisation that the worker has made
+ * `ready`, or null for none. The API checks the asset; the database keeps it in the organisation.
+ */
+export const restaurantImageSettingsSchema = z.strictObject({
+  logoAssetId: z.uuid().nullable(),
+  coverAssetId: z.uuid().nullable(),
+});
+
 const settingsShape = {
   ...restaurantProfileSettingsSchema.shape,
   ...restaurantLanguageSettingsSchema.shape,
   ...restaurantChargeSettingsSchema.shape,
   ...restaurantOrderingSettingsSchema.shape,
   ...restaurantThemeSettingsSchema.shape,
+  ...restaurantImageSettingsSchema.shape,
 };
 
 /** Every setting `PATCH /restaurants/{rid}` may change. */
@@ -280,6 +291,12 @@ export const restaurantDetailSchema = restaurantSchema.extend({
   requireStaffApproval: z.boolean(),
   lockNewJoinersDefault: z.boolean(),
   theme: z.object({ preset: z.enum(THEME_PRESETS), primaryColor: z.string().optional() }),
+  logoAssetId: z.uuid().nullable(),
+  coverAssetId: z.uuid().nullable(),
+  /** The logo as diners will see it; null when there is none. */
+  logo: imageViewSchema.nullable(),
+  /** The cover photo as diners will see it; null when there is none. */
+  cover: imageViewSchema.nullable(),
   /** Set once the slug has been changed; it cannot change again (ADR-037). */
   slugChangedAt: z.iso.datetime().nullable(),
   updatedAt: z.iso.datetime(),

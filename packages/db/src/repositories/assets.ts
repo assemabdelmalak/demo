@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
 import { type AssetFailureReason, type AssetKind } from '@radd/shared';
 
@@ -62,6 +62,28 @@ export class AssetsRepository extends BaseTenantRepository {
       .returning(columns);
     if (!row) throw new Error('asset insert returned no row');
     return row;
+  }
+
+  /**
+   * The images among `assetIds` that can be shown: processed (`ready`, with their size) and not
+   * deleted. Others are left out, so a caller shows nothing rather than a broken image.
+   */
+  async findReadyImages(assetIds: readonly string[]): Promise<AssetRow[]> {
+    if (assetIds.length === 0) return [];
+    return this.tx
+      .select(columns)
+      .from(assets)
+      .where(
+        and(
+          inArray(assets.id, [...assetIds]),
+          eq(assets.organizationId, this.organizationId),
+          eq(assets.kind, 'image'),
+          eq(assets.status, 'ready'),
+          isNotNull(assets.width),
+          isNotNull(assets.height),
+          isNull(assets.deletedAt),
+        ),
+      );
   }
 
   async findById(assetId: string): Promise<AssetRow | undefined> {

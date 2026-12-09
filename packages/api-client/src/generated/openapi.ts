@@ -546,6 +546,36 @@ export interface components {
                 preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                 primaryColor?: string;
             };
+            logoAssetId: string | null;
+            coverAssetId: string | null;
+            logo: {
+                /** Format: uuid */
+                assetId: string;
+                width: number;
+                height: number;
+                thumbhash: string | null;
+                variants: {
+                    /** @enum {string} */
+                    format: "avif" | "webp";
+                    width: number;
+                    /** Format: uri */
+                    url: string;
+                }[];
+            } | null;
+            cover: {
+                /** Format: uuid */
+                assetId: string;
+                width: number;
+                height: number;
+                thumbhash: string | null;
+                variants: {
+                    /** @enum {string} */
+                    format: "avif" | "webp";
+                    width: number;
+                    /** Format: uri */
+                    url: string;
+                }[];
+            } | null;
             slugChangedAt: string | null;
             /** Format: date-time */
             updatedAt: string;
@@ -605,6 +635,8 @@ export interface components {
                 preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                 primaryColor?: string;
             };
+            logoAssetId?: string | null;
+            coverAssetId?: string | null;
         };
         SetExchangeRateDto: {
             lbpRate: number;

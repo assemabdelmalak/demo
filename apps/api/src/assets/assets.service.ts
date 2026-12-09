@@ -20,6 +20,7 @@ import { AuditService } from '../audit/audit.service';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { QueueProducer } from '../queues/queue-producer';
 import { OBJECT_STORAGE } from '../storage/storage.module';
+import { variantViews } from './asset-images.service';
 
 const DETAIL: Record<UploadRejectionReason, string> = {
   type_not_allowed: 'This type of file is not accepted here',
@@ -45,7 +46,6 @@ export function uploadKey(organizationId: string, assetId: string): string {
 }
 
 export function toAssetView(row: AssetRow, cdnUrl: string): AssetView {
-  const base = cdnUrl.replace(/\/+$/, '');
   return assetSchema.parse({
     id: row.id,
     kind: row.kind,
@@ -55,11 +55,7 @@ export function toAssetView(row: AssetRow, cdnUrl: string): AssetView {
     width: row.width,
     height: row.height,
     thumbhash: row.thumbhash,
-    variants: row.variants.map((variant) => ({
-      format: variant.format,
-      width: variant.width,
-      url: `${base}/${variant.key}`,
-    })),
+    variants: variantViews(row.variants, cdnUrl),
     failureReason: row.failureReason,
     originalFilename: row.originalFilename,
     createdAt: row.createdAt.toISOString(),
