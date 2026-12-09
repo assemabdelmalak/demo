@@ -9,6 +9,7 @@ import { UserMenu } from './user-menu';
 
 import { LanguageSwitch } from '@/components/language-switch';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { UnsavedChangesProvider } from '@/components/unsaved/unsaved-changes';
 import { adminLinkFor, NAV_ITEMS, type NavItem, ownerNavItems, type Shell } from '@/lib/navigation';
 import { type ShellContext } from '@/lib/session.server';
 import { parseConsoleTheme, THEME_COOKIE } from '@/lib/theme';
@@ -94,7 +95,7 @@ export async function AppShell({
           <NavLinks links={links} label={t('shell.navLabel')} />
         </aside>
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 md:px-8">
-          {children}
+          <UnsavedChangesProvider>{children}</UnsavedChangesProvider>
         </main>
       </div>
     </div>

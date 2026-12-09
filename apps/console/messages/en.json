@@ -674,5 +674,11 @@
       "deleteUnused": "Nothing uses it yet.",
       "confirmDelete": "Delete station"
     }
+  },
+  "unsaved": {
+    "title": "Discard your changes?",
+    "description": "You have changes that aren't saved. If you go on, they are lost.",
+    "keep": "Keep editing",
+    "discard": "Discard changes"
   }
 }

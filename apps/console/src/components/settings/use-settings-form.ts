@@ -15,6 +15,7 @@ import { type components } from '@radd/api-client';
 import { useApiClient } from '@radd/api-client/react';
 import { useToast } from '@radd/ui';
 
+import { useUnsavedChanges } from '@/components/unsaved/unsaved-changes';
 import { type Failure, type Result, runApi } from '@/lib/auth-errors';
 import { signInHref } from '@/lib/navigation';
 import { type RestaurantDetail, serverFieldErrors } from '@/lib/restaurant-settings';
@@ -83,6 +84,7 @@ export function useSettingsForm<F extends FieldValues, O extends UpdateRestauran
     resolver,
     defaultValues: toForm(restaurant) as DefaultValues<F>,
   });
+  useUnsavedChanges(form.formState.isDirty);
 
   const submit = form.handleSubmit(async (input) => {
     setFailure(null);

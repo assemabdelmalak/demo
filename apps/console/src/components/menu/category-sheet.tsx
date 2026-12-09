@@ -2,7 +2,7 @@
 
 import { Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Controller, type Path, useForm, useWatch } from 'react-hook-form';
 
 import {
@@ -29,6 +29,7 @@ import { FailureAlert } from '@/components/auth/form-messages';
 import { SubmitButton } from '@/components/auth/submit-button';
 import { ChoiceField, SwitchField } from '@/components/settings/settings-section';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
+import { useGuardedClose, useUnsavedChanges } from '@/components/unsaved/unsaved-changes';
 import { type Failure, isCode } from '@/lib/auth-errors';
 import {
   type CategoryForm,
@@ -73,8 +74,17 @@ export function CategorySheet({
   onGone: () => Promise<void>;
 }) {
   const t = useTranslations('menu.category');
+  const guard = useGuardedClose(() => {
+    onOpenChange(false);
+  });
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (next) onOpenChange(true);
+        else guard.requestClose();
+      }}
+    >
       <SheetContent side="end" className="w-[min(28rem,100vw)]">
         <div className="flex items-start justify-between gap-2">
           <SheetTitle>{category ? t('editTitle') : t('newTitle')}</SheetTitle>
@@ -97,8 +107,10 @@ export function CategorySheet({
           }}
           onDelete={onDelete}
           onGone={onGone}
+          onDirtyChange={guard.setDirty}
         />
       </SheetContent>
+      {guard.dialog}
     </Sheet>
   );
 }
@@ -110,6 +122,7 @@ function CategoryFormBody({
   onSaved,
   onDelete,
   onGone,
+  onDirtyChange,
 }: {
   category: MenuCategory | null;
   draft: MenuDraft;
@@ -117,6 +130,7 @@ function CategoryFormBody({
   onSaved: (category: MenuCategory) => void;
   onDelete: (category: MenuCategory) => void;
   onGone: () => Promise<void>;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const t = useTranslations('menu.category');
   const { toast } = useToast();
@@ -132,8 +146,12 @@ function CategoryFormBody({
     register,
     getValues,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = form;
+  useUnsavedChanges(isDirty);
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
   const [names, limited] = useWatch({ control, name: ['name', 'limited'] });
   const locales = shownLocales(draft.enabledLocales, initial.name, names);
 

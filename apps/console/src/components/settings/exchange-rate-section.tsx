@@ -26,6 +26,7 @@ import { SectionFooter, SettingsSection } from './settings-section';
 import { useSignedOutRedirect } from './use-settings-form';
 
 import { FailureAlert, useFieldMessage } from '@/components/auth/form-messages';
+import { useUnsavedChanges } from '@/components/unsaved/unsaved-changes';
 import { type Failure, runApi } from '@/lib/auth-errors';
 import { formatDateTime, formatNumber } from '@/lib/numbers';
 import {
@@ -93,11 +94,12 @@ export function ExchangeRateSection({
     handleSubmit,
     reset,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<ExchangeRateForm, unknown, { lbpRate: number }>({
     resolver: exchangeRateResolver,
     defaultValues: { lbpRate: '' },
   });
+  useUnsavedChanges(isDirty);
 
   const onSubmit = async (input: { lbpRate: number }) => {
     setFailure(null);
