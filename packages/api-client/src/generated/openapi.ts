@@ -1231,6 +1231,18 @@ export interface components {
             dietTags?: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
             itemTags?: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
             kitchenStationId?: string | null;
+            variants?: {
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                /** @description Minor units of the restaurant's base currency: USD cents or whole LBP */
+                priceMinor: number;
+                isDefault: boolean;
+                /** Format: uuid */
+                id?: string;
+            }[];
         };
         ReplaceMenuItemVariantsDto: {
             variants: {

@@ -241,32 +241,34 @@ export const createMenuItemSchema = z.strictObject({
 export type CreateMenuItemInput = z.infer<typeof createMenuItemSchema>;
 
 /**
- * Any of the fields; text replaces the whole field, every language at once. A new `categoryId`
- * moves the dish to the end of that category. Sizes change through `PUT …/variants`.
- */
-export const updateMenuItemSchema = z
-  .strictObject(itemFields)
-  .partial()
-  .refine((patch) => Object.keys(patch).length > 0, { error: 'Change at least one field' });
-export type UpdateMenuItemInput = z.infer<typeof updateMenuItemSchema>;
-
-/**
  * The dish's whole list of sizes, in menu order; an empty list means one price. A size with an
  * `id` keeps it (orders placed with that size stay linked to it); one without is new; a size
  * left out is deleted.
  */
-export const replaceMenuItemVariantsSchema = z.strictObject({
-  variants: z
-    .array(newVariantSchema.extend({ id: z.uuid().optional() }))
-    .max(MAX_VARIANTS)
-    .refine(
-      (variants) => {
-        const ids = variants.flatMap((variant) => (variant.id ? [variant.id] : []));
-        return new Set(ids).size === ids.length;
-      },
-      { error: 'Each size only once' },
-    ),
-});
+const variantListSchema = z
+  .array(newVariantSchema.extend({ id: z.uuid().optional() }))
+  .max(MAX_VARIANTS)
+  .refine(
+    (variants) => {
+      const ids = variants.flatMap((variant) => (variant.id ? [variant.id] : []));
+      return new Set(ids).size === ids.length;
+    },
+    { error: 'Each size only once' },
+  );
+
+/**
+ * Any of the fields; text replaces the whole field, every language at once. A new `categoryId`
+ * moves the dish to the end of that category. `variants` replaces the sizes as
+ * `PUT …/variants` does, in the same save, so the price rule is checked on the dish as it will
+ * be (turning a dish with sizes into a free one, for instance).
+ */
+export const updateMenuItemSchema = z
+  .strictObject({ ...itemFields, variants: variantListSchema })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, { error: 'Change at least one field' });
+export type UpdateMenuItemInput = z.infer<typeof updateMenuItemSchema>;
+
+export const replaceMenuItemVariantsSchema = z.strictObject({ variants: variantListSchema });
 export type ReplaceMenuItemVariantsInput = z.infer<typeof replaceMenuItemVariantsSchema>;
 
 /** Every live dish of the category, each once, in the new order. */

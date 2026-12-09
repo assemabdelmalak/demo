@@ -157,7 +157,22 @@ describe('dish requests (P2-T04)', () => {
       imageAssetId: null,
     });
     expect(updateMenuItemSchema.safeParse({}).success).toBe(false);
-    expect(updateMenuItemSchema.safeParse({ variants: [] }).success).toBe(false);
+  });
+
+  it('may replace the sizes in the same save, each kept size once', () => {
+    const id = uuidv7();
+    expect(updateMenuItemSchema.parse({ variants: [], basePriceMinor: 0 })).toEqual({
+      variants: [],
+      basePriceMinor: 0,
+    });
+    expect(
+      updateMenuItemSchema.safeParse({
+        variants: [
+          { id, name: { en: 'S' }, priceMinor: 500, isDefault: true },
+          { id, name: { en: 'L' }, priceMinor: 800, isDefault: false },
+        ],
+      }).success,
+    ).toBe(false);
   });
 
   it('replaces sizes, keeping known ones by id, each only once', () => {

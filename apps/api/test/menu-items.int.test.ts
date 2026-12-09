@@ -637,6 +637,86 @@ describe.skipIf(!runtime.ready)('menu dishes and sizes (P2-T04, ADR-038, ADR-039
     expect(single.json()).toMatchObject({ basePriceMinor: 800, variants: [] });
   });
 
+  it('saves the fields and the sizes of a dish in one edit, the price rule on the result', async () => {
+    const a = await owner('one-save');
+    const rid = await restaurant(a);
+    const mezze = await category(a, rid);
+    const lemonade = await dish(a, rid, {
+      categoryId: mezze,
+      name: { en: 'Lemonade' },
+      basePriceMinor: undefined,
+      variants: [
+        { name: { en: 'Glass' }, priceMinor: 300, isDefault: true },
+        { name: { en: 'Jug' }, priceMinor: 900, isDefault: false },
+      ],
+    });
+    const [glass, jug] = lemonade.variants;
+    if (!glass || !jug) throw new Error('sizes missing');
+
+    // One save renames the dish and changes a size; one audit entry holds both.
+    const edited = await patch(a, rid, lemonade.id, {
+      name: { en: 'Fresh lemonade' },
+      variants: [
+        { id: glass.id, name: { en: 'Glass' }, priceMinor: 350, isDefault: true },
+        { id: jug.id, name: { en: 'Jug' }, priceMinor: 900, isDefault: false },
+      ],
+    });
+    expect(edited.statusCode, edited.body).toBe(200);
+    expect(edited.json()).toMatchObject({
+      name: { en: 'Fresh lemonade' },
+      contentVersion: 2,
+      variants: [{ id: glass.id, priceMinor: 350 }, { id: jug.id }],
+    });
+    expect(await audits('menu.item.update', lemonade.id)).toEqual([
+      expect.objectContaining({
+        before: expect.objectContaining({
+          name: { en: 'Lemonade' },
+          variants: [expect.objectContaining({ priceMinor: 300 }), expect.anything()],
+        }) as unknown,
+        after: expect.objectContaining({
+          name: { en: 'Fresh lemonade' },
+          variants: [expect.objectContaining({ priceMinor: 350 }), expect.anything()],
+        }) as unknown,
+      }),
+    ]);
+
+    // Sending the same sizes back changes nothing.
+    const same = await patch(a, rid, lemonade.id, {
+      variants: [
+        { id: glass.id, name: { en: 'Glass' }, priceMinor: 350, isDefault: true },
+        { id: jug.id, name: { en: 'Jug' }, priceMinor: 900, isDefault: false },
+      ],
+    });
+    expect(same.json()).toMatchObject({ contentVersion: 2 });
+    expect(await audits('menu.item.update', lemonade.id)).toHaveLength(1);
+
+    // Tagging it free while it still had priced sizes is refused; free with no sizes and a
+    // price of 0, in the same save, is accepted. Two separate saves could not get there.
+    const refused = await patch(a, rid, lemonade.id, { itemTags: ['free'] });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json<{ errors: { path: string }[] }>().errors.map((e) => e.path)).toEqual([
+      'variants.0.priceMinor',
+      'variants.1.priceMinor',
+    ]);
+    const free = await patch(a, rid, lemonade.id, {
+      itemTags: ['free'],
+      basePriceMinor: 0,
+      variants: [],
+    });
+    expect(free.statusCode, free.body).toBe(200);
+    expect(free.json()).toMatchObject({ itemTags: ['free'], basePriceMinor: 0, variants: [] });
+
+    // The size rules and the sizes' IDs are checked as on their own route.
+    for (const [variants, path] of [
+      [[{ name: { en: 'Glass' }, priceMinor: 0, isDefault: false }], 'variants'],
+      [[{ id: glass.id, name: { en: 'Glass' }, priceMinor: 0, isDefault: true }], 'variants.0.id'],
+    ] as const) {
+      const res = await patch(a, rid, lemonade.id, { variants });
+      expect(res.statusCode, JSON.stringify(variants)).toBe(400);
+      expect(res.json<{ errors: { path: string }[] }>().errors.map((e) => e.path)).toContain(path);
+    }
+  });
+
   it('keeps a new order of a category and refuses one made from an out-of-date list', async () => {
     const a = await owner('order');
     const rid = await restaurant(a);

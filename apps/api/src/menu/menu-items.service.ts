@@ -193,8 +193,9 @@ export class MenuItemsService {
   }
 
   /**
-   * Changes the given fields; the audit entry holds each changed field before and after. A new
-   * category puts the dish at its end. A new description clears the allergen confirmation.
+   * Changes the given fields, and the sizes when `variants` is given, in one save; the audit
+   * entry holds each changed field before and after. A new category puts the dish at its end. A
+   * new description clears the allergen confirmation.
    */
   async update(
     actor: MemberActor,
@@ -207,44 +208,56 @@ export class MenuItemsService {
     if (!current) throw itemNotFound();
     const [before] = await this.views([current]);
     if (!before) throw itemNotFound();
+    const { variants: nextVariants, ...fields } = patch;
     const changes = Object.fromEntries(
-      Object.entries(patch).filter(
+      Object.entries(fields).filter(
         ([key, value]) =>
           comparable(key, value) !== comparable(key, before[key as keyof MenuItemView]),
       ),
     ) as MenuItemChanges;
     const keys = Object.keys(changes) as (keyof MenuItemChanges)[];
-    if (keys.length === 0) return before;
+    const variantsChanged =
+      nextVariants !== undefined && variantKey(nextVariants) !== variantKey(current.variants);
+    if (keys.length === 0 && !variantsChanged) return before;
 
     const rules = await this.rules(restaurantId);
     const issues: MenuRuleIssue[] = [];
     if (changes.name) issues.push(...defaultLanguageNameIssues(changes.name, rules.defaultLocale));
-    if (changes.basePriceMinor !== undefined || changes.itemTags) {
+    if (variantsChanged) {
+      this.checkVariantIds(current, nextVariants);
+      issues.push(...dishVariantIssues(nextVariants, rules.defaultLocale));
+    }
+    // The price rule holds for the dish as it will be, sizes and tags included.
+    if (changes.basePriceMinor !== undefined || changes.itemTags || variantsChanged) {
       issues.push(
         ...dishPriceIssues(
           {
             basePriceMinor: changes.basePriceMinor ?? current.basePriceMinor,
             itemTags: changes.itemTags ?? current.itemTags,
-            variants: current.variants,
+            variants: variantsChanged ? nextVariants : current.variants,
           },
           rules.baseCurrency,
         ),
       );
     }
     assertNoIssues(issues);
-    if (changes.categoryId) {
-      await this.lockFor(restaurantId);
-      await this.checkCategory(restaurantId, changes.categoryId);
-    }
+    // Positions and sizes are numbered under the restaurant's lock.
+    if (changes.categoryId || variantsChanged) await this.lockFor(restaurantId);
+    if (changes.categoryId) await this.checkCategory(restaurantId, changes.categoryId);
     await this.checkStation(restaurantId, changes.kitchenStationId);
     if (changes.imageAssetId) {
       await this.images.assertAttachable(changes.imageAssetId, 'imageAssetId');
     }
 
-    const bumpContent = keys.some((key) => !KITCHEN_ONLY_FIELDS.has(key));
-    if (!(await this.items.update(restaurantId, itemId, changes, { bumpContent }))) {
-      throw itemNotFound();
+    const bumpContent = variantsChanged || keys.some((key) => !KITCHEN_ONLY_FIELDS.has(key));
+    if (keys.length > 0) {
+      if (!(await this.items.update(restaurantId, itemId, changes, { bumpContent }))) {
+        throw itemNotFound();
+      }
+    } else {
+      await this.items.bumpContent(restaurantId, itemId);
     }
+    if (variantsChanged) await this.items.replaceVariants(restaurantId, itemId, nextVariants);
     const invalidated =
       changes.description !== undefined
         ? (await this.allergens.reconcile([itemId])).includes(itemId)
@@ -253,6 +266,7 @@ export class MenuItemsService {
     const audited: string[] = [
       ...keys,
       ...(changes.categoryId ? ['position'] : []),
+      ...(variantsChanged ? ['variants'] : []),
       ...(invalidated ? ['allergensConfirmedAt', 'allergensNeedReview'] : []),
     ];
     await this.audit.record(
@@ -266,6 +280,19 @@ export class MenuItemsService {
       { restaurantId },
     );
     return after;
+  }
+
+  /** Each `id` in a list of sizes must be one of the dish's live sizes. */
+  private checkVariantIds(
+    current: MenuItemRow,
+    variants: readonly { id?: string | undefined }[],
+  ): void {
+    const known = new Set(current.variants.map((variant) => variant.id));
+    variants.forEach((variant, index) => {
+      if (variant.id && !known.has(variant.id)) {
+        throw invalid(`variants.${String(index)}.id`, 'This size is not one of the dish');
+      }
+    });
   }
 
   /** Soft delete: orders that name the dish keep it. */
@@ -341,12 +368,7 @@ export class MenuItemsService {
     if (!before) throw itemNotFound();
     if (variantKey(input.variants) === variantKey(current.variants)) return before;
 
-    const known = new Set(current.variants.map((variant) => variant.id));
-    input.variants.forEach((variant, index) => {
-      if (variant.id && !known.has(variant.id)) {
-        throw invalid(`variants.${String(index)}.id`, 'This size is not one of the dish');
-      }
-    });
+    this.checkVariantIds(current, input.variants);
     const rules = await this.rules(restaurantId);
     assertNoIssues([
       ...dishVariantIssues(input.variants, rules.defaultLocale),

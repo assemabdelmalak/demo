@@ -187,8 +187,8 @@ export class MenuController {
   }
 
   /**
-   * Any of the dish's fields. A new description asks for its allergens to be confirmed again;
-   * a new category puts it at that category's end.
+   * Any of the dish's fields, and its sizes (`variants`) in the same save. A new description asks
+   * for its allergens to be confirmed again; a new category puts it at that category's end.
    */
   @Patch('items/:id')
   @RequirePermission('menu.edit')
