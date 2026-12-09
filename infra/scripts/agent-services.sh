@@ -4,6 +4,8 @@
 #   PostgreSQL 16 on 5432  (CI and production use 17; two harness tests in @radd/config fail here
 #                           by design because they assert version 17 and pgvector)
 #   Redis on 6399 (apps, matches REDIS_URL below) and 6398 (integration tests)
+#   SeaweedFS S3 on 9000 (S3_ENDPOINT; integration tests make their own buckets in it), from the
+#                           same pinned image as infra/docker-compose.dev.yml (ADR-013, ADR-040)
 # It also bootstraps and migrates the dev database `radd` and creates `.env` if missing.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -32,6 +34,35 @@ for port in 6398 6399; do
       --save '' --appendonly no --daemonize yes >/dev/null
 done
 
+# SeaweedFS: GitHub downloads are blocked here, so the `weed` binary is taken from the pinned
+# image's layer through the registry API. The layer is fetched by its digest and checked.
+WEED_VERSION=4.48
+WEED_LAYER=sha256:c9cf6c474246ee1f61d48a7fd67d8c48016cd8a98aebcb9b048073dac3f41f79 # linux/amd64
+WEED_DIR="${RADD_AGENT_CACHE:-$HOME/.cache/radd-agent}/seaweedfs-$WEED_VERSION"
+WEED_DATA="${TMPDIR:-/tmp}/radd-agent-s3"
+if [ ! -x "$WEED_DIR/weed" ]; then
+  mkdir -p "$WEED_DIR"
+  token="$(curl -fsS "https://auth.docker.io/token?service=registry.docker.io&scope=repository:chrislusf/seaweedfs:pull" |
+    sed -E 's/.*"token":"([^"]+)".*/\1/')"
+  curl -fsSL -H "Authorization: Bearer $token" -o "$WEED_DIR/layer.tgz" \
+    "https://registry-1.docker.io/v2/chrislusf/seaweedfs/blobs/$WEED_LAYER"
+  echo "${WEED_LAYER#sha256:}  $WEED_DIR/layer.tgz" | sha256sum -c - >/dev/null
+  tar -xzf "$WEED_DIR/layer.tgz" -C "$WEED_DIR" --strip-components=2 usr/bin/weed
+  rm -f "$WEED_DIR/layer.tgz"
+fi
+if ! curl -fsS -o /dev/null http://127.0.0.1:9000/healthz 2>/dev/null; then
+  mkdir -p "$WEED_DATA"
+  nohup "$WEED_DIR/weed" mini -dir="$WEED_DATA" -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.port=9000 \
+    -s3.config="$ROOT/infra/seaweedfs/s3.json" \
+    -s3.allowedOrigins=http://localhost:3000,http://localhost:3001 \
+    -bucket=radd-assets,radd-private -master.telemetry=false -webdav=false \
+    >"$WEED_DATA/weed.log" 2>&1 &
+  for _ in $(seq 1 60); do
+    curl -fsS -o /dev/null http://127.0.0.1:9000/healthz 2>/dev/null && break
+    sleep 1
+  done
+fi
+
 # Dev database, built the production way (ADR-021): superuser bootstrap, then migrate as app_migrator.
 if ! psql_su -d postgres -tAc "select 1 from pg_database where datname = 'radd'" | grep -q 1; then
   psql_su -d postgres -c "CREATE DATABASE radd"
@@ -50,5 +81,5 @@ while IFS= read -r line; do
   grep -q "^${BASH_REMATCH[1]}=" "$ROOT/.env" || printf '%s\n' "$line" >> "$ROOT/.env"
 done < "$ROOT/.env.example"
 
-echo "postgres: $(as_pg "$PGB/pg_isready" -h "$RUN" -p 5432 | sed 's/.* - //')   redis 6398/6399: $(redis-cli -p 6398 -a valkey ping 2>/dev/null)/$(redis-cli -p 6399 -a valkey ping 2>/dev/null)"
+echo "postgres: $(as_pg "$PGB/pg_isready" -h "$RUN" -p 5432 | sed 's/.* - //')   redis 6398/6399: $(redis-cli -p 6398 -a valkey ping 2>/dev/null)/$(redis-cli -p 6399 -a valkey ping 2>/dev/null)   s3 9000: $(curl -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:9000/healthz 2>/dev/null || echo down)"
 echo "next: pnpm install && pnpm db:migrate   (the dev database needs migrating after schema changes)"

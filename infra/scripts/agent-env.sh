@@ -29,5 +29,6 @@ _radd_chromium="$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome 2>/dev/
 # Integration tests use these instead of Testcontainers (no Docker here). See agent-services.sh.
 export TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres
 export TEST_VALKEY_URL=redis://:valkey@127.0.0.1:6398/0
+export TEST_S3_URL=http://127.0.0.1:9000
 corepack enable >/dev/null 2>&1 || true
 unset _radd_node_version _radd_cache _radd_node_dir _radd_chromium

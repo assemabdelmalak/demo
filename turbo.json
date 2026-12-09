@@ -27,7 +27,13 @@
     "test:int": {
       "dependsOn": ["^build"],
       "cache": false,
-      "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*", "TEST_DATABASE_URL", "TEST_VALKEY_URL"]
+      "passThroughEnv": [
+        "DOCKER_*",
+        "TESTCONTAINERS_*",
+        "TEST_DATABASE_URL",
+        "TEST_VALKEY_URL",
+        "TEST_S3_URL"
+      ]
     }
   }
 }
