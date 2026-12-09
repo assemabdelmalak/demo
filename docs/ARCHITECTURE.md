@@ -321,7 +321,7 @@ In short:
 
 ## 11. Files and images
 
-- **Upload:** presigned PUT, direct to R2 (SeaweedFS locally), with content-type and size enforced by the presign policy. After upload, `POST /assets/{id}/complete` → worker validates magic bytes and processes.
+- **Upload (ADR-040):** `POST /assets/presign` creates a `pending` asset and a presigned PUT (10 minutes) direct to R2 (SeaweedFS locally) that signs the declared `Content-Type` and `Content-Length`. Originals go to the **private** bucket at `uploads/{orgId}/{assetId}`: phone photos can carry a location. After the upload, `POST /assets/{id}/complete` reads the stored size and type back (the API never relies on the bucket enforcing the signature), deletes a mismatch, and queues `image.process`; the worker validates the magic bytes and processes. HEIC is refused at presign. Storage sits behind `ObjectStorage` in `packages/storage` (S3 adapter and an in-memory one for tests).
 - **Variants:**
   - widths 320 / 640 / 1280
   - AVIF + WebP
@@ -330,7 +330,7 @@ In short:
   - EXIF stripped
 - **Buckets:**
   - `radd-assets` (public) — served at `cdn.<domain>`, immutable keys `/{orgId}/{assetId}/{variant}.{ext}`
-  - `radd-private` — imports and exports (backups use their own `radd-backups` bucket, DEPLOYMENT §7)
+  - `radd-private` — upload originals (`uploads/{orgId}/{assetId}`), imports and exports (backups use their own `radd-backups` bucket, DEPLOYMENT §7)
 
 ## 12. Observability
 

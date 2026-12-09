@@ -341,6 +341,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 **Do:**
 - `ObjectStorage` interface with an S3 implementation (`@aws-sdk/client-s3` + presigner) for SeaweedFS (local) and R2. Configure the client with `requestChecksumCalculation: 'WHEN_REQUIRED'` so presigned PUTs work on both (ADR-013).
 - `POST /assets/presign`: enforce type and size limits (images ≤ 10 MB jpeg/png/webp/heic; pdf ≤ 20 MB; xlsx/csv ≤ 5 MB).
+  - *Deviation (ADR-040):* HEIC is refused with its own message, because sharp's prebuilt binaries cannot decode it; iPhone browsers send JPEG when a page asks for images.
 - `complete` endpoint → `image.process` job:
   - sharp: auto-orient, strip metadata;
   - variants 320/640/1280 in AVIF + WebP;

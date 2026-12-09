@@ -57,9 +57,11 @@
 - **WAF:** managed ruleset on. Rate-limit rule of 600 req/min per IP on `/v1/public/*` (restaurants share Wi-Fi IPs) and 60 req/min per IP on `/v1/auth/*`.
 - **R2:**
   - `radd-assets` (public via `cdn.<domain>`)
-  - `radd-private` (imports, exports)
+  - `radd-private` (upload originals under `uploads/`, imports, exports)
   - `radd-backups` (Coolify target, lifecycle 30 days)
   - Create scoped API tokens per bucket.
+  - **CORS on `radd-private`** (ADR-040): the console uploads straight to it with a presigned PUT. Allow origin `https://app.<domain>` (that environment's `CONSOLE_PUBLIC_URL`), method `PUT`, header `Content-Type`, max age 3600. Nothing else: downloads go through the CDN or the API. Locally SeaweedFS gets the same through `-s3.allowedOrigins` in `infra/docker-compose.dev.yml`.
+  - Check once with a real upload that R2 refuses a PUT whose size or type differs from the presigned one (SeaweedFS does; the API reads the object back either way).
 - **Zero Trust (Access):** protect the Coolify dashboard at `coolify.<domain>`.
 
 ## 4. Environment variables

@@ -90,7 +90,7 @@ Every route declares its access policy: a permission action from `packages/share
 
 Error codes added in Phase 1 (`packages/shared/src/errors.ts`): `EMAIL_NOT_VERIFIED` (403), `NOT_A_MEMBER` (403), `ORG_SUSPENDED` (403), `ORG_LIMIT_REACHED` (409), `ALREADY_A_MEMBER` (409), `TWO_FACTOR_REQUIRED` (403), `DEVICE_REVOKED` (403), `PIN_LOCKED` (429, with `retryAfter` and `pinDisabled`). Better Auth's `PIN_SESSION_FORBIDDEN` and `INVALID_ID` appear only under `/v1/auth/*`.
 
-Error codes added in Phase 2: `SLUG_TAKEN` (409; the slug is in use by any restaurant, in any organisation, deleted ones included) and `SLUG_LOCKED` (409; the slug has already been changed once), ADR-037.
+Error codes added in Phase 2: `SLUG_TAKEN` (409; the slug is in use by any restaurant, in any organisation, deleted ones included) and `SLUG_LOCKED` (409; the slug has already been changed once), ADR-037. `UPLOAD_REJECTED` (422, with a `reason`: `type_not_allowed`, `heic_not_supported`, `too_large`, `not_uploaded`, `type_mismatch` or `size_mismatch`) and `ASSET_NOT_READY` (409; attaching an asset that is not processed yet), ADR-040.
 
 **Organisation and restaurants**
 - ✅ `GET /me` → `{ user, session, isSuperAdmin, memberships }`. Any signed-in user, PIN sessions included. `isSuperAdmin` uses the same rule as the admin guard (ADR-027), so the console shows the admin area exactly when the API would allow it.
@@ -108,10 +108,10 @@ Error codes added in Phase 2: `SLUG_TAKEN` (409; the slug is in use by any resta
 - `GET|PUT /restaurants/{rid}/glossary`
 - `GET|PATCH /restaurants/{rid}/ai-settings`
 
-**Assets**
-- `POST /assets/presign` with `{ kind, mime, bytes, filename }` → `{ assetId, uploadUrl, headers }`
-- `POST /assets/{id}/complete`
-- `GET /assets/{id}`
+**Assets** (ADR-040; all need `assets.manage`, i.e. owner or manager, in the active organisation)
+- ✅ `POST /assets/presign` with `{ kind, mime, bytes, filename }` (`Idempotency-Key`) → `201 { assetId, uploadUrl, method: 'PUT', headers, expiresAt }`. Creates a `pending` asset. The link is valid for 10 minutes and only for a PUT of exactly the declared type and size, sent with `headers`. Kinds: `image` (JPEG, PNG, WebP; 10 MB), `pdf` (20 MB), `spreadsheet` (XLSX or `text/csv`; 5 MB). `422 UPLOAD_REJECTED` with `type_not_allowed`, `heic_not_supported` or `too_large`.
+- ✅ `POST /assets/{id}/complete` (`Idempotency-Key`) → `200` the asset. Checks the stored file's size and type and queues `image.process`; safe to repeat. `422 UPLOAD_REJECTED` with `not_uploaded`, or `size_mismatch` / `type_mismatch` (the stored file is deleted; upload again).
+- ✅ `GET /assets/{id}` → `{ id, kind, status: 'pending'|'ready'|'failed', mime, bytes, width, height, thumbhash, variants: [{ format, width, url }], originalFilename, createdAt }`; the console polls it after `complete`. Another organisation's asset answers `404 NOT_FOUND`.
 
 **Menu**
 - `GET /restaurants/{rid}/menu` — full editable draft tree
