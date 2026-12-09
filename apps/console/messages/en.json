@@ -194,7 +194,7 @@
     },
     "slug": {
       "invalid_format": "Use 3 to 48 lower-case letters (a–z), digits or hyphens.",
-      "taken": "This web address is taken. Try another."
+      "taken": "This menu link is taken. Try another."
     },
     "description": {
       "too_big": "Use 500 characters or fewer."
@@ -273,8 +273,8 @@
     "alreadyMember": "You're already a member of this organisation.",
     "signedOut": "You've been signed out. Sign in again to continue.",
     "generic": "Something went wrong. Try again, and if it keeps happening, contact support.",
-    "slugTaken": "That web address is already taken. Choose another.",
-    "slugLocked": "The web address has already been changed once. Contact support if you need to change it again.",
+    "slugTaken": "That menu link is already taken. Choose another.",
+    "slugLocked": "The menu link has already been changed once. Contact support if you need to change it again.",
     "validationFailed": "Some details weren't accepted. Check the highlighted fields and try again.",
     "forbidden": "You don't have permission to do this. Ask the organisation's owner.",
     "notFound": "This restaurant no longer exists, or you no longer have access to it."
@@ -322,8 +322,8 @@
     "intro": "Start with the basics. You can change them later in Settings.",
     "name": "Restaurant name",
     "nameHint": "As diners will see it. You can add other languages in Settings.",
-    "slug": "Web address",
-    "slugHint": "Part of your menu's link: 3 to 48 lower-case letters (<ltr>a–z</ltr>), digits or hyphens.",
+    "slug": "Menu link",
+    "slugHint": "Radd Menu makes this link for you; you don't need a website. Use 3 to 48 lower-case letters (<ltr>a–z</ltr>), digits or hyphens.",
     "defaultLocale": "Main language",
     "defaultLocaleHint": "Diners see the menu in this language first.",
     "baseCurrency": "Menu prices are in",
@@ -332,11 +332,14 @@
     "signOut": "Sign out"
   },
   "slugCheck": {
-    "checking": "Checking whether this address is free…",
-    "available": "This address is free.",
-    "taken": "This address is taken. Try another.",
-    "failed": "We couldn't check this address now. It will be checked when you save.",
-    "current": "This is your current address."
+    "checking": "Checking whether this link is free…",
+    "available": "This link is free.",
+    "taken": "This link is taken. Try another.",
+    "failed": "We couldn't check this link now. It will be checked when you save.",
+    "current": "This is your current link."
+  },
+  "menuLink": {
+    "preview": "Your menu will be at <ltr>{link}</ltr>"
   },
   "settings": {
     "intro": "How your restaurant looks and works for diners.",
@@ -350,9 +353,9 @@
       "description": "What diners read about your restaurant.",
       "name": "Name in {language}",
       "nameHint": "Fill in at least one language.",
-      "slug": "Web address",
-      "slugOnce": "You can change the web address once. Links you've shared with the old address will stop working.",
-      "slugLocked": "The web address has been changed once and is now fixed. Contact support if you need a new one.",
+      "slug": "Menu link",
+      "slugOnce": "You can change it once. Links you've shared, such as on Instagram, will stop working. Table QR codes keep working.",
+      "slugLocked": "The menu link has been changed once and is now fixed. Contact support if you need a new one.",
       "descriptionLabel": "Description in {language}",
       "address": "Address in {language}",
       "city": "City",
@@ -365,9 +368,9 @@
       "timezone": "Timezone",
       "timezoneHint": "Opening hours and reports use it.",
       "slugConfirm": {
-        "title": "Change the web address?",
-        "body": "You can change it only once. The old address, <ltr>{old}</ltr>, will stop working, and links or posts that use it will no longer open your menu.",
-        "confirm": "Change address",
+        "title": "Change the menu link?",
+        "body": "You can change it only once. The old link, <ltr>{old}</ltr>, will stop working, so update it wherever you've shared it, such as Instagram. Table QR codes keep working.",
+        "confirm": "Change link",
         "cancel": "Cancel"
       }
     },

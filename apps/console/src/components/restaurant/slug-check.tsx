@@ -18,7 +18,7 @@ export type SlugStatus = 'idle' | 'current' | 'checking' | 'available' | 'taken'
 const DEBOUNCE_MS = 400;
 
 /**
- * Whether a typed web address is free (`GET /restaurants/slug-availability`, ADR-037), checked
+ * Whether a typed menu link (slug) is free (`GET /restaurants/slug-availability`, ADR-037), checked
  * a moment after typing stops. A malformed one is not sent: the form says what is wrong with it
  * on submit. The restaurant's own address is `current`, not taken. The API checks again on save,
  * so a failed check only says so and never blocks.

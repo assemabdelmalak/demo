@@ -1,8 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 
+import { loadEnv } from '@radd/config/env';
 import { Alert } from '@radd/ui';
 
 import { RestaurantSettings } from '@/components/settings/restaurant-settings';
+import { menuLinkBase } from '@/lib/menu-link';
 import { pageMetadata } from '@/lib/metadata';
 import { SETTINGS_SECTIONS } from '@/lib/restaurant-settings';
 import { requireRestaurant } from '@/lib/restaurant.server';
@@ -38,7 +40,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ rid: 
           ))}
         </ul>
       </nav>
-      <RestaurantSettings initial={restaurant} />
+      <RestaurantSettings
+        initial={restaurant}
+        menuLinkBase={menuLinkBase(loadEnv('console').DINER_PUBLIC_URL)}
+      />
     </div>
   );
 }

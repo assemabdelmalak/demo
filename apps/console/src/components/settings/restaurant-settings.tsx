@@ -17,12 +17,19 @@ import { type RestaurantDetail } from '@/lib/restaurant-settings';
  * returns is the restaurant every section shows next, so a section that depends on another (the
  * name fields follow the enabled languages) is never out of date.
  */
-export function RestaurantSettings({ initial }: { initial: RestaurantDetail }) {
+export function RestaurantSettings({
+  initial,
+  menuLinkBase,
+}: {
+  initial: RestaurantDetail;
+  /** The diner's menu link up to the slug (`lib/menu-link.ts`). */
+  menuLinkBase: string;
+}) {
   const [restaurant, setRestaurant] = useState(initial);
   const props = { restaurant, onSaved: setRestaurant };
   return (
     <div className="flex flex-col gap-6">
-      <ProfileSection {...props} />
+      <ProfileSection {...props} menuLinkBase={menuLinkBase} />
       <OpeningHoursSection {...props} />
       <LanguagesSection {...props} />
       <ChargesSection {...props} />

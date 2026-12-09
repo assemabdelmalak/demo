@@ -5,7 +5,7 @@ import { restaurantSlugSchema } from '@radd/shared/dto';
 import { normalizeSlug, suggestSlug } from './slug';
 
 describe('suggestSlug', () => {
-  it('turns a Latin name into a web address the API accepts', () => {
+  it('turns a Latin name into a menu link the API accepts', () => {
     expect(suggestSlug('Beit Tayta')).toBe('beit-tayta');
     expect(suggestSlug('  Café  Liza & Co.  ')).toBe('cafe-liza-co');
     expect(suggestSlug("Em Sherif's — Ashrafieh")).toBe('em-sherif-s-ashrafieh');

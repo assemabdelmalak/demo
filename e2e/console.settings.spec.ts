@@ -66,6 +66,12 @@ test.describe('restaurant setup @smoke', () => {
     await expect(
       page.getByRole('status').filter({ hasText: text('slugCheck.available') }),
     ).toBeVisible();
+    // The whole link the owner gets, so the field never reads as a website of their own.
+    const preview = (value: string) =>
+      page.getByText(text('menuLink.preview').split('<')[0]?.trim() ?? '').filter({
+        hasText: `/r/${value}`,
+      });
+    await expect(preview(slug)).toBeVisible();
     await expect(page.getByRole('radio', { name: text(`language.name.${locale}`) })).toBeChecked();
     await expectAccessible();
     await page.getByRole('button', { name: text('createRestaurant.submit') }).click();
@@ -169,15 +175,16 @@ test.describe('restaurant setup @smoke', () => {
       .click();
     await saved(page, () => save(ordering).click());
 
-    // The web address changes once, after a warning, and then stays.
+    // The menu link changes once, after a warning, and then stays.
     const newSlug = `${slug}-new`;
     const address = profile.getByLabel(text('settings.profile.slug'), { exact: true });
     await address.fill(newSlug);
+    await expect(preview(newSlug)).toBeVisible();
     await save(profile).click();
     const dialog = page.getByRole('alertdialog', {
       name: text('settings.profile.slugConfirm.title'),
     });
-    await expect(dialog).toContainText(slug);
+    await expect(dialog).toContainText(`/r/${slug}`);
     await expect(
       dialog.getByRole('button', { name: text('settings.profile.slugConfirm.cancel') }),
     ).toBeFocused();

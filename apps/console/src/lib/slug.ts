@@ -1,5 +1,5 @@
 /**
- * A web address (slug) suggested from a restaurant's name, for "Create your restaurant". Latin
+ * A menu link (slug) suggested from a restaurant's name, for "Create your restaurant". Latin
  * letters lose their accents (Café → cafe); anything else becomes a hyphen. A name with too few
  * Latin letters or digits (an Arabic name, say) suggests nothing, and the owner types one.
  */

@@ -11,6 +11,7 @@ import { Field, Input, SegmentedControl, SegmentedControlItem } from '@radd/ui';
 
 import { FailureAlert, useFieldMessage } from '@/components/auth/form-messages';
 import { SubmitButton } from '@/components/auth/submit-button';
+import { MenuLinkPreview } from '@/components/restaurant/menu-link';
 import { SlugCheckStatus, useSlugAvailability } from '@/components/restaurant/slug-check';
 import { richTags } from '@/components/rich-text';
 import { type Failure, runApi } from '@/lib/auth-errors';
@@ -24,14 +25,17 @@ import { suggestSlug } from '@/lib/slug';
 import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
 
 /**
- * "Create your restaurant" (ADR-036): the name, its web address, the main language and the
+ * "Create your restaurant" (ADR-036): the name, its menu link, the main language and the
  * currency of the menu's prices. Everything else starts with defaults (ADR-037) and is set in
  * Settings, where the owner lands next.
  */
 export function RestaurantForm({
   initialLocale,
+  menuLinkBase,
 }: {
   initialLocale: CreateRestaurantForm['defaultLocale'];
+  /** The diner's menu link up to the slug (`lib/menu-link.ts`). */
+  menuLinkBase: string;
 }) {
   const t = useTranslations('createRestaurant');
   const tLanguage = useTranslations('language.name');
@@ -40,13 +44,14 @@ export function RestaurantForm({
   const router = useRouter();
   const api = useApiClient();
   const [failure, setFailure] = useState<Failure | null>(null);
-  // The address follows the name until the owner edits it themselves.
+  // The link follows the name until the owner edits it themselves.
   const slugEdited = useRef(false);
   const localeLabel = useId();
   const localeHint = useId();
   const currencyLabel = useId();
   const currencyHint = useId();
   const slugStatusId = useId();
+  const slugPreviewId = useId();
 
   // Retrying after a lost answer replays the first result instead of creating a second
   // restaurant (ADR-015, ADR-046).
@@ -67,7 +72,8 @@ export function RestaurantForm({
     resolver: createRestaurantResolver,
     defaultValues: { name: '', slug: '', defaultLocale: initialLocale, baseCurrency: 'USD' },
   });
-  const slugStatus = useSlugAvailability(useWatch({ control, name: 'slug' }));
+  const slug = useWatch({ control, name: 'slug' });
+  const slugStatus = useSlugAvailability(slug);
 
   const onSubmit = async (input: CreateRestaurantInput) => {
     setFailure(null);
@@ -129,7 +135,7 @@ export function RestaurantForm({
           {(wiring) => (
             <Input
               {...wiring}
-              aria-describedby={[wiring['aria-describedby'], slugStatusId]
+              aria-describedby={[wiring['aria-describedby'], slugPreviewId, slugStatusId]
                 .filter(Boolean)
                 .join(' ')}
               dir="ltr"
@@ -144,6 +150,7 @@ export function RestaurantForm({
             />
           )}
         </Field>
+        <MenuLinkPreview id={slugPreviewId} base={menuLinkBase} slug={slug} />
         <SlugCheckStatus id={slugStatusId} status={slugStatus} />
       </div>
       <div className="flex flex-col gap-1.5">

@@ -27,8 +27,10 @@ import { SectionFooter, SettingsSection } from './settings-section';
 import { useSettingsForm } from './use-settings-form';
 
 import { FailureAlert, useFieldMessage } from '@/components/auth/form-messages';
+import { MenuLinkPreview } from '@/components/restaurant/menu-link';
 import { SlugCheckStatus, useSlugAvailability } from '@/components/restaurant/slug-check';
 import { richTags } from '@/components/rich-text';
+import { menuLink } from '@/lib/menu-link';
 import {
   type LocalizedForm,
   profileResolver,
@@ -58,14 +60,18 @@ const zoneLabel = (zone: string) => zone.replaceAll('_', ' ');
 export function ProfileSection({
   restaurant,
   onSaved,
+  menuLinkBase,
 }: {
   restaurant: RestaurantDetail;
   onSaved: (restaurant: RestaurantDetail) => void;
+  /** The diner's menu link up to the slug (`lib/menu-link.ts`). */
+  menuLinkBase: string;
 }) {
   const t = useTranslations('settings.profile');
   const tLanguage = useTranslations('contentLanguage');
   const message = useFieldMessage();
   const slugStatusId = useId();
+  const slugPreviewId = useId();
   const locked = restaurant.slugChangedAt !== null;
 
   // The slug may change once (ADR-037), so a change is confirmed first.
@@ -159,7 +165,11 @@ export function ProfileSection({
             {(wiring) => (
               <Input
                 {...wiring}
-                aria-describedby={[wiring['aria-describedby'], locked ? null : slugStatusId]
+                aria-describedby={[
+                  wiring['aria-describedby'],
+                  slugPreviewId,
+                  locked ? null : slugStatusId,
+                ]
                   .filter(Boolean)
                   .join(' ')}
                 dir="ltr"
@@ -171,6 +181,7 @@ export function ProfileSection({
               />
             )}
           </Field>
+          <MenuLinkPreview id={slugPreviewId} base={menuLinkBase} slug={slug} />
           {locked ? null : <SlugCheckStatus id={slugStatusId} status={slugStatus} />}
         </div>
         {localizedInputs('description', 'descriptionLabel', 'description', true)}
@@ -246,7 +257,10 @@ export function ProfileSection({
         <AlertDialogContent>
           <AlertDialogTitle>{t('slugConfirm.title')}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t.rich('slugConfirm.body', { ...richTags, old: restaurant.slug })}
+            {t.rich('slugConfirm.body', {
+              ...richTags,
+              old: menuLink(menuLinkBase, restaurant.slug),
+            })}
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('slugConfirm.cancel')}</AlertDialogCancel>
