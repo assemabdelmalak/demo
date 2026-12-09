@@ -153,3 +153,116 @@ export function dishVariantIssues(
   }
   return issues;
 }
+
+// ── Options (P2-T05) ────────────────────────────────────────────────────────────────────────
+
+/** Options in one group ("Add protein": chicken, halloumi…); also the highest `maxSelect`. */
+export const MAX_MODIFIER_OPTIONS = 30;
+/** Option groups on one dish. */
+export const MAX_ITEM_MODIFIER_GROUPS = 20;
+
+/**
+ * Why a group of options is refused (the `code` of its issues). The console shows
+ * `validation.<field>.<code>`; the API sends the message.
+ */
+export type ModifierGroupRuleCode =
+  /** The fewest choices a diner must make is above the most they may make. */
+  | 'min_above_max'
+  /** Fewer options than a diner must choose (and always at least one). */
+  | 'too_few_options'
+  /** More options preselected than a diner may choose. */
+  | 'too_many_defaults'
+  /** Two options share a name in one language. */
+  | 'duplicate_name'
+  /** An option's extra price is above `MAX_PRICE_MINOR` for the restaurant's currency. */
+  | 'too_large';
+
+export interface ModifierOptionInput {
+  name: LocalizedText;
+  priceDeltaMinor: number;
+  isDefault: boolean;
+}
+
+export interface ModifierGroupInput {
+  name: LocalizedText;
+  minSelect: number;
+  maxSelect: number;
+  options: readonly ModifierOptionInput[];
+}
+
+/**
+ * A group a diner can always complete: `0 ≤ min ≤ max`, `max ≥ 1` (the bounds themselves are the
+ * schema's), at least `max(1, min)` options, no more defaults than `max` (so at most one when a
+ * diner picks one), named options with different names, and each extra price within the
+ * currency's limit. Extra prices are never below 0 (ADR-038): a discount option would let a line
+ * cost less than its dish.
+ */
+export function modifierGroupIssues(
+  group: ModifierGroupInput,
+  defaultLocale: Locale,
+  currency: Currency,
+): MenuRuleIssue[] {
+  const issues: MenuRuleIssue[] = [...defaultLanguageNameIssues(group.name, defaultLocale)];
+  if (group.minSelect > group.maxSelect) {
+    issues.push({
+      path: ['minSelect'],
+      code: 'min_above_max',
+      message: 'The fewest choices cannot be more than the most',
+    });
+  }
+  const needed = Math.max(1, group.minSelect);
+  if (group.options.length < needed) {
+    issues.push({
+      path: ['options'],
+      code: 'too_few_options',
+      message: `Add at least ${String(needed)} option${needed === 1 ? '' : 's'}`,
+    });
+  }
+  if (group.options.filter((option) => option.isDefault).length > group.maxSelect) {
+    issues.push({
+      path: ['options'],
+      code: 'too_many_defaults',
+      message: 'More options are preselected than a diner may choose',
+    });
+  }
+  issues.push(
+    ...namedListIssues(
+      group.options,
+      'options',
+      defaultLocale,
+      'Each option needs a different name',
+    ),
+  );
+  group.options.forEach((option, index) => {
+    if (option.priceDeltaMinor > MAX_PRICE_MINOR[currency]) {
+      issues.push({
+        path: ['options', String(index), 'priceDeltaMinor'],
+        code: 'too_large',
+        message: 'This price is too large',
+      });
+    }
+  });
+  return issues;
+}
+
+// ── Ingredients (P2-T06) ────────────────────────────────────────────────────────────────────
+
+/** Ingredients listed on one dish. */
+export const MAX_INGREDIENTS = 50;
+
+export interface IngredientInput {
+  name: LocalizedText;
+}
+
+/** Each ingredient needs a name in the default language, and a different name from the others. */
+export function ingredientIssues(
+  ingredients: readonly IngredientInput[],
+  defaultLocale: Locale,
+): MenuRuleIssue[] {
+  return namedListIssues(
+    ingredients,
+    'ingredients',
+    defaultLocale,
+    'Each ingredient needs a different name',
+  );
+}

@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { type ItemTag } from '../enums.js';
@@ -7,6 +8,11 @@ import {
   dishPriceIssues,
   dishVariantIssues,
   type DishVariantInput,
+  ingredientIssues,
+  MAX_MODIFIER_OPTIONS,
+  type ModifierGroupInput,
+  modifierGroupIssues,
+  type ModifierOptionInput,
 } from './rules.js';
 
 const size = (
@@ -121,5 +127,112 @@ describe('dishVariantIssues', () => {
     expect(
       codes(dishVariantIssues([size('Small', 500, true, 'صغير'), size('Large', 800)], 'ar')),
     ).toEqual([[undefined, 'variants.1.name.ar']]);
+  });
+});
+
+describe('modifierGroupIssues', () => {
+  const option = (en: string, priceDeltaMinor = 0, isDefault = false): ModifierOptionInput => ({
+    name: { en },
+    priceDeltaMinor,
+    isDefault,
+  });
+  const group = (
+    minSelect: number,
+    maxSelect: number,
+    options: ModifierOptionInput[],
+  ): ModifierGroupInput => ({ name: { en: 'Side' }, minSelect, maxSelect, options });
+  const check = (input: ModifierGroupInput, currency: 'USD' | 'LBP' = 'USD') =>
+    codes(modifierGroupIssues(input, 'en', currency));
+
+  it('accepts the seeded shapes: optional, exactly one, and pick several', () => {
+    expect(check(group(0, 1, [option('Chicken', 300), option('Halloumi', 250)]))).toEqual([]);
+    expect(check(group(1, 1, [option('Fries', 0, true), option('Salad')]))).toEqual([]);
+    expect(
+      check(group(0, 3, [option('Pickles', 0, true), option('Mint', 0, true), option('Onion')])),
+    ).toEqual([]);
+  });
+
+  it('needs a name in the default language', () => {
+    expect(
+      codes(modifierGroupIssues({ ...group(0, 1, [option('A')]), name: {} }, 'en', 'USD')),
+    ).toEqual([[undefined, 'name.en']]);
+  });
+
+  it('refuses a minimum above the maximum', () => {
+    expect(check(group(2, 1, [option('A'), option('B')]))).toEqual([
+      ['min_above_max', 'minSelect'],
+    ]);
+  });
+
+  it('needs at least one option, and as many as a diner must choose', () => {
+    expect(check(group(0, 1, []))).toEqual([['too_few_options', 'options']]);
+    expect(check(group(2, 2, [option('A')]))).toEqual([['too_few_options', 'options']]);
+    expect(modifierGroupIssues(group(3, 3, [option('A')]), 'en', 'USD')[0]?.message).toBe(
+      'Add at least 3 options',
+    );
+  });
+
+  it('allows at most one default when a diner picks one, and no more than the maximum', () => {
+    expect(check(group(1, 1, [option('Fries', 0, true), option('Salad', 0, true)]))).toEqual([
+      ['too_many_defaults', 'options'],
+    ]);
+    expect(
+      check(group(0, 2, [option('A', 0, true), option('B', 0, true), option('C', 0, true)])),
+    ).toEqual([['too_many_defaults', 'options']]);
+  });
+
+  it('refuses two options with one name and unnamed options', () => {
+    expect(check(group(0, 1, [option('Chicken'), option(' chicken ')]))).toEqual([
+      ['duplicate_name', 'options.1.name.en'],
+    ]);
+    expect(
+      check(group(0, 1, [option('Chicken'), { ...option(''), name: { ar: 'دجاج' } }])),
+    ).toEqual([[undefined, 'options.1.name.en']]);
+  });
+
+  it("holds extra prices to the currency's limit", () => {
+    expect(check(group(0, 1, [option('Gold leaf', 10_000_001)]))).toEqual([
+      ['too_large', 'options.0.priceDeltaMinor'],
+    ]);
+    expect(check(group(0, 1, [option('Gold leaf', 10_000_001)]), 'LBP')).toEqual([]);
+  });
+
+  it('accepts every group a diner can complete, and refuses the rest', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: MAX_MODIFIER_OPTIONS }),
+        fc.integer({ min: 1, max: MAX_MODIFIER_OPTIONS }),
+        fc.array(fc.boolean(), { maxLength: MAX_MODIFIER_OPTIONS }),
+        (minSelect, maxSelect, defaults) => {
+          const options = defaults.map((isDefault, index) =>
+            option(`Option ${String(index)}`, index * 50, isDefault),
+          );
+          const completable =
+            minSelect <= maxSelect &&
+            options.length >= Math.max(1, minSelect) &&
+            defaults.filter(Boolean).length <= maxSelect;
+          expect(check(group(minSelect, maxSelect, options)).length === 0).toBe(completable);
+        },
+      ),
+    );
+  });
+});
+
+describe('ingredientIssues', () => {
+  it('needs default-language names that differ', () => {
+    expect(
+      ingredientIssues([{ name: { en: 'Chickpeas' } }, { name: { en: 'Tahini' } }], 'en'),
+    ).toEqual([]);
+    expect(
+      codes(
+        ingredientIssues(
+          [{ name: { en: 'Tahini', ar: 'طحينة' } }, { name: { ar: 'طحينة' } }],
+          'en',
+        ),
+      ),
+    ).toEqual([
+      [undefined, 'ingredients.1.name.en'],
+      ['duplicate_name', 'ingredients.1.name.ar'],
+    ]);
   });
 });
