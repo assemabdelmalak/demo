@@ -477,12 +477,18 @@ export const createModifierGroupSchema = z.strictObject({
 });
 export type CreateModifierGroupInput = z.infer<typeof createModifierGroupSchema>;
 
+/** A whole group as an editor holds it: every field, each kept option with its ID. */
+export const modifierGroupInputSchema = z.strictObject({
+  ...groupFields,
+  options: optionListSchema,
+});
+export type ModifierGroupInputBody = z.infer<typeof modifierGroupInputSchema>;
+
 /**
  * Any of the fields; `options` replaces the list, so the rules that tie options to the group
  * (defaults and the minimum) are checked on the group as it will be.
  */
-export const updateModifierGroupSchema = z
-  .strictObject({ ...groupFields, options: optionListSchema })
+export const updateModifierGroupSchema = modifierGroupInputSchema
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, { error: 'Change at least one field' });
 export type UpdateModifierGroupInput = z.infer<typeof updateModifierGroupSchema>;
