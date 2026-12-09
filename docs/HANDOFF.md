@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T04.b done 2026-12-09; next: P2-T05 + P2-T06** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09; next: P2-T07.a** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -77,8 +77,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T03 Categories and kitchen stations | ✅ CI green ([CI 152](https://github.com/assemabdelmalak/demo/actions/runs/48313892265), [Docker 109](https://github.com/assemabdelmalak/demo/actions/runs/48313892193)) | Done 2026-12-09, see §12; ADR-038 (T03 section); stations got their own section (review) |
 | P2-T04.a Money, menu rules, items API | ✅ CI green ([CI 155](https://github.com/assemabdelmalak/demo/actions/runs/48360449234), [Docker 112](https://github.com/assemabdelmalak/demo/actions/runs/48360449171), [Lighthouse 36](https://github.com/assemabdelmalak/demo/actions/runs/48360449342)) | Done 2026-12-09, see §12; ADR-038 (T04 section), ADR-039; migration `0009` |
 | P2-T04.b Item list and item drawer | ✅ CI green ([CI 159](https://github.com/assemabdelmalak/demo/actions/runs/48377573066), [Docker 116](https://github.com/assemabdelmalak/demo/actions/runs/48377573072), [Lighthouse 38](https://github.com/assemabdelmalak/demo/actions/runs/48375768785)) | Done 2026-12-09, see §12; ADR-038 (T04.b section); the owner may still pick the other dish layout (PROGRESS) |
-| P2-T05 + P2-T06 Modifier groups, options, ingredients | ⬜ next | one session |
-| P2-T07.a Allergen API and seed | ⬜ | ADR-039 |
+| P2-T05 + P2-T06 Modifier groups, options, ingredients | ✅ CI green ([CI 165](https://github.com/assemabdelmalak/demo/actions/runs/48429243647), [Docker 122](https://github.com/assemabdelmalak/demo/actions/runs/48429243670), [Lighthouse 41](https://github.com/assemabdelmalak/demo/actions/runs/48429243777)) | Done 2026-12-09, see §12; ADR-038 (T05 and T06 section); migration `0010` |
+| P2-T07.a Allergen API and seed | ⬜ next | ADR-039 |
 | P2-T07.b Allergen tab, confirm modal, matrix | ⬜ | |
 | P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ⬜ | ADR-041 |
 | P2-T08.b Publish bar and dialog, versions, diner preview page | ⬜ | |
@@ -121,42 +121,35 @@ in test or build tools (§10). CI, Docker and Lighthouse green on the code head.
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T05 + P2-T06** Options (modifier groups and their options) and ingredients, in one
-   session (`docs/plans/phase-02-plan.md` §P2‑T05). The tables exist (DATA_MODEL
-   `modifier_groups`, `modifier_options`, `menu_item_modifier_groups`, `menu_item_ingredients`);
-   no screen or route uses them yet.
-   - API, under `/v1/restaurants/{rid}/…` like every other menu route (ADR-038 "Routes"; update
-     API.md lines 134–138, which still show `/items/{id}/…`): groups CRUD (a name per language,
-     `min_select`, `max_select`; soft delete), options CRUD (name, `price_delta_minor` as integer
-     minor units through `parseMoney`, default, availability, `adds_allergens`),
-     `PUT …/items/{id}/modifier-groups` (ordered group IDs), `POST …/modifier-options/{id}/confirm-allergens`,
-     `PUT …/items/{id}/ingredients` (ordered; a name per language, `is_key`, `is_removable`).
-     Idempotency keys, audit with before and after, `content_version` as ADR-038 says.
-   - **Allergen safety (ADR-039):** every write that changes a dish's ingredients or attached
-     groups, an option's `adds_allergens`, or deletes a group or option must call
-     `reconcileAllergenConfirmation` (`packages/db/src/repositories/menu-allergens.ts`) in its
-     transaction. The fingerprint already covers ingredients, groups and options
-     (`allergenBasisCanonical`, `packages/shared/src/allergens.ts`). Changing `adds_allergens`
-     also clears that option's `adds_allergens_confirmed_at`.
-   - Group rules as pure functions in `packages/shared/src/menu/` (both sides use them, ADR-038):
-     `0 ≤ min ≤ max`, `max ≥ 1`, defaults no more than `max`. Decide and record in ADR-038 whether
-     an option's price may be negative ("no cheese, −$0.50"); the safer default is 0 or more.
-   - Console: an "Options" section on the menu page (groups and their options, like Kitchen
-     stations), an option editor with allergen chips (names from `allergens.ts`) and a separate
-     "Confirm allergen impact"; in the dish drawer, an Options tab (attach groups, in order) and
-     an Ingredients tab (sortable list). Reuse `useGuardedClose` and `useReportChanges`
-     (`apps/console/src/components/unsaved/`), the dish list's dnd-kit pattern
-     (`dish-list.tsx`), `dishResolver`'s error-to-tab mapping (`lib/menu-items.ts`) and
-     `ChoiceField`, `SwitchField` and `LocalizedNameFields`. The draft (`GET …/menu`) will need the
-     groups and each dish's group IDs and ingredients.
-   - Show the owner side-by-side screenshots where a layout is a real choice (memory: build a
-     throwaway variant, never commit it).
-   - Tests: unit (group rules); integration (changing `adds_allergens` clears the option's
-     confirmation and invalidates every attached dish; attaching, detaching or deleting a group
-     or option invalidates; replacing the ingredients invalidates; an unchanged save of either
-     does not); E2E in ar and en at 360 px (a group with options attached to a dish; an
-     ingredient edit on a confirmed dish shows "Allergens need review"); axe on the new screens.
-2. Then one sub-task per session in the plan's order: T07.a → T07.b →
+1. **P2-T07.a** The allergen API (`docs/plans/phase-02-plan.md` §P2‑T07 .a; read
+   `docs/ALLERGEN_SAFETY.md` §2, §3 and §6 in full first, and ADR-039).
+   - Routes under `/v1/restaurants/{rid}/…` like the rest of the menu (ADR-038 "Routes"; update
+     API.md lines 146–148, which still show `/items/{id}/allergens…`):
+     `PUT …/items/{id}/allergens` (partial: only the codes sent change; sets `status_set_at`;
+     notes per language; never confirms; `allergens.edit`), `POST …/items/{id}/allergens/confirm`
+     (`{ acknowledgement: true, basisHash }`, `allergens.confirm`; `409 ALLERGENS_CHANGED` when
+     the hash is not the dish's current one, `409 ALLERGENS_INCOMPLETE` with fewer than 14 set;
+     sets `confirmed_at` on the dish and its 14 rows, stores the hash, clears the review flag),
+     `GET …/allergens/matrix?filter=`, `POST …/allergens/bulk-set` (one allergen for selected
+     dishes; never confirms), and the suggestions stub. The dish view (or a small
+     `GET …/items/{id}/allergens`) must carry the current basis hash so the console can send
+     back what the owner saw. Idempotency keys; audit `allergens.update` and `allergens.confirm`
+     with before and after.
+   - **Locking:** take `categories.lockRestaurant(rid)` before confirming, as the option confirm
+     does (ADR-038, T05 and T06 section), so a confirmation never vouches for ingredients or
+     groups that are changing at that moment. Status and note edits go through
+     `reconcileAllergenConfirmation` (the fingerprint covers them).
+   - The seed already writes `status_set_at` and the hash (pulled forward, ADR-039); check it
+     still matches after this task and that seeding twice writes nothing.
+   - Option impacts are confirmed on their own since T05
+     (`…/modifier-options/{id}/confirm-allergens`). Decide and record in ADR-039 whether
+     confirming a dish needs its options' impacts confirmed first (AS §3.7; diners see each
+     unconfirmed option as "not confirmed" either way).
+   - Tests: the AS §6 rows; integration for each invalidating change (description in any
+     language, ingredients, groups, option impact, status and note edits), a partial `PUT`
+     leaves the other rows unset, the stale confirm (`409 ALLERGENS_CHANGED`), the database
+     checks, audit; tenancy and permission rows (staff and kitchen can neither edit nor confirm).
+2. Then one sub-task per session in the plan's order: T07.b →
    T08.a → T08.b → T09 → T10.a → T10.b → T11 → security review → docs pass, acceptance audit
    and the Phase 2 PR (Demo checkpoint P2).
 
@@ -612,6 +605,21 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - The editor holds the whole draft (every dish) in the page; fine for a menu of a few hundred
     dishes, as the draft risk above says.
 
+- **New in P2-T05 and P2-T06:**
+  - An option can be marked unavailable (the switch arrives in P2-T09), which can leave a
+    required group with fewer available options than diners must pick. Saving cannot see it;
+    publishing (P2-T08) should warn (ADR-038 consequences).
+  - Ingredients removed from a dish are deleted, not soft-deleted: nothing names them yet. When
+    P4 lets diners say "no onions", an order line must keep the ingredient's name as it was, or
+    this must become a soft delete.
+  - Rows inside the drawers move with up and down buttons, not dragging (ADR-038). Fine for
+    short lists; revisit if owners build groups with many options.
+  - In the console, Escape first closes a message that has just appeared (such as "Allergens of
+    … confirmed"), then the drawer, because the newest layer closes first. A second Escape, the
+    × or Cancel closes the drawer.
+  - The draft menu now also carries every group with its options: the same size caveat as the
+    dishes (P2-T04.a above).
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -645,6 +653,43 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-09 — P2-T05 + P2-T06 groups of options and ingredients · branch `claude/cool-goodall-wrp3w2`
+- **Owner answers first:** the dish list shows one category at a time (layout B, `eeb5029`),
+  and French is off for the demo restaurant (`f5b9e59`); both recorded in `0490fa7`, CI green,
+  phase branch fast-forwarded.
+- **What now works:** the Menu page has an Options section listing each group of options
+  ("Add protein · Optional: pick 1 · 2 options · on 2 dishes") and warning when an option's
+  allergens are not confirmed. A drawer adds or edits a group: its name, the fewest and most
+  choices (with a sentence saying what diners may do), and each option with its extra price,
+  "chosen at first", "available" and the allergens it adds. Each option's allergens are
+  confirmed on their own, with the acknowledgement "I have checked the recipe, and this is
+  right." The dish drawer has two new tabs: **Ingredients** (names per language, main
+  ingredient, "diners can ask to leave it out", move up and down) and **Options** (put groups
+  on the dish, in order, or take them off). **Allergen safety:** any change that a confirmation
+  vouched for (ingredients, groups on the dish, the allergens an option adds, deleting a group)
+  clears the dish's confirmation on save, and the drawer warns before saving, naming what
+  changed.
+- **Built:** shared rules (`811489c`, `842d8c4`), the API and migration `0010` (`572c1cd`),
+  the whole-group schema (`fadfe49`), the console (`20e5621`), the browser test (`23e4639`),
+  the docs (`5132fbb`).
+- **Choices (ADR-038):** extra prices never below 0; options saved with their group, not
+  through separate option routes (a deviation from API.md, recorded); confirming an option's
+  allergens sends the list the owner saw (`409 ALLERGENS_OUT_OF_DATE` if it changed);
+  changing an option's allergens needs `allergens.edit`; up and down buttons instead of
+  dragging inside drawers; the drawer's six tabs wrap onto two rows on a phone (PROGRESS
+  "Needs owner").
+- **Found and fixed on the way:** after confirming an option, keyboard focus fell to the page
+  (the button that opened the dialog is replaced): it now lands on the "Allergens confirmed"
+  line; disabled move buttons looked enabled (now dimmed); in English the last two drawer tabs
+  were hidden off the edge at 360 px with nothing showing they were there.
+- **Tests:** unit 1279 (console 196, +15; shared 726, +9); integration api 197 (+10), db 85,
+  worker 26, storage 8; Playwright 74 (+6: `e2e/console.options.spec.ts`, en and ar at 360 px
+  and 1024 px, axe on each screen).
+- **CI:** [CI 165](https://github.com/assemabdelmalak/demo/actions/runs/48429243647), [Docker 122](https://github.com/assemabdelmalak/demo/actions/runs/48429243670), [Lighthouse 41](https://github.com/assemabdelmalak/demo/actions/runs/48429243777) on `5132fbb`; the
+  handoff commit after it (with a padding fix on the confirm button) is green too, and the
+  phase branch was fast-forwarded to it.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-09 — P2-T04.b the dish list and the dish drawer · branch `claude/cool-goodall-wrp3w2`
 - **What now works:** the Menu page lists every dish under its category with its photo, name,
