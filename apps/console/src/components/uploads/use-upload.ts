@@ -110,24 +110,26 @@ export function useUpload({
   const deps = useUploadDeps();
   const [state, setState] = useState<UploadState>({ status: 'idle' });
   const running = useRef<AbortController | null>(null);
-  const preview = useRef<string | null>(null);
   const latestOnReady = useRef(onReady);
   useEffect(() => {
     latestOnReady.current = onReady;
   });
 
-  const releasePreview = useCallback(() => {
-    if (preview.current) URL.revokeObjectURL(preview.current);
-    preview.current = null;
-  }, []);
-
   useEffect(
     () => () => {
       running.current?.abort();
-      releasePreview();
     },
-    [releasePreview],
+    [],
   );
+
+  // A preview is released once nothing shows it any more: after the render that replaced it.
+  const preview = state.status === 'working' ? state.preview : null;
+  useEffect(() => {
+    if (!preview) return;
+    return () => {
+      URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   /** Runs one upload (or one wait) for `file`, shown with the file's local preview. */
   const run = useCallback(
@@ -137,11 +139,9 @@ export function useUpload({
       first: UploadStage,
     ) => {
       running.current?.abort();
-      releasePreview();
       const controller = new AbortController();
       running.current = controller;
       const url = URL.createObjectURL(file);
-      preview.current = url;
       setState({ status: 'working', stage: first, preview: url });
       const outcome = await task(controller.signal, (stage) => {
         if (!controller.signal.aborted) setState({ status: 'working', stage, preview: url });
@@ -151,12 +151,11 @@ export function useUpload({
       // The local preview stays until the caller has attached the processed image.
       if (outcome.ok) await latestOnReady.current(outcome.asset);
       if (stopped(controller.signal)) return;
-      releasePreview();
       setState(
         outcome.ok ? { status: 'idle' } : { status: 'failed', problem: outcome.problem, file },
       );
     },
-    [releasePreview],
+    [],
   );
 
   const start = useCallback(
