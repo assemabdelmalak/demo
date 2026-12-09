@@ -95,6 +95,41 @@ export function dishPriceIssues(dish: DishPriceInput, currency: Currency): DishR
 }
 
 /**
+ * A list of named things (sizes, options, ingredients) under `field`: each needs a name in the
+ * restaurant's default language and a different name from the others in every language, case
+ * and surrounding spaces ignored.
+ */
+function namedListIssues(
+  list: readonly { name: LocalizedText }[],
+  field: string,
+  defaultLocale: Locale,
+  duplicateMessage: string,
+): MenuRuleIssue[] {
+  const issues: MenuRuleIssue[] = list.flatMap((entry, index) =>
+    defaultLanguageNameIssues(entry.name, defaultLocale).map((issue) => ({
+      ...issue,
+      path: [field, String(index), ...issue.path],
+    })),
+  );
+  for (const locale of LOCALES) {
+    const seen = new Set<string>();
+    list.forEach((entry, index) => {
+      const name = entry.name[locale]?.trim().toLocaleLowerCase(locale);
+      if (!name) return;
+      if (seen.has(name)) {
+        issues.push({
+          path: [field, String(index), 'name', locale],
+          code: 'duplicate_name',
+          message: duplicateMessage,
+        });
+      }
+      seen.add(name);
+    });
+  }
+  return issues;
+}
+
+/**
  * Sizes need a name in the restaurant's default language, a different name from each other in
  * every language, and exactly one default (the one preselected for a diner).
  */
@@ -103,27 +138,12 @@ export function dishVariantIssues(
   defaultLocale: Locale,
 ): MenuRuleIssue[] {
   if (variants.length === 0) return [];
-  const issues: MenuRuleIssue[] = variants.flatMap((variant, index) =>
-    defaultLanguageNameIssues(variant.name, defaultLocale).map((issue) => ({
-      ...issue,
-      path: ['variants', String(index), ...issue.path],
-    })),
+  const issues = namedListIssues(
+    variants,
+    'variants',
+    defaultLocale,
+    'Each size needs a different name',
   );
-  for (const locale of LOCALES) {
-    const seen = new Set<string>();
-    variants.forEach((variant, index) => {
-      const name = variant.name[locale]?.trim().toLocaleLowerCase(locale);
-      if (!name) return;
-      if (seen.has(name)) {
-        issues.push({
-          path: ['variants', String(index), 'name', locale],
-          code: 'duplicate_name',
-          message: 'Each size needs a different name',
-        });
-      }
-      seen.add(name);
-    });
-  }
   if (variants.filter((variant) => variant.isDefault).length !== 1) {
     issues.push({
       path: ['variants'],
