@@ -7,6 +7,7 @@ import {
   type MenuItemChanges,
   type MenuItemRow,
   MenuItemsRepository,
+  ModifierGroupsRepository,
   RestaurantsRepository,
 } from '@radd/db';
 import {
@@ -19,6 +20,7 @@ import {
   type DishVariantInput,
   dishVariantIssues,
   DomainError,
+  ingredientIssues,
   type Locale,
   type MemberActor,
   type MenuItemAvailabilityInput,
@@ -26,6 +28,8 @@ import {
   type MenuItemView,
   type MenuRuleIssue,
   type ReorderMenuItemsInput,
+  type ReplaceMenuItemIngredientsInput,
+  type ReplaceMenuItemModifierGroupsInput,
   type ReplaceMenuItemVariantsInput,
   type UpdateMenuItemInput,
 } from '@radd/shared';
@@ -79,16 +83,37 @@ function variantKey(variants: readonly (DishVariantInput & { id?: string | undef
   );
 }
 
+/** The ingredients as a request names them, to tell an unchanged save from a real one. */
+function ingredientKey(
+  ingredients: readonly {
+    id?: string | undefined;
+    name: unknown;
+    isKey: boolean;
+    isRemovable: boolean;
+  }[],
+) {
+  return canonical(
+    ingredients.map(({ id, name, isKey, isRemovable }) => ({
+      id: id ?? null,
+      name,
+      isKey,
+      isRemovable,
+    })),
+  );
+}
+
 interface MenuRules {
   defaultLocale: Locale;
   baseCurrency: Currency;
 }
 
 /**
- * Dishes and their sizes (P2-T04, ADR-038). Every method runs inside the request's tenant
- * transaction, so a change and its audit entry commit together; diners see changes at the next
- * publish (P2-T08). A save that changes nothing writes and audits nothing. A description edit
- * asks for the allergens to be confirmed again (ALLERGEN_SAFETY §3.5, ADR-039).
+ * Dishes, their sizes (P2-T04), ingredients (P2-T06) and groups of options (P2-T05), ADR-038.
+ * Every method runs inside the request's tenant transaction, so a change and its audit entry
+ * commit together; diners see changes at the next publish (P2-T08). A save that changes nothing
+ * writes and audits nothing. A change to the description, the ingredients or the groups asks for
+ * the allergens to be confirmed again when it changes what the confirmation vouched for
+ * (ALLERGEN_SAFETY §3.5, ADR-039).
  */
 @Injectable()
 export class MenuItemsService {
@@ -97,6 +122,7 @@ export class MenuItemsService {
     private readonly allergens: MenuAllergensRepository,
     private readonly categories: MenuCategoriesRepository,
     private readonly stations: KitchenStationsRepository,
+    private readonly groups: ModifierGroupsRepository,
     private readonly restaurants: RestaurantsRepository,
     private readonly images: AssetImagesService,
     private readonly audit: AuditService,
@@ -125,6 +151,29 @@ export class MenuItemsService {
     }
   }
 
+  /** Every group must be a live group of the restaurant. */
+  private async checkGroups(restaurantId: string, groupIds: readonly string[]): Promise<void> {
+    const live = await this.groups.liveIds(restaurantId, groupIds);
+    groupIds.forEach((groupId, index) => {
+      if (!live.has(groupId)) {
+        throw invalid(`modifierGroupIds.${String(index)}`, 'Unknown group of options');
+      }
+    });
+  }
+
+  /** Each `id` in a list of ingredients must be one of the dish's ingredients. */
+  private checkIngredientIds(
+    current: MenuItemRow,
+    ingredients: readonly { id?: string | undefined }[],
+  ): void {
+    const known = new Set(current.ingredients.map((ingredient) => ingredient.id));
+    ingredients.forEach((ingredient, index) => {
+      if (ingredient.id && !known.has(ingredient.id)) {
+        throw invalid(`ingredients.${String(index)}.id`, 'This ingredient is not one of the dish');
+      }
+    });
+  }
+
   async views(rows: readonly MenuItemRow[]): Promise<MenuItemView[]> {
     const images = await this.images.views(rows.map((row) => row.imageAssetId));
     return rows.map((row) => toMenuItemView(row, images));
@@ -144,8 +193,8 @@ export class MenuItemsService {
   }
 
   /**
-   * A new dish at the end of its category with its sizes, if any, and 14 allergens `unknown`
-   * and unconfirmed (ALLERGEN_SAFETY §3.1).
+   * A new dish at the end of its category with its sizes, ingredients and groups, if any, and 14
+   * allergens `unknown` and unconfirmed (ALLERGEN_SAFETY §3.1).
    */
   async create(
     actor: MemberActor,
@@ -156,6 +205,8 @@ export class MenuItemsService {
     await this.lockFor(restaurantId);
     const rules = await this.rules(restaurantId);
     const variants = input.variants ?? [];
+    const ingredients = input.ingredients ?? [];
+    const groupIds = input.modifierGroupIds ?? [];
     const dish = {
       categoryId: input.categoryId,
       name: input.name,
@@ -176,14 +227,22 @@ export class MenuItemsService {
       ...defaultLanguageNameIssues(dish.name, rules.defaultLocale),
       ...dishVariantIssues(variants, rules.defaultLocale),
       ...dishPriceIssues({ ...dish, variants }, rules.baseCurrency),
+      ...ingredientIssues(ingredients, rules.defaultLocale),
     ]);
     await this.checkCategory(restaurantId, dish.categoryId);
     await this.checkStation(restaurantId, dish.kitchenStationId);
+    await this.checkGroups(restaurantId, groupIds);
     if (dish.imageAssetId) await this.images.assertAttachable(dish.imageAssetId, 'imageAssetId');
 
     const itemId = await this.items.create(restaurantId, dish);
     await this.allergens.createUnknownRows(restaurantId, itemId);
     if (variants.length > 0) await this.items.replaceVariants(restaurantId, itemId, variants);
+    if (ingredients.length > 0) {
+      await this.items.replaceIngredients(restaurantId, itemId, ingredients);
+    }
+    if (groupIds.length > 0) {
+      await this.items.replaceModifierGroups(restaurantId, itemId, groupIds);
+    }
     const view = await this.view(restaurantId, itemId);
     await this.audit.record(
       { action: 'menu.item.create', entityType: 'menu_item', entityId: itemId, after: view },
@@ -193,9 +252,9 @@ export class MenuItemsService {
   }
 
   /**
-   * Changes the given fields, and the sizes when `variants` is given, in one save; the audit
-   * entry holds each changed field before and after. A new category puts the dish at its end. A
-   * new description clears the allergen confirmation.
+   * Changes the given fields, and the sizes, ingredients and groups when given, in one save; the
+   * audit entry holds each changed field before and after. A new category puts the dish at its
+   * end. A new description, new ingredients or other groups clear the allergen confirmation.
    */
   async update(
     actor: MemberActor,
@@ -208,7 +267,12 @@ export class MenuItemsService {
     if (!current) throw itemNotFound();
     const [before] = await this.views([current]);
     if (!before) throw itemNotFound();
-    const { variants: nextVariants, ...fields } = patch;
+    const {
+      variants: nextVariants,
+      ingredients: nextIngredients,
+      modifierGroupIds: nextGroupIds,
+      ...fields
+    } = patch;
     const changes = Object.fromEntries(
       Object.entries(fields).filter(
         ([key, value]) =>
@@ -218,7 +282,13 @@ export class MenuItemsService {
     const keys = Object.keys(changes) as (keyof MenuItemChanges)[];
     const variantsChanged =
       nextVariants !== undefined && variantKey(nextVariants) !== variantKey(current.variants);
-    if (keys.length === 0 && !variantsChanged) return before;
+    const ingredientsChanged =
+      nextIngredients !== undefined &&
+      ingredientKey(nextIngredients) !== ingredientKey(current.ingredients);
+    const groupsChanged =
+      nextGroupIds !== undefined && canonical(nextGroupIds) !== canonical(current.modifierGroupIds);
+    const listsChanged = variantsChanged || ingredientsChanged || groupsChanged;
+    if (keys.length === 0 && !listsChanged) return before;
 
     const rules = await this.rules(restaurantId);
     const issues: MenuRuleIssue[] = [];
@@ -226,6 +296,10 @@ export class MenuItemsService {
     if (variantsChanged) {
       this.checkVariantIds(current, nextVariants);
       issues.push(...dishVariantIssues(nextVariants, rules.defaultLocale));
+    }
+    if (ingredientsChanged) {
+      this.checkIngredientIds(current, nextIngredients);
+      issues.push(...ingredientIssues(nextIngredients, rules.defaultLocale));
     }
     // The price rule holds for the dish as it will be, sizes and tags included.
     if (changes.basePriceMinor !== undefined || changes.itemTags || variantsChanged) {
@@ -241,15 +315,16 @@ export class MenuItemsService {
       );
     }
     assertNoIssues(issues);
-    // Positions and sizes are numbered under the restaurant's lock.
-    if (changes.categoryId || variantsChanged) await this.lockFor(restaurantId);
+    // Positions and lists are written under the restaurant's lock, as groups of options are.
+    if (changes.categoryId || listsChanged) await this.lockFor(restaurantId);
     if (changes.categoryId) await this.checkCategory(restaurantId, changes.categoryId);
+    if (groupsChanged) await this.checkGroups(restaurantId, nextGroupIds);
     await this.checkStation(restaurantId, changes.kitchenStationId);
     if (changes.imageAssetId) {
       await this.images.assertAttachable(changes.imageAssetId, 'imageAssetId');
     }
 
-    const bumpContent = variantsChanged || keys.some((key) => !KITCHEN_ONLY_FIELDS.has(key));
+    const bumpContent = listsChanged || keys.some((key) => !KITCHEN_ONLY_FIELDS.has(key));
     if (keys.length > 0) {
       if (!(await this.items.update(restaurantId, itemId, changes, { bumpContent }))) {
         throw itemNotFound();
@@ -258,8 +333,12 @@ export class MenuItemsService {
       await this.items.bumpContent(restaurantId, itemId);
     }
     if (variantsChanged) await this.items.replaceVariants(restaurantId, itemId, nextVariants);
+    if (ingredientsChanged) {
+      await this.items.replaceIngredients(restaurantId, itemId, nextIngredients);
+    }
+    if (groupsChanged) await this.items.replaceModifierGroups(restaurantId, itemId, nextGroupIds);
     const invalidated =
-      changes.description !== undefined
+      changes.description !== undefined || ingredientsChanged || groupsChanged
         ? (await this.allergens.reconcile([itemId])).includes(itemId)
         : false;
     const after = await this.view(restaurantId, itemId);
@@ -267,6 +346,8 @@ export class MenuItemsService {
       ...keys,
       ...(changes.categoryId ? ['position'] : []),
       ...(variantsChanged ? ['variants'] : []),
+      ...(ingredientsChanged ? ['ingredients'] : []),
+      ...(groupsChanged ? ['modifierGroupIds'] : []),
       ...(invalidated ? ['allergensConfirmedAt', 'allergensNeedReview'] : []),
     ];
     await this.audit.record(
@@ -396,6 +477,26 @@ export class MenuItemsService {
       { restaurantId },
     );
     return after;
+  }
+
+  /** Replaces the dish's ingredients, as `update` does with `ingredients`. */
+  async replaceIngredients(
+    actor: MemberActor,
+    restaurantId: string,
+    itemId: string,
+    input: ReplaceMenuItemIngredientsInput,
+  ): Promise<MenuItemView> {
+    return this.update(actor, restaurantId, itemId, { ingredients: input.ingredients });
+  }
+
+  /** Puts exactly these groups on the dish, in order, as `update` does with `modifierGroupIds`. */
+  async replaceModifierGroups(
+    actor: MemberActor,
+    restaurantId: string,
+    itemId: string,
+    input: ReplaceMenuItemModifierGroupsInput,
+  ): Promise<MenuItemView> {
+    return this.update(actor, restaurantId, itemId, { modifierGroupIds: input.groupIds });
   }
 
   /**

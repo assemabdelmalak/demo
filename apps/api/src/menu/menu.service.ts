@@ -4,6 +4,7 @@ import {
   KitchenStationsRepository,
   MenuCategoriesRepository,
   MenuItemsRepository,
+  ModifierGroupsRepository,
   RestaurantsRepository,
 } from '@radd/db';
 import {
@@ -15,11 +16,11 @@ import {
 } from '@radd/shared';
 
 import { MenuItemsService } from './menu-items.service';
-import { toKitchenStationView, toMenuCategoryView } from './menu-views';
+import { toKitchenStationView, toMenuCategoryView, toModifierGroupView } from './menu-views';
 
 /**
  * The draft menu as the editor shows it (`GET /restaurants/{rid}/menu`). It grows with each
- * task: options arrive in P2-T05.
+ * task: allergen statuses arrive in P2-T07.
  */
 @Injectable()
 export class MenuService {
@@ -28,6 +29,7 @@ export class MenuService {
     private readonly categories: MenuCategoriesRepository,
     private readonly stations: KitchenStationsRepository,
     private readonly items: MenuItemsRepository,
+    private readonly groups: ModifierGroupsRepository,
     private readonly itemViews: MenuItemsService,
   ) {}
 
@@ -39,6 +41,7 @@ export class MenuService {
     const categories = await this.categories.list(restaurantId);
     const items = await this.itemViews.views(await this.items.list(restaurantId));
     const stations = await this.stations.list(restaurantId);
+    const groups = await this.groups.list(restaurantId);
     return menuDraftSchema.parse({
       restaurantId,
       defaultLocale: restaurant.defaultLocale,
@@ -47,6 +50,7 @@ export class MenuService {
       categories: categories.map(toMenuCategoryView),
       items,
       kitchenStations: stations.map(toKitchenStationView),
+      modifierGroups: groups.map(toModifierGroupView),
     });
   }
 }

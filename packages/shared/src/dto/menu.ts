@@ -1,9 +1,14 @@
 import { z } from 'zod';
 
-import { CURRENCIES, DIET_TAGS, ITEM_TAGS } from '../enums.js';
+import { ALLERGEN_CODES, CURRENCIES, DIET_TAGS, ITEM_TAGS } from '../enums.js';
 import { LOCALES } from '../i18n.js';
 import { localizedTextSchema } from '../localized-text.js';
-import { MAX_VARIANTS } from '../menu/rules.js';
+import {
+  MAX_INGREDIENTS,
+  MAX_ITEM_MODIFIER_GROUPS,
+  MAX_MODIFIER_OPTIONS,
+  MAX_VARIANTS,
+} from '../menu/rules.js';
 import { availabilityScheduleSchema } from '../menu/schedule.js';
 import { MAX_PRICE_MINOR } from '../money/money.js';
 import { imageViewSchema } from './assets.js';
@@ -11,7 +16,7 @@ import { localizedTextViewSchema } from './restaurants.js';
 
 /**
  * The menu editor: categories and kitchen stations (P2-T03), dishes and their sizes (P2-T04),
- * ADR-038. Every write takes an `Idempotency-Key`; names are owner-written text in up to three
+ * groups of options (P2-T05) and ingredients (P2-T06), ADR-038. Every write takes an `Idempotency-Key`; names are owner-written text in up to three
  * languages.
  */
 
@@ -152,6 +157,18 @@ export const menuItemVariantSchema = z.object({
 });
 export type MenuItemVariantView = z.infer<typeof menuItemVariantSchema>;
 
+/** One ingredient of a dish, in the dish's order. */
+export const menuItemIngredientSchema = z.object({
+  id: z.uuid(),
+  name: localizedTextViewSchema,
+  position: z.int(),
+  /** Shown to diners on the dish page. */
+  isKey: z.boolean(),
+  /** A diner may ask for the dish without it, at no charge ("no onions"). */
+  isRemovable: z.boolean(),
+});
+export type MenuItemIngredientView = z.infer<typeof menuItemIngredientSchema>;
+
 export const menuItemSchema = z.object({
   id: z.uuid(),
   restaurantId: z.uuid(),
@@ -179,6 +196,10 @@ export const menuItemSchema = z.object({
   dietTags: z.array(z.enum(DIET_TAGS)),
   itemTags: z.array(z.enum(ITEM_TAGS)),
   kitchenStationId: z.uuid().nullable(),
+  /** In the dish's order (P2-T06). */
+  ingredients: z.array(menuItemIngredientSchema),
+  /** The groups of options a diner chooses from, in the order shown (P2-T05). */
+  modifierGroupIds: z.array(z.uuid()),
   /** Set while the owner's allergen confirmation stands (ALLERGEN_SAFETY §3). */
   allergensConfirmedAt: z.iso.datetime().nullable(),
   /** True until confirmed, and again after any change that invalidates the confirmation. */
@@ -198,6 +219,35 @@ const newVariantSchema = z.strictObject({
   priceMinor: priceMinorSchema,
   isDefault: z.boolean(),
 });
+
+export const INGREDIENT_NAME_MAX = 80;
+
+const newIngredientSchema = z.strictObject({
+  name: localizedTextSchema(INGREDIENT_NAME_MAX),
+  isKey: z.boolean(),
+  isRemovable: z.boolean(),
+});
+
+/**
+ * The dish's whole list of ingredients, in order. One with an `id` keeps it (a diner's "no
+ * onions" names it); one without is new; one left out is removed.
+ */
+const ingredientListSchema = z
+  .array(newIngredientSchema.extend({ id: z.uuid().optional() }))
+  .max(MAX_INGREDIENTS)
+  .refine(
+    (ingredients) => {
+      const ids = ingredients.flatMap((ingredient) => (ingredient.id ? [ingredient.id] : []));
+      return new Set(ids).size === ids.length;
+    },
+    { error: 'Each ingredient only once' },
+  );
+
+/** The groups of options on a dish, in the order a diner sees them. */
+const modifierGroupIdsSchema = z
+  .array(z.uuid())
+  .max(MAX_ITEM_MODIFIER_GROUPS)
+  .refine((ids) => new Set(ids).size === ids.length, { error: 'Each group only once' });
 
 const itemFields = {
   categoryId: z.uuid(),
@@ -237,6 +287,8 @@ export const createMenuItemSchema = z.strictObject({
   itemTags: itemFields.itemTags.optional(),
   kitchenStationId: itemFields.kitchenStationId.optional(),
   variants: z.array(newVariantSchema).max(MAX_VARIANTS).optional(),
+  ingredients: z.array(newIngredientSchema).max(MAX_INGREDIENTS).optional(),
+  modifierGroupIds: modifierGroupIdsSchema.optional(),
 });
 export type CreateMenuItemInput = z.infer<typeof createMenuItemSchema>;
 
@@ -260,16 +312,36 @@ const variantListSchema = z
  * Any of the fields; text replaces the whole field, every language at once. A new `categoryId`
  * moves the dish to the end of that category. `variants` replaces the sizes as
  * `PUT …/variants` does, in the same save, so the price rule is checked on the dish as it will
- * be (turning a dish with sizes into a free one, for instance).
+ * be (turning a dish with sizes into a free one, for instance). `ingredients` and
+ * `modifierGroupIds` replace those lists as their own routes do, so the dish drawer saves in one
+ * request.
  */
 export const updateMenuItemSchema = z
-  .strictObject({ ...itemFields, variants: variantListSchema })
+  .strictObject({
+    ...itemFields,
+    variants: variantListSchema,
+    ingredients: ingredientListSchema,
+    modifierGroupIds: modifierGroupIdsSchema,
+  })
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, { error: 'Change at least one field' });
 export type UpdateMenuItemInput = z.infer<typeof updateMenuItemSchema>;
 
 export const replaceMenuItemVariantsSchema = z.strictObject({ variants: variantListSchema });
 export type ReplaceMenuItemVariantsInput = z.infer<typeof replaceMenuItemVariantsSchema>;
+
+export const replaceMenuItemIngredientsSchema = z.strictObject({
+  ingredients: ingredientListSchema,
+});
+export type ReplaceMenuItemIngredientsInput = z.infer<typeof replaceMenuItemIngredientsSchema>;
+
+/** Every group must be a live group of the restaurant. */
+export const replaceMenuItemModifierGroupsSchema = z.strictObject({
+  groupIds: modifierGroupIdsSchema,
+});
+export type ReplaceMenuItemModifierGroupsInput = z.infer<
+  typeof replaceMenuItemModifierGroupsSchema
+>;
 
 /** Every live dish of the category, each once, in the new order. */
 export const reorderMenuItemsSchema = z.strictObject({
@@ -306,11 +378,131 @@ export type BulkMenuItemsInput = z.infer<typeof bulkMenuItemsSchema>;
 export const menuItemAvailabilitySchema = z.strictObject({ isAvailable: z.boolean() });
 export type MenuItemAvailabilityInput = z.infer<typeof menuItemAvailabilitySchema>;
 
+// ── Groups of options ───────────────────────────────────────────────────────────────────────
+
+export const MODIFIER_GROUP_NAME_MAX = 60;
+export const MODIFIER_OPTION_NAME_MAX = 60;
+
+/** One choice in a group ("Halloumi"), with what it adds to the price and to the allergens. */
+export const modifierOptionSchema = z.object({
+  id: z.uuid(),
+  name: localizedTextViewSchema,
+  /** Added to the dish's price when chosen; never below 0. */
+  priceDeltaMinor: z.int(),
+  position: z.int(),
+  /** Preselected for a diner. */
+  isDefault: z.boolean(),
+  /** False while the kitchen has run out of it. */
+  isAvailable: z.boolean(),
+  /** Allergens the option adds to the dish (halloumi adds milk). */
+  addsAllergens: z.array(z.enum(ALLERGEN_CODES)),
+  /**
+   * When the owner confirmed `addsAllergens`, an empty list included (ALLERGEN_SAFETY §3.7);
+   * null until then and again after the list changes. Diners see "Allergen impact of this option
+   * not confirmed" while it is null.
+   */
+  addsAllergensConfirmedAt: z.iso.datetime().nullable(),
+});
+export type ModifierOptionView = z.infer<typeof modifierOptionSchema>;
+
+/** A group of options shared by any dishes of the restaurant ("Choose a side"). */
+export const modifierGroupSchema = z.object({
+  id: z.uuid(),
+  restaurantId: z.uuid(),
+  name: localizedTextViewSchema,
+  /** The fewest options a diner must choose; 0 makes the group optional. */
+  minSelect: z.int(),
+  /** The most options a diner may choose. */
+  maxSelect: z.int(),
+  position: z.int(),
+  /** Live options in the order shown. */
+  options: z.array(modifierOptionSchema),
+  /** Live dishes the group is on. */
+  itemCount: z.int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type ModifierGroupView = z.infer<typeof modifierGroupSchema>;
+
+export const modifierGroupListSchema = z.object({ items: z.array(modifierGroupSchema) });
+export type ModifierGroupList = z.infer<typeof modifierGroupListSchema>;
+
+/** Never below 0 (ADR-038); the currency's own limit is `modifierGroupIssues`. */
+const priceDeltaMinorSchema = z
+  .int()
+  .min(0)
+  .max(MAX_PRICE_MINOR.LBP)
+  .meta({ description: "Minor units of the restaurant's base currency, added when chosen" });
+
+const newOptionSchema = z.strictObject({
+  name: localizedTextSchema(MODIFIER_OPTION_NAME_MAX),
+  priceDeltaMinor: priceDeltaMinorSchema,
+  isDefault: z.boolean(),
+  isAvailable: z.boolean(),
+  /** Changing the list clears the option's confirmation and the dishes' it is on. */
+  addsAllergens: tagSet(ALLERGEN_CODES),
+});
+
+/**
+ * The group's whole list of options, in order. One with an `id` keeps it (orders name it); one
+ * without is new; one left out is deleted. Every field is required, so an option's allergens are
+ * never cleared by leaving them out.
+ */
+const optionListSchema = z
+  .array(newOptionSchema.extend({ id: z.uuid().optional() }))
+  .max(MAX_MODIFIER_OPTIONS)
+  .refine(
+    (options) => {
+      const ids = options.flatMap((option) => (option.id ? [option.id] : []));
+      return new Set(ids).size === ids.length;
+    },
+    { error: 'Each option only once' },
+  );
+
+const groupFields = {
+  name: localizedTextSchema(MODIFIER_GROUP_NAME_MAX),
+  minSelect: z.int().min(0).max(MAX_MODIFIER_OPTIONS),
+  maxSelect: z.int().min(1).max(MAX_MODIFIER_OPTIONS),
+};
+
+/**
+ * A new group at the end of the restaurant's list, with its options (at least one). Optional and
+ * single-choice (0 to 1) unless told otherwise.
+ */
+export const createModifierGroupSchema = z.strictObject({
+  name: groupFields.name,
+  minSelect: groupFields.minSelect.optional(),
+  maxSelect: groupFields.maxSelect.optional(),
+  options: z.array(newOptionSchema).max(MAX_MODIFIER_OPTIONS),
+});
+export type CreateModifierGroupInput = z.infer<typeof createModifierGroupSchema>;
+
+/**
+ * Any of the fields; `options` replaces the list, so the rules that tie options to the group
+ * (defaults and the minimum) are checked on the group as it will be.
+ */
+export const updateModifierGroupSchema = z
+  .strictObject({ ...groupFields, options: optionListSchema })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, { error: 'Change at least one field' });
+export type UpdateModifierGroupInput = z.infer<typeof updateModifierGroupSchema>;
+
+/**
+ * Confirms an option's allergen impact as the owner saw it: `addsAllergens` must be the option's
+ * list as it stands, so a stale screen cannot vouch for a list it did not show.
+ */
+export const confirmModifierOptionAllergensSchema = z.strictObject({
+  addsAllergens: tagSet(ALLERGEN_CODES),
+});
+export type ConfirmModifierOptionAllergensInput = z.infer<
+  typeof confirmModifierOptionAllergensSchema
+>;
+
 // ── The draft menu ──────────────────────────────────────────────────────────────────────────
 
 /**
  * Everything the menu editor shows (`GET /restaurants/{rid}/menu`), in menu order. It grows with
- * each task: options arrive in P2-T05.
+ * each task: allergen statuses arrive in P2-T07.
  */
 export const menuDraftSchema = z.object({
   restaurantId: z.uuid(),
@@ -322,5 +514,7 @@ export const menuDraftSchema = z.object({
   /** Every live dish, by category in menu order, then by position. */
   items: z.array(menuItemSchema),
   kitchenStations: z.array(kitchenStationSchema),
+  /** Every live group of options, in the restaurant's order. */
+  modifierGroups: z.array(modifierGroupSchema),
 });
 export type MenuDraft = z.infer<typeof menuDraftSchema>;

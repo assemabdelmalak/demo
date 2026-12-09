@@ -153,6 +153,7 @@ describe.skipIf(!runtime.ready)('menu categories and kitchen stations (P2-T03, A
       categories: [],
       items: [],
       kitchenStations: [],
+      modifierGroups: [],
     });
 
     const headers = key();

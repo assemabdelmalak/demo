@@ -3,8 +3,10 @@ import { createZodDto } from 'nestjs-zod';
 import {
   bulkMenuItemsSchema,
   categoryItemsParamsSchema,
+  confirmModifierOptionAllergensSchema,
   createMenuCategorySchema,
   createMenuItemSchema,
+  createModifierGroupSchema,
   deleteMenuCategoryQuerySchema,
   kitchenStationInputSchema,
   kitchenStationListSchema,
@@ -15,12 +17,17 @@ import {
   menuItemAvailabilitySchema,
   menuItemListSchema,
   menuItemSchema,
+  modifierGroupListSchema,
+  modifierGroupSchema,
   reorderMenuCategoriesSchema,
   reorderMenuItemsSchema,
+  replaceMenuItemIngredientsSchema,
+  replaceMenuItemModifierGroupsSchema,
   replaceMenuItemVariantsSchema,
   restaurantChildParamsSchema,
   updateMenuCategorySchema,
   updateMenuItemSchema,
+  updateModifierGroupSchema,
 } from '@radd/shared';
 
 // Nest wrappers around the shared schemas in packages/shared/src/dto/menu.ts (one schema per DTO).
@@ -44,3 +51,14 @@ export class ReplaceMenuItemVariantsDto extends createZodDto(replaceMenuItemVari
 export class ReorderMenuItemsDto extends createZodDto(reorderMenuItemsSchema) {}
 export class BulkMenuItemsDto extends createZodDto(bulkMenuItemsSchema) {}
 export class MenuItemAvailabilityDto extends createZodDto(menuItemAvailabilitySchema) {}
+export class ReplaceMenuItemIngredientsDto extends createZodDto(replaceMenuItemIngredientsSchema) {}
+export class ReplaceMenuItemModifierGroupsDto extends createZodDto(
+  replaceMenuItemModifierGroupsSchema,
+) {}
+export class ModifierGroupDto extends createZodDto(modifierGroupSchema) {}
+export class ModifierGroupListDto extends createZodDto(modifierGroupListSchema) {}
+export class CreateModifierGroupDto extends createZodDto(createModifierGroupSchema) {}
+export class UpdateModifierGroupDto extends createZodDto(updateModifierGroupSchema) {}
+export class ConfirmModifierOptionAllergensDto extends createZodDto(
+  confirmModifierOptionAllergensSchema,
+) {}

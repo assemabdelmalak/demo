@@ -59,6 +59,11 @@ export const ERROR_CATALOGUE = {
   // Menu (P2-T03, ADR-038)
   CATEGORY_NOT_EMPTY: { status: 409, title: 'This category still has dishes' },
   ORDER_OUT_OF_DATE: { status: 409, title: 'The list has changed; reload it and try again' },
+  /** A confirmation named allergens that are no longer the option's (P2-T05). */
+  ALLERGENS_OUT_OF_DATE: {
+    status: 409,
+    title: 'The allergens have changed; check them again before confirming',
+  },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

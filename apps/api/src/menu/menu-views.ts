@@ -1,4 +1,9 @@
-import { type KitchenStationRow, type MenuCategoryRow, type MenuItemRow } from '@radd/db';
+import {
+  type KitchenStationRow,
+  type MenuCategoryRow,
+  type MenuItemRow,
+  type ModifierGroupRow,
+} from '@radd/db';
 import {
   type ImageView,
   type KitchenStationView,
@@ -7,6 +12,8 @@ import {
   menuCategorySchema,
   type MenuItemView,
   menuItemSchema,
+  type ModifierGroupView,
+  modifierGroupSchema,
 } from '@radd/shared';
 
 export function toMenuCategoryView(row: MenuCategoryRow): MenuCategoryView {
@@ -33,6 +40,19 @@ export function toMenuItemView(
     })),
     image: row.imageAssetId ? (images.get(row.imageAssetId) ?? null) : null,
     allergensConfirmedAt: row.allergensConfirmedAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  });
+}
+
+/** A group of options with its options, each with when its allergen impact was confirmed. */
+export function toModifierGroupView(row: ModifierGroupRow): ModifierGroupView {
+  return modifierGroupSchema.parse({
+    ...row,
+    options: row.options.map((option) => ({
+      ...option,
+      addsAllergensConfirmedAt: option.addsAllergensConfirmedAt?.toISOString() ?? null,
+    })),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });

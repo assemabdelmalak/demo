@@ -58,6 +58,8 @@ function dish(overrides: Partial<MenuItem> = {}): MenuItem {
     dietTags: ['vegan', 'vegetarian'],
     itemTags: ['popular'],
     kitchenStationId: null,
+    ingredients: [],
+    modifierGroupIds: [],
     allergensConfirmedAt: '2026-12-01T10:00:00.000Z',
     allergensNeedReview: false,
     contentVersion: 1,

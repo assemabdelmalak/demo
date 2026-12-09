@@ -27,6 +27,8 @@ import {
   type MenuDraft,
   type MenuItemList,
   type MenuItemView,
+  type ModifierGroupList,
+  type ModifierGroupView,
 } from '@radd/shared';
 
 import { CurrentActor, RequirePermission } from '../authz/access.decorators';
@@ -38,8 +40,10 @@ import { MenuItemsService } from './menu-items.service';
 import {
   BulkMenuItemsDto,
   CategoryItemsParamsDto,
+  ConfirmModifierOptionAllergensDto,
   CreateMenuCategoryDto,
   CreateMenuItemDto,
+  CreateModifierGroupDto,
   DeleteMenuCategoryQueryDto,
   KitchenStationDto,
   KitchenStationInputDto,
@@ -50,19 +54,26 @@ import {
   MenuItemAvailabilityDto,
   MenuItemDto,
   MenuItemListDto,
+  ModifierGroupDto,
+  ModifierGroupListDto,
   ReorderMenuCategoriesDto,
   ReorderMenuItemsDto,
+  ReplaceMenuItemIngredientsDto,
+  ReplaceMenuItemModifierGroupsDto,
   ReplaceMenuItemVariantsDto,
   RestaurantChildParamsDto,
   UpdateMenuCategoryDto,
   UpdateMenuItemDto,
+  UpdateModifierGroupDto,
 } from './menu.dto';
 import { MenuService } from './menu.service';
+import { ModifierGroupsService } from './modifier-groups.service';
 
 /**
- * The menu editor (API §4 "Menu", P2-T03 and P2-T04). Reads need `menu.read`; writes need
+ * The menu editor (API §4 "Menu", P2-T03 to P2-T06). Reads need `menu.read`; writes need
  * `menu.edit` (owner and manager) and an `Idempotency-Key`, except the 86 switch, which staff
- * may use too (`menu.availability`). Diners see changes at the next publish (P2-T08).
+ * may use too (`menu.availability`), and confirming an option's allergens (`allergens.confirm`).
+ * Diners see changes at the next publish (P2-T08).
  */
 @ApiTags('menu')
 @Controller('restaurants/:rid')
@@ -72,6 +83,7 @@ export class MenuController {
     private readonly categories: MenuCategoriesService,
     private readonly stations: KitchenStationsService,
     private readonly items: MenuItemsService,
+    private readonly groups: ModifierGroupsService,
   ) {}
 
   /** The draft menu in menu order: categories, dishes and kitchen stations. */
@@ -259,6 +271,114 @@ export class MenuController {
     @Body() body: ReorderMenuItemsDto,
   ): Promise<MenuItemList> {
     return this.items.reorder(actor, params.rid, params.id, body);
+  }
+
+  /**
+   * The dish's whole list of ingredients, in order: one with its `id` is kept, one without is
+   * new, one left out is removed. Clears the allergen confirmation when the list changes.
+   */
+  @Put('items/:id/ingredients')
+  @RequirePermission('menu.edit')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: MenuItemDto })
+  replaceIngredients(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantChildParamsDto,
+    @Body() body: ReplaceMenuItemIngredientsDto,
+  ): Promise<MenuItemView> {
+    return this.items.replaceIngredients(actor, params.rid, params.id, body);
+  }
+
+  /**
+   * Exactly these groups of options on the dish, in the order diners see them. Clears the
+   * allergen confirmation when the set of groups changes.
+   */
+  @Put('items/:id/modifier-groups')
+  @RequirePermission('menu.edit')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: MenuItemDto })
+  replaceModifierGroups(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantChildParamsDto,
+    @Body() body: ReplaceMenuItemModifierGroupsDto,
+  ): Promise<MenuItemView> {
+    return this.items.replaceModifierGroups(actor, params.rid, params.id, body);
+  }
+
+  @Get('modifier-groups')
+  @RequirePermission('menu.read')
+  @ApiOkResponse({ type: ModifierGroupListDto })
+  listGroups(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantParamsDto,
+  ): Promise<ModifierGroupList> {
+    return this.groups.list(actor, params.rid);
+  }
+
+  /** A new group of options, with at least one option, at the end of the restaurant's list. */
+  @Post('modifier-groups')
+  @RequirePermission('menu.edit')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiCreatedResponse({ type: ModifierGroupDto })
+  createGroup(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantParamsDto,
+    @Body() body: CreateModifierGroupDto,
+  ): Promise<ModifierGroupView> {
+    return this.groups.create(actor, params.rid, body);
+  }
+
+  /**
+   * Any of the group's fields, and its whole list of options (`options`) in the same save. An
+   * option whose allergens change loses its confirmation, and the dishes the group is on lose
+   * theirs.
+   */
+  @Patch('modifier-groups/:id')
+  @RequirePermission('menu.edit')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: ModifierGroupDto })
+  updateGroup(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantChildParamsDto,
+    @Body() body: UpdateModifierGroupDto,
+  ): Promise<ModifierGroupView> {
+    return this.groups.update(actor, params.rid, params.id, body);
+  }
+
+  /** Soft delete; the group leaves every dish it was on, whose allergens need confirming again. */
+  @Delete('modifier-groups/:id')
+  @RequirePermission('menu.edit')
+  @Idempotent()
+  @HttpCode(204)
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiNoContentResponse()
+  async deleteGroup(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantChildParamsDto,
+  ): Promise<void> {
+    await this.groups.delete(actor, params.rid, params.id);
+  }
+
+  /**
+   * Confirms what the option adds to a dish's allergens, as the owner saw it (`addsAllergens`,
+   * possibly empty). `409 ALLERGENS_OUT_OF_DATE` when the option's list is no longer that.
+   */
+  @Post('modifier-options/:id/confirm-allergens')
+  @RequirePermission('allergens.confirm')
+  @Idempotent()
+  @HttpCode(200)
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: ModifierGroupDto })
+  confirmOptionAllergens(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantChildParamsDto,
+    @Body() body: ConfirmModifierOptionAllergensDto,
+  ): Promise<ModifierGroupView> {
+    return this.groups.confirmOptionAllergens(actor, params.rid, params.id, body);
   }
 
   @Get('kitchen-stations')

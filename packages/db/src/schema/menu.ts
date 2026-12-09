@@ -321,6 +321,8 @@ export const modifierOptions = pgTable(
     tenantFk('modifier_options_restaurant_fk', t, t.restaurantId, (): TenantParent => restaurants),
     tenantFk('modifier_options_group_fk', t, t.groupId, (): TenantParent => modifierGroups),
     index('modifier_options_group_id_idx').on(t.groupId),
+    // An option never lowers a price (ADR-038): a line never costs less than its dish.
+    check('modifier_options_price_delta_check', sql`${t.priceDeltaMinor} >= 0`),
   ],
 );
 

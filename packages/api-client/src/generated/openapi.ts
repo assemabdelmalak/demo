@@ -324,6 +324,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/items/{id}/ingredients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MenuController_replaceIngredients"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/items/{id}/modifier-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MenuController_replaceModifierGroups"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/modifier-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MenuController_listGroups"];
+        put?: never;
+        post: operations["MenuController_createGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/modifier-groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["MenuController_deleteGroup"];
+        options?: never;
+        head?: never;
+        patch: operations["MenuController_updateGroup"];
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/modifier-options/{id}/confirm-allergens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MenuController_confirmOptionAllergens"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/kitchen-stations": {
         parameters: {
             query?: never;
@@ -935,6 +1015,17 @@ export interface components {
                 dietTags: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
                 itemTags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
                 kitchenStationId: string | null;
+                ingredients: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    position: number;
+                    isKey: boolean;
+                    isRemovable: boolean;
+                }[];
+                modifierGroupIds: string[];
                 allergensConfirmedAt: string | null;
                 allergensNeedReview: boolean;
                 contentVersion: number;
@@ -952,6 +1043,36 @@ export interface components {
                 position: number;
                 categoryCount: number;
                 itemCount: number;
+            }[];
+            modifierGroups: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                restaurantId: string;
+                name: {
+                    [key: string]: string;
+                };
+                minSelect: number;
+                maxSelect: number;
+                position: number;
+                options: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                    position: number;
+                    isDefault: boolean;
+                    isAvailable: boolean;
+                    addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+                    addsAllergensConfirmedAt: string | null;
+                }[];
+                itemCount: number;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
             }[];
         };
         CreateMenuCategoryDto: {
@@ -1070,6 +1191,16 @@ export interface components {
                 priceMinor: number;
                 isDefault: boolean;
             }[];
+            ingredients?: {
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                isKey: boolean;
+                isRemovable: boolean;
+            }[];
+            modifierGroupIds?: string[];
         };
         MenuItemDto: {
             /** Format: uuid */
@@ -1124,6 +1255,17 @@ export interface components {
             dietTags: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
             itemTags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
             kitchenStationId: string | null;
+            ingredients: {
+                /** Format: uuid */
+                id: string;
+                name: {
+                    [key: string]: string;
+                };
+                position: number;
+                isKey: boolean;
+                isRemovable: boolean;
+            }[];
+            modifierGroupIds: string[];
             allergensConfirmedAt: string | null;
             allergensNeedReview: boolean;
             contentVersion: number;
@@ -1193,6 +1335,17 @@ export interface components {
                 dietTags: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
                 itemTags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
                 kitchenStationId: string | null;
+                ingredients: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    position: number;
+                    isKey: boolean;
+                    isRemovable: boolean;
+                }[];
+                modifierGroupIds: string[];
                 allergensConfirmedAt: string | null;
                 allergensNeedReview: boolean;
                 contentVersion: number;
@@ -1243,6 +1396,18 @@ export interface components {
                 /** Format: uuid */
                 id?: string;
             }[];
+            ingredients?: {
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                isKey: boolean;
+                isRemovable: boolean;
+                /** Format: uuid */
+                id?: string;
+            }[];
+            modifierGroupIds?: string[];
         };
         ReplaceMenuItemVariantsDto: {
             variants: {
@@ -1263,6 +1428,131 @@ export interface components {
         };
         ReorderMenuItemsDto: {
             ids: string[];
+        };
+        ReplaceMenuItemIngredientsDto: {
+            ingredients: {
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                isKey: boolean;
+                isRemovable: boolean;
+                /** Format: uuid */
+                id?: string;
+            }[];
+        };
+        ReplaceMenuItemModifierGroupsDto: {
+            groupIds: string[];
+        };
+        ModifierGroupListDto: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                restaurantId: string;
+                name: {
+                    [key: string]: string;
+                };
+                minSelect: number;
+                maxSelect: number;
+                position: number;
+                options: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                    position: number;
+                    isDefault: boolean;
+                    isAvailable: boolean;
+                    addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+                    addsAllergensConfirmedAt: string | null;
+                }[];
+                itemCount: number;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+            }[];
+        };
+        CreateModifierGroupDto: {
+            name: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            };
+            minSelect?: number;
+            maxSelect?: number;
+            options: {
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                /** @description Minor units of the restaurant's base currency, added when chosen */
+                priceDeltaMinor: number;
+                isDefault: boolean;
+                isAvailable: boolean;
+                addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+            }[];
+        };
+        ModifierGroupDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            restaurantId: string;
+            name: {
+                [key: string]: string;
+            };
+            minSelect: number;
+            maxSelect: number;
+            position: number;
+            options: {
+                /** Format: uuid */
+                id: string;
+                name: {
+                    [key: string]: string;
+                };
+                priceDeltaMinor: number;
+                position: number;
+                isDefault: boolean;
+                isAvailable: boolean;
+                addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+                addsAllergensConfirmedAt: string | null;
+            }[];
+            itemCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UpdateModifierGroupDto: {
+            name?: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            };
+            minSelect?: number;
+            maxSelect?: number;
+            options?: {
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                /** @description Minor units of the restaurant's base currency, added when chosen */
+                priceDeltaMinor: number;
+                isDefault: boolean;
+                isAvailable: boolean;
+                addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+                /** Format: uuid */
+                id?: string;
+            }[];
+        };
+        ConfirmModifierOptionAllergensDto: {
+            addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
         };
         KitchenStationListDto: {
             items: {
@@ -1440,7 +1730,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -2336,6 +2626,257 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MenuItemListDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_replaceIngredients: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceMenuItemIngredientsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_replaceModifierGroups: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceMenuItemModifierGroupsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_listGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModifierGroupListDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_createGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateModifierGroupDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModifierGroupDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_deleteGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_updateGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateModifierGroupDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModifierGroupDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_confirmOptionAllergens: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmModifierOptionAllergensDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModifierGroupDto"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */

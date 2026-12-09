@@ -7,7 +7,14 @@ import {
   type LocalizedText,
 } from '@radd/shared';
 
-import { menuCategories, menuItems, menuItemVariants } from '../schema/menu.js';
+import {
+  menuCategories,
+  menuItemIngredients,
+  menuItemModifierGroups,
+  menuItems,
+  menuItemVariants,
+  modifierGroups,
+} from '../schema/menu.js';
 import { BaseTenantRepository } from '../tenant.js';
 
 export interface MenuItemVariantRow {
@@ -17,6 +24,15 @@ export interface MenuItemVariantRow {
   priceMinor: number;
   position: number;
   isDefault: boolean;
+}
+
+export interface MenuItemIngredientRow {
+  id: string;
+  itemId: string;
+  name: LocalizedText;
+  position: number;
+  isKey: boolean;
+  isRemovable: boolean;
 }
 
 export interface MenuItemRow {
@@ -44,6 +60,10 @@ export interface MenuItemRow {
   updatedAt: Date;
   /** Live sizes in menu order. */
   variants: MenuItemVariantRow[];
+  /** In the dish's order. */
+  ingredients: MenuItemIngredientRow[];
+  /** Live groups of options on the dish, in the order shown. */
+  modifierGroupIds: string[];
 }
 
 /** The fields an owner edits directly (sizes go through `replaceVariants`). */
@@ -62,6 +82,14 @@ export interface MenuItemChanges {
   dietTags?: DietTag[];
   itemTags?: ItemTag[];
   kitchenStationId?: string | null;
+}
+
+export interface MenuItemIngredientInput {
+  /** Keeps an existing ingredient (a diner's "no onions" names it); absent for a new one. */
+  id?: string | undefined;
+  name: LocalizedText;
+  isKey: boolean;
+  isRemovable: boolean;
 }
 
 export interface MenuItemVariantInput {
@@ -112,8 +140,12 @@ export class MenuItemsRepository extends BaseTenantRepository {
     );
   }
 
-  private async withVariants(rows: Omit<MenuItemRow, 'variants'>[]): Promise<MenuItemRow[]> {
+  /** Adds each dish's live sizes, its ingredients and its live groups of options. */
+  private async withDetails(
+    rows: Omit<MenuItemRow, 'variants' | 'ingredients' | 'modifierGroupIds'>[],
+  ): Promise<MenuItemRow[]> {
     if (rows.length === 0) return [];
+    const ids = rows.map((row) => row.id);
     const variants = await this.tx
       .select({
         id: menuItemVariants.id,
@@ -127,17 +159,50 @@ export class MenuItemsRepository extends BaseTenantRepository {
       .where(
         and(
           eq(menuItemVariants.organizationId, this.organizationId),
-          inArray(
-            menuItemVariants.itemId,
-            rows.map((row) => row.id),
-          ),
+          inArray(menuItemVariants.itemId, ids),
           isNull(menuItemVariants.deletedAt),
         ),
       )
       .orderBy(asc(menuItemVariants.position), asc(menuItemVariants.id));
+    const ingredients = await this.tx
+      .select({
+        id: menuItemIngredients.id,
+        itemId: menuItemIngredients.itemId,
+        name: menuItemIngredients.name,
+        position: menuItemIngredients.position,
+        isKey: menuItemIngredients.isKey,
+        isRemovable: menuItemIngredients.isRemovable,
+      })
+      .from(menuItemIngredients)
+      .where(
+        and(
+          eq(menuItemIngredients.organizationId, this.organizationId),
+          inArray(menuItemIngredients.itemId, ids),
+        ),
+      )
+      .orderBy(asc(menuItemIngredients.position), asc(menuItemIngredients.id));
+    const groups = await this.tx
+      .select({ itemId: menuItemModifierGroups.itemId, groupId: menuItemModifierGroups.groupId })
+      .from(menuItemModifierGroups)
+      .innerJoin(
+        modifierGroups,
+        and(
+          eq(modifierGroups.id, menuItemModifierGroups.groupId),
+          isNull(modifierGroups.deletedAt),
+        ),
+      )
+      .where(
+        and(
+          eq(menuItemModifierGroups.organizationId, this.organizationId),
+          inArray(menuItemModifierGroups.itemId, ids),
+        ),
+      )
+      .orderBy(asc(menuItemModifierGroups.position), asc(menuItemModifierGroups.groupId));
     return rows.map((row) => ({
       ...row,
       variants: variants.filter((variant) => variant.itemId === row.id),
+      ingredients: ingredients.filter((ingredient) => ingredient.itemId === row.id),
+      modifierGroupIds: groups.filter((group) => group.itemId === row.id).map((g) => g.groupId),
     }));
   }
 
@@ -157,7 +222,7 @@ export class MenuItemsRepository extends BaseTenantRepository {
         asc(menuItems.position),
         asc(menuItems.id),
       );
-    return this.withVariants(rows);
+    return this.withDetails(rows);
   }
 
   async find(restaurantId: string, itemId: string): Promise<MenuItemRow | undefined> {
@@ -173,7 +238,7 @@ export class MenuItemsRepository extends BaseTenantRepository {
       .from(menuItems)
       .where(and(this.live(restaurantId), inArray(menuItems.id, [...itemIds])))
       .orderBy(asc(menuItems.categoryId), asc(menuItems.position), asc(menuItems.id));
-    return this.withVariants(rows);
+    return this.withDetails(rows);
   }
 
   /** IDs of the category's live dishes in their order. */
@@ -389,11 +454,91 @@ export class MenuItemsRepository extends BaseTenantRepository {
     }
   }
 
-  /** Counts the dish's sizes as a change diners see. */
-  async bumpContent(restaurantId: string, itemId: string): Promise<void> {
+  /** Counts a change to the dishes' sizes, ingredients or options as one diners see. */
+  async bumpContent(restaurantId: string, itemIds: string | readonly string[]): Promise<void> {
+    const ids = typeof itemIds === 'string' ? [itemIds] : [...itemIds];
+    if (ids.length === 0) return;
     await this.tx
       .update(menuItems)
       .set({ contentVersion: sql`${menuItems.contentVersion} + 1` })
-      .where(and(this.live(restaurantId), eq(menuItems.id, itemId)));
+      .where(and(this.live(restaurantId), inArray(menuItems.id, ids)));
+  }
+
+  /**
+   * Replaces the dish's ingredients with `ingredients`, in that order: one with a known `id` is
+   * updated in place, one without is created, and one left out is removed. The caller checks
+   * that every `id` is one of the dish's ingredients, and reconciles the allergen confirmation.
+   */
+  async replaceIngredients(
+    restaurantId: string,
+    itemId: string,
+    ingredients: readonly MenuItemIngredientInput[],
+  ): Promise<void> {
+    const kept = ingredients.flatMap((ingredient) => (ingredient.id ? [ingredient.id] : []));
+    await this.tx
+      .delete(menuItemIngredients)
+      .where(
+        and(
+          eq(menuItemIngredients.organizationId, this.organizationId),
+          eq(menuItemIngredients.itemId, itemId),
+          ...(kept.length > 0 ? [notInArray(menuItemIngredients.id, kept)] : []),
+        ),
+      );
+    for (const [position, ingredient] of ingredients.entries()) {
+      const values = {
+        name: ingredient.name,
+        isKey: ingredient.isKey,
+        isRemovable: ingredient.isRemovable,
+        position,
+      };
+      if (ingredient.id) {
+        await this.tx
+          .update(menuItemIngredients)
+          .set(values)
+          .where(
+            and(
+              eq(menuItemIngredients.organizationId, this.organizationId),
+              eq(menuItemIngredients.itemId, itemId),
+              eq(menuItemIngredients.id, ingredient.id),
+            ),
+          );
+      } else {
+        await this.tx.insert(menuItemIngredients).values({
+          organizationId: this.organizationId,
+          restaurantId,
+          itemId,
+          ...values,
+        });
+      }
+    }
+  }
+
+  /**
+   * Puts exactly `groupIds` on the dish, in that order. The caller checks that each is a live
+   * group of the restaurant, and reconciles the allergen confirmation.
+   */
+  async replaceModifierGroups(
+    restaurantId: string,
+    itemId: string,
+    groupIds: readonly string[],
+  ): Promise<void> {
+    await this.tx
+      .delete(menuItemModifierGroups)
+      .where(
+        and(
+          eq(menuItemModifierGroups.organizationId, this.organizationId),
+          eq(menuItemModifierGroups.itemId, itemId),
+        ),
+      );
+    if (groupIds.length === 0) return;
+    await this.tx.insert(menuItemModifierGroups).values(
+      groupIds.map((groupId, position) => ({
+        organizationId: this.organizationId,
+        restaurantId,
+        itemId,
+        groupId,
+        position,
+      })),
+    );
   }
 }
