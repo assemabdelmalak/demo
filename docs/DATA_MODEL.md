@@ -198,6 +198,7 @@ original_filename text, uploaded_by_user_id null, created_at, deleted_at
 
 ```
 id, organization_id, restaurant_id, name jsonb LocalizedText, position int, created_at
+-- Deleted for good: a delete first clears kitchen_station_id on the restaurant's categories and items (ADR-038)
 ```
 
 ### `menu_categories`
@@ -206,6 +207,7 @@ id, organization_id, restaurant_id, name jsonb LocalizedText, position int, crea
 id, organization_id, restaurant_id, name jsonb LocalizedText not null, description jsonb null,
 position integer not null, is_visible boolean default true,
 availability_schedule jsonb null      -- null = always; [{ days:[0..6], from:"07:00", to:"11:30" }]
+                                      -- 1–14 windows, each day once, from ≠ to; to < from runs past midnight (ADR-038)
 kitchen_station_id uuid null, translation_meta jsonb default '{}',
 created_at, updated_at, deleted_at
 INDEX (restaurant_id, position)

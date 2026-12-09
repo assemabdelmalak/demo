@@ -90,7 +90,7 @@ Every route declares its access policy: a permission action from `packages/share
 
 Error codes added in Phase 1 (`packages/shared/src/errors.ts`): `EMAIL_NOT_VERIFIED` (403), `NOT_A_MEMBER` (403), `ORG_SUSPENDED` (403), `ORG_LIMIT_REACHED` (409), `ALREADY_A_MEMBER` (409), `TWO_FACTOR_REQUIRED` (403), `DEVICE_REVOKED` (403), `PIN_LOCKED` (429, with `retryAfter` and `pinDisabled`). Better Auth's `PIN_SESSION_FORBIDDEN` and `INVALID_ID` appear only under `/v1/auth/*`.
 
-Error codes added in Phase 2: `SLUG_TAKEN` (409; the slug is in use by any restaurant, in any organisation, deleted ones included) and `SLUG_LOCKED` (409; the slug has already been changed once), ADR-037. `UPLOAD_REJECTED` (422, with a `reason`: `type_not_allowed`, `heic_not_supported`, `too_large`, `not_uploaded`, `type_mismatch` or `size_mismatch`) and `ASSET_NOT_READY` (409; attaching an asset that is not processed yet), ADR-040.
+Error codes added in Phase 2: `SLUG_TAKEN` (409; the slug is in use by any restaurant, in any organisation, deleted ones included) and `SLUG_LOCKED` (409; the slug has already been changed once), ADR-037. `UPLOAD_REJECTED` (422, with a `reason`: `type_not_allowed`, `heic_not_supported`, `too_large`, `not_uploaded`, `type_mismatch` or `size_mismatch`) and `ASSET_NOT_READY` (409; attaching an asset that is not processed yet), ADR-040. `CATEGORY_NOT_EMPTY` (409, with `itemCount`; deleting a category that still has dishes without `moveItemsTo`) and `ORDER_OUT_OF_DATE` (409; a new order that does not list exactly the live categories), ADR-038.
 
 **Organisation and restaurants**
 - ✅ `GET /me` → `{ user, session, isSuperAdmin, memberships }`. Any signed-in user, PIN sessions included. `isSuperAdmin` uses the same rule as the admin guard (ADR-027), so the console shows the admin area exactly when the API would allow it.
@@ -113,10 +113,15 @@ Error codes added in Phase 2: `SLUG_TAKEN` (409; the slug is in use by any resta
 - ✅ `POST /assets/{id}/complete` (`Idempotency-Key`) → `200` the asset. Checks the stored file's size and type and queues `image.process`; safe to repeat. `422 UPLOAD_REJECTED` with `not_uploaded`, or `size_mismatch` / `type_mismatch` (the stored file is deleted; upload again).
 - ✅ `GET /assets/{id}` → `{ id, kind, status: 'pending'|'ready'|'failed', mime, bytes, width, height, thumbhash, variants: [{ format, width, url }], failureReason, originalFilename, createdAt }`; the console polls it after `complete`. The worker makes `variants` (AVIF and WebP at 320, 640 and 1280 px, never wider than the original) and sets `failureReason` when it fails a file: `missing`, `size_mismatch`, `type_mismatch` (the bytes are not the declared type), `too_large` (over the size limit or 100 megapixels), `unreadable` (corrupt or cut short) or `processing_failed` (it gave up after retries; upload again). Another organisation's asset answers `404 NOT_FOUND`.
 
-**Menu**
-- `GET /restaurants/{rid}/menu` — full editable draft tree
-- `POST|PATCH|DELETE /restaurants/{rid}/categories[/{id}]`
-- `PUT /restaurants/{rid}/categories/order` with `{ ids[] }`
+**Menu** (ADR-038; reads need `menu.read`, writes `menu.edit` (owner or manager) and an `Idempotency-Key`; every write is audited)
+- ✅ `GET /restaurants/{rid}/menu` — the editable draft: `{ restaurantId, defaultLocale, enabledLocales, categories, kitchenStations }`, categories in menu order with `itemCount`, stations with `categoryCount` and `itemCount`. Dishes join it in P2-T04.
+- ✅ `POST /restaurants/{rid}/categories` with `{ name, isVisible?, availabilitySchedule?, kitchenStationId? }` → `201` the category, at the end. `name` needs the restaurant's default language (`400` on `name.<locale>`); `availabilitySchedule` is `null` (always offered) or 1 to 14 windows `{ days: 0–6 (0 = Sunday), from: 'HH:MM', to: 'HH:MM' }`, an end before the start running past midnight; the station must be one of the restaurant's.
+- ✅ `PATCH /restaurants/{rid}/categories/{id}` with any of those fields (at least one); a name replaces the whole name. An unchanged save writes nothing.
+- ✅ `DELETE /restaurants/{rid}/categories/{id}[?moveItemsTo={categoryId}]` → `204`. Soft delete. A category with dishes needs `moveItemsTo`, another live category of the restaurant (`400` otherwise), which takes its live dishes at its end in their order; without it `409 CATEGORY_NOT_EMPTY` with `itemCount`.
+- ✅ `PUT /restaurants/{rid}/categories/order` with `{ ids[] }` (every live category exactly once) → the categories in their new order. `409 ORDER_OUT_OF_DATE` when the list is not exactly the live categories.
+- ✅ `GET /restaurants/{rid}/kitchen-stations` → `{ items: [{ id, name, position, categoryCount, itemCount }] }`
+- ✅ `POST /restaurants/{rid}/kitchen-stations` with `{ name }` (up to 40 characters, any one language) → `201` the station; `PATCH /restaurants/{rid}/kitchen-stations/{id}` with `{ name }` renames it.
+- ✅ `DELETE /restaurants/{rid}/kitchen-stations/{id}` → `204`. Clears the station from the restaurant's categories and dishes, then deletes it.
 - `POST|PATCH|DELETE /restaurants/{rid}/items[/{id}]`
 - `PUT /restaurants/{rid}/categories/{cid}/items/order`
 - `POST /restaurants/{rid}/items/bulk` with `{ ids[], action:'hide'|'show'|'86'|'un86'|'move', categoryId? }`
