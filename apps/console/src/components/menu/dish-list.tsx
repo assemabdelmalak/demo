@@ -279,7 +279,7 @@ function DishRow({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        'relative flex flex-col gap-2 rounded-card border border-border bg-card p-1',
+        'relative flex flex-col rounded-card border border-border bg-card p-1',
         isDragging && 'z-10 shadow-lg ring-2 ring-primary',
         !item.isAvailable && 'bg-line/20',
       )}
@@ -321,83 +321,42 @@ function DishRow({
             </span>
           )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              onEdit(item);
-            }}
-            className="flex min-h-11 min-w-0 flex-col items-start gap-0.5 rounded-button px-2 py-1 text-start hover:bg-line/40"
-          >
-            <span className="max-w-full truncate font-semibold">{name}</span>
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted">
-              {price.sizes > 0 ? <span>{t('sizes', { count: price.sizes })}</span> : null}
-              {item.isVisible ? null : (
-                <span className="inline-flex items-center gap-1">
-                  <EyeOff aria-hidden="true" className="size-3.5" />
-                  {t('hidden')}
-                </span>
-              )}
-              {schedule ? (
-                <span className="inline-flex items-center gap-1">
-                  <Clock aria-hidden="true" className="size-3.5" />
-                  {schedule}
-                </span>
-              ) : null}
-              {item.allergensNeedReview ? (
-                <span className="inline-flex items-center gap-1 font-semibold text-danger-text">
-                  <TriangleAlert aria-hidden="true" className="size-3.5" />
-                  {t('needsReview')}
-                </span>
-              ) : null}
-              {missing.map((language) => (
-                <span key={language} className="inline-flex items-center gap-1">
-                  <Languages aria-hidden="true" className="size-3.5" />
-                  {t('missingName', { language: tLanguage(language) })}
-                </span>
-              ))}
-            </span>
-          </button>
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            {price.sizes > 0 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onEdit(item, 'prices');
-                }}
-                aria-label={t('editSizes', { name, price: priceText })}
-                className="min-h-11 rounded-button px-1 text-small font-semibold hover:bg-line/40"
-              >
-                <bdi>{priceText}</bdi>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuickEdit('price');
-                }}
-                aria-label={t('editPrice', { name, price: priceText })}
-                className="min-h-11 rounded-button px-1 text-small font-semibold hover:bg-line/40"
-              >
-                <bdi>{priceText}</bdi>
-              </button>
+        <button
+          type="button"
+          onClick={() => {
+            onEdit(item);
+          }}
+          className="flex min-h-11 min-w-0 flex-1 flex-col items-start gap-0.5 rounded-button px-2 py-1 text-start hover:bg-line/40"
+        >
+          <span className="max-w-full truncate font-semibold">{name}</span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted">
+            {price.sizes > 0 ? <span>{t('sizes', { count: price.sizes })}</span> : null}
+            {item.isVisible ? null : (
+              <span className="inline-flex items-center gap-1">
+                <EyeOff aria-hidden="true" className="size-3.5" />
+                {t('hidden')}
+              </span>
             )}
-            <div className="flex items-center gap-2">
-              <label htmlFor={switchId} className="text-caption text-muted">
-                {item.isAvailable ? t('available') : t('soldOut')}
-              </label>
-              <Switch
-                id={switchId}
-                aria-label={t('availableSwitch', { name })}
-                checked={item.isAvailable}
-                disabled={busy}
-                onCheckedChange={(checked) => {
-                  onAvailability(item, checked);
-                }}
-              />
-            </div>
-          </div>
-        </div>
+            {schedule ? (
+              <span className="inline-flex items-center gap-1">
+                <Clock aria-hidden="true" className="size-3.5" />
+                {schedule}
+              </span>
+            ) : null}
+            {item.allergensNeedReview ? (
+              <span className="inline-flex items-center gap-1 font-semibold text-danger-text">
+                <TriangleAlert aria-hidden="true" className="size-3.5" />
+                {t('needsReview')}
+              </span>
+            ) : null}
+            {missing.map((language) => (
+              <span key={language} className="inline-flex items-center gap-1">
+                <Languages aria-hidden="true" className="size-3.5" />
+                {t('missingName', { language: tLanguage(language) })}
+              </span>
+            ))}
+          </span>
+        </button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -460,6 +419,46 @@ function DishRow({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
+      {/* Under the photo and name, on the row's full width, so price and switch share one line at 360 px. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 ps-12 pe-1">
+        {price.sizes > 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              onEdit(item, 'prices');
+            }}
+            aria-label={t('editSizes', { name, price: priceText })}
+            className="min-h-11 rounded-button px-1 text-small font-semibold hover:bg-line/40"
+          >
+            <bdi>{priceText}</bdi>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setQuickEdit('price');
+            }}
+            aria-label={t('editPrice', { name, price: priceText })}
+            className="min-h-11 rounded-button px-1 text-small font-semibold hover:bg-line/40"
+          >
+            <bdi>{priceText}</bdi>
+          </button>
+        )}
+        <div className="flex items-center gap-2">
+          <label htmlFor={switchId} className="text-caption text-muted">
+            {item.isAvailable ? t('available') : t('soldOut')}
+          </label>
+          <Switch
+            id={switchId}
+            aria-label={t('availableSwitch', { name })}
+            checked={item.isAvailable}
+            disabled={busy}
+            onCheckedChange={(checked) => {
+              onAvailability(item, checked);
+            }}
+          />
+        </div>
       </div>
       {quickEdit ? (
         <QuickEditForm
