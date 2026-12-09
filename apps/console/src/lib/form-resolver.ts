@@ -55,3 +55,22 @@ export function inputResolver<F extends FieldValues, O>(
     return { values: {}, errors: toNestErrors(issueErrors(issues, mapPath), options) };
   };
 }
+
+/**
+ * The dotted paths of a form's errors, in the order the form holds them (`name.en`,
+ * `variants.1.price`, `variants` for a list's own). A form split into tabs opens the first.
+ */
+export function errorPaths(errors: unknown, prefix = ''): string[] {
+  if (!errors || typeof errors !== 'object') return [];
+  const node = errors as Record<string, unknown>;
+  const own = typeof node.type === 'string' ? [prefix] : [];
+  const nested = Object.entries(node).flatMap(([key, child]) => {
+    if (key === 'ref' || key === 'type' || key === 'message' || key === 'types') return [];
+    // A list's own error sits under `root`; it is shown at the list.
+    const path = key === 'root' ? prefix : prefix ? `${prefix}.${key}` : key;
+    return errorPaths(child, path);
+  });
+  return [...own, ...nested].filter(
+    (path, index, all) => path !== '' && all.indexOf(path) === index,
+  );
+}
