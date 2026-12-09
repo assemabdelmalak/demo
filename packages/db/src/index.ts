@@ -5,6 +5,8 @@ export * from './organization-queries.js';
 export * from './outbox-queries.js';
 export * from './restaurant-queries.js';
 export * from './repositories/assets.js';
+export * from './repositories/kitchen-stations.js';
+export * from './repositories/menu-categories.js';
 export * from './repositories/restaurants.js';
 export * from './repositories/staff-devices.js';
 export * from './staff-queries.js';

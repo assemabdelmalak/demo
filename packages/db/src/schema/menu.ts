@@ -14,6 +14,8 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { type AvailabilityWindow } from '@radd/shared';
+
 import { createdAt, id, localizedText, money, softDelete, timestamps, tstz } from '../columns.js';
 import { importJobs } from './ai.js';
 import { user } from './auth.js';
@@ -32,13 +34,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-
-export interface AvailabilityWindow {
-  /** 0 = Sunday … 6 = Saturday. */
-  days: number[];
-  from: string;
-  to: string;
-}
 
 /** Per field and language: who wrote the text, e.g. `{ name: { ar: 'owner', en: 'machine' } }`. */
 export type TranslationMeta = Record<string, Partial<Record<string, 'owner' | 'machine'>>>;
