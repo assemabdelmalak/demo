@@ -301,6 +301,7 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
       };
       const categoryId = await newCategory('Mezze');
       const stationId = await newStation('Grill');
+      const orderCategoryId = await newCategory('Grills');
       const doomedCategories: string[] = [];
       const doomedStations: string[] = [];
       for (const caller of CALLERS) {
@@ -308,12 +309,26 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         doomedStations.push(await newStation(`Gone ${caller}`));
       }
       // Fixed now: the order row runs before any row that adds or removes a category.
-      const categoryOrder = [...doomedCategories, categoryId].reverse();
+      const categoryOrder = [...doomedCategories, orderCategoryId, categoryId].reverse();
       const takeOne = (ids: string[]) => {
         const id = ids.shift();
         if (!id) throw new Error('ran out of rows to delete');
         return id;
       };
+      // Dish rows (P2-T04). The order row has a category of its own that no other row changes.
+      const newDish = async (inCategory: string, name: string) => {
+        const res = await t.owner.client.post(
+          `${menuBase}/items`,
+          { categoryId: inCategory, name: { en: name }, basePriceMinor: 650 },
+          key(),
+        );
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      const dishId = await newDish(categoryId, 'Hummus');
+      const orderDishId = await newDish(orderCategoryId, 'Kafta');
+      const doomedDishes: string[] = [];
+      for (const caller of CALLERS) doomedDishes.push(await newDish(categoryId, `Gone ${caller}`));
 
       // prettier-ignore
       const ROWS: readonly Row[] = [
@@ -387,6 +402,29 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'DELETE /v1/restaurants/:rid/categories/:id', method: 'DELETE', url: () => `${menuBase}/categories/${takeOne(doomedCategories)}`,
           expected: [204, 204, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/items', method: 'POST', url: () => `${menuBase}/items`,
+          body: () => ({ categoryId, name: { en: 'Moutabal' }, basePriceMinor: 600 }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/items/:id', method: 'GET', url: () => `${menuBase}/items/${dishId}`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/items/:id', method: 'PATCH', url: () => `${menuBase}/items/${dishId}`,
+          body: () => ({ basePriceMinor: 700 }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/items/:id', method: 'DELETE', url: () => `${menuBase}/items/${takeOne(doomedDishes)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/items/:id/variants', method: 'PUT', url: () => `${menuBase}/items/${dishId}/variants`,
+          body: () => ({ variants: [{ name: { en: 'Large' }, priceMinor: 900, isDefault: true }] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        // The 86 switch is the one dish write staff may make.
+        { name: 'PATCH /v1/restaurants/:rid/items/:id/availability', method: 'PATCH', url: () => `${menuBase}/items/${dishId}/availability`,
+          body: () => ({ isAvailable: false }),
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/items/bulk', method: 'POST', url: () => `${menuBase}/items/bulk`,
+          body: () => ({ ids: [dishId], action: 'hide' }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/categories/:id/items/order', method: 'PUT', url: () => `${menuBase}/categories/${orderCategoryId}/items/order`,
+          body: () => ({ ids: [orderDishId] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/kitchen-stations', method: 'GET', url: () => `${menuBase}/kitchen-stations`,
           expected: [200, 200, 200, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/kitchen-stations', method: 'POST', url: () => `${menuBase}/kitchen-stations`,

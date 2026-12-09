@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { DIET_TAGS, ITEM_TAGS } from '../enums.js';
+import { CURRENCIES, DIET_TAGS, ITEM_TAGS } from '../enums.js';
 import { LOCALES } from '../i18n.js';
 import { localizedTextSchema } from '../localized-text.js';
 import { MAX_VARIANTS } from '../menu/rules.js';
@@ -308,13 +308,17 @@ export type MenuItemAvailabilityInput = z.infer<typeof menuItemAvailabilitySchem
 
 /**
  * Everything the menu editor shows (`GET /restaurants/{rid}/menu`), in menu order. It grows with
- * each task: dishes arrive in P2-T04, options in P2-T05.
+ * each task: options arrive in P2-T05.
  */
 export const menuDraftSchema = z.object({
   restaurantId: z.uuid(),
   defaultLocale: z.enum(LOCALES),
   enabledLocales: z.array(z.enum(LOCALES)),
+  /** Prices are minor units of this currency. */
+  baseCurrency: z.enum(CURRENCIES),
   categories: z.array(menuCategorySchema),
+  /** Every live dish, by category in menu order, then by position. */
+  items: z.array(menuItemSchema),
   kitchenStations: z.array(kitchenStationSchema),
 });
 export type MenuDraft = z.infer<typeof menuDraftSchema>;

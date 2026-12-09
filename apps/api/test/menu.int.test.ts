@@ -77,7 +77,7 @@ describe.skipIf(!runtime.ready)('menu categories and kitchen stations (P2-T03, A
     return res.json<{ id: string }>().id;
   }
 
-  /** Dishes arrive with P2-T04; until then they are written straight to the table. */
+  /** A dish written straight to the table, so these tests can place it and soft-delete it. */
   async function dish(
     account: Owner,
     rid: string,
@@ -149,7 +149,9 @@ describe.skipIf(!runtime.ready)('menu categories and kitchen stations (P2-T03, A
       restaurantId: rid,
       defaultLocale: 'en',
       enabledLocales: ['en', 'ar'],
+      baseCurrency: 'USD',
       categories: [],
+      items: [],
       kitchenStations: [],
     });
 

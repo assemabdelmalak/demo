@@ -228,6 +228,102 @@ export interface paths {
         patch: operations["MenuController_updateCategory"];
         trace?: never;
     };
+    "/v1/restaurants/{rid}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MenuController_createItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/items/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MenuController_bulkItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MenuController_getItem"];
+        put?: never;
+        post?: never;
+        delete: operations["MenuController_deleteItem"];
+        options?: never;
+        head?: never;
+        patch: operations["MenuController_updateItem"];
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/items/{id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MenuController_replaceVariants"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/items/{id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["MenuController_setAvailability"];
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/categories/{id}/items/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MenuController_reorderItems"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/kitchen-stations": {
         parameters: {
             query?: never;
@@ -762,6 +858,8 @@ export interface components {
             /** @enum {string} */
             defaultLocale: "en" | "ar" | "fr";
             enabledLocales: ("en" | "ar" | "fr")[];
+            /** @enum {string} */
+            baseCurrency: "USD" | "LBP";
             categories: {
                 /** Format: uuid */
                 id: string;
@@ -779,6 +877,67 @@ export interface components {
                 }[] | null;
                 kitchenStationId: string | null;
                 itemCount: number;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+            }[];
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                restaurantId: string;
+                /** Format: uuid */
+                categoryId: string;
+                name: {
+                    [key: string]: string;
+                };
+                description: {
+                    [key: string]: string;
+                } | null;
+                position: number;
+                basePriceMinor: number;
+                variants: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceMinor: number;
+                    position: number;
+                    isDefault: boolean;
+                }[];
+                imageAssetId: string | null;
+                image: {
+                    /** Format: uuid */
+                    assetId: string;
+                    width: number;
+                    height: number;
+                    thumbhash: string | null;
+                    variants: {
+                        /** @enum {string} */
+                        format: "avif" | "webp";
+                        width: number;
+                        /** Format: uri */
+                        url: string;
+                    }[];
+                } | null;
+                isAvailable: boolean;
+                isVisible: boolean;
+                availabilitySchedule: {
+                    days: number[];
+                    from: string;
+                    to: string;
+                }[] | null;
+                spiceLevel: number | null;
+                calories: number | null;
+                prepMinutes: number | null;
+                dietTags: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
+                itemTags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+                kitchenStationId: string | null;
+                allergensConfirmedAt: string | null;
+                allergensNeedReview: boolean;
+                contentVersion: number;
                 /** Format: date-time */
                 createdAt: string;
                 /** Format: date-time */
@@ -871,6 +1030,227 @@ export interface components {
                 to: string;
             }[] | null;
             kitchenStationId?: string | null;
+        };
+        CreateMenuItemDto: {
+            /** Format: uuid */
+            categoryId: string;
+            name: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            };
+            /** @description Minor units of the restaurant's base currency: USD cents or whole LBP */
+            basePriceMinor?: number;
+            description?: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            } | null;
+            imageAssetId?: string | null;
+            isAvailable?: boolean;
+            isVisible?: boolean;
+            availabilitySchedule?: {
+                days: number[];
+                from: string;
+                to: string;
+            }[] | null;
+            spiceLevel?: number | null;
+            calories?: number | null;
+            prepMinutes?: number | null;
+            dietTags?: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
+            itemTags?: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+            kitchenStationId?: string | null;
+            variants?: {
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                /** @description Minor units of the restaurant's base currency: USD cents or whole LBP */
+                priceMinor: number;
+                isDefault: boolean;
+            }[];
+        };
+        MenuItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            restaurantId: string;
+            /** Format: uuid */
+            categoryId: string;
+            name: {
+                [key: string]: string;
+            };
+            description: {
+                [key: string]: string;
+            } | null;
+            position: number;
+            basePriceMinor: number;
+            variants: {
+                /** Format: uuid */
+                id: string;
+                name: {
+                    [key: string]: string;
+                };
+                priceMinor: number;
+                position: number;
+                isDefault: boolean;
+            }[];
+            imageAssetId: string | null;
+            image: {
+                /** Format: uuid */
+                assetId: string;
+                width: number;
+                height: number;
+                thumbhash: string | null;
+                variants: {
+                    /** @enum {string} */
+                    format: "avif" | "webp";
+                    width: number;
+                    /** Format: uri */
+                    url: string;
+                }[];
+            } | null;
+            isAvailable: boolean;
+            isVisible: boolean;
+            availabilitySchedule: {
+                days: number[];
+                from: string;
+                to: string;
+            }[] | null;
+            spiceLevel: number | null;
+            calories: number | null;
+            prepMinutes: number | null;
+            dietTags: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
+            itemTags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+            kitchenStationId: string | null;
+            allergensConfirmedAt: string | null;
+            allergensNeedReview: boolean;
+            contentVersion: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        BulkMenuItemsDto: {
+            ids: string[];
+            /** @enum {string} */
+            action: "86" | "hide" | "show" | "un86" | "move";
+            /** Format: uuid */
+            categoryId?: string;
+        };
+        MenuItemListDto: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                restaurantId: string;
+                /** Format: uuid */
+                categoryId: string;
+                name: {
+                    [key: string]: string;
+                };
+                description: {
+                    [key: string]: string;
+                } | null;
+                position: number;
+                basePriceMinor: number;
+                variants: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceMinor: number;
+                    position: number;
+                    isDefault: boolean;
+                }[];
+                imageAssetId: string | null;
+                image: {
+                    /** Format: uuid */
+                    assetId: string;
+                    width: number;
+                    height: number;
+                    thumbhash: string | null;
+                    variants: {
+                        /** @enum {string} */
+                        format: "avif" | "webp";
+                        width: number;
+                        /** Format: uri */
+                        url: string;
+                    }[];
+                } | null;
+                isAvailable: boolean;
+                isVisible: boolean;
+                availabilitySchedule: {
+                    days: number[];
+                    from: string;
+                    to: string;
+                }[] | null;
+                spiceLevel: number | null;
+                calories: number | null;
+                prepMinutes: number | null;
+                dietTags: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
+                itemTags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+                kitchenStationId: string | null;
+                allergensConfirmedAt: string | null;
+                allergensNeedReview: boolean;
+                contentVersion: number;
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+            }[];
+        };
+        UpdateMenuItemDto: {
+            /** Format: uuid */
+            categoryId?: string;
+            name?: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            };
+            description?: {
+                en?: string;
+                ar?: string;
+                fr?: string;
+            } | null;
+            /** @description Minor units of the restaurant's base currency: USD cents or whole LBP */
+            basePriceMinor?: number;
+            imageAssetId?: string | null;
+            isAvailable?: boolean;
+            isVisible?: boolean;
+            availabilitySchedule?: {
+                days: number[];
+                from: string;
+                to: string;
+            }[] | null;
+            spiceLevel?: number | null;
+            calories?: number | null;
+            prepMinutes?: number | null;
+            dietTags?: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
+            itemTags?: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+            kitchenStationId?: string | null;
+        };
+        ReplaceMenuItemVariantsDto: {
+            variants: {
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                /** @description Minor units of the restaurant's base currency: USD cents or whole LBP */
+                priceMinor: number;
+                isDefault: boolean;
+                /** Format: uuid */
+                id?: string;
+            }[];
+        };
+        MenuItemAvailabilityDto: {
+            isAvailable: boolean;
+        };
+        ReorderMenuItemsDto: {
+            ids: string[];
         };
         KitchenStationListDto: {
             items: {
@@ -1655,6 +2035,295 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MenuCategoryDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_createItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMenuItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_bulkItems: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkMenuItemsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemListDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_getItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_deleteItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_updateItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMenuItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_replaceVariants: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceMenuItemVariantsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_setAvailability: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuItemAvailabilityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuController_reorderItems: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderMenuItemsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemListDto"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */
