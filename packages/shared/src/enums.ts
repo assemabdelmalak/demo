@@ -60,7 +60,8 @@ export const DIET_TAGS = [
 ] as const;
 export type DietTag = (typeof DIET_TAGS)[number];
 
-export const ITEM_TAGS = ['new', 'chef_pick', 'popular', 'signature', 'seasonal'] as const;
+/** `free` allows (and requires) a price of 0, e.g. tap water (ADR-038, P2-T04). */
+export const ITEM_TAGS = ['new', 'chef_pick', 'popular', 'signature', 'seasonal', 'free'] as const;
 export type ItemTag = (typeof ITEM_TAGS)[number];
 
 export const ASSET_KINDS = ['image', 'pdf', 'spreadsheet', 'export', 'other'] as const;

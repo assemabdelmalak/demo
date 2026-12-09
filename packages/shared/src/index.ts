@@ -7,6 +7,7 @@ export * from './opening-hours.js';
 export * from './theme.js';
 export * from './menu/index.js';
 export * from './money/index.js';
+export * from './allergens.js';
 export * from './enums.js';
 export * from './dto/index.js';
 export * from './permissions.js';

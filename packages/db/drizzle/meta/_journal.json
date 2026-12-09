@@ -64,6 +64,13 @@
       "when": 1796813530740,
       "tag": "0008_asset_failure_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796831056024,
+      "tag": "0009_allergen_confirmation_basis",
+      "breakpoints": true
     }
   ]
 }

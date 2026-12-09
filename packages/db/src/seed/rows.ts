@@ -1,4 +1,10 @@
-import { ALLERGEN_CODES, type AllergenCode, type AllergenStatus } from '@radd/shared';
+import {
+  ALLERGEN_CODES,
+  type AllergenBasisInput,
+  type AllergenCode,
+  type AllergenStatus,
+} from '@radd/shared';
+import { allergenBasisHash } from '@radd/shared/node';
 
 import {
   type GroupKey,
@@ -98,6 +104,39 @@ export function allergenStatuses(dish: SeedDish): Record<AllergenCode, AllergenS
   return Object.fromEntries(
     ALLERGEN_CODES.map((code) => [code, dish.allergens[code] ?? rest]),
   ) as Record<AllergenCode, AllergenStatus>;
+}
+
+/**
+ * What a seeded dish's allergen confirmation vouches for, built from the seed data exactly as
+ * `reconcileAllergenConfirmation` reads it back from the database (ADR-039), so an unchanged save
+ * of a seeded dish keeps its confirmation.
+ */
+export function seedAllergenBasis(dish: SeedDish): AllergenBasisInput {
+  const statuses = allergenStatuses(dish);
+  return {
+    description: null,
+    ingredients: dish.ingredients.map((ingredient) => ({
+      name: ingredientName(ingredient.name),
+      isKey: true,
+      isRemovable: ingredient.removable ?? false,
+    })),
+    modifierGroups: dish.groups.map((key) => {
+      const group = SEED_GROUPS.find((candidate) => candidate.key === key);
+      if (!group) throw new Error(`seed data names an unknown group: ${key}`);
+      return {
+        id: seedIds.group(key),
+        options: group.options.map((option) => ({
+          id: optionId(key, option.key),
+          addsAllergens: [...option.addsAllergens],
+        })),
+      };
+    }),
+    allergens: ALLERGEN_CODES.map((allergen) => ({
+      allergen,
+      status: statuses[allergen],
+      notes: dish.allergenNotes?.[allergen] ?? null,
+    })),
+  };
 }
 
 export interface TenantRows {
@@ -281,6 +320,7 @@ export function buildTenantRows(
       allergensConfirmedAt: dish.confirmed ? SEED_CONFIRMED_AT : null,
       allergensConfirmedBy: dish.confirmed ? owner : null,
       allergensNeedReview: !dish.confirmed,
+      allergensBasisHash: dish.confirmed ? allergenBasisHash(seedAllergenBasis(dish)) : null,
       sourceImportJobId: null,
       contentVersion: 1,
       deletedAt: null,
@@ -319,6 +359,8 @@ export function buildTenantRows(
       allergen,
       ...tenant,
       status: statuses[allergen],
+      // SEED_DATA's listed statuses were chosen by the owner, and a confirmed dish's rest too.
+      statusSetAt: dish.confirmed || allergen in dish.allergens ? SEED_CONFIRMED_AT : null,
       confirmedAt: dish.confirmed ? SEED_CONFIRMED_AT : null,
       confirmedByUserId: dish.confirmed ? owner : null,
       suggestedStatus: null,

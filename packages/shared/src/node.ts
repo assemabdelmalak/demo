@@ -1,7 +1,8 @@
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { subscribe } from 'node:diagnostics_channel';
 import { type IncomingMessage } from 'node:http';
 
+import { allergenBasisCanonical, type AllergenBasisInput } from './allergens.js';
 import { normalizeRequestId, REQUEST_ID_HEADER } from './ids.js';
 
 let assigning = false;
@@ -32,4 +33,14 @@ export function requestIdSampler(secret: string, rate: number): (requestId: stri
   const threshold = rate * 2 ** 32;
   return (requestId) =>
     createHmac('sha256', secret).update(requestId).digest().readUInt32BE(0) < threshold;
+}
+
+/**
+ * The fingerprint a dish's allergen confirmation is bound to (ADR-039): SHA-256 of
+ * `allergenBasisCanonical`, in hex. Confirming stores it; any write that changes the basis
+ * recomputes it and clears a confirmation whose fingerprint no longer matches. Servers only (it
+ * uses `node:crypto`); the console reads the dish's current fingerprint from the API.
+ */
+export function allergenBasisHash(basis: AllergenBasisInput): string {
+  return createHash('sha256').update(allergenBasisCanonical(basis)).digest('hex');
 }

@@ -325,7 +325,8 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
     it('puts back what someone changed, and only that', async () => {
       const vineLeaves = seedIds.dish('vine-leaves');
       await superuser.db.execute(
-        sql`update menu_item_allergens set status = 'free', confirmed_at = now() where item_id = ${vineLeaves}`,
+        sql`update menu_item_allergens set status = 'free', status_set_at = now(), confirmed_at = now()
+             where item_id = ${vineLeaves}`,
       );
       await superuser.db.execute(
         sql`update menu_items set allergens_confirmed_at = now(), allergens_need_review = false, base_price_minor = 1
