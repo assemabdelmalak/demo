@@ -10,8 +10,10 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import { type FieldValues, type UseFormSubscribe } from 'react-hook-form';
 
 import {
   AlertDialog,
@@ -107,15 +109,20 @@ export function useUnsavedChanges(dirty: boolean): void {
 }
 
 /**
- * A sheet that asks before it closes over an unsaved edit. Its form reports with `setDirty`; the
- * sheet's close requests (its X, Cancel, Escape, a tap outside) go through `requestClose`. A
- * save closes the sheet directly, without asking.
+ * A sheet that asks before it closes over an unsaved edit. Its form reports with `setDirty` (see
+ * `useReportChanges`); the sheet's close requests (its X, Cancel, Escape, a tap outside) go
+ * through `requestClose`. A save closes the sheet directly, without asking.
  */
 export function useGuardedClose(close: () => void) {
-  const [dirty, setDirty] = useState(false);
+  // A ref, not state: an Escape pressed straight after typing must see the edit even before
+  // React has rendered it.
+  const dirty = useRef(false);
   const [asking, setAsking] = useState(false);
+  const setDirty = useCallback((value: boolean) => {
+    dirty.current = value;
+  }, []);
   const requestClose = () => {
-    if (dirty) setAsking(true);
+    if (dirty.current) setAsking(true);
     else close();
   };
   const dialog = (
@@ -126,12 +133,34 @@ export function useGuardedClose(close: () => void) {
       }}
       onDiscard={() => {
         setAsking(false);
-        setDirty(false);
+        dirty.current = false;
         close();
       }}
     />
   );
   return { setDirty, requestClose, dialog };
+}
+
+/**
+ * Reports a form's unsaved state to its sheet's guard as each change happens rather than after
+ * the next render, and reports none once the form is gone (saved or closed).
+ */
+export function useReportChanges<T extends FieldValues>(
+  subscribe: UseFormSubscribe<T>,
+  report: (dirty: boolean) => void,
+): void {
+  useEffect(() => {
+    const stop = subscribe({
+      formState: { isDirty: true },
+      callback: ({ isDirty }) => {
+        report(isDirty === true);
+      },
+    });
+    return () => {
+      stop();
+      report(false);
+    };
+  }, [subscribe, report]);
 }
 
 /** "Discard your changes?": the owner keeps editing (the default) or lets the edit go. */

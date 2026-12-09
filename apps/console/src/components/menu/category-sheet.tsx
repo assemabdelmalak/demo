@@ -2,7 +2,7 @@
 
 import { Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, type Path, useForm, useWatch } from 'react-hook-form';
 
 import {
@@ -29,7 +29,11 @@ import { FailureAlert } from '@/components/auth/form-messages';
 import { SubmitButton } from '@/components/auth/submit-button';
 import { ChoiceField, SwitchField } from '@/components/settings/settings-section';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
-import { useGuardedClose, useUnsavedChanges } from '@/components/unsaved/unsaved-changes';
+import {
+  useGuardedClose,
+  useReportChanges,
+  useUnsavedChanges,
+} from '@/components/unsaved/unsaved-changes';
 import { type Failure, isCode } from '@/lib/auth-errors';
 import {
   type CategoryForm,
@@ -149,9 +153,7 @@ function CategoryFormBody({
     formState: { errors, isSubmitting, isDirty },
   } = form;
   useUnsavedChanges(isDirty);
-  useEffect(() => {
-    onDirtyChange(isDirty);
-  }, [isDirty, onDirtyChange]);
+  useReportChanges(form.subscribe, onDirtyChange);
   const [names, limited] = useWatch({ control, name: ['name', 'limited'] });
   const locales = shownLocales(draft.enabledLocales, initial.name, names);
 

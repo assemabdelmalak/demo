@@ -48,7 +48,11 @@ import { FailureAlert, useFieldMessage } from '@/components/auth/form-messages';
 import { SubmitButton } from '@/components/auth/submit-button';
 import { ChoiceField, SwitchField } from '@/components/settings/settings-section';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
-import { useGuardedClose, useUnsavedChanges } from '@/components/unsaved/unsaved-changes';
+import {
+  useGuardedClose,
+  useReportChanges,
+  useUnsavedChanges,
+} from '@/components/unsaved/unsaved-changes';
 import { ImageUpload } from '@/components/uploads/image-upload';
 import { type Failure, isCode } from '@/lib/auth-errors';
 import { errorPaths } from '@/lib/form-resolver';
@@ -203,9 +207,7 @@ function DishFormBody({
     formState: { errors, isSubmitting, isDirty },
   } = form;
   useUnsavedChanges(isDirty);
-  useEffect(() => {
-    onDirtyChange(isDirty);
-  }, [isDirty, onDirtyChange]);
+  useReportChanges(form.subscribe, onDirtyChange);
   // Radix mounts a tab's content one render after the tab is chosen, so the field exists only
   // from the next frame. Each request is a new object: the same field twice is focused twice.
   useEffect(() => {
