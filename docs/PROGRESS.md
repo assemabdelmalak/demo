@@ -22,6 +22,8 @@ Phase 2 — Restaurant setup and menu management (console): **plan approved on 2
 - [ ] **Product name and domain:** needed before tents are printed for real tables, since a tent shows `m.<domain>/t/…` (P2-T10). Until then, print only test tents.
 - [ ] **Old menu versions:** only the current version is served; an older link answers "gone" with the new number, so a corrected allergen fact is never served again from our servers (P2-T08).
 - [ ] **Free dishes:** a new "free" tag allows a price of 0 (tap water, bread); every other dish needs a price above 0 (P2-T04).
+- [ ] **Where the logo and cover sit in Settings:** their own section right after Profile (built), or at the top of the Profile section. Screenshots of both sent 2026-12-09; only the console layout changes (P2-T02.c, ADR-040).
+- [x] **Logo and cover save as soon as they are uploaded**, with no Save button (P2-T02.c, ADR-040). **Owner confirmed 2026-12-09.**
 - [ ] **Seed photos:** two placeholder photos drawn by code are in use (hummus and knefeh, P2-T02.c); send two real dish photos if you want them instead.
 - [x] **Menu link for an Arabic name:** the owner types the end of the link; the console suggests one only from a name in Latin letters, since a transliteration would be a guess (P2-T01.c, ADR-047; called "Menu link" since ADR-048). **Owner confirmed 2026-12-09:** nothing is transliterated automatically; the owner types it.
 

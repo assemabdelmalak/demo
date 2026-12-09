@@ -542,6 +542,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   6. A "free" tag allows a price of 0 (P2-T04).
   7. Seed photos: two placeholders drawn by code are in (P2-T02.c, hummus and knefeh); send two
      real dish photos if you want them instead.
+  8. Logo and cover: their own section after Profile (built) or at the top of Profile;
+     screenshots of both were sent 2026-12-09. Saving as soon as uploaded is confirmed.
 - **Seed decisions (ADR-033), say if you want them changed:** the side (fries, salad) and sugar
   options are seeded with their allergen impact **not confirmed** (SEED_DATA confirms only the
   protein and bread options), so diners will see "allergen impact not confirmed" on them; the local
@@ -585,7 +587,11 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
   refused, logo and cover uploaded and shown after a reload, logo removed, axe and no sideways
   scroll, in en and ar on a phone and on a tablet). Seeding twice locally: 0 rows and 0 files
   the second time.
-- **CI:** [CI 145](https://github.com/assemabdelmalak/demo/actions/runs/48296381156), [Docker 103](https://github.com/assemabdelmalak/demo/actions/runs/48296380986) green on `1096490`. The phase branch was fast-forwarded to this branch.
+- **CI:** [CI 145](https://github.com/assemabdelmalak/demo/actions/runs/48296381156), [Docker 103](https://github.com/assemabdelmalak/demo/actions/runs/48296380986) green on `1096490`; CI 146 and 147 green on the docs commit `4ba544b`. The phase branch was fast-forwarded to this branch.
+- **Owner answers after the report (2026-12-09):** saving the logo and cover as soon as they
+  are uploaded is confirmed. Their placement (own section, or inside Profile) is open; the owner
+  was sent side-by-side screenshots of both. Moving them is a console-only change in
+  `restaurant-settings.tsx` and `images-section.tsx`.
 - **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
 
 ### 2026-12-09 — P2-T02.b image processing in the worker · branch `claude/cool-goodall-wrp3w2`
