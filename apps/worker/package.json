@@ -7,6 +7,7 @@
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json && (tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch-path=dist --enable-source-maps --env-file-if-exists=../../.env dist/main.js)",
     "start": "node --enable-source-maps dist/main.js",
+    "seed-photos": "tsc -p tsconfig.build.json && node dist/make-seed-photos.js",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
