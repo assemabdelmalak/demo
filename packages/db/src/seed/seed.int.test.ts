@@ -3,17 +3,17 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { detectIntegrationRuntime, type StartedService, startPostgres } from '@radd/config/testing';
-import { uuidv7 } from '@radd/shared';
+import { ALLERGEN_CODES, menuSnapshotSchema, uuidv7 } from '@radd/shared';
 import { MemoryObjectStorage } from '@radd/storage';
 
 import { createDb, type DbHandle } from '../client.js';
 import { derivePinPepper, verifyPassword, verifyPin } from '../crypto.js';
 import { withTenant } from '../tenant.js';
 import { createTestDatabase, type TestDatabase } from '../testing/index.js';
-import { SEED_MEMBERS, SEED_SUPER_ADMIN } from './data.js';
-import { base32Encode, seedTotpSecret } from './ids.js';
+import { SEED_DISHES, SEED_MEMBERS, SEED_SUPER_ADMIN } from './data.js';
+import { base32Encode, SEED_EPOCH, seedId, seedTotpSecret } from './ids.js';
 import { loadSeedPhotos, seedPhotoAssetId, seedPhotoKeys } from './photos.js';
-import { accountId, SEED_IDS, seedIds, twoFactorId } from './rows.js';
+import { accountId, allergenStatuses, SEED_IDS, seedIds, twoFactorId } from './rows.js';
 import { runSeed, type SeedOptions, SeedConflictError, totals } from './run.js';
 
 const runtime = await detectIntegrationRuntime(['postgres']);
@@ -49,6 +49,7 @@ const TABLES = [
   'order_rounds',
   'session_items',
   'session_item_shares',
+  'menu_versions',
   'audit_logs',
   'outbox_events',
 ] as const;
@@ -234,11 +235,12 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
         org_status: 'active',
         sub_plan: 'pro',
         sub_status: 'active',
-        status: 'draft',
+        // Published as v1 by the seed itself (ADR-041), so diners can see it.
+        status: 'live',
         slug: 'beit-tayta',
         default_locale: 'en',
         enabled_locales: '{en,ar}',
-        published_menu_version_id: null,
+        published_menu_version_id: seedId('menu-version', '1'),
       });
       expect([365, 366]).toContain(setup?.days);
     });
@@ -272,6 +274,39 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
               from menu_item_allergens where item_id in ${UNCONFIRMED.map(seedIds.dish)}`,
       );
       expect(visible).toEqual([{ status: 'unknown' }]);
+    });
+
+    it('publishes v1 whose allergen statuses are exactly the confirmed ones of SEED_DATA', async () => {
+      const [version] = await rows<{
+        id: string;
+        version: number;
+        published_at: string;
+        published_by_user_id: string;
+        snapshot: unknown;
+      }>(
+        superuser,
+        sql`select id, version, published_at, published_by_user_id, snapshot from menu_versions`,
+      );
+      expect(version).toMatchObject({
+        id: seedId('menu-version', '1'),
+        version: 1,
+        published_by_user_id: SEED_IDS.users.owner,
+      });
+      expect(new Date(version?.published_at ?? '')).toEqual(SEED_EPOCH);
+      const snapshot = menuSnapshotSchema.parse(version?.snapshot);
+      expect(Object.keys(snapshot.items)).toHaveLength(SEED_DISHES.length);
+      const unknown = Object.fromEntries(ALLERGEN_CODES.map((code) => [code, 'unknown']));
+      for (const dish of SEED_DISHES) {
+        const published = snapshot.items[seedIds.dish(dish.key)]?.allergens;
+        expect(published?.statuses, dish.key).toEqual(
+          dish.confirmed ? allergenStatuses(dish) : unknown,
+        );
+        expect(published?.confirmedAt === null, dish.key).toBe(!dish.confirmed);
+      }
+      // The two seeded photos, as CDN keys of their prepared sizes.
+      const hummus = snapshot.items[seedIds.dish('hummus')]?.image;
+      expect(hummus?.variants.length).toBeGreaterThan(0);
+      expect(JSON.stringify(snapshot)).not.toMatch(/https?:\/\//);
     });
 
     it('stores credentials the API can verify', async () => {
@@ -344,6 +379,8 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
       expect(report.counts.menu_items).toMatchObject({ inserted: 0, updated: 1 });
       expect(report.counts.account).toMatchObject({ updated: 1 });
       expect(report.counts.restaurants).toMatchObject({ inserted: 0, updated: 0 });
+      // Put back as it was, the menu matches v1 again: nothing to publish.
+      expect(report.menu).toEqual({ version: 1, publishedNow: false });
 
       const [item] = await rows<Record<string, unknown>>(
         superuser,
@@ -367,6 +404,28 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
       expect(await verifyPassword(owner?.password ?? '', 'DemoOwner!2026')).toBe(true);
       // Then it is stable again.
       expect(totals(await runSeed(options()))).toMatchObject({ inserted: 0, updated: 0 });
+    });
+
+    it('publishes again only when the menu differs from the published version', async () => {
+      // An FAQ entry the owner added: the seed never deletes, so it changes the published menu.
+      const faq = uuidv7();
+      await superuser.db.execute(
+        sql`insert into restaurant_faq (id, organization_id, restaurant_id, question, answer, position)
+            values (${faq}, ${SEED_IDS.organization}, ${SEED_IDS.restaurant},
+                    '{"en":"Valet?"}', '{"en":"After 7 pm."}', 99)`,
+      );
+      const now = new Date('2026-12-01T10:00:00.000Z');
+      const report = await runSeed(options({ now }));
+      expect(report.menu).toEqual({ version: 2, publishedNow: true });
+      expect(report.counts.menu_versions).toEqual({ inserted: 1, updated: 0, unchanged: 0 });
+      const [v2] = await rows<{ id: string; published_at: string }>(
+        superuser,
+        sql`select id, published_at from menu_versions where version = 2`,
+      );
+      expect(v2?.id).toBe(seedId('menu-version', '2'));
+      expect(new Date(v2?.published_at ?? '')).toEqual(now);
+      expect((await runSeed(options({ now }))).menu).toEqual({ version: 2, publishedNow: false });
+      await superuser.db.execute(sql`delete from restaurant_faq where id = ${faq}`);
     });
   });
 

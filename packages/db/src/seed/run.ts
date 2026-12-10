@@ -1,8 +1,9 @@
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto';
 import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 
-import { createDb, type DbExecutor } from '../client.js';
+import { createDb, type Db, type DbExecutor } from '../client.js';
 import { derivePinPepper, hashPassword, hashPin, verifyPassword, verifyPin } from '../crypto.js';
+import { publishMenuVersion, withSnapshotTransaction } from '../menu-snapshot-queries.js';
 import * as schema from '../schema/index.js';
 import { withAdmin, withTenant } from '../tenant.js';
 import {
@@ -14,7 +15,7 @@ import {
   SEED_SUPER_ADMIN,
   type SeedUser,
 } from './data.js';
-import { base32Encode, seedTotpSecret } from './ids.js';
+import { base32Encode, SEED_EPOCH, seedId, seedTotpSecret } from './ids.js';
 import {
   loadSeedPhotos,
   type SeedPhoto,
@@ -62,6 +63,8 @@ export interface SeedReport {
   skippedSessions: { table: number; reason: string }[];
   /** The dishes given a photo (none without storage), and the storage objects written now. */
   photos: { dishes: string[]; objectsWritten: number };
+  /** The published menu version, and whether this run published it. */
+  menu: { version: number; publishedNow: boolean };
 }
 
 export class SeedConflictError extends Error {
@@ -456,6 +459,41 @@ async function writeSessionRows(
 }
 
 /**
+ * Publishes the seeded menu with the publish service's own code (ADR-041), which also makes the
+ * restaurant live. Only when nothing is published or the draft differs from the published
+ * version, so a second run writes nothing: v1 gets a fixed ID and time, so two fresh databases
+ * hold the same row; a later version (after someone changed what the seed does not put back)
+ * gets a fixed ID from its number and the run's time.
+ */
+async function publishSeedMenu(
+  db: Db,
+  now: Date,
+  counts: SeedReport['counts'],
+): Promise<SeedReport['menu']> {
+  const result = await withSnapshotTransaction(db, SEED_IDS.organization, () =>
+    publishMenuVersion({
+      restaurantId: SEED_IDS.restaurant,
+      publishedByUserId: SEED_IDS.users.owner,
+      onlyIfChanged: true,
+      stamp: (version) => ({
+        id: seedId('menu-version', String(version)),
+        publishedAt: version === 1 ? SEED_EPOCH : now,
+      }),
+    }),
+  );
+  if (result.outcome === 'not_found' || result.outcome === 'empty') {
+    throw new Error(`the seeded menu could not be published (${result.outcome})`);
+  }
+  const publishedNow = result.outcome === 'published';
+  counts.menu_versions = {
+    inserted: publishedNow ? 1 : 0,
+    updated: 0,
+    unchanged: publishedNow ? 0 : 1,
+  };
+  return { version: result.version.version, publishedNow };
+}
+
+/**
  * Seeds the demo restaurant "Beit Tayta" (SEED_DATA). Idempotent: every row has a deterministic
  * ID and is written only when it differs, so a second run changes nothing. Tenant rows are
  * written as `app_runtime` inside `withTenant`, so Row Level Security checks each one; only the
@@ -499,9 +537,11 @@ export async function runSeed(options: SeedOptions): Promise<SeedReport> {
       if (options.withSession) skippedSessions = await writeSessionRows(tx, counts);
     });
 
+    const now = options.now ?? new Date();
+    const menu = await publishSeedMenu(runtime.db, now, counts);
+
     // Plans are set by the platform, never by the API's role (ADR-021): pro for one year,
     // renewed only if the current period is over or the row was changed.
-    const now = options.now ?? new Date();
     const end = new Date(now);
     end.setUTCFullYear(end.getUTCFullYear() + 1);
     await withAdmin(admin.db, async (tx) => {
@@ -546,6 +586,7 @@ export async function runSeed(options: SeedOptions): Promise<SeedReport> {
       superAdmin,
       skippedSessions,
       photos: { dishes: photoDishes, objectsWritten },
+      menu,
     };
   } finally {
     await Promise.all([runtime.close(), admin.close()]);

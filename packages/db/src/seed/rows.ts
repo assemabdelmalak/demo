@@ -195,9 +195,8 @@ export function buildTenantRows(
       aiAssistantEnabled: SEED_RESTAURANT.aiAssistantEnabled,
       aiSettings: structuredClone(SEED_RESTAURANT.aiSettings),
       openingHours: SEED_RESTAURANT.openingHours.map((hours) => ({ ...hours })),
-      // Diners see nothing until a menu is published (P2-T08); ADR-033.
-      status: 'draft',
-      publishedMenuVersionId: null,
+      // No `status` or published pointer: publishing owns both (ADR-041), so a re-seed never
+      // takes a published restaurant back to draft.
       deletedAt: null,
     },
   ];

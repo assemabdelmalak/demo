@@ -90,7 +90,9 @@ async function main(): Promise<void> {
     );
   }
   out(
-    'publish pending: the menu is not published yet, so the restaurant stays a draft that diners cannot see (publishing arrives in P2-T08).',
+    report.menu.publishedNow
+      ? `  Menu published as version ${String(report.menu.version)}; the restaurant is live.`
+      : `  Menu already published as version ${String(report.menu.version)}; nothing changed.`,
   );
 }
 
