@@ -29,6 +29,16 @@ RUN pnpm --filter @radd/api deploy --prod --legacy --ignore-scripts /out
 # dependency's map, --enable-source-maps shows its compiled frame. Our own packages keep theirs.
 RUN find /out/node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) \
       -not -path '*/.pnpm/@radd+*' -delete
+# The PDF library's files that the API never loads (~8 MB; the image is close to its 250 MB limit):
+# react-pdf hyphenates English only (and the tents switch hyphenation off), fontkit reads WOFF and
+# only decompresses Brotli, and the browser builds are for browsers.
+RUN find /out/node_modules/.pnpm -path '*/node_modules/hyphen/patterns/*.js' -not -name 'en-us.js' -delete \
+ && find /out/node_modules/.pnpm -path '*/node_modules/hyphen/*' -mindepth 1 -type d \
+      -not -name patterns -not -name en -not -name en-us -prune -exec rm -rf {} + \
+ && find /out/node_modules/.pnpm \( -path '*/node_modules/brotli/build/encode.js' \
+      -o -path '*/node_modules/pdfkit/js/pdfkit.standalone.js' -o -path '*/node_modules/pdfkit/js/pdfkit.browser.mjs' \
+      -o -path '*/node_modules/@react-pdf/renderer/lib/react-pdf.browser*' \
+      -o -path '*/node_modules/fontkit/dist/browser' \) -prune -exec rm -rf {} +
 
 FROM ${NODE_IMAGE} AS runtime
 ARG GIT_SHA=dev
