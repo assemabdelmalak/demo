@@ -25,3 +25,9 @@ paths = [
   '''infra/seaweedfs/s3\.json''',
   '''infra/postgres/init/.*\.sql''',
 ]
+
+[[allowlists]]
+description = "The base58 alphabet of table QR tokens (ADR-043), a public constant"
+paths = ['''packages/shared/src/tables\.ts''']
+regexTarget = "line"
+regexes = ['''QR_TOKEN_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';''']
