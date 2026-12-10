@@ -154,6 +154,7 @@ As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-
 | Queue | Purpose | Concurrency |
 |---|---|---|
 | `image.process` | sharp variants, thumbhash, EXIF strip | 4 |
+| `image.logo_png` | PNG copy of a restaurant logo for the printed table tents (ADR-043) | 2 |
 | `menu.publish` | build snapshot + AI context, cache warm, revalidate diner | 2 |
 | `import.extract` | per-page extraction via Claude | 3 (rate-limited per org) |
 | `import.finalize` | merge, translate, suggest allergens, validate | 2 |

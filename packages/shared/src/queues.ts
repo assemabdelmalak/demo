@@ -55,6 +55,21 @@ export const imageProcessPayloadSchema = z.strictObject({
   organizationId: z.uuid(),
 });
 
+/**
+ * `image.logo_png` (ADR-043): a PNG copy of a restaurant's logo for the printed table tents, which
+ * can embed only PNG or JPEG. Queued when a logo is attached, and again by a print that finds no
+ * copy. The worker writes it from the logo's largest WebP variant at `logoPngKey`.
+ */
+export const logoPngPayloadSchema = z.strictObject({
+  assetId: z.uuid(),
+  organizationId: z.uuid(),
+});
+
+/** Where the logo's PNG copy lives in the public bucket. */
+export function logoPngKey(organizationId: string, assetId: string): string {
+  return `${organizationId}/${assetId}/logo.png`;
+}
+
 /** `notify.email`: one variant per template sent through the queue. */
 export const notifyEmailPayloadSchema = z.discriminatedUnion('template', [
   invitationEmailJobSchema,
@@ -80,6 +95,11 @@ export const QUEUES = {
     concurrency: 4,
     payload: imageProcessPayloadSchema,
     description: 'sharp variants, thumbhash, EXIF strip',
+  }),
+  'image.logo_png': queue({
+    concurrency: 2,
+    payload: logoPngPayloadSchema,
+    description: 'PNG copy of a restaurant logo for the printed table tents',
   }),
   'menu.publish': queue({
     concurrency: 2,
