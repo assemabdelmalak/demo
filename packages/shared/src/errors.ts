@@ -86,6 +86,12 @@ export const ERROR_CATALOGUE = {
   PREVIEW_EXPIRED: { status: 404, title: 'This preview link has expired or was cancelled' },
   /** Every open preview link is a way into the draft; a restaurant keeps a few at a time. */
   PREVIEW_LIMIT: { status: 409, title: 'Cancel an open preview link before making another' },
+
+  // Tables and QR codes (P2-T10, ADR-043)
+  /** Another live table of the restaurant already has this label. */
+  TABLE_LABEL_TAKEN: { status: 409, title: 'Another table already has this name' },
+  /** Diners are seated: the table cannot be deleted or deactivated until the session closes. */
+  TABLE_HAS_LIVE_SESSION: { status: 409, title: 'This table has an open session' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

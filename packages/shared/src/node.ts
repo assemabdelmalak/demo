@@ -1,10 +1,11 @@
-import { createHash, createHmac } from 'node:crypto';
+import { createHash, createHmac, randomInt } from 'node:crypto';
 import { subscribe } from 'node:diagnostics_channel';
 import { type IncomingMessage } from 'node:http';
 
 import { allergenBasisCanonical, type AllergenBasisInput, canonicalJson } from './allergens.js';
 import { normalizeRequestId, REQUEST_ID_HEADER } from './ids.js';
 import { type MenuSnapshotContent } from './menu/snapshot.js';
+import { QR_TOKEN_ALPHABET, QR_TOKEN_LENGTH } from './tables.js';
 
 let assigning = false;
 
@@ -54,4 +55,17 @@ export function allergenBasisHash(basis: AllergenBasisInput): string {
  */
 export function menuSnapshotHash(content: MenuSnapshotContent): string {
   return createHash('sha256').update(canonicalJson(content)).digest('hex');
+}
+
+/**
+ * A new table QR token (ADR-043): 12 characters drawn uniformly from the base58 alphabet with
+ * `crypto.randomInt`, about 70 bits. Uniform, unlike `byte % 58`, so every token is equally
+ * likely. Callers retry on the (vanishingly rare) unique-index collision.
+ */
+export function generateQrToken(): string {
+  let token = '';
+  for (let i = 0; i < QR_TOKEN_LENGTH; i += 1) {
+    token += QR_TOKEN_ALPHABET.charAt(randomInt(QR_TOKEN_ALPHABET.length));
+  }
+  return token;
 }
