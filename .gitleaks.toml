@@ -31,3 +31,9 @@ description = "The base58 alphabet of table QR tokens (ADR-043), a public consta
 paths = ['''packages/shared/src/tables\.ts''']
 regexTarget = "line"
 regexes = ['''QR_TOKEN_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';''']
+
+[[allowlists]]
+description = "A made-up QR token in the console's table tests (P2-T10.b), not a secret"
+paths = ['''apps/console/src/lib/tables\.test\.ts''']
+regexTarget = "line"
+regexes = ['''qrToken: 'abcdefghijk1',''']
