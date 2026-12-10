@@ -1,6 +1,7 @@
 export * from './admin-queries.js';
 export * from './audit-queries.js';
 export * from './auth-queries.js';
+export * from './menu-snapshot-queries.js';
 export * from './organization-queries.js';
 export * from './outbox-queries.js';
 export * from './restaurant-queries.js';
@@ -9,6 +10,7 @@ export * from './repositories/kitchen-stations.js';
 export * from './repositories/menu-allergens.js';
 export * from './repositories/menu-categories.js';
 export * from './repositories/menu-items.js';
+export * from './repositories/menu-versions.js';
 export * from './repositories/modifier-groups.js';
 export * from './repositories/restaurants.js';
 export * from './repositories/staff-devices.js';
