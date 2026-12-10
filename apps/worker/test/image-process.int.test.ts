@@ -17,7 +17,7 @@ import {
 } from '@radd/config/testing';
 import { AssetsRepository, createDb, type DbHandle, withTenant } from '@radd/db';
 import { createOrganization, createTestDatabase, type TestDatabase } from '@radd/db/testing';
-import { type AssetKind, QUEUE_PREFIX, uuidv7 } from '@radd/shared';
+import { type AssetKind, logoPngKey, QUEUE_PREFIX, uuidv7 } from '@radd/shared';
 import {
   type ObjectInfo,
   type ObjectStorage,
@@ -28,6 +28,7 @@ import {
 } from '@radd/storage';
 
 import { type ImageProcessOutcome, variantKey } from '../src/processors/image-process.processor';
+import { type LogoPngOutcome } from '../src/processors/logo-png.processor';
 import { WorkerModule } from '../src/worker.module';
 import { freePort, testEnv } from './env';
 
@@ -104,6 +105,8 @@ describe.skipIf(!runtime.ready)('image.process (P2-T02.b, ADR-040)', () => {
   let worker: INestApplicationContext;
   let queue: Queue;
   let events: QueueEvents;
+  let logoQueue: Queue;
+  let logoEvents: QueueEvents;
   let orgId: string;
   const assets = new AssetsRepository();
   // Buckets of their own, so a shared local server never mixes runs.
@@ -227,12 +230,18 @@ describe.skipIf(!runtime.ready)('image.process (P2-T02.b, ADR-040)', () => {
       prefix: QUEUE_PREFIX,
     });
     await events.waitUntilReady();
+    const connection = { connection: { url: valkey.url }, prefix: QUEUE_PREFIX };
+    logoQueue = new Queue('image.logo_png', connection);
+    logoEvents = new QueueEvents('image.logo_png', connection);
+    await logoEvents.waitUntilReady();
   }, 180_000);
 
   afterAll(async () => {
     await worker.close();
     await events.close();
     await queue.close();
+    await logoEvents.close();
+    await logoQueue.close();
     direct.close();
     await Promise.all([admin.close(), api.close()]);
     await database.drop();
@@ -445,5 +454,70 @@ describe.skipIf(!runtime.ready)('image.process (P2-T02.b, ADR-040)', () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     storage.failing = false;
     await expect(job).resolves.toEqual({ outcome: 'ready', variants: 0 });
+  });
+
+  async function logoCopy(assetId: string, organizationId = orgId): Promise<LogoPngOutcome> {
+    const job = await logoQueue.add(
+      'image.logo_png',
+      { assetId, organizationId },
+      { jobId: `logo-png-${assetId}-${uuidv7()}` },
+    );
+    return (await job.waitUntilFinished(logoEvents, 60_000)) as LogoPngOutcome;
+  }
+
+  it('copies a processed logo as a PNG for the table tents, transparency kept (ADR-043)', async () => {
+    const logo = await sharp({
+      create: { width: 1600, height: 800, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .composite([
+        {
+          input: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800"><circle cx="800" cy="400" r="300" fill="#c0392b"/></svg>',
+          ),
+        },
+      ])
+      .png()
+      .toBuffer();
+    const asset = await uploaded({ mime: 'image/png', body: logo });
+    await expect(processAsset(asset.id)).resolves.toMatchObject({ outcome: 'ready' });
+
+    const first = await logoCopy(asset.id);
+    expect(first.outcome).toBe('written');
+    const key = logoPngKey(orgId, asset.id);
+    const stored = await direct.get(publicBucket, key, 10 * MB);
+    if (!stored) throw new Error('no PNG copy');
+    const meta = await sharp(stored).metadata();
+    expect(meta).toMatchObject({ format: 'png', width: 600, height: 300, hasAlpha: true });
+    const head = await direct.client.send(
+      new HeadObjectCommand({ Bucket: publicBucket, Key: key }),
+    );
+    expect(head.ContentType).toBe('image/png');
+
+    // Safe to run twice: the same picture under the same key.
+    await expect(logoCopy(asset.id)).resolves.toEqual(first);
+  });
+
+  it('skips a logo that is not a processed image of the organisation', async () => {
+    const pending = await uploaded({
+      mime: 'image/png',
+      body: Buffer.from('not yet'),
+      store: false,
+    });
+    const pdf = await uploaded({
+      kind: 'pdf',
+      mime: 'application/pdf',
+      body: Buffer.from('%PDF-1.7'),
+    });
+    await processAsset(pdf.id);
+    const other = (await createOrganization(admin.db)).id;
+    for (const [assetId, organizationId] of [
+      [pending.id, orgId],
+      [pdf.id, orgId],
+      [pdf.id, other],
+      [uuidv7(), orgId],
+    ] as const) {
+      await expect(logoCopy(assetId, organizationId)).resolves.toEqual({ outcome: 'skipped' });
+      expect(await direct.head(publicBucket, logoPngKey(organizationId, assetId))).toBeNull();
+    }
   });
 });

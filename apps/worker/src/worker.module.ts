@@ -15,6 +15,7 @@ import { ProbeServer } from './health/probe.server';
 import { MailModule } from './mail/mail.module';
 import { OutboxModule, type OutboxModuleOptions } from './outbox/outbox.module';
 import { ImageProcessProcessor } from './processors/image-process.processor';
+import { LogoPngProcessor } from './processors/logo-png.processor';
 import { NoopProcessor } from './processors/noop.processor';
 import { NotifyEmailProcessor } from './processors/notify-email.processor';
 import { StorageModule } from './storage/storage.module';
@@ -24,7 +25,7 @@ import { createWorkerConnection, WORKER_VALKEY } from './valkey';
  * Queues that have a processor in this phase; the rest gain one as their features land.
  * `outbox.dispatch` is registered by `OutboxModule`.
  */
-const PROCESSED_QUEUES = ['noop', 'notify.email', 'image.process'] as const;
+const PROCESSED_QUEUES = ['noop', 'notify.email', 'image.process', 'image.logo_png'] as const;
 
 export interface WorkerModuleOptions {
   /** Replaces the configured mail adapter, e.g. with a `MemoryMailer` in tests. */
@@ -76,6 +77,7 @@ export class WorkerModule implements OnApplicationShutdown {
         NoopProcessor,
         NotifyEmailProcessor,
         ImageProcessProcessor,
+        LogoPngProcessor,
       ],
       exports: [HeartbeatService, ProbeServer],
     };
