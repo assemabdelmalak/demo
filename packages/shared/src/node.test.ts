@@ -4,7 +4,8 @@ import { type AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 
 import { isUuidV7, uuidv7 } from './ids.js';
-import { assignRequestIds, requestIdSampler } from './node.js';
+import { type MenuSnapshotContent } from './menu/snapshot.js';
+import { assignRequestIds, menuSnapshotHash, requestIdSampler } from './node.js';
 
 /** The request ID a handler sees, i.e. what any code reading the headers later sees. */
 async function seenRequestId(
@@ -60,5 +61,37 @@ describe('requestIdSampler', () => {
     const agree = ids.filter((id) => ours(id) === guess(id)).length / ids.length;
     expect(agree).toBeGreaterThan(0.45);
     expect(agree).toBeLessThan(0.55);
+  });
+});
+
+describe('menuSnapshotHash', () => {
+  const content = {
+    schema: 1,
+    restaurant: { id: 'r', name: { en: 'Beit Tayta', ar: 'بيت تيتا' } },
+    categories: [{ id: 'c', itemIds: ['a', 'b'] }],
+    items: { a: { price: 500 }, b: { price: 650 } },
+    modifierGroups: {},
+    faq: [],
+  } as unknown as MenuSnapshotContent;
+
+  it('is a hex SHA-256 that ignores key order, as Postgres returns jsonb keys in its own order', () => {
+    const reordered = JSON.parse(
+      '{"faq":[],"modifierGroups":{},"items":{"b":{"price":650},"a":{"price":500}},' +
+        '"categories":[{"itemIds":["a","b"],"id":"c"}],' +
+        '"restaurant":{"name":{"ar":"بيت تيتا","en":"Beit Tayta"},"id":"r"},"schema":1}',
+    ) as MenuSnapshotContent;
+    expect(menuSnapshotHash(content)).toMatch(/^[0-9a-f]{64}$/);
+    expect(menuSnapshotHash(reordered)).toBe(menuSnapshotHash(content));
+  });
+
+  it('changes with any content, array order included', () => {
+    const repriced = { ...content, items: { a: { price: 500 }, b: { price: 700 } } };
+    const reordered = { ...content, categories: [{ id: 'c', itemIds: ['b', 'a'] }] };
+    expect(menuSnapshotHash(repriced as unknown as MenuSnapshotContent)).not.toBe(
+      menuSnapshotHash(content),
+    );
+    expect(menuSnapshotHash(reordered as unknown as MenuSnapshotContent)).not.toBe(
+      menuSnapshotHash(content),
+    );
   });
 });

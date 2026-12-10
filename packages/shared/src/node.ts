@@ -2,8 +2,9 @@ import { createHash, createHmac } from 'node:crypto';
 import { subscribe } from 'node:diagnostics_channel';
 import { type IncomingMessage } from 'node:http';
 
-import { allergenBasisCanonical, type AllergenBasisInput } from './allergens.js';
+import { allergenBasisCanonical, type AllergenBasisInput, canonicalJson } from './allergens.js';
 import { normalizeRequestId, REQUEST_ID_HEADER } from './ids.js';
+import { type MenuSnapshotContent } from './menu/snapshot.js';
 
 let assigning = false;
 
@@ -43,4 +44,14 @@ export function requestIdSampler(secret: string, rate: number): (requestId: stri
  */
 export function allergenBasisHash(basis: AllergenBasisInput): string {
   return createHash('sha256').update(allergenBasisCanonical(basis)).digest('hex');
+}
+
+/**
+ * `menu_versions.snapshot_hash` (ADR-041): SHA-256 of the canonical JSON of a version's content,
+ * without its number and time, in hex. Equal content gives an equal hash whatever order the keys
+ * came back from Postgres in, so "unpublished changes" means the draft's hash differs from the
+ * published one; it is also the public version's ETag.
+ */
+export function menuSnapshotHash(content: MenuSnapshotContent): string {
+  return createHash('sha256').update(canonicalJson(content)).digest('hex');
 }
