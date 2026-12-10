@@ -31,6 +31,7 @@ import { HealthModule } from './health/health.module';
 import { IdempotencyModule } from './idempotency/idempotency.module';
 import { type IdempotencyOptions } from './idempotency/idempotency.store';
 import { MailModule } from './mail/mail.module';
+import { type AllergenSuggester } from './menu/allergen-suggestions';
 import { MenuModule } from './menu/menu.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { OutboxModule } from './outbox/outbox.module';
@@ -77,6 +78,8 @@ export interface AppModuleOptions {
   realtime?: RealtimePublisher;
   /** Replaces the S3 adapter, e.g. with a `MemoryObjectStorage` in tests. */
   storage?: ObjectStorage;
+  /** Replaces the allergen suggestion stub, e.g. with a fixed source in tests. */
+  allergenSuggester?: AllergenSuggester;
 }
 
 @Module({})
@@ -123,7 +126,7 @@ export class AppModule {
         AuthModule.register(options.auth),
         OrganizationsModule,
         RestaurantsModule,
-        MenuModule,
+        MenuModule.register(options.allergenSuggester),
         AssetsModule,
         StaffModule.register(options.staff),
         AdminModule,

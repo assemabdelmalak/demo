@@ -1,10 +1,15 @@
 import {
+  type DishAllergensRow,
   type KitchenStationRow,
   type MenuCategoryRow,
   type MenuItemRow,
   type ModifierGroupRow,
 } from '@radd/db';
 import {
+  allAllergensSet,
+  allergenConfirmationStands,
+  type DishAllergensView,
+  dishAllergensSchema,
   type ImageView,
   type KitchenStationView,
   kitchenStationSchema,
@@ -55,6 +60,44 @@ export function toModifierGroupView(row: ModifierGroupRow): ModifierGroupView {
     })),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  });
+}
+
+/**
+ * A dish's 14 allergen rows as the owner works on them, with whether the confirmation stands
+ * (ADR-039) and the fingerprint a confirmation must send back.
+ */
+export function toDishAllergensView(row: DishAllergensRow): DishAllergensView {
+  return dishAllergensSchema.parse({
+    itemId: row.id,
+    categoryId: row.categoryId,
+    name: row.name,
+    allergens: row.allergens.map((allergen) => ({
+      allergen: allergen.allergen,
+      status: allergen.status,
+      statusSetAt: allergen.statusSetAt?.toISOString() ?? null,
+      notes: allergen.notes,
+      confirmedAt: allergen.confirmedAt?.toISOString() ?? null,
+      suggestion: allergen.suggestedStatus
+        ? {
+            status: allergen.suggestedStatus,
+            source: allergen.suggestionSource,
+            reason: allergen.suggestionReason,
+            confidence: allergen.suggestionConfidence,
+          }
+        : null,
+    })),
+    allSet: allAllergensSet(row.allergens),
+    confirmed: allergenConfirmationStands({
+      confirmedAt: row.allergensConfirmedAt,
+      needsReview: row.allergensNeedReview,
+      storedHash: row.storedBasisHash,
+      currentHash: row.currentBasisHash,
+      rows: row.allergens,
+    }),
+    allergensConfirmedAt: row.allergensConfirmedAt?.toISOString() ?? null,
+    allergensNeedReview: row.allergensNeedReview,
+    basisHash: row.currentBasisHash,
   });
 }
 

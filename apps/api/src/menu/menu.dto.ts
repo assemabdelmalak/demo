@@ -1,13 +1,19 @@
 import { createZodDto } from 'nestjs-zod';
 
 import {
+  allergenMatrixQuerySchema,
+  allergenMatrixSchema,
   bulkMenuItemsSchema,
+  bulkSetAllergenSchema,
   categoryItemsParamsSchema,
+  confirmDishAllergensSchema,
   confirmModifierOptionAllergensSchema,
   createMenuCategorySchema,
   createMenuItemSchema,
   createModifierGroupSchema,
   deleteMenuCategoryQuerySchema,
+  dishAllergensListSchema,
+  dishAllergensSchema,
   kitchenStationInputSchema,
   kitchenStationListSchema,
   kitchenStationSchema,
@@ -25,6 +31,8 @@ import {
   replaceMenuItemModifierGroupsSchema,
   replaceMenuItemVariantsSchema,
   restaurantChildParamsSchema,
+  setDishAllergensSchema,
+  suggestAllergensSchema,
   updateMenuCategorySchema,
   updateMenuItemSchema,
   updateModifierGroupSchema,
@@ -62,3 +70,12 @@ export class UpdateModifierGroupDto extends createZodDto(updateModifierGroupSche
 export class ConfirmModifierOptionAllergensDto extends createZodDto(
   confirmModifierOptionAllergensSchema,
 ) {}
+
+export class DishAllergensDto extends createZodDto(dishAllergensSchema) {}
+export class DishAllergensListDto extends createZodDto(dishAllergensListSchema) {}
+export class AllergenMatrixDto extends createZodDto(allergenMatrixSchema) {}
+export class AllergenMatrixQueryDto extends createZodDto(allergenMatrixQuerySchema) {}
+export class SetDishAllergensDto extends createZodDto(setDishAllergensSchema) {}
+export class ConfirmDishAllergensDto extends createZodDto(confirmDishAllergensSchema) {}
+export class BulkSetAllergenDto extends createZodDto(bulkSetAllergenSchema) {}
+export class SuggestAllergensDto extends createZodDto(suggestAllergensSchema) {}

@@ -436,6 +436,86 @@ export interface paths {
         patch: operations["MenuController_renameStation"];
         trace?: never;
     };
+    "/v1/restaurants/{rid}/items/{id}/allergens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MenuAllergensController_get"];
+        put: operations["MenuAllergensController_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/items/{id}/allergens/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MenuAllergensController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/allergens/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MenuAllergensController_matrix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/allergens/bulk-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MenuAllergensController_bulkSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/allergens/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MenuAllergensController_suggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assets/presign": {
         parameters: {
             query?: never;
@@ -1583,6 +1663,235 @@ export interface components {
             categoryCount: number;
             itemCount: number;
         };
+        DishAllergensDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            categoryId: string;
+            name: {
+                [key: string]: string;
+            };
+            allergens: {
+                /** @enum {string} */
+                allergen: "gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs";
+                /** @enum {string} */
+                status: "contains" | "may_contain" | "free" | "unknown";
+                statusSetAt: string | null;
+                notes: {
+                    [key: string]: string;
+                } | null;
+                confirmedAt: string | null;
+                suggestion: {
+                    /** @enum {string} */
+                    status: "contains" | "may_contain" | "free" | "unknown";
+                    source: ("ai" | "import_text" | "owner") | null;
+                    reason: string | null;
+                    confidence: number | null;
+                } | null;
+            }[];
+            allSet: boolean;
+            confirmed: boolean;
+            allergensConfirmedAt: string | null;
+            allergensNeedReview: boolean;
+            /** @description The fingerprint of what a confirmation vouches for (ADR-039) */
+            basisHash: string;
+        };
+        SetDishAllergensDto: {
+            statuses?: {
+                /** @enum {string} */
+                gluten?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                crustaceans?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                eggs?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                fish?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                peanuts?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                soybeans?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                milk?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                tree_nuts?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                celery?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                mustard?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                sesame?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                sulphites?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                lupin?: "contains" | "may_contain" | "free" | "unknown";
+                /** @enum {string} */
+                molluscs?: "contains" | "may_contain" | "free" | "unknown";
+            };
+            notes?: {
+                gluten?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                crustaceans?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                eggs?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                fish?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                peanuts?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                soybeans?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                milk?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                tree_nuts?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                celery?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                mustard?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                sesame?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                sulphites?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                lupin?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+                molluscs?: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                } | null;
+            };
+        };
+        ConfirmDishAllergensDto: {
+            /** @constant */
+            acknowledgement: true;
+            /** @description The fingerprint of what a confirmation vouches for (ADR-039) */
+            basisHash: string;
+        };
+        AllergenMatrixDto: {
+            items: {
+                /** Format: uuid */
+                itemId: string;
+                /** Format: uuid */
+                categoryId: string;
+                name: {
+                    [key: string]: string;
+                };
+                allergens: {
+                    /** @enum {string} */
+                    allergen: "gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs";
+                    /** @enum {string} */
+                    status: "contains" | "may_contain" | "free" | "unknown";
+                    statusSetAt: string | null;
+                    notes: {
+                        [key: string]: string;
+                    } | null;
+                    confirmedAt: string | null;
+                    suggestion: {
+                        /** @enum {string} */
+                        status: "contains" | "may_contain" | "free" | "unknown";
+                        source: ("ai" | "import_text" | "owner") | null;
+                        reason: string | null;
+                        confidence: number | null;
+                    } | null;
+                }[];
+                allSet: boolean;
+                confirmed: boolean;
+                allergensConfirmedAt: string | null;
+                allergensNeedReview: boolean;
+                /** @description The fingerprint of what a confirmation vouches for (ADR-039) */
+                basisHash: string;
+            }[];
+            counts: {
+                dishes: number;
+                confirmed: number;
+                needsConfirmation: number;
+                hasUnknown: number;
+            };
+        };
+        BulkSetAllergenDto: {
+            itemIds: string[];
+            /** @enum {string} */
+            allergen: "gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs";
+            /** @enum {string} */
+            status: "contains" | "may_contain" | "free" | "unknown";
+        };
+        DishAllergensListDto: {
+            items: {
+                /** Format: uuid */
+                itemId: string;
+                /** Format: uuid */
+                categoryId: string;
+                name: {
+                    [key: string]: string;
+                };
+                allergens: {
+                    /** @enum {string} */
+                    allergen: "gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs";
+                    /** @enum {string} */
+                    status: "contains" | "may_contain" | "free" | "unknown";
+                    statusSetAt: string | null;
+                    notes: {
+                        [key: string]: string;
+                    } | null;
+                    confirmedAt: string | null;
+                    suggestion: {
+                        /** @enum {string} */
+                        status: "contains" | "may_contain" | "free" | "unknown";
+                        source: ("ai" | "import_text" | "owner") | null;
+                        reason: string | null;
+                        confidence: number | null;
+                    } | null;
+                }[];
+                allSet: boolean;
+                confirmed: boolean;
+                allergensConfirmedAt: string | null;
+                allergensNeedReview: boolean;
+                /** @description The fingerprint of what a confirmation vouches for (ADR-039) */
+                basisHash: string;
+            }[];
+        };
+        SuggestAllergensDto: {
+            itemIds: string[];
+        };
         PresignAssetDto: {
             /** @enum {string} */
             kind: "image" | "pdf" | "spreadsheet";
@@ -1730,7 +2039,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -3014,6 +3323,219 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KitchenStationDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuAllergensController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DishAllergensDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuAllergensController_set: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDishAllergensDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DishAllergensDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuAllergensController_confirm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmDishAllergensDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DishAllergensDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuAllergensController_matrix: {
+        parameters: {
+            query?: {
+                filter?: "needs_confirmation" | "confirmed" | "has_unknown";
+            };
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllergenMatrixDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuAllergensController_bulkSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkSetAllergenDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DishAllergensListDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuAllergensController_suggest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestAllergensDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DishAllergensListDto"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */
