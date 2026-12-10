@@ -85,10 +85,58 @@ export const menuPublishedPayloadSchema = z.strictObject({
 });
 export type MenuPublishedPayload = z.infer<typeof menuPublishedPayloadSchema>;
 
+/** IDs one `menu.availability_changed` event names at most, so it stays under the size cap. */
+export const MAX_AVAILABILITY_EVENT_IDS = 100;
+
+/**
+ * `menu.availability_changed` on the restaurant's public and staff rooms (ADR-042): dishes or
+ * options were switched off ("86") or back on. The listener refetches `/availability`; the IDs
+ * let a screen grey a dish out at once. A change of more than 100 rows sends several events.
+ */
+export const menuAvailabilityChangedPayloadSchema = z
+  .strictObject({
+    itemIds: z.array(z.uuid()),
+    optionIds: z.array(z.uuid()),
+    /** The new state of every row named: `false` for sold out. */
+    available: z.boolean(),
+  })
+  .refine(
+    (payload) =>
+      payload.itemIds.length + payload.optionIds.length >= 1 &&
+      payload.itemIds.length + payload.optionIds.length <= MAX_AVAILABILITY_EVENT_IDS,
+    { error: `Name 1 to ${String(MAX_AVAILABILITY_EVENT_IDS)} dishes and options` },
+  );
+export type MenuAvailabilityChangedPayload = z.infer<typeof menuAvailabilityChangedPayloadSchema>;
+
+/** One change of availability as events: dishes first, then options, 100 IDs per event. */
+export function menuAvailabilityChangedPayloads(change: {
+  itemIds: readonly string[];
+  optionIds: readonly string[];
+  available: boolean;
+}): MenuAvailabilityChangedPayload[] {
+  const named = [
+    ...change.itemIds.map((id) => ({ kind: 'item' as const, id })),
+    ...change.optionIds.map((id) => ({ kind: 'option' as const, id })),
+  ];
+  const payloads: MenuAvailabilityChangedPayload[] = [];
+  for (let start = 0; start < named.length; start += MAX_AVAILABILITY_EVENT_IDS) {
+    const chunk = named.slice(start, start + MAX_AVAILABILITY_EVENT_IDS);
+    payloads.push(
+      menuAvailabilityChangedPayloadSchema.parse({
+        itemIds: chunk.filter((entry) => entry.kind === 'item').map((entry) => entry.id),
+        optionIds: chunk.filter((entry) => entry.kind === 'option').map((entry) => entry.id),
+        available: change.available,
+      }),
+    );
+  }
+  return payloads;
+}
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
   'menu.published': menuPublishedPayloadSchema,
+  'menu.availability_changed': menuAvailabilityChangedPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 

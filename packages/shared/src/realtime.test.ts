@@ -11,6 +11,7 @@ import {
   REALTIME_EVENT_PAYLOADS,
   realtimeEventTypeSchema,
   realtimeRooms,
+  menuAvailabilityChangedPayloads,
   menuPublishedPayloadSchema,
   restaurantSettingsChangedPayloadSchema,
 } from './realtime.js';
@@ -181,5 +182,39 @@ describe('RedisEmitterPublisher', () => {
       new RedisEmitterPublisher(redis).publish({ ...event, rooms: ['everyone'] }),
     ).rejects.toThrow('unknown room');
     expect(redis.messages).toEqual([]);
+  });
+});
+
+describe('menu.availability_changed (P2-T09, ADR-042)', () => {
+  const id = (n: number) => `0199f2a4-5b6c-7d8e-9f01-${String(n).padStart(12, '0')}`;
+
+  it('splits a large change into events of at most 100 IDs, dishes first', () => {
+    const itemIds = Array.from({ length: 150 }, (_, n) => id(n));
+    const optionIds = Array.from({ length: 60 }, (_, n) => id(1_000 + n));
+    const payloads = menuAvailabilityChangedPayloads({ itemIds, optionIds, available: false });
+    expect(payloads.map((p) => [p.itemIds.length, p.optionIds.length])).toEqual([
+      [100, 0],
+      [50, 50],
+      [0, 10],
+    ]);
+    expect(payloads.flatMap((p) => p.itemIds)).toEqual(itemIds);
+    expect(payloads.flatMap((p) => p.optionIds)).toEqual(optionIds);
+    expect(payloads.every((p) => !p.available)).toBe(true);
+    for (const payload of payloads) {
+      expect(JSON.stringify(payload).length).toBeLessThanOrEqual(MAX_REALTIME_PAYLOAD_BYTES);
+    }
+  });
+
+  it('sends nothing for an empty change and refuses an empty or oversized payload', () => {
+    expect(
+      menuAvailabilityChangedPayloads({ itemIds: [], optionIds: [], available: true }),
+    ).toEqual([]);
+    const schema = REALTIME_EVENT_PAYLOADS['menu.availability_changed'];
+    expect(schema.safeParse({ itemIds: [], optionIds: [], available: true }).success).toBe(false);
+    const many = Array.from({ length: 101 }, (_, n) => id(n));
+    expect(schema.safeParse({ itemIds: many, optionIds: [], available: true }).success).toBe(false);
+    expect(schema.safeParse({ itemIds: [id(1)], optionIds: [], available: true }).success).toBe(
+      true,
+    );
   });
 });

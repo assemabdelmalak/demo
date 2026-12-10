@@ -380,6 +380,10 @@ export type BulkMenuItemsInput = z.infer<typeof bulkMenuItemsSchema>;
 export const menuItemAvailabilitySchema = z.strictObject({ isAvailable: z.boolean() });
 export type MenuItemAvailabilityInput = z.infer<typeof menuItemAvailabilitySchema>;
 
+/** The "86" switch for one option, e.g. an extra that ran out (P2-T09; staff may use it too). */
+export const modifierOptionAvailabilitySchema = z.strictObject({ isAvailable: z.boolean() });
+export type ModifierOptionAvailabilityInput = z.infer<typeof modifierOptionAvailabilitySchema>;
+
 // ── Groups of options ───────────────────────────────────────────────────────────────────────
 
 export const MODIFIER_GROUP_NAME_MAX = 60;
