@@ -17,6 +17,7 @@ export * from './repositories/modifier-groups.js';
 export * from './repositories/restaurants.js';
 export * from './repositories/staff-devices.js';
 export * from './staff-queries.js';
+export * from './team-queries.js';
 export * from './client.js';
 export * from './columns.js';
 export * from './migrate.js';
