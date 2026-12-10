@@ -78,7 +78,7 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T04.a Money, menu rules, items API | ✅ CI green ([CI 155](https://github.com/assemabdelmalak/demo/actions/runs/48360449234), [Docker 112](https://github.com/assemabdelmalak/demo/actions/runs/48360449171), [Lighthouse 36](https://github.com/assemabdelmalak/demo/actions/runs/48360449342)) | Done 2026-12-09, see §12; ADR-038 (T04 section), ADR-039; migration `0009` |
 | P2-T04.b Item list and item drawer | ✅ CI green ([CI 159](https://github.com/assemabdelmalak/demo/actions/runs/48377573066), [Docker 116](https://github.com/assemabdelmalak/demo/actions/runs/48377573072), [Lighthouse 38](https://github.com/assemabdelmalak/demo/actions/runs/48375768785)) | Done 2026-12-09, see §12; ADR-038 (T04.b section); the owner may still pick the other dish layout (PROGRESS) |
 | P2-T05 + P2-T06 Modifier groups, options, ingredients | ✅ CI green ([CI 165](https://github.com/assemabdelmalak/demo/actions/runs/48429243647), [Docker 122](https://github.com/assemabdelmalak/demo/actions/runs/48429243670), [Lighthouse 41](https://github.com/assemabdelmalak/demo/actions/runs/48429243777)) | Done 2026-12-09, see §12; ADR-038 (T05 and T06 section); migration `0010` |
-| P2-T07.a Allergen API and seed | ✅ CI green ([CI 170](https://github.com/assemabdelmalak/demo/actions/runs/48437671053), [Docker 127](https://github.com/assemabdelmalak/demo/actions/runs/48437670897), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.a section); no migration |
+| P2-T07.a Allergen API and seed | ✅ CI green ([CI 171](https://github.com/assemabdelmalak/demo/actions/runs/48438287487), [Docker 128](https://github.com/assemabdelmalak/demo/actions/runs/48438287449), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.a section); no migration |
 | P2-T07.b Allergen tab, confirm modal, matrix | ⬜ next | |
 | P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ⬜ | ADR-041 |
 | P2-T08.b Publish bar and dialog, versions, diner preview page | ⬜ | |
@@ -700,8 +700,9 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
   `menu-allergens.int.test.ts`; `authz.int.test.ts` gains 7 rows), db 85, worker 26, storage 8;
   seeding twice writes nothing, and the 24 confirmed demo dishes still stand under the new
   rule. Playwright not rerun (no screen changed).
-- **CI:** [CI 170](https://github.com/assemabdelmalak/demo/actions/runs/48437671053), [Docker 127](https://github.com/assemabdelmalak/demo/actions/runs/48437670897), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903) on `6ed50ee`; the phase branch
-  was fast-forwarded to the handoff commit after it.
+- **CI:** [CI 171](https://github.com/assemabdelmalak/demo/actions/runs/48438287487), [Docker 128](https://github.com/assemabdelmalak/demo/actions/runs/48438287449), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903): CI and Docker on `aa6ea67`
+  (the code plus the handoff; CI 170 on `6ed50ee` was cancelled by that push), Lighthouse on
+  `6ed50ee`. The phase branch was fast-forwarded to the commit that records these links.
 - **Session:** https://claude.ai/code/session_01YNpMitHsNapTWZWQ95pvCe
 
 ### 2026-12-09 — P2-T05 + P2-T06 groups of options and ingredients · branch `claude/cool-goodall-wrp3w2`
