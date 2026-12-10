@@ -85,6 +85,13 @@
       "when": 1796864394994,
       "tag": "0011_allergen_last_confirmed",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796933511174,
+      "tag": "0012_public_availability",
+      "breakpoints": true
     }
   ]
 }

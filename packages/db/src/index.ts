@@ -3,6 +3,7 @@ export * from './audit-queries.js';
 export * from './auth-queries.js';
 export * from './menu-snapshot-queries.js';
 export * from './organization-queries.js';
+export * from './public-availability-queries.js';
 export * from './outbox-queries.js';
 export * from './restaurant-queries.js';
 export * from './repositories/assets.js';

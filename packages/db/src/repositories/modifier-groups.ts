@@ -347,6 +347,32 @@ export class ModifierGroupsRepository extends BaseTenantRepository {
     }
   }
 
+  /**
+   * The "86" switch for one live option of a live group (ADR-042). Returns false when there is
+   * no such option or it already has that state, so only a real change is audited and sent.
+   */
+  async setOptionAvailability(
+    restaurantId: string,
+    optionId: string,
+    isAvailable: boolean,
+  ): Promise<boolean> {
+    const option = await this.findOption(restaurantId, optionId);
+    if (!option || option.isAvailable === isAvailable) return false;
+    const updated = await this.tx
+      .update(modifierOptions)
+      .set({ isAvailable })
+      .where(
+        and(
+          eq(modifierOptions.organizationId, this.organizationId),
+          eq(modifierOptions.restaurantId, restaurantId),
+          eq(modifierOptions.id, optionId),
+          isNull(modifierOptions.deletedAt),
+        ),
+      )
+      .returning({ id: modifierOptions.id });
+    return updated.length > 0;
+  }
+
   /** Records that the owner confirmed the option's allergen impact as it stands. */
   async confirmOptionAllergens(restaurantId: string, optionId: string): Promise<boolean> {
     const confirmed = await this.tx
