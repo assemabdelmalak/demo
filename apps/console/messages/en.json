@@ -373,6 +373,19 @@
     },
     "tableArea": {
       "invalid_format": "Choose an area from the list."
+    },
+    "displayName": {
+      "too_big": "Use 60 characters or fewer.",
+      "invalid_format": "Use one line, without special characters."
+    },
+    "pin": {
+      "invalid_format": "Enter 4 to 6 digits.",
+      "custom": "This PIN is too easy to guess. Avoid repeats and runs like 1234."
+    },
+    "deviceName": {
+      "too_small": "Give the tablet a name.",
+      "too_big": "Use 60 characters or fewer.",
+      "invalid_format": "Use one line, without special characters."
     }
   },
   "errors": {
@@ -421,7 +434,8 @@
     "signOutFailed": "We couldn't sign you out. Check your connection and try again.",
     "admin": "Super admin",
     "restaurant": "Restaurant",
-    "switchRestaurant": "Switch restaurant"
+    "switchRestaurant": "Switch restaurant",
+    "switchPerson": "Switch person"
   },
   "nav": {
     "menu": "Menu",
@@ -1338,5 +1352,143 @@
       "confirm": "Delete table",
       "deleted": "Table {label} deleted."
     }
+  },
+  "team": {
+    "intro": "Who works here, what each person can do, and the shared tablets your staff switch onto with a PIN.",
+    "members": {
+      "title": "Members",
+      "count": "{count, plural, one {# person} other {# people}}",
+      "invite": "Invite someone",
+      "you": "(you)",
+      "shownAs": "Shown on staff screens as <bdi>{name}</bdi>",
+      "pin": {
+        "none": "No PIN yet",
+        "set": "PIN set",
+        "disabled": "PIN turned off after too many wrong tries"
+      },
+      "actions": "Actions for {name}",
+      "edit": "Change role or name",
+      "setPin": "Set a PIN",
+      "changePin": "Change PIN",
+      "removePin": "Remove PIN",
+      "remove": "Remove from team"
+    },
+    "invite": {
+      "close": "Close",
+      "title": "Invite someone",
+      "hint": "We email them a link. They create an account with this address, or sign in, and join your team. The link works for 7 days.",
+      "email": "Email address",
+      "role": "Role",
+      "roleHintAll": "Managers run the restaurant with you, except billing and inviting managers. Staff work the floor. Kitchen sees the kitchen screen only.",
+      "roleHintFloor": "Staff work the floor. Kitchen sees the kitchen screen only. Only the owner can invite managers.",
+      "submit": "Send invitation",
+      "cancel": "Cancel",
+      "sent": "Invitation sent to {email}."
+    },
+    "invitations": {
+      "title": "Invitations waiting",
+      "hint": "People you invited who haven't joined yet.",
+      "loading": "Loading invitations…",
+      "failed": "We couldn't load the invitations.",
+      "retry": "Try again",
+      "empty": "No invitations are waiting.",
+      "expires": "Link works until {date}",
+      "actions": "Actions for the invitation to {email}",
+      "sendAgain": "Send again",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this invitation?",
+      "withdrawBody": "The link sent to <email>{address}</email> will stop working. You can invite them again later.",
+      "confirmWithdraw": "Withdraw invitation",
+      "cancel": "Cancel",
+      "withdrawn": "Invitation withdrawn."
+    },
+    "edit": {
+      "close": "Close",
+      "title": "Change {name}",
+      "role": "Role",
+      "roleHint": "A new role takes effect at once. Anyone switched in on a shared tablet is switched out, and a member made manager loses their PIN.",
+      "displayName": "Name on staff screens",
+      "displayNameHint": "Leave it empty to show {name}.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "{name} updated.",
+      "gone": "This person is no longer on the team."
+    },
+    "remove": {
+      "title": "Remove {name} from the team?",
+      "body": "They are signed out of this organisation at once, on every device, and can no longer open it. Their account stays theirs.",
+      "confirm": "Remove from team",
+      "cancel": "Cancel",
+      "removed": "{name} was removed from the team."
+    },
+    "pin": {
+      "close": "Close",
+      "setTitle": "Set a PIN for {name}",
+      "changeTitle": "Change the PIN for {name}",
+      "body": "They type it on a shared tablet to switch in. Tell it to them in person; it is not shown again.",
+      "label": "New PIN",
+      "hint": "4 to 6 digits. Not one digit repeated, a run like 1234, or a repeated pair like 1212.",
+      "save": "Save PIN",
+      "cancel": "Cancel",
+      "saved": "PIN saved for {name}.",
+      "removeTitle": "Remove the PIN for {name}?",
+      "removeBody": "They can no longer switch onto a shared tablet until you set a new one.",
+      "confirmRemove": "Remove PIN",
+      "removed": "PIN removed for {name}."
+    },
+    "devices": {
+      "title": "Shared tablets",
+      "hint": "A tablet on the floor or in the kitchen that several people use. Each switches in with their own PIN.",
+      "registerThis": "Use this browser as a tablet",
+      "thisIs": "This browser is the tablet <bdi>{name}</bdi>.",
+      "openSwitch": "Open the switch screen",
+      "empty": "No tablets yet. Open this page on the tablet itself and register it there.",
+      "thisBrowser": "(this browser)",
+      "lastUsed": "Last switched in {date}",
+      "neverUsed": "Nobody has switched in yet",
+      "revokedOn": "Removed {date}",
+      "revoke": "Remove",
+      "revokeLabel": "Remove the tablet {name}",
+      "close": "Close",
+      "registerTitle": "Use this browser as a shared tablet",
+      "registerBody": "Do this on the tablet itself. Staff and kitchen members with a PIN can then switch in here without a password.",
+      "name": "Tablet name",
+      "nameHint": "For example: Bar tablet, or Kitchen screen.",
+      "register": "Register tablet",
+      "cancel": "Cancel",
+      "registered": "{name} is ready. Open the switch screen to start.",
+      "revokeTitle": "Remove {name}?",
+      "revokeBody": "Whoever is switched in on it is signed out, and nobody can switch in on it again. To use it later, register it again.",
+      "confirmRevoke": "Remove tablet",
+      "revoked": "{name} was removed."
+    }
+  },
+  "switch": {
+    "title": "Who's working?",
+    "loading": "Loading…",
+    "notSetUp": "This browser isn't set up as a shared tablet. A manager can set it up from the Team page, on this device.",
+    "notRecognised": "This browser isn't recognised as a shared tablet any more. A manager can register it again from the Team page.",
+    "revoked": "A manager removed this tablet. Ask them to register it again from the Team page.",
+    "slowDown": "Too many tries on this tablet. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "slowDownLater": "Too many tries on this tablet. Wait a few minutes, then try again.",
+    "unavailable": "PIN switching isn't working right now. Try again in a minute, or sign in with your password.",
+    "network": "We couldn't reach Radd Menu. Check the connection and try again.",
+    "other": "Something went wrong. Try again, and if it keeps happening, sign in with your password.",
+    "retry": "Try again",
+    "whoIs": "Tap your name to switch in on {device}.",
+    "nobody": "Nobody here has a PIN yet. A manager can set one on the Team page.",
+    "pinOff": "PIN turned off",
+    "hello": "Hello, {name}",
+    "enterPin": "Enter your PIN.",
+    "pin": "PIN",
+    "pinShape": "Enter 4 to 6 digits.",
+    "clear": "Clear",
+    "submit": "Switch in",
+    "switching": "Switching…",
+    "back": "Not you? Choose another name",
+    "wrongPin": "That PIN isn't right. Try again.",
+    "locked": "Too many wrong PINs. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "lockedLater": "Too many wrong PINs. Wait a few minutes, then try again.",
+    "pinDisabled": "This PIN was turned off after too many wrong tries. Ask a manager to set a new one."
   }
 }
