@@ -1072,7 +1072,7 @@
     "editNote": "Edit note",
     "noteFor": "Note for {allergen}",
     "noteIn": "Note in {language}",
-    "noteHint": "Shown to diners word for word, as the restaurant's own note, such as \"Gluten-free bread on request\". Up to 300 characters each. Empty every language to remove it.",
+    "noteHint": "Shown to diners word for word, as the restaurant's own note, such as \"Fried in the same oil as the fish\". Up to 300 characters each. Empty every language to remove it.",
     "saveNote": "Save note",
     "cancelNote": "Cancel",
     "confirm": "Confirm allergens",
@@ -1120,6 +1120,7 @@
       "rowConfirmed": "Confirmed",
       "rowNeedsReconfirmation": "Needs re-confirmation",
       "rowChosen": "{count} of 14",
+      "confirmRow": "Confirm",
       "empty": "No dishes yet. Add dishes on the menu page.",
       "emptyFilter": "No dishes match this filter."
     }

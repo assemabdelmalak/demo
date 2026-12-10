@@ -6,11 +6,15 @@ import {
   allergenState,
   byStatus,
   chosenCount,
+  clampPosition,
+  CONFIRM_COLUMN,
   consoleLocale,
   type DishAllergen,
   type DishAllergens,
   filterMatrix,
+  gridMove,
   itemFieldsOf,
+  lastColumn,
   matrixCounts,
   mergeChange,
   missingAllergens,
@@ -297,5 +301,60 @@ describe('the console language', () => {
     expect(consoleLocale('ar')).toBe('ar');
     expect(consoleLocale('en')).toBe('en');
     expect(consoleLocale('de')).toBe('en');
+  });
+});
+
+describe('moving in the matrix grid', () => {
+  // Three rows: open, confirmed (no Confirm button), open.
+  const rows = [{ confirmed: false }, { confirmed: true }, { confirmed: false }];
+  const ltr = { rtl: false, ctrl: false };
+
+  it('has a Confirm column only where the dish is not confirmed', () => {
+    expect(CONFIRM_COLUMN).toBe(15);
+    expect(lastColumn({ confirmed: false })).toBe(15);
+    expect(lastColumn({ confirmed: true })).toBe(14);
+  });
+
+  it('moves one cell with the arrows, stopping at the edges', () => {
+    expect(gridMove({ row: 0, col: 1 }, 'ArrowRight', rows, ltr)).toEqual({ row: 0, col: 2 });
+    expect(gridMove({ row: 0, col: 1 }, 'ArrowDown', rows, ltr)).toEqual({ row: 1, col: 1 });
+    expect(gridMove({ row: 0, col: 0 }, 'ArrowLeft', rows, ltr)).toEqual({ row: 0, col: 0 });
+    expect(gridMove({ row: 0, col: 3 }, 'ArrowUp', rows, ltr)).toEqual({ row: 0, col: 3 });
+    expect(gridMove({ row: 2, col: 15 }, 'ArrowRight', rows, ltr)).toEqual({ row: 2, col: 15 });
+    expect(gridMove({ row: 2, col: 3 }, 'ArrowDown', rows, ltr)).toEqual({ row: 2, col: 3 });
+  });
+
+  it('reverses left and right in Arabic', () => {
+    const rtl = { rtl: true, ctrl: false };
+    expect(gridMove({ row: 0, col: 2 }, 'ArrowLeft', rows, rtl)).toEqual({ row: 0, col: 3 });
+    expect(gridMove({ row: 0, col: 2 }, 'ArrowRight', rows, rtl)).toEqual({ row: 0, col: 1 });
+  });
+
+  it("steps off a Confirm button onto a confirmed row's last allergen", () => {
+    expect(gridMove({ row: 0, col: 15 }, 'ArrowDown', rows, ltr)).toEqual({ row: 1, col: 14 });
+  });
+
+  it('goes to the ends of the row, or of the grid with Ctrl', () => {
+    expect(gridMove({ row: 1, col: 5 }, 'Home', rows, ltr)).toEqual({ row: 1, col: 0 });
+    expect(gridMove({ row: 1, col: 5 }, 'End', rows, ltr)).toEqual({ row: 1, col: 14 });
+    expect(gridMove({ row: 1, col: 5 }, 'Home', rows, { ...ltr, ctrl: true })).toEqual({
+      row: 0,
+      col: 0,
+    });
+    expect(gridMove({ row: 1, col: 5 }, 'End', rows, { ...ltr, ctrl: true })).toEqual({
+      row: 2,
+      col: 15,
+    });
+  });
+
+  it('leaves other keys alone, and has nowhere to go without rows', () => {
+    expect(gridMove({ row: 0, col: 1 }, 'Enter', rows, ltr)).toBeNull();
+    expect(gridMove({ row: 0, col: 1 }, 'ArrowDown', [], ltr)).toBeNull();
+  });
+
+  it('keeps the focused cell in range as rows come and go', () => {
+    expect(clampPosition({ row: 5, col: 15 }, rows)).toEqual({ row: 2, col: 15 });
+    expect(clampPosition({ row: 1, col: 15 }, rows)).toEqual({ row: 1, col: 14 });
+    expect(clampPosition({ row: 0, col: 1 }, [])).toBeNull();
   });
 });

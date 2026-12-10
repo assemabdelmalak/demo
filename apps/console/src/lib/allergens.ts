@@ -223,3 +223,66 @@ export function itemFieldsOf(dish: DishAllergens) {
     contentVersion: dish.contentVersion,
   };
 }
+
+// ── The matrix grid ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * A cell of the matrix grid: column 0 is the row's checkbox, 1–14 the allergens in AS §1 order,
+ * and 15 the Confirm button, which a confirmed dish does not have.
+ */
+export interface GridPosition {
+  row: number;
+  col: number;
+}
+
+export const CONFIRM_COLUMN = ALLERGEN_CODES.length + 1;
+
+/** The last column a row has: a confirmed dish ends at its last allergen. */
+export function lastColumn(dish: Pick<DishAllergens, 'confirmed'> | undefined): number {
+  return dish?.confirmed ? ALLERGEN_CODES.length : CONFIRM_COLUMN;
+}
+
+/** The position kept in range when rows come and go (a filter, a confirmation). */
+export function clampPosition(
+  position: GridPosition,
+  rows: readonly Pick<DishAllergens, 'confirmed'>[],
+): GridPosition | null {
+  if (rows.length === 0) return null;
+  const row = Math.min(Math.max(position.row, 0), rows.length - 1);
+  return { row, col: Math.min(Math.max(position.col, 0), lastColumn(rows[row])) };
+}
+
+/**
+ * Where a key moves focus in the grid (WAI-ARIA grid pattern), or null for a key the grid does
+ * not handle. Left and right follow the reading direction, so in Arabic the right arrow goes
+ * back; Home and End go to the row's ends, with Ctrl to the grid's.
+ */
+export function gridMove(
+  from: GridPosition,
+  key: string,
+  rows: readonly Pick<DishAllergens, 'confirmed'>[],
+  options: { rtl: boolean; ctrl: boolean },
+): GridPosition | null {
+  const last = rows.length - 1;
+  if (last < 0) return null;
+  const at = (row: number, col: number) => clampPosition({ row, col }, rows);
+  switch (key) {
+    case 'ArrowUp':
+      return at(from.row - 1, from.col);
+    case 'ArrowDown':
+      return at(from.row + 1, from.col);
+    case 'ArrowLeft':
+    case 'ArrowRight': {
+      const forward = (key === 'ArrowRight') !== options.rtl;
+      return at(from.row, from.col + (forward ? 1 : -1));
+    }
+    case 'Home':
+      return options.ctrl ? at(0, 0) : at(from.row, 0);
+    case 'End':
+      return options.ctrl
+        ? at(last, lastColumn(rows[last]))
+        : at(from.row, lastColumn(rows[from.row]));
+    default:
+      return null;
+  }
+}
