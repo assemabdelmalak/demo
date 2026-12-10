@@ -238,6 +238,7 @@ allergens_confirmed_at  timestamptz null   -- denormalised: all 14 explicitly se
 allergens_confirmed_by  uuid null
 allergens_need_review   boolean not null default true   -- true when invalidated by changes
 allergens_basis_hash    text null          -- fingerprint of what the confirmation vouches for (ADR-039); null unless confirmed (check)
+allergens_last_confirmed_at timestamptz null -- the last confirmation, kept when a change clears it: "needs re-confirmation" vs never confirmed (ADR-039, migration 0011); set whenever allergens_confirmed_at is (check)
 search_text             text generated always as (lower(unaccent(coalesce(name->>'ar','')||' '||coalesce(name->>'en','')||' '||coalesce(name->>'fr','')))) stored
 source_import_job_id    uuid null
 content_version         integer not null default 1      -- bump on any diner-visible change (not the kitchen station, not the order within a category; ADR-038)
