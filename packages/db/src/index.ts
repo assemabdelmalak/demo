@@ -7,6 +7,7 @@ export * from './public-availability-queries.js';
 export * from './outbox-queries.js';
 export * from './restaurant-queries.js';
 export * from './repositories/assets.js';
+export * from './repositories/dining.js';
 export * from './repositories/kitchen-stations.js';
 export * from './repositories/menu-allergens.js';
 export * from './repositories/menu-categories.js';
