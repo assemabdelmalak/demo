@@ -656,7 +656,6 @@
   },
   "menu": {
     "intro": "Organise your menu into categories and dishes, in the order diners see them, and choose the kitchen station that prepares each one.",
-    "publishNote": "Diners see menu changes after you publish your menu.",
     "nameRequired": "Required. Diners see it when there is no name in their language.",
     "categories": {
       "title": "Categories",
@@ -1026,6 +1025,79 @@
       "saved": "Dish saved. Publish your menu to show this to diners.",
       "created": "Dish added. Publish your menu to show it to diners.",
       "gone": "This dish no longer exists. Someone may have deleted it."
+    }
+  },
+  "publish": {
+    "region": "Publishing",
+    "state": {
+      "never": "Not published yet. Diners can't see your menu until you publish it.",
+      "changes": "Version {version} is live. You have changes diners don't see yet.",
+      "upToDate": "Version {version} is live. Diners see your latest menu."
+    },
+    "suspended": "This restaurant is suspended, so diners can't see its menu. You can still publish; diners see the menu again once the restaurant is reactivated.",
+    "checkFailed": "We couldn't check what diners see. Reload the page to try again.",
+    "publish": "Publish",
+    "nothingToPublish": "Nothing to publish",
+    "preview": "Preview",
+    "history": "Versions and links",
+    "dialog": {
+      "title": "Publish your menu?",
+      "titleFirst": "Publish your menu for the first time?",
+      "intro": "Diners see this menu as soon as you publish it.",
+      "introFirst": "Publishing opens your menu to diners: they see it as soon as you publish.",
+      "summary": "{items, plural, one {# dish} other {# dishes}} in {categories, plural, one {# category} other {# categories}}.",
+      "unconfirmed": "{count, plural, one {# visible dish has unconfirmed allergens} other {# visible dishes have unconfirmed allergens}}. Diners will see “Not confirmed — ask staff” for these.",
+      "missingTranslations": "{count, plural, one {# dish or category has} other {# dishes or categories have}} no name in one of your menu's languages. Diners see the name in another language.",
+      "changesTitle": "What changes for diners",
+      "added": "Added",
+      "removed": "Removed",
+      "prices": "New prices",
+      "more": "and {count} more",
+      "priceChange": "{name}: {from} → {to}",
+      "variantName": "{dish} ({size})",
+      "otherChanges": "No dishes are added or removed and no prices change. Your other changes, such as wording, photos and allergens, are published too.",
+      "otherChangesToo": "Other changes, such as wording, photos and allergens, are published too.",
+      "empty": "Your menu has no dish diners can see yet. Add a dish to a visible category, then publish.",
+      "cancel": "Cancel",
+      "confirm": "Publish now",
+      "working": "Publishing…",
+      "published": "Version {version} published. Diners see it now.",
+      "menuEmpty": "Your menu has no dish diners can see. Show a dish in a visible category, then publish again.",
+      "nothingToPublish": "Diners already see this menu, so there was nothing to publish. Someone may have published the same changes a moment ago."
+    },
+    "previewDialog": {
+      "title": "Your preview link is ready",
+      "description": "It shows your menu as it would look if you published it now, without publishing anything. Anyone with the link can open it until {time}.",
+      "open": "Open preview",
+      "copy": "Copy link",
+      "copied": "Preview link copied.",
+      "copyFailed": "We couldn't copy the link. Open the preview instead.",
+      "close": "Close",
+      "linkLabel": "Preview link",
+      "limit": "You have 20 preview links open. Cancel one in Versions and links, then try again."
+    },
+    "sheet": {
+      "title": "Versions and links",
+      "description": "Every version you published, and the preview links still open.",
+      "versionsTitle": "Published versions",
+      "versionsEmpty": "Nothing published yet.",
+      "version": "Version {version}",
+      "live": "Live",
+      "publishedOn": "Published {date}",
+      "by": "by {name}",
+      "byFormer": "by a former member",
+      "dishes": "{count, plural, one {# dish} other {# dishes}}",
+      "more": "Show older versions",
+      "loadFailed": "We couldn't load this list. Close it and try again.",
+      "linksTitle": "Open preview links",
+      "linksHint": "A link ends one hour after it is made. Cancel a link to stop it working at once.",
+      "linksEmpty": "No preview links are open.",
+      "linkMade": "Made {date} {by}",
+      "linkEnds": "Ends at {time}",
+      "cancelLink": "Cancel link",
+      "cancelLinkLabel": "Cancel link made {date}",
+      "cancelled": "Preview link cancelled. It no longer opens.",
+      "close": "Close"
     }
   },
   "allergens": {

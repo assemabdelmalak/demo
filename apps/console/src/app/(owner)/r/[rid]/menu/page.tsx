@@ -1,23 +1,26 @@
 import { getTranslations } from 'next-intl/server';
 
-import { Alert } from '@radd/ui';
+import { loadEnv } from '@radd/config/env';
 
 import { MenuEditor } from '@/components/menu/menu-editor';
+import { PublishBar } from '@/components/publish/publish-bar';
 import { loadMenuDraft } from '@/lib/menu.server';
 import { pageMetadata } from '@/lib/metadata';
+import { loadDraftSummary } from '@/lib/publish.server';
 import { requireRestaurant } from '@/lib/restaurant.server';
 
 export const generateMetadata = () => pageMetadata('nav.menu');
 
 /**
  * The menu editor (P2-T03 categories and kitchen stations, P2-T04.b dishes, P2-T07.b a dish's
- * allergens; dates in the restaurant's timezone). Owners and managers
- * reach it (`menu.edit`); the API checks every change.
+ * allergens; dates in the restaurant's timezone) with the publish bar (P2-T08.b). Owners and
+ * managers reach it (`menu.edit`); the API checks every change.
  */
 export default async function MenuPage({ params }: { params: Promise<{ rid: string }> }) {
   const { rid } = await params;
-  const [draft, restaurant, t] = await Promise.all([
+  const [draft, summary, restaurant, t] = await Promise.all([
     loadMenuDraft(rid),
+    loadDraftSummary(rid),
     requireRestaurant(rid),
     getTranslations(),
   ]);
@@ -27,7 +30,14 @@ export default async function MenuPage({ params }: { params: Promise<{ rid: stri
         <h1 className="text-title font-semibold">{t('nav.menu')}</h1>
         <p className="text-body text-muted">{t('menu.intro')}</p>
       </header>
-      <Alert tone="info">{t('menu.publishNote')}</Alert>
+      <PublishBar
+        restaurantId={rid}
+        initial={summary}
+        currency={restaurant.baseCurrency}
+        defaultLocale={restaurant.defaultLocale}
+        timeZone={restaurant.timezone}
+        dinerPublicUrl={loadEnv('console').DINER_PUBLIC_URL}
+      />
       <MenuEditor initial={draft} timeZone={restaurant.timezone} />
     </div>
   );

@@ -70,3 +70,11 @@ export function formatDateTime(iso: string, locale: string, timeZone: string): s
     timeZone,
   }).format(new Date(iso));
 }
+
+/** A time of day in the restaurant's timezone, e.g. "14:05" or "2:05 PM". */
+export function formatTime(iso: string, locale: string, timeZone: string): string {
+  return new Intl.DateTimeFormat(latinDigitsLocale(locale), {
+    timeStyle: 'short',
+    timeZone,
+  }).format(new Date(iso));
+}

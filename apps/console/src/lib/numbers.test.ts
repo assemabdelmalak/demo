@@ -4,6 +4,7 @@ import {
   bpsToPercent,
   formatDateTime,
   formatNumber,
+  formatTime,
   parseWholeNumber,
   percentToBps,
   westernDigits,
@@ -80,5 +81,11 @@ describe('formatting', () => {
     expect(formatNumber(89_500, 'ar')).toMatch(/^89.500$/);
     expect(formatDateTime('2026-12-08T12:05:00Z', 'ar', 'Asia/Beirut')).toMatch(/14:05|2:05/);
     expect(formatDateTime('2026-12-08T12:05:00Z', 'ar', 'Asia/Beirut')).not.toMatch(/[٠-٩]/);
+  });
+
+  it('shows a time of day in the restaurant’s timezone, with Western digits', () => {
+    expect(formatTime('2026-12-08T12:05:00Z', 'en', 'Asia/Beirut')).toMatch(/^(14:05|2:05\sPM)$/);
+    expect(formatTime('2026-12-08T12:05:00Z', 'ar', 'Asia/Beirut')).toMatch(/14:05|2:05/);
+    expect(formatTime('2026-12-08T12:05:00Z', 'ar', 'Asia/Beirut')).not.toMatch(/[٠-٩]/);
   });
 });
