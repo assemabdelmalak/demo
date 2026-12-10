@@ -448,7 +448,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 ### P2-T09 Live availability
 
 **Do:**
-- `PATCH /items/{id}/availability` updates the DB and the Valkey set `avail:{rid}:unavailable` and emits `menu.availability_changed` to `restaurant:{rid}:public`. No republish is needed.
+- `PATCH /items/{id}/availability` updates the DB, retires the Valkey copy `avail:{rid}` (rebuilt from the DB on the next read; ADR-042 replaced the planned set `avail:{rid}:unavailable`) and emits `menu.availability_changed` to `restaurant:{rid}:public`. No republish is needed.
 - `GET /public/restaurants/{id}/availability` endpoint.
 - Option availability works the same way.
 

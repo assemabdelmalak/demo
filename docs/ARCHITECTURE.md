@@ -257,7 +257,7 @@ The seed publishes with the same code (`publishMenuVersion` in `packages/db`). T
 | Published menu snapshot | `menu_versions.snapshot` | Cloudflare (immutable URL by version), Next.js tag cache, Valkey `menu:{rid}:v{n}` | New version → new URL; pointer cached 15 s |
 | Current version pointer | `restaurants.published_menu_version_id` | Valkey 15 s (`menu:{rid}:pointer`), Cloudflare 15 s | Publish deletes the key (P2-T08); the pointer URL and its Cloudflare purge arrive in P3 |
 | Menu preview (draft) | built from the draft on demand | Valkey `menu-preview:{token}`, 1 h; the restaurant's open links in `menu-previews:{rid}` | expires, or deleted at once when the link is cancelled; never cached elsewhere (`no-store`) |
-| Item availability (86) | `menu_items.is_available` | Valkey set `avail:{rid}:unavailable` | Updated in the same request; socket event |
+| Dish and option availability (86) | `menu_items.is_available`, `modifier_options.is_available` | Valkey `avail:{rid}` (15 s), stamped with the generation in `avail:{rid}:gen`; public route 10 s | After commit the generation is bumped and the copy deleted; a copy of an older generation is ignored and rebuilt from Postgres; socket event (ADR-042) |
 | Session state | Postgres | none (fetched on demand, small) | `session.version` bump on every change |
 | Exchange rate | `restaurants.lbp_rate` (+ history) | inside snapshot and availability payload | Rate change publishes a lightweight `restaurant.settings_changed` event; bill locks the rate at request time |
 | AI context | `menu_versions.ai_context_text` | Anthropic prompt cache (5 min or 1 h TTL) | New version = new prefix |

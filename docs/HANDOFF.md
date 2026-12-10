@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a and P2-T08.b done 2026-12-10; next: P2-T09** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b and P2-T09 done 2026-12-10; next: P2-T10.a** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -82,8 +82,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T07.b Allergen tab, confirm modal, matrix | ✅ CI green ([CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.b section); migration `0011` |
 | P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ✅ CI green ([CI 191](https://github.com/assemabdelmalak/demo/actions/runs/48574935394), [Docker 148](https://github.com/assemabdelmalak/demo/actions/runs/48574935753)) | Done 2026-12-10, see §12; ADR-041 |
 | P2-T08.b Publish bar and dialog, versions, diner preview page | ✅ CI green ([CI 197](https://github.com/assemabdelmalak/demo/actions/runs/48634190661), [Docker 153](https://github.com/assemabdelmalak/demo/actions/runs/48634190639)) | Done 2026-12-10, see §12; ADR-041 (P2-T08.b section) |
-| P2-T09 Live availability | ⬜ next | ADR-042 |
-| P2-T10.a Tables, areas, QR SVG and PDF | ⬜ | ADR-043; Arabic PDF check first |
+| P2-T09 Live availability | ✅ CI green ([CI 200](https://github.com/assemabdelmalak/demo/actions/runs/48639691541), [Docker 156](https://github.com/assemabdelmalak/demo/actions/runs/48639692019)) | Done 2026-12-10, see §12; ADR-042; migration `0012` |
+| P2-T10.a Tables, areas, QR SVG and PDF | ⬜ next | ADR-043; Arabic PDF check first |
 | P2-T10.b Tables screens and print dialog | ⬜ | |
 | P2-T11 Team management, devices, PIN switch screen | ⬜ | ADR-044 |
 | Security review of Phase 2 | ⬜ | `docs/SECURITY_REVIEW_P2.md` |
@@ -107,12 +107,11 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-10, P2-T08.b):** lint, typecheck, format and build pass. Unit
-tests: 1407 (shared 778, console 244, api 123, ui 86, config 64, worker 45, db 37, mail 10, diner 15,
-storage 3, api-client 2). Integration: api 227, db 94, worker 26, storage 8, config 2 of 4 (the two
-PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 79 in CI (the browser
-download is blocked in this container, so the browser tests ran in CI only this time). Seeding
-twice writes nothing. CI and Docker green on the code head.
+**Last verified numbers (2026-12-10, P2-T09):** lint, typecheck, format and build pass. Unit
+tests: 1418 (shared 789, console 244, api 123, ui 86, config 64, worker 45, db 37, mail 10, diner 15,
+storage 3, api-client 2). Integration: api 236, db 95, worker 26, storage 8, config 2 of 4 (the two
+PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 79 in CI (no screen changed
+in P2-T09, so none ran here). Seeding twice writes nothing. CI and Docker green on the code head.
 
 ---
 
@@ -121,10 +120,12 @@ twice writes nothing. CI and Docker green on the code head.
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T09** Live availability (`docs/plans/phase-02-plan.md` §P2‑T09; ADR-042 is decided in
-   the plan and written into `docs/DECISIONS.md` by this task). Read API.md §4 first.
+1. **P2-T10.a** Tables, areas, QR SVG and PDF (`docs/plans/phase-02-plan.md` §P2‑T10 ".a";
+   ADR-043 is decided in the plan and written into `docs/DECISIONS.md` by this task). Start with
+   the plan's quick check of `@react-pdf/renderer` (Arabic text and image size) and its fallback.
+   Read API.md §4 (tables) and DATA_MODEL (areas, tables) first.
 2. Then one sub-task per session in the plan's order:
-   T10.a → T10.b → T11 → security review → docs pass, acceptance audit
+   T10.b → T11 → security review → docs pass, acceptance audit
    and the Phase 2 PR (Demo checkpoint P2).
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
@@ -171,8 +172,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T08.b
-  (session branch `claude/p2-t08b-publish-preview`, identical to it). Start P2-T09 from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T09
+  (session branch `claude/p2-t09-live-availability`, identical to it). Start P2-T10.a from
   `origin/phase/02-restaurant-menu`.
 - **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
   "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
@@ -249,7 +250,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0008` are applied; the next is `0009`). A generated migration may get
+  migration (`0000`–`0012` are applied; the next is `0013`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -332,7 +333,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-041 and ADR-045 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-042 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-042 and ADR-045 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-043 and ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -350,6 +351,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Allergen workflow (API) | rules `allAllergensSet`, `allergenConfirmationStands` in `packages/shared/src/allergens.ts`; DTOs `packages/shared/src/dto/allergens.ts`; `MenuAllergensRepository` and `reconcileAllergenConfirmation` in `packages/db/src/repositories/menu-allergens.ts`; `apps/api/src/menu/menu-allergens.{controller,service}.ts`, suggestion stub `allergen-suggestions.ts`; tests `apps/api/test/menu-allergens.int.test.ts`, `packages/db/src/repositories/menu-allergens.int.test.ts` |
 | Allergen screens (console) | drawer tab `apps/console/src/components/allergens/dish-allergens.tsx`, matrix `allergen-matrix.tsx` and page `apps/console/src/app/(owner)/r/[rid]/allergens/page.tsx`, shared dialog `confirm-allergens-dialog.tsx`, saving `use-allergen-saver.ts`, API hooks `use-allergens-api.ts`; screen logic `apps/console/src/lib/allergens.ts` (states, cycle, grid moves, refusal messages) and `basisChanges`/`basisDiffers` in `apps/console/src/lib/menu-items.ts`; icons `packages/ui/src/components/allergen-icons.tsx`; tests `apps/console/src/lib/allergens.test.ts`, `e2e/console.allergens.spec.ts` |
 | Publishing and preview (console) | bar `apps/console/src/components/publish/publish-bar.tsx` (on the menu and allergens pages), `publish-dialog.tsx`, `preview-dialog.tsx`, `publishing-sheet.tsx` (versions and open links), API hooks and the draft-changed middleware `use-publish-api.ts`; logic `apps/console/src/lib/publish.ts`, loader `publish.server.ts`; tests `apps/console/src/lib/publish.test.ts`, `e2e/console.publish.spec.ts` |
+| Live availability (86, public answer, event) | `apps/api/src/availability/live-availability.ts` (Valkey copy and generation, event), the switches in `apps/api/src/menu/menu-items.service.ts` and `modifier-groups.service.ts`, the public route in `apps/api/src/public/public-menu.controller.ts`; `packages/shared/src/menu/availability.ts` (contract, resolver), `isWithinSchedule` in `menu/schedule.ts`, the event in `realtime.ts`; `packages/db/src/public-availability-queries.ts`, migration `0012_public_availability.sql`; tests `apps/api/test/availability.int.test.ts` |
 | Menu preview page (diner) | `apps/diner/src/app/preview/[token]/page.tsx`, logic `apps/diner/src/lib/preview.ts`, headers `PREVIEW_HEADERS` in `apps/diner/next.config.ts`; tests `apps/diner/src/lib/preview.test.ts`, `src/next-config.test.ts` |
 | Menu editor: categories and kitchen stations | rules and schedule `packages/shared/src/menu/`, DTOs `packages/shared/src/dto/menu.ts`; `packages/db/src/repositories/menu-categories.ts`, `kitchen-stations.ts`; `apps/api/src/menu/*`; console page `apps/console/src/app/(owner)/r/[rid]/menu/page.tsx`, components `apps/console/src/components/menu/`, form logic `apps/console/src/lib/menu-categories.ts`; tests `apps/api/test/menu.int.test.ts`, `e2e/console.menu.spec.ts` |
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
@@ -684,8 +686,24 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - A publish holds the restaurant row's lock while it reads the whole draft, so a second
     publish, and the menu edits that take the same lock (ADR-038), wait for it. That takes
     milliseconds for a menu of a few hundred dishes; measure it in the P3 load tests.
-  - Unavailable options in a required group are not warned about yet (the plan puts that
-    warning in T09).
+  - Unavailable options in a required group are not warned about yet. The plan's P2-T09 text
+    does not include it (ADR-038 hoped for it in P2-T08), so it is still open: see the P2-T09
+    list.
+
+- **New in P2-T09:**
+  - Nothing listens to `menu.availability_changed` yet: the gateway is P4-T03 and the diner
+    page P3. "An 86 shows on a diner page within 2 s" can only be checked then.
+  - A required group whose available options are fewer than diners must pick is not warned
+    about anywhere (publish or the 86 switch); with options switched off, diners could be
+    unable to order the dish. Decide in P3 or P4 (the dish sheet) whether the diner hides
+    such a dish or the console warns.
+  - The public availability route reads Postgres on every miss of its 15 s Valkey copy and
+    has no rate limit of its own beyond the global one; measure in the P3 load tests.
+  - If Valkey loses `avail:{rid}:gen` while a copy survives, a copy could match a restarted
+    counter for up to 15 s.
+  - The test listens on the Socket.IO adapter's channel instead of a real Socket.IO server
+    (adding `socket.io` to the API is P4-T03's install). P4-T03 should add a test through the
+    real gateway.
 
 ## 11. Owner: what only you can do
 
@@ -728,6 +746,26 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-10 — P2-T09 live availability · branch `claude/p2-t09-live-availability`
+- **What now works:** staff, managers and owners can mark a dish or an extra (an option such as
+  "add halloumi") as sold out and back, alone, in bulk or while editing, and it applies at once
+  without publishing. Each switch is recorded in the audit log and announces itself to the
+  diner and staff rooms (`menu.availability_changed`). The kitchen role cannot. A public
+  address, `GET /v1/public/restaurants/{id}/availability`, tells diners which published dishes
+  and extras are sold out, which categories and dishes are outside their hours right now (on
+  the restaurant's own clock, past midnight included) and the current dollar rate. It is kept
+  in Valkey and rebuilt from the database whenever it is lost or out of date, so a Valkey
+  problem never shows a sold-out dish as available. A dish not yet published is never named.
+- **Built:** shared schedule check, contract and event (`3aff759`); migration `0012` with the
+  public function and the option switch (`cbc64be`); the API (`8bccb8f`); ADR-042.
+- **Choices:** a copy stamped with a generation number that every change retires after its
+  commit, instead of a set updated in the request (ADR-042); `version` and `closedItemIds`
+  added to the answer; the event also goes to the staff room, at most 100 IDs each. No new
+  package was installed: the event test listens on the Socket.IO adapter's channel.
+- **Tests:** unit 1418 (+11 shared); integration api 236 (+9), db 95 (+1), worker 26,
+  storage 8, config 2 of 4. No screen changed, so no browser tests ran.
+- **CI:** [CI 200](https://github.com/assemabdelmalak/demo/actions/runs/48639691541), [Docker 156](https://github.com/assemabdelmalak/demo/actions/runs/48639692019). The phase branch was fast-forwarded to the commit that records these links.
 
 ### 2026-12-10 — P2-T08.b publish and preview screens · branch `claude/p2-t08b-publish-preview`
 - **What now works:** above the menu editor and the allergen matrix, a bar says whether diners
