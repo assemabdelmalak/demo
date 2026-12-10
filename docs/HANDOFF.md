@@ -192,6 +192,10 @@ demo checkpoint (CLAUDE §2.5).
 - **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
   "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
   on `origin/phase/02-restaurant-menu` (or a newer session branch) before choosing its task.
+  Since 2026-12-10 (owner's approval) `master`'s copy opens with a note saying so (`e4b4368`).
+  **The Phase 2 PR session must remove that note:** merge `origin/master` into the phase
+  branch, delete the note's three lines from the top of this file, and commit, or the merge
+  would keep it.
 
 ---
 
@@ -735,6 +739,8 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
   `e2e/console.allergens.spec.ts`, en and ar at 360 px, with axe and the sideways-scroll check
   on each screen); seeding twice writes nothing.
 - **CI:** [CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288). The phase branch was fast-forwarded to the commit that records these links.
+- **After the report:** the owner approved a note at the top of `master`'s copy of this file
+  pointing at this branch (`e4b4368`, pushed to `master`); the Phase 2 PR removes it (§4).
 - **Sessions:** https://claude.ai/code/session_01YNpMitHsNapTWZWQ95pvCe (code),
   https://claude.ai/code/session_01YNpMivE6hx972ySDb5nknZ (fix, checks, docs)
 
