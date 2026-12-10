@@ -507,6 +507,26 @@ export function basisChanges(
   return changes;
 }
 
+/**
+ * Whether two copies of a dish differ in what an allergen confirmation vouches for (AS §3.5): the
+ * description, the ingredients (names, flags, order) or the set of groups of options. The drawer
+ * checks the dish as saved against the copy it opened, so nobody confirms a recipe that someone
+ * else changed while they were looking at the old one.
+ */
+export function basisDiffers(a: MenuItem, b: MenuItem): boolean {
+  const basis = (item: MenuItem) =>
+    canonical({
+      description: item.description,
+      ingredients: ingredientsInOrder(item).map(({ name, isKey, isRemovable }) => ({
+        name,
+        isKey,
+        isRemovable,
+      })),
+      groups: [...item.modifierGroupIds].sort(),
+    });
+  return basis(a) !== basis(b);
+}
+
 /** An uploaded image as a dish shows it; null until the worker has made it ready. */
 export function assetImage(asset: AssetView): ImageView | null {
   if (asset.status !== 'ready' || asset.width === null || asset.height === null) return null;

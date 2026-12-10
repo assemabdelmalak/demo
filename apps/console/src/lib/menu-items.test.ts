@@ -8,6 +8,7 @@ import {
   applyBulk,
   assetImage,
   basisChanges,
+  basisDiffers,
   chooseDefaultVariant,
   descriptionChanged,
   dishCreateBody,
@@ -593,5 +594,16 @@ describe('ingredients and groups of options (P2-T05, P2-T06)', () => {
     ).toEqual(['description', 'options']);
     // A dish not saved yet has no allergens to confirm.
     expect(basisChanges(null, form)).toEqual([]);
+  });
+
+  it("tells whether someone changed what a dish's confirmation covers", () => {
+    expect(basisDiffers(hummus, { ...hummus, contentVersion: 9, basePriceMinor: 900 })).toBe(false);
+    // The order of the groups is not an allergen fact.
+    expect(
+      basisDiffers(hummus, { ...hummus, modifierGroupIds: [...hummus.modifierGroupIds].reverse() }),
+    ).toBe(false);
+    expect(basisDiffers(hummus, { ...hummus, description: { en: 'With pine nuts' } })).toBe(true);
+    expect(basisDiffers(hummus, { ...hummus, modifierGroupIds: [] })).toBe(true);
+    expect(basisDiffers(hummus, { ...hummus, ingredients: [] })).toBe(true);
   });
 });

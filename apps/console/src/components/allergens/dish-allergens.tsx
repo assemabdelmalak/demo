@@ -10,7 +10,6 @@ import {
   AllergenIcon,
   AllergenStatusIcon,
   Button,
-  Chip,
   cn,
   Field,
   SegmentedControl,
@@ -22,7 +21,7 @@ import {
 
 import { ConfirmAllergensDialog } from './confirm-allergens-dialog';
 import { useAllergenSaver } from './use-allergen-saver';
-import { useLoadDishAllergens } from './use-allergens-api';
+import { useLoadDishAllergens, useLoadItem } from './use-allergens-api';
 
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
 import {
@@ -40,7 +39,7 @@ import {
   withChange,
 } from '@/lib/allergens';
 import { type Failure, failureMessage, isCode, type Result } from '@/lib/auth-errors';
-import { type MenuItem } from '@/lib/menu-items';
+import { basisDiffers, type MenuItem } from '@/lib/menu-items';
 import { formatDateTime } from '@/lib/numbers';
 import { type LocalizedForm } from '@/lib/restaurant-settings';
 
@@ -83,12 +82,12 @@ export function DishAllergens({
   const { toast } = useToast();
   const signedOut = useSignedOutRedirect();
   const load = useLoadDishAllergens(restaurantId);
+  const loadItem = useLoadItem(restaurantId);
   const [dish, setDish] = useState<DishAllergens | null>(null);
   const [loadFailure, setLoadFailure] = useState<Failure | null>(null);
-  // The dish version the drawer's form was opened on; only this tab's own confirmation moves it.
-  // A newer dish means someone else changed it, so confirming here would vouch for a recipe the
-  // owner is not looking at.
-  const [basedOn, setBasedOn] = useState(item.contentVersion);
+  // Someone else changed what a confirmation covers since the drawer opened: confirming here
+  // would vouch for a recipe the owner is not looking at.
+  const [outdated, setOutdated] = useState(false);
   const [confirming, setConfirming] = useState<DishAllergens | null>(null);
   const [opening, setOpening] = useState(false);
   const stateId = useId();
@@ -148,8 +147,23 @@ export function DishAllergens({
     // Whatever waits is sent first, so the summary is the dish exactly as saved. A failed save
     // reloads the dish instead; the owner looks again before confirming.
     const answer = (await saver.flush()).get(item.id);
+    const current = answer === null ? null : await loadItem(item.id);
     setOpening(false);
-    if (answer === null) return;
+    if (!current) return;
+    if (!current.ok) {
+      if (signedOut(current.failure)) return;
+      if (isCode(current.failure, 'NOT_FOUND')) {
+        await onGone();
+        return;
+      }
+      const { key, values } = failureMessage(current.failure);
+      toast({ title: tErrors(key, values), tone: 'danger' });
+      return;
+    }
+    if (basisDiffers(current.data, item)) {
+      setOutdated(true);
+      return;
+    }
     const saved = answer ?? dish;
     if (saved?.allSet && !saved.confirmed) setConfirming(saved);
   };
@@ -188,7 +202,6 @@ export function DishAllergens({
   }
 
   const state = allergenState(dish);
-  const outdated = dish.contentVersion !== basedOn;
   const blocked = blockedBy.length > 0;
   const canConfirm = dish.allSet && !blocked && !outdated && !opening;
   const date = (iso: string | null) => (iso ? formatDateTime(iso, uiLanguage, timeZone) : '');
@@ -289,7 +302,6 @@ export function DishAllergens({
         onConfirmed={(confirmed) => {
           setConfirming(null);
           setDish(confirmed);
-          setBasedOn(confirmed.contentVersion);
           onItemChanged(confirmed.itemId, itemFieldsOf(confirmed));
           // The button is gone; the confirmation's line is where the owner reads the result.
           requestAnimationFrame(() => {
@@ -359,7 +371,10 @@ function AllergenRow({
       </SegmentedControl>
       {shown === 'unknown' ? <p className="text-caption text-muted">{t('unknownHint')}</p> : null}
       {suggestion ? (
-        <Chip
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
           className="self-start border-dashed"
           aria-label={t('useSuggestion', { allergen: name })}
           aria-description={suggestionText(t, suggestion)}
@@ -369,7 +384,7 @@ function AllergenRow({
         >
           <AllergenStatusIcon status={suggestion.status} className="size-4" />
           {suggestionText(t, suggestion)}
-        </Chip>
+        </Button>
       ) : null}
       {editingNote ? (
         <NoteEditor

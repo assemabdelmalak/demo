@@ -7,6 +7,7 @@ import { useApiClient } from '@radd/api-client/react';
 
 import { type AllergenMatrix, type DishAllergens, type SetAllergensBody } from '@/lib/allergens';
 import { type Result, runApi } from '@/lib/auth-errors';
+import { type MenuItem } from '@/lib/menu-items';
 import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
 
 type BulkBody = components['schemas']['BulkSetAllergenDto'];
@@ -23,6 +24,16 @@ export function useLoadDishAllergens(rid: string) {
       runApi(() =>
         api.GET('/v1/restaurants/{rid}/items/{id}/allergens', { params: { path: { rid, id } } }),
       ),
+    [api, rid],
+  );
+}
+
+/** The dish as saved now, to check the drawer's copy of what a confirmation covers. */
+export function useLoadItem(rid: string) {
+  const api = useApiClient();
+  return useCallback(
+    (id: string): Promise<Result<MenuItem>> =>
+      runApi(() => api.GET('/v1/restaurants/{rid}/items/{id}', { params: { path: { rid, id } } })),
     [api, rid],
   );
 }
