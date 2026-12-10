@@ -41,6 +41,7 @@ import { QueuesModule } from './queues/queues.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { StaffModule, type StaffModuleOptions } from './staff/staff.module';
 import { StorageModule } from './storage/storage.module';
+import { TablesModule } from './tables/tables.module';
 import { ThrottlingModule } from './throttling/throttling.module';
 import { ValkeyModule } from './valkey/valkey.module';
 
@@ -135,6 +136,7 @@ export class AppModule {
           dinerRevalidator: options.dinerRevalidator,
         }),
         PublicModule,
+        TablesModule,
         AssetsModule,
         StaffModule.register(options.staff),
         AdminModule,

@@ -310,6 +310,31 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
       }
       // Fixed now: the order row runs before any row that adds or removes a category.
       const categoryOrder = [...doomedCategories, orderCategoryId, categoryId].reverse();
+      // Tables and areas (P2-T10): one table and area that rows change, and one of each per
+      // caller for the delete rows.
+      const newArea = async (name: string) => {
+        const res = await t.owner.client.post(`${menuBase}/areas`, { name: { en: name } }, key());
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      let tableCounter = 0;
+      const nextLabel = () => {
+        tableCounter += 1;
+        return `A${String(tableCounter)}`;
+      };
+      const newTable = async () => {
+        const res = await t.owner.client.post(`${menuBase}/tables`, { label: nextLabel() }, key());
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      const areaId = await newArea('Indoor');
+      const tableId = await newTable();
+      const doomedAreas: string[] = [];
+      const doomedTables: string[] = [];
+      for (let i = 0; i < CALLERS.length; i += 1) {
+        doomedAreas.push(await newArea(`Gone ${String(i)}`));
+        doomedTables.push(await newTable());
+      }
       const takeOne = (ids: string[]) => {
         const id = ids.shift();
         if (!id) throw new Error('ran out of rows to delete');
@@ -464,6 +489,29 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           body: () => ({ name: { en: 'Charcoal grill' } }),
           expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'DELETE /v1/restaurants/:rid/kitchen-stations/:id', method: 'DELETE', url: () => `${menuBase}/kitchen-stations/${takeOne(doomedStations)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        // Tables and QR codes (P2-T10): owners and managers only (`tables.manage`).
+        { name: 'GET /v1/restaurants/:rid/tables', method: 'GET', url: () => `${menuBase}/tables`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/tables', method: 'POST', url: () => `${menuBase}/tables`,
+          body: () => ({ label: nextLabel(), seats: 4, areaId }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/tables/:id', method: 'PATCH', url: () => `${menuBase}/tables/${tableId}`,
+          body: () => ({ seats: (Number(nextLabel().slice(1)) % 90) + 1 }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/tables/:id', method: 'DELETE', url: () => `${menuBase}/tables/${takeOne(doomedTables)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/tables/:id/regenerate-qr', method: 'POST', url: () => `${menuBase}/tables/${tableId}/regenerate-qr`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/tables/:id/qr.svg', method: 'GET', url: () => `${menuBase}/tables/${tableId}/qr.svg`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/areas', method: 'POST', url: () => `${menuBase}/areas`,
+          body: () => ({ name: { en: `Area ${nextLabel()}` } }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/areas/:id', method: 'PATCH', url: () => `${menuBase}/areas/${areaId}`,
+          body: () => ({ name: { en: `Indoor ${nextLabel()}` } }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/areas/:id', method: 'DELETE', url: () => `${menuBase}/areas/${takeOne(doomedAreas)}`,
           expected: [204, 204, 403, 403, 404, 404, 401] },
         // Allergens (P2-T07): owners and managers only; staff and kitchen neither read the
         // drafts nor edit nor confirm.
