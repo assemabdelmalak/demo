@@ -21,6 +21,7 @@ import {
 import { type FastifyReply, type FastifyRequest } from 'fastify';
 
 import {
+  type DeviceMembersView,
   type MemberActor,
   type PinSwitchResult,
   type StaffDeviceList,
@@ -34,6 +35,7 @@ import { DEVICE_COOKIE, PinSwitchService } from './pin-switch.service';
 import { StaffDevicesService } from './staff-devices.service';
 import {
   CreateStaffDeviceDto,
+  DeviceMembersDto,
   ListStaffDevicesQueryDto,
   PinSwitchDto,
   PinSwitchResultDto,
@@ -95,6 +97,21 @@ export class StaffDevicesController {
     @Param() params: StaffDeviceParamsDto,
   ): Promise<StaffDeviceView> {
     return this.devices.revoke(actor, params.id);
+  }
+
+  /**
+   * The staff and kitchen members with a PIN who may switch onto this tablet, for the console's
+   * `/switch` page (ADR-044). Public like the switch, and refused like it without this device's
+   * own cookie.
+   */
+  @Get('staff-devices/:id/members')
+  @Public()
+  @ApiOkResponse({ type: DeviceMembersDto })
+  members(
+    @Param() params: StaffDeviceParamsDto,
+    @Req() request: FastifyRequest,
+  ): Promise<DeviceMembersView> {
+    return this.switcher.members(params.id, request);
   }
 
   /**

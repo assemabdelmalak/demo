@@ -99,6 +99,9 @@ describe('route access policies (ADR-024)', () => {
       'PublicMenuController.liveAvailability',
       'PublicMenuController.preview',
       'PublicMenuController.version',
+      // The members a shared tablet may switch to (ADR-044): only with that device's own cookie,
+      // refused like a failed switch otherwise; staff and kitchen with a PIN, no email or user ID.
+      'StaffDevicesController.members',
       // A shared tablet may have nobody signed in (ADR-026). It needs the device's own cookie and
       // the member's PIN, counted in Valkey before any check, and refuses every failure alike.
       'StaffDevicesController.switch',

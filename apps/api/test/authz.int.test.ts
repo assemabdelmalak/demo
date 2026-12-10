@@ -385,6 +385,32 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
       const [halloumi] = optionGroup.json<{ options: { id: string }[] }>().options;
       if (!halloumi) throw new Error('no option');
 
+      // Team rows (P2-T11). Each caller of a delete row gets a member or invitation of its own;
+      // the members are bare accounts written straight to the database.
+      const doomedMembers: string[] = [];
+      const doomedInvitations: string[] = [];
+      for (const caller of CALLERS) {
+        const userId = uuidv7();
+        await query('insert into "user" (id, name, email) values ($1, $2, $3)', [
+          userId,
+          `Gone ${caller}`,
+          uniqueEmail(`matrix-gone-${caller}`),
+        ]);
+        const memberId = uuidv7();
+        await query(
+          'insert into member (id, user_id, organization_id, role) values ($1, $2, $3, $4)',
+          [memberId, userId, t.org.id, 'staff'],
+        );
+        doomedMembers.push(memberId);
+        const invite = await t.owner.client.post(
+          '/v1/invitations',
+          { email: uniqueEmail(`matrix-withdraw-${caller}`), role: 'staff' },
+          key(),
+        );
+        expect(invite.statusCode, invite.body).toBe(201);
+        doomedInvitations.push(invite.json<{ id: string }>().id);
+      }
+
       // prettier-ignore
       const ROWS: readonly Row[] = [
         { name: 'GET /v1/me', method: 'GET', url: () => '/v1/me',
@@ -432,6 +458,17 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [204, 204, 403, 403, 403, 404, 401] },
         { name: 'DELETE /v1/members/:id/pin', method: 'DELETE', url: () => `/v1/members/${staffMember.id}/pin`,
           expected: [204, 204, 403, 403, 403, 404, 401] },
+        // A second call sets the same name and changes nothing: still 200.
+        { name: 'PATCH /v1/members/:id', method: 'PATCH', url: () => `/v1/members/${staffMember.id}`,
+          body: () => ({ displayName: 'Matrix Staff' }),
+          expected: [200, 200, 403, 403, 403, 404, 401] },
+        { name: 'DELETE /v1/members/:id', method: 'DELETE', url: () => `/v1/members/${takeOne(doomedMembers)}`,
+          expected: [204, 204, 403, 403, 403, 404, 401] },
+        { name: 'DELETE /v1/invitations/:id', method: 'DELETE', url: () => `/v1/invitations/${takeOne(doomedInvitations)}`,
+          expected: [204, 204, 403, 403, 403, 404, 401] },
+        // Public, but nobody here holds the device cookie: the same refusal for everyone.
+        { name: 'GET /v1/staff-devices/:id/members', method: 'GET', url: () => `/v1/staff-devices/${device.id}/members`,
+          expected: [403, 403, 403, 403, 403, 403, 403] },
         // Public, but nobody here holds the device cookie: the same refusal for everyone.
         { name: 'POST /v1/staff-devices/:id/switch', method: 'POST', url: () => `/v1/staff-devices/${device.id}/switch`,
           body: () => ({ memberId: staffMember.id, pin: '2580' }),

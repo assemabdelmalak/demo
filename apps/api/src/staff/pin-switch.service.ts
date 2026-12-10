@@ -8,12 +8,15 @@ import {
   disableMemberPin,
   findMemberForPin,
   findStaffDeviceByTokenHash,
+  listDeviceMembers,
   type PinMember,
   StaffDevicesRepository,
   type StaffDeviceIdentity,
   withTenant,
 } from '@radd/db';
 import {
+  type DeviceMembersView,
+  deviceMembersSchema,
   DomainError,
   type MemberRole,
   type PinSwitchInput,
@@ -125,6 +128,26 @@ export class PinSwitchService {
 
     await this.guard(() => this.lockout.succeed(key));
     return this.open(device, member, request);
+  }
+
+  /**
+   * Who may switch onto this tablet (ADR-044): its organisation's staff and kitchen members with a
+   * PIN. Only the browser holding this device's own cookie may ask; any other caller gets the same
+   * generic refusal as a failed switch, so the route says nothing about devices or members.
+   */
+  async members(deviceId: string, request: FastifyRequest): Promise<DeviceMembersView> {
+    const device = await this.deviceOf(request, deviceId);
+    if (!device) throw switchRefused();
+    if (device.revokedAt) throw new DomainError('DEVICE_REVOKED');
+    const row = await withTenant(this.handle.db, device.organizationId, () =>
+      this.devices.findById(device.id),
+    );
+    if (!row) throw switchRefused();
+    const members = await listDeviceMembers(this.handle.db, device.organizationId);
+    return deviceMembersSchema.parse({
+      device: { id: row.id, name: row.name, restaurantId: row.restaurantId },
+      members,
+    });
   }
 
   /** The device whose cookie the request carries, only if it is the device in the URL. */

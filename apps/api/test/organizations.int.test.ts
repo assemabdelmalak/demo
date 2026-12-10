@@ -306,6 +306,9 @@ describe.skipIf(!runtime.ready)('organisations, members and invitations', () => 
         email: t.staff.email,
         role: 'staff',
         displayName: 'Sami',
+        // Whether a PIN is set (P2-T11, for the team screen), never the PIN or its hash.
+        hasPin: true,
+        pinDisabled: false,
         createdAt: expect.any(String) as unknown,
       });
       expect(res.body).not.toContain('secret-pin-hash');
