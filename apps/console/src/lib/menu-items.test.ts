@@ -64,6 +64,7 @@ function dish(overrides: Partial<MenuItem> = {}): MenuItem {
     modifierGroupIds: [],
     allergensConfirmedAt: '2026-12-01T10:00:00.000Z',
     allergensNeedReview: false,
+    allergensLastConfirmedAt: '2026-12-01T10:00:00.000Z',
     contentVersion: 1,
     createdAt: '2026-12-01T10:00:00.000Z',
     updatedAt: '2026-12-01T10:00:00.000Z',

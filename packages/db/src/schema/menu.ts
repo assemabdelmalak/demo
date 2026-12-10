@@ -118,6 +118,12 @@ export const menuItems = pgTable(
     /** True until confirmed, and again whenever a change invalidates the confirmation. */
     allergensNeedReview: boolean('allergens_need_review').notNull().default(true),
     /**
+     * When the allergens were last confirmed, kept when a change clears the confirmation, so the
+     * console can tell "needs re-confirmation" from "never confirmed" (ALLERGEN_SAFETY §3.5).
+     * Never read for what diners see.
+     */
+    allergensLastConfirmedAt: tstz('allergens_last_confirmed_at'),
+    /**
      * The fingerprint of what the confirmation vouched for (`allergenBasisHash`, ADR-039). A
      * write that changes the basis clears a confirmation whose fingerprint no longer matches.
      */
@@ -158,6 +164,11 @@ export const menuItems = pgTable(
     check(
       'menu_items_allergens_basis_hash_check',
       sql`${t.allergensBasisHash} is null or ${t.allergensConfirmedAt} is not null`,
+    ),
+    // A standing confirmation is also the last one.
+    check(
+      'menu_items_allergens_last_confirmed_check',
+      sql`${t.allergensConfirmedAt} is null or ${t.allergensLastConfirmedAt} is not null`,
     ),
   ],
 );

@@ -66,6 +66,13 @@ export const dishAllergensSchema = z.object({
   /** True until confirmed, and again after any change that cleared the confirmation. */
   allergensNeedReview: z.boolean(),
   /**
+   * The last confirmation, kept after a change clears it: set with `confirmed` false means
+   * "needs re-confirmation" (ALLERGEN_SAFETY §3.5); null means never confirmed.
+   */
+  allergensLastConfirmedAt: z.iso.datetime().nullable(),
+  /** The dish's version (`contentVersion` of the dish view), to spot an out-of-date copy. */
+  contentVersion: z.int(),
+  /**
    * The dish's current fingerprint. Confirming sends it back, so nobody confirms a dish that
    * changed after their screen was loaded.
    */

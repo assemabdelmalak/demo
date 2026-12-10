@@ -45,6 +45,7 @@ export function toMenuItemView(
     })),
     image: row.imageAssetId ? (images.get(row.imageAssetId) ?? null) : null,
     allergensConfirmedAt: row.allergensConfirmedAt?.toISOString() ?? null,
+    allergensLastConfirmedAt: row.allergensLastConfirmedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
@@ -97,6 +98,8 @@ export function toDishAllergensView(row: DishAllergensRow): DishAllergensView {
     }),
     allergensConfirmedAt: row.allergensConfirmedAt?.toISOString() ?? null,
     allergensNeedReview: row.allergensNeedReview,
+    allergensLastConfirmedAt: row.allergensLastConfirmedAt?.toISOString() ?? null,
+    contentVersion: row.contentVersion,
     basisHash: row.currentBasisHash,
   });
 }

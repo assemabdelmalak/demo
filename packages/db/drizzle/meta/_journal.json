@@ -78,6 +78,13 @@
       "when": 1796843764927,
       "tag": "0010_option_price_check",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796864394994,
+      "tag": "0011_allergen_last_confirmed",
+      "breakpoints": true
     }
   ]
 }

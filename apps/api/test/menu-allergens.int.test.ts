@@ -246,6 +246,8 @@ describe.skipIf(!runtime.ready)(
         name: { en: 'Hummus' },
         allSet: false,
         ...cleared,
+        allergensLastConfirmedAt: null,
+        contentVersion: item.contentVersion,
       });
       expect(view.basisHash).toMatch(/^[0-9a-f]{64}$/);
       expect(view.allergens.map((row) => row.allergen)).toEqual([...ALLERGEN_CODES]);
@@ -416,7 +418,9 @@ describe.skipIf(!runtime.ready)(
         allergensNeedReview: false,
         allergensConfirmedAt: expect.any(String) as unknown,
         basisHash: ready.basisHash,
+        contentVersion: versionBefore + 1,
       });
+      expect(view.allergensLastConfirmedAt).toBe(view.allergensConfirmedAt);
       expect(view.allergens.every((row) => row.confirmedAt === view.allergensConfirmedAt)).toBe(
         true,
       );
@@ -438,7 +442,9 @@ describe.skipIf(!runtime.ready)(
       expect(rowsBy).toEqual([{ by: a.userId }]);
       expect(await getItem(a, rid, item.id)).toMatchObject({
         allergensConfirmedAt: view.allergensConfirmedAt,
+        allergensLastConfirmedAt: view.allergensConfirmedAt,
         allergensNeedReview: false,
+        contentVersion: view.contentVersion,
       });
 
       const [entry, ...more] = await audits('allergens.confirm', item.id);
@@ -642,11 +648,17 @@ describe.skipIf(!runtime.ready)(
         ],
       ])('%s', async (_change, change) => {
         const f = await fixture('clears');
+        const before = await allergens(f.a, f.rid, f.item.id);
         await change(f);
-        expect(await allergens(f.a, f.rid, f.item.id)).toMatchObject(cleared);
+        // The last confirmation stays, so the console can say "Needs re-confirmation".
+        expect(await allergens(f.a, f.rid, f.item.id)).toMatchObject({
+          ...cleared,
+          allergensLastConfirmedAt: before.allergensConfirmedAt,
+        });
         expect(await getItem(f.a, f.rid, f.item.id)).toMatchObject({
           allergensNeedReview: true,
           allergensConfirmedAt: null,
+          allergensLastConfirmedAt: before.allergensConfirmedAt,
         });
         expect(await dbState(f.item.id)).toMatchObject({
           confirmed_at: null,

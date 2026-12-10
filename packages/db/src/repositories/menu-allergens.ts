@@ -235,6 +235,10 @@ export interface DishAllergensRow {
   name: LocalizedText;
   allergensConfirmedAt: Date | null;
   allergensNeedReview: boolean;
+  /** The last confirmation, kept when a change clears it; null if never confirmed. */
+  allergensLastConfirmedAt: Date | null;
+  /** The dish's `content_version`, so a screen can tell its copy of the dish is old. */
+  contentVersion: number;
   /** The fingerprint stored when the dish was confirmed; null while it is not. */
   storedBasisHash: string | null;
   /** The fingerprint computed now (`allergenBasisHash`). */
@@ -314,6 +318,8 @@ export class MenuAllergensRepository extends BaseTenantRepository {
         description: menuItems.description,
         allergensConfirmedAt: menuItems.allergensConfirmedAt,
         allergensNeedReview: menuItems.allergensNeedReview,
+        allergensLastConfirmedAt: menuItems.allergensLastConfirmedAt,
+        contentVersion: menuItems.contentVersion,
         storedBasisHash: menuItems.allergensBasisHash,
       })
       .from(menuItems)
@@ -446,6 +452,7 @@ export class MenuAllergensRepository extends BaseTenantRepository {
       .update(menuItems)
       .set({
         allergensConfirmedAt: sql`now()`,
+        allergensLastConfirmedAt: sql`now()`,
         allergensConfirmedBy: userId,
         allergensBasisHash: basisHash,
         allergensNeedReview: false,

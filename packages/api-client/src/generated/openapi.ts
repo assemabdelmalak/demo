@@ -1108,6 +1108,7 @@ export interface components {
                 modifierGroupIds: string[];
                 allergensConfirmedAt: string | null;
                 allergensNeedReview: boolean;
+                allergensLastConfirmedAt: string | null;
                 contentVersion: number;
                 /** Format: date-time */
                 createdAt: string;
@@ -1348,6 +1349,7 @@ export interface components {
             modifierGroupIds: string[];
             allergensConfirmedAt: string | null;
             allergensNeedReview: boolean;
+            allergensLastConfirmedAt: string | null;
             contentVersion: number;
             /** Format: date-time */
             createdAt: string;
@@ -1428,6 +1430,7 @@ export interface components {
                 modifierGroupIds: string[];
                 allergensConfirmedAt: string | null;
                 allergensNeedReview: boolean;
+                allergensLastConfirmedAt: string | null;
                 contentVersion: number;
                 /** Format: date-time */
                 createdAt: string;
@@ -1693,6 +1696,8 @@ export interface components {
             confirmed: boolean;
             allergensConfirmedAt: string | null;
             allergensNeedReview: boolean;
+            allergensLastConfirmedAt: string | null;
+            contentVersion: number;
             /** @description The fingerprint of what a confirmation vouches for (ADR-039) */
             basisHash: string;
         };
@@ -1837,6 +1842,8 @@ export interface components {
                 confirmed: boolean;
                 allergensConfirmedAt: string | null;
                 allergensNeedReview: boolean;
+                allergensLastConfirmedAt: string | null;
+                contentVersion: number;
                 /** @description The fingerprint of what a confirmation vouches for (ADR-039) */
                 basisHash: string;
             }[];
@@ -1885,6 +1892,8 @@ export interface components {
                 confirmed: boolean;
                 allergensConfirmedAt: string | null;
                 allergensNeedReview: boolean;
+                allergensLastConfirmedAt: string | null;
+                contentVersion: number;
                 /** @description The fingerprint of what a confirmation vouches for (ADR-039) */
                 basisHash: string;
             }[];

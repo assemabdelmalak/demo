@@ -329,7 +329,7 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
              where item_id = ${vineLeaves}`,
       );
       await superuser.db.execute(
-        sql`update menu_items set allergens_confirmed_at = now(), allergens_need_review = false, base_price_minor = 1
+        sql`update menu_items set allergens_confirmed_at = now(), allergens_last_confirmed_at = now(), allergens_need_review = false, base_price_minor = 1
              where id = ${vineLeaves}`,
       );
       await superuser.db.execute(

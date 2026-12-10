@@ -186,7 +186,7 @@ describe.skipIf(!runtime.ready)(
       });
       await query(
         `update menu_items
-            set allergens_confirmed_at = now(), allergens_need_review = false,
+            set allergens_confirmed_at = now(), allergens_last_confirmed_at = now(), allergens_need_review = false,
                 allergens_basis_hash = $2
           where id = $1`,
         [itemId, hash],

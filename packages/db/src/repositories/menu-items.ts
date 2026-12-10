@@ -55,6 +55,7 @@ export interface MenuItemRow {
   kitchenStationId: string | null;
   allergensConfirmedAt: Date | null;
   allergensNeedReview: boolean;
+  allergensLastConfirmedAt: Date | null;
   contentVersion: number;
   createdAt: Date;
   updatedAt: Date;
@@ -120,6 +121,7 @@ const columns = {
   kitchenStationId: menuItems.kitchenStationId,
   allergensConfirmedAt: menuItems.allergensConfirmedAt,
   allergensNeedReview: menuItems.allergensNeedReview,
+  allergensLastConfirmedAt: menuItems.allergensLastConfirmedAt,
   contentVersion: menuItems.contentVersion,
   createdAt: menuItems.createdAt,
   updatedAt: menuItems.updatedAt,

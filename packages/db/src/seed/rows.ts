@@ -318,6 +318,7 @@ export function buildTenantRows(
       kitchenStationId: null,
       translationMeta: {},
       allergensConfirmedAt: dish.confirmed ? SEED_CONFIRMED_AT : null,
+      allergensLastConfirmedAt: dish.confirmed ? SEED_CONFIRMED_AT : null,
       allergensConfirmedBy: dish.confirmed ? owner : null,
       allergensNeedReview: !dish.confirmed,
       allergensBasisHash: dish.confirmed ? allergenBasisHash(seedAllergenBasis(dish)) : null,

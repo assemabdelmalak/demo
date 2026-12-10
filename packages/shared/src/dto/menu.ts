@@ -204,6 +204,8 @@ export const menuItemSchema = z.object({
   allergensConfirmedAt: z.iso.datetime().nullable(),
   /** True until confirmed, and again after any change that invalidates the confirmation. */
   allergensNeedReview: z.boolean(),
+  /** The last confirmation, kept after a change clears it; null if never confirmed. */
+  allergensLastConfirmedAt: z.iso.datetime().nullable(),
   /** Bumped by every change a diner can see. */
   contentVersion: z.int(),
   createdAt: z.iso.datetime(),

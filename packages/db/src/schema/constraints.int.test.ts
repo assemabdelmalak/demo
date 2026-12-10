@@ -173,8 +173,17 @@ describe.skipIf(!runtime.ready)('schema constraints (DATA_MODEL)', () => {
         handle.db.update(schema.menuItems).set(values).where(eq(schema.menuItems.id, item.id)),
       );
     expect(await fingerprint({ allergensBasisHash: 'a'.repeat(64) })).toBe(CHECK_VIOLATION);
+    // A standing confirmation is also the last one; clearing it keeps the last one.
+    expect(await fingerprint({ allergensConfirmedAt: now })).toBe(CHECK_VIOLATION);
     expect(
-      await fingerprint({ allergensBasisHash: 'a'.repeat(64), allergensConfirmedAt: now }),
+      await fingerprint({
+        allergensBasisHash: 'a'.repeat(64),
+        allergensConfirmedAt: now,
+        allergensLastConfirmedAt: now,
+      }),
+    ).toBeUndefined();
+    expect(
+      await fingerprint({ allergensBasisHash: null, allergensConfirmedAt: null }),
     ).toBeUndefined();
   });
 

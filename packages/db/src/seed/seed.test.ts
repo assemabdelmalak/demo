@@ -100,6 +100,7 @@ describe('Beit Tayta seed data (SEED_DATA)', () => {
         expect(own.every((row) => row.confirmedByUserId === SEED_IDS.users.owner)).toBe(true);
         expect(item).toMatchObject({
           allergensConfirmedAt: SEED_CONFIRMED_AT,
+          allergensLastConfirmedAt: SEED_CONFIRMED_AT,
           allergensConfirmedBy: SEED_IDS.users.owner,
           allergensNeedReview: false,
         });
@@ -108,6 +109,7 @@ describe('Beit Tayta seed data (SEED_DATA)', () => {
         expect(own.every((row) => row.confirmedByUserId === null)).toBe(true);
         expect(item).toMatchObject({
           allergensConfirmedAt: null,
+          allergensLastConfirmedAt: null,
           allergensConfirmedBy: null,
           allergensNeedReview: true,
         });
