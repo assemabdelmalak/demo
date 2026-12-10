@@ -404,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/modifier-options/{id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["MenuController_setOptionAvailability"];
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/kitchen-stations": {
         parameters: {
             query?: never;
@@ -604,6 +620,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["PublicMenuController_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/restaurants/{restaurantId}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicMenuController_liveAvailability"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1749,6 +1781,9 @@ export interface components {
         ConfirmModifierOptionAllergensDto: {
             addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
         };
+        ModifierOptionAvailabilityDto: {
+            isAvailable: boolean;
+        };
         KitchenStationListDto: {
             items: {
                 /** Format: uuid */
@@ -2368,6 +2403,16 @@ export interface components {
             version: number;
             /** Format: date-time */
             publishedAt: string;
+        };
+        PublicAvailabilityDto: {
+            version: number;
+            unavailableItemIds: string[];
+            unavailableOptionIds: string[];
+            closedCategoryIds: string[];
+            closedItemIds: string[];
+            lbpRate: number;
+            /** Format: date-time */
+            at: string;
         };
         MenuPreviewDto: {
             /** Format: date-time */
@@ -3875,6 +3920,44 @@ export interface operations {
             };
         };
     };
+    MenuController_setOptionAvailability: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModifierOptionAvailabilityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModifierGroupDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     MenuController_listStations: {
         parameters: {
             query?: never;
@@ -4444,6 +4527,42 @@ export interface operations {
             };
             /** @description `{ current }`: the version to fetch instead */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicMenuController_liveAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicAvailabilityDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

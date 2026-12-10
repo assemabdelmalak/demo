@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { AvailabilityModule } from '../availability/availability.module';
 import { MenuPreviewStore } from '../menu/menu-preview.store';
 import { PublicMenuController } from './public-menu.controller';
 
@@ -8,6 +9,7 @@ import { PublicMenuController } from './public-menu.controller';
  * preview; Phase 3 adds devices, tables and the rest.
  */
 @Module({
+  imports: [AvailabilityModule],
   controllers: [PublicMenuController],
   providers: [MenuPreviewStore],
 })

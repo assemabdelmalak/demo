@@ -55,6 +55,7 @@ import {
   MenuItemDto,
   MenuItemListDto,
   ModifierGroupDto,
+  ModifierOptionAvailabilityDto,
   ModifierGroupListDto,
   ReorderMenuCategoriesDto,
   ReorderMenuItemsDto,
@@ -379,6 +380,23 @@ export class MenuController {
     @Body() body: ConfirmModifierOptionAllergensDto,
   ): Promise<ModifierGroupView> {
     return this.groups.confirmOptionAllergens(actor, params.rid, params.id, body);
+  }
+
+  /**
+   * The "86" switch for one option: sold out for now, or back on. Diners see it at once, with no
+   * new menu version (ADR-042).
+   */
+  @Patch('modifier-options/:id/availability')
+  @RequirePermission('menu.availability')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: ModifierGroupDto })
+  setOptionAvailability(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantChildParamsDto,
+    @Body() body: ModifierOptionAvailabilityDto,
+  ): Promise<ModifierGroupView> {
+    return this.groups.setOptionAvailability(actor, params.rid, params.id, body);
   }
 
   @Get('kitchen-stations')

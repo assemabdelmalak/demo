@@ -10,6 +10,7 @@ import {
 } from '@radd/db';
 
 import { AssetsModule } from '../assets/assets.module';
+import { AvailabilityModule } from '../availability/availability.module';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { RestaurantsModule } from '../restaurants/restaurants.module';
 import { AllergenSuggester, NoAllergenSuggestions } from './allergen-suggestions';
@@ -42,7 +43,7 @@ export class MenuModule {
   static register(options: MenuModuleOptions = {}): DynamicModule {
     return {
       module: MenuModule,
-      imports: [RestaurantsModule, AssetsModule],
+      imports: [RestaurantsModule, AssetsModule, AvailabilityModule],
       controllers: [MenuController, MenuAllergensController, PublishController],
       // Repositories take their transaction from the tenant scope, so one instance serves all
       // requests.

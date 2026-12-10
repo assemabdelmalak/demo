@@ -25,6 +25,7 @@ import {
   menuItemSchema,
   modifierGroupListSchema,
   modifierGroupSchema,
+  modifierOptionAvailabilitySchema,
   reorderMenuCategoriesSchema,
   reorderMenuItemsSchema,
   replaceMenuItemIngredientsSchema,
@@ -67,6 +68,7 @@ export class ModifierGroupDto extends createZodDto(modifierGroupSchema) {}
 export class ModifierGroupListDto extends createZodDto(modifierGroupListSchema) {}
 export class CreateModifierGroupDto extends createZodDto(createModifierGroupSchema) {}
 export class UpdateModifierGroupDto extends createZodDto(updateModifierGroupSchema) {}
+export class ModifierOptionAvailabilityDto extends createZodDto(modifierOptionAvailabilitySchema) {}
 export class ConfirmModifierOptionAllergensDto extends createZodDto(
   confirmModifierOptionAllergensSchema,
 ) {}

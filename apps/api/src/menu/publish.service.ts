@@ -32,6 +32,7 @@ import {
 } from '@radd/shared';
 
 import { AuditService } from '../audit/audit.service';
+import { LiveAvailability } from '../availability/live-availability';
 import { DB } from '../db/db.module';
 import { OutboxService } from '../outbox/outbox.service';
 import { VALKEY } from '../valkey/valkey.module';
@@ -93,6 +94,7 @@ export class PublishService {
     private readonly revalidator: DinerRevalidator,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly availability: LiveAvailability,
   ) {}
 
   async publish(actor: MemberActor, restaurantId: string): Promise<PublishMenuResult> {
@@ -127,6 +129,8 @@ export class PublishService {
       if (!scope) throw new Error('publish needs its tenant transaction');
       // Cleared before the event is sent, so a diner who refetches on it gets the new pointer.
       scope.afterCommit(() => this.clearPointer(restaurantId));
+      // The availability answer belongs to a version (its dishes, schedules and timezone).
+      this.availability.invalidateAfterCommit(restaurantId);
       await this.outbox.add(tx, {
         type: 'menu.published',
         aggregate: { type: 'restaurant', id: restaurantId },

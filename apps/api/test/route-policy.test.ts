@@ -94,6 +94,9 @@ describe('route access policies (ADR-024)', () => {
       'HealthController.ready',
       // The current version of a live restaurant's menu, read through `withPublic` (RLS shows no
       // other version), and a draft preview behind a random 32-byte token in Valkey (ADR-041).
+      // What diners cannot order right now: IDs only, of a live restaurant's published menu,
+      // through `public_unavailable_menu_ids` and the public view (ADR-042).
+      'PublicMenuController.liveAvailability',
       'PublicMenuController.preview',
       'PublicMenuController.version',
       // A shared tablet may have nobody signed in (ADR-026). It needs the device's own cookie and

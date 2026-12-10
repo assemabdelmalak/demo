@@ -18,6 +18,7 @@ import {
   DomainError,
   type MemberActor,
   type MenuRuleIssue,
+  type ModifierOptionAvailabilityInput,
   modifierGroupIssues,
   type ModifierGroupList,
   type ModifierGroupView,
@@ -25,6 +26,7 @@ import {
 } from '@radd/shared';
 
 import { AuditService } from '../audit/audit.service';
+import { LiveAvailability } from '../availability/live-availability';
 import { canonical, toModifierGroupView } from './menu-views';
 
 const restaurantNotFound = () => new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
@@ -94,6 +96,7 @@ export class ModifierGroupsService {
     private readonly categories: MenuCategoriesRepository,
     private readonly restaurants: RestaurantsRepository,
     private readonly audit: AuditService,
+    private readonly availability: LiveAvailability,
   ) {}
 
   private async lockFor(restaurantId: string): Promise<void> {
@@ -288,7 +291,65 @@ export class ModifierGroupsService {
       { restaurantId },
     );
     await this.recordInvalidations(restaurantId, confirmedBefore, invalidated, { groupId });
+    if (optionsChanged) await this.announceAvailability(restaurantId, current.options, after);
     return after;
+  }
+
+  /**
+   * Kept options switched off or back on by a group save reach diners at once, like the option
+   * switch. A new option is not published yet, so it needs no event.
+   */
+  private async announceAvailability(
+    restaurantId: string,
+    before: readonly ModifierOptionRow[],
+    after: ModifierGroupView,
+  ): Promise<void> {
+    const was = new Map(before.map((option) => [option.id, option.isAvailable]));
+    const flipped = (available: boolean) =>
+      after.options
+        .filter((option) => option.isAvailable === available && was.get(option.id) === !available)
+        .map((option) => option.id);
+    for (const available of [false, true]) {
+      await this.availability.changed(restaurantId, {
+        itemIds: [],
+        optionIds: flipped(available),
+        available,
+      });
+    }
+  }
+
+  /**
+   * The "86" switch for one option, e.g. halloumi has run out (ADR-042). Staff may use it, like
+   * the dish switch. Setting the state it already has changes nothing.
+   */
+  async setOptionAvailability(
+    actor: MemberActor,
+    restaurantId: string,
+    optionId: string,
+    input: ModifierOptionAvailabilityInput,
+  ): Promise<ModifierGroupView> {
+    assertCan(actor, 'menu.availability');
+    const option = await this.groups.findOption(restaurantId, optionId);
+    if (!option) throw optionNotFound();
+    if (!(await this.groups.setOptionAvailability(restaurantId, optionId, input.isAvailable))) {
+      return this.view(restaurantId, option.groupId);
+    }
+    await this.audit.record(
+      {
+        action: 'menu.modifier_option.availability',
+        entityType: 'modifier_option',
+        entityId: optionId,
+        before: { isAvailable: option.isAvailable },
+        after: { isAvailable: input.isAvailable },
+      },
+      { restaurantId },
+    );
+    await this.availability.changed(restaurantId, {
+      itemIds: [],
+      optionIds: [optionId],
+      available: input.isAvailable,
+    });
+    return this.view(restaurantId, option.groupId);
   }
 
   /**

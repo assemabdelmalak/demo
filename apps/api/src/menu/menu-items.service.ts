@@ -36,6 +36,7 @@ import {
 
 import { AssetImagesService } from '../assets/asset-images.service';
 import { AuditService } from '../audit/audit.service';
+import { LiveAvailability } from '../availability/live-availability';
 import { canonical, toMenuItemView } from './menu-views';
 
 const restaurantNotFound = () => new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
@@ -126,6 +127,7 @@ export class MenuItemsService {
     private readonly restaurants: RestaurantsRepository,
     private readonly images: AssetImagesService,
     private readonly audit: AuditService,
+    private readonly availability: LiveAvailability,
   ) {}
 
   /** Locks the restaurant for a write that numbers positions. */
@@ -360,6 +362,13 @@ export class MenuItemsService {
       },
       { restaurantId },
     );
+    if (changes.isAvailable !== undefined) {
+      await this.availability.changed(restaurantId, {
+        itemIds: [itemId],
+        optionIds: [],
+        available: changes.isAvailable,
+      });
+    }
     return after;
   }
 
@@ -569,6 +578,13 @@ export class MenuItemsService {
         { restaurantId },
       );
     }
+    if (input.action === '86' || input.action === 'un86') {
+      await this.availability.changed(restaurantId, {
+        itemIds: changed,
+        optionIds: [],
+        available: input.action === 'un86',
+      });
+    }
     return { items: await this.views(rows) };
   }
 
@@ -597,6 +613,11 @@ export class MenuItemsService {
       },
       { restaurantId },
     );
+    await this.availability.changed(restaurantId, {
+      itemIds: [itemId],
+      optionIds: [],
+      available: input.isAvailable,
+    });
     return this.view(restaurantId, itemId);
   }
 }

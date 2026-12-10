@@ -3,20 +3,25 @@ import { ApiGoneResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@n
 import { type FastifyReply } from 'fastify';
 
 import { type DbHandle, findPublicMenuVersion } from '@radd/db';
-import { DomainError, type MenuPreview } from '@radd/shared';
+import { DomainError, type MenuPreview, type PublicAvailability } from '@radd/shared';
 
 import { Public } from '../authz/access.decorators';
+import { LiveAvailability } from '../availability/live-availability';
 import { DB } from '../db/db.module';
 import { MenuPreviewStore } from '../menu/menu-preview.store';
 import {
   MenuPreviewDto,
   MenuPreviewParamsDto,
   MenuSnapshotDto,
+  PublicAvailabilityDto,
+  PublicAvailabilityParamsDto,
   PublicMenuVersionParamsDto,
 } from './public.dto';
 
 /** A version's content never changes, so its URL may be cached anywhere for good. */
 const IMMUTABLE = 'public, max-age=31536000, immutable';
+/** Sold-out dishes may show for up to this long after the switch (ARCHITECTURE §7). */
+const AVAILABILITY_CACHE = 'public, max-age=10';
 
 /**
  * What diners read without signing in (API §3, ADR-041). Neither route reads tenant tables: the
@@ -30,6 +35,7 @@ export class PublicMenuController {
   constructor(
     @Inject(DB) private readonly handle: DbHandle,
     private readonly previews: MenuPreviewStore,
+    private readonly availability: LiveAvailability,
   ) {}
 
   /**
@@ -65,6 +71,29 @@ export class PublicMenuController {
       return undefined;
     }
     return current.snapshot;
+  }
+
+  /**
+   * What diners cannot order right now (ADR-042): dishes and options switched off, categories and
+   * dishes outside their schedule on the restaurant's clock, and the live LBP rate. Cached for
+   * 10 seconds anywhere; a listener refetches it on `menu.availability_changed`. A restaurant
+   * that is not live, or has nothing published, answers `404` (`no-store`).
+   */
+  @Get('restaurants/:restaurantId/availability')
+  @Public()
+  @ApiOkResponse({ type: PublicAvailabilityDto })
+  @ApiNotFoundResponse()
+  async liveAvailability(
+    @Param() params: PublicAvailabilityParamsDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<PublicAvailability> {
+    const answer = await this.availability.read(params.restaurantId);
+    if (!answer) {
+      void reply.header('cache-control', 'no-store');
+      throw new DomainError('NOT_FOUND', { detail: 'Menu not found' });
+    }
+    void reply.header('cache-control', AVAILABILITY_CACHE);
+    return answer;
   }
 
   /**

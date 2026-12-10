@@ -33,6 +33,7 @@ import {
 
 import { AssetImagesService } from '../assets/asset-images.service';
 import { AuditService } from '../audit/audit.service';
+import { LiveAvailability } from '../availability/live-availability';
 import { OutboxService } from '../outbox/outbox.service';
 
 export function toRestaurantView(row: RestaurantRow): RestaurantView {
@@ -97,6 +98,7 @@ export class RestaurantsService {
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
     private readonly images: AssetImagesService,
+    private readonly availability: LiveAvailability,
   ) {}
 
   /** The restaurant with its logo and cover as diners will see them. */
@@ -233,6 +235,8 @@ export class RestaurantsService {
     );
     const scope = currentTenantScope();
     if (!scope) throw new Error('setExchangeRate needs the request transaction');
+    // The public availability answer carries the rate: retire its cached copy before the event.
+    this.availability.invalidateAfterCommit(restaurantId);
     await this.outbox.add(scope.tx, {
       type: 'restaurant.settings_changed',
       aggregate: { type: 'restaurant', id: restaurantId },

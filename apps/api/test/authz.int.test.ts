@@ -486,6 +486,10 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/restaurants/:rid/modifier-options/:id/confirm-allergens', method: 'POST', url: () => `${menuBase}/modifier-options/${halloumi.id}/confirm-allergens`,
           body: () => ({ addsAllergens: ['milk'] }),
           expected: [200, 200, 403, 403, 404, 404, 401] },
+        // Live availability (P2-T09): the option switch is staff's too, like the dish switch.
+        { name: 'PATCH /v1/restaurants/:rid/modifier-options/:id/availability', method: 'PATCH', url: () => `${menuBase}/modifier-options/${halloumi.id}/availability`,
+          body: () => ({ isAvailable: false }),
+          expected: [200, 200, 200, 403, 404, 404, 401] },
         // Preview and publish (P2-T08): publishing is the owner's and the manager's; staff read
         // what is published. The menu still has visible dishes here.
         { name: 'GET /v1/restaurants/:rid/menu/draft', method: 'GET', url: () => `${menuBase}/menu/draft`,
@@ -507,6 +511,9 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [404, 404, 404, 404, 404, 404, 404] },
         { name: 'GET /v1/public/menu-previews/:token', method: 'GET', url: () => `/v1/public/menu-previews/${'x'.repeat(43)}`,
           expected: [404, 404, 404, 404, 404, 404, 404] },
+        // Restaurant A was published above (by the owner's row), so it answers for everyone.
+        { name: 'GET /v1/public/restaurants/:restaurantId/availability', method: 'GET', url: () => `/v1/public/restaurants/${restaurantA.id}/availability`,
+          expected: [200, 200, 200, 200, 200, 200, 200] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },
         { name: 'GET /v1/health/live', method: 'GET', url: () => '/v1/health/live',
