@@ -131,16 +131,21 @@ are in `docs/plans/phase-02-plan.md`.
      allergens diners will see as "Not confirmed — ask staff", missing translations) and
      `draft.diff` (added, removed, price changes). Show the ALLERGEN_SAFETY §3.9 warning when
      `unconfirmedAllergenItems > 0`. `POST …/menu/publish` with an `Idempotency-Key` (keep it
-     until the outcome is final, ADR-046); `409 MENU_EMPTY` needs its own message. A publish
-     always creates a version, even with nothing changed: show "Nothing to publish" from
-     `unpublishedChanges` rather than relying on the API to refuse.
+     until the outcome is final, ADR-046); `409 MENU_EMPTY` needs its own message. **Owner's
+     decision:** with nothing to publish, Publish is greyed out ("Nothing to publish", from
+     `unpublishedChanges: false`); the API refuses it anyway with `409 NOTHING_TO_PUBLISH`
+     (e.g. someone else published the same change meanwhile), which needs its own message too.
    - **Versions list:** `GET …/menu/versions` (cursor = version number), `current` marks the
      live one.
-   - **Preview:** `POST …/menu/previews` → `{ token, expiresAt }`; open the diner's
-     `/preview/{token}` (new: `apps/diner/src/app/preview/[token]/page.tsx`, a plain list with a
-     "Preview, not published" banner, `noindex`, `Referrer-Policy: no-referrer`; reads
-     `GET /v1/public/menu-previews/{token}`, `404 PREVIEW_EXPIRED` after an hour). Its path is
-     already masked in logs (`/preview/…`).
+   - **Preview:** `POST …/menu/previews` → `{ id, token, createdAt, expiresAt, … }`; open the
+     diner's `/preview/{token}` (new: `apps/diner/src/app/preview/[token]/page.tsx`, a plain list
+     with a "Preview, not published" banner, `noindex`, `Referrer-Policy: no-referrer`; reads
+     `GET /v1/public/menu-previews/{token}`, `404 PREVIEW_EXPIRED` after an hour or once
+     cancelled). Its path is already masked in logs (`/preview/…`).
+   - **Open preview links (owner's decision: always cancellable):** list them from
+     `GET …/menu/previews` (who made each, when it ends; no tokens) with a Cancel on each
+     (`DELETE …/menu/previews/{id}`, 204). `409 PREVIEW_LIMIT` at 20 open links needs a message
+     that says to cancel one.
    - The seeded restaurant is now **live** with v1 published (the seed does it); a new
      restaurant stays a draft until its first publish.
    - Tests: the E2E for publish and preview in en and ar, at 360 px, with axe.
@@ -673,15 +678,17 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     the call gives up after 2 s, and the diner app reads no published menu yet.
   - The pointer key `menu:{rid}:pointer` is cleared after each publish but nothing reads it yet
     (the diner's resolver comes in P3). The CDN purge of ADR-033 is not built either (P3).
-  - A publish always creates a version, even when nothing changed (the owner asked for a
-    publish). Only the seed skips an unchanged menu. T08.b's bar says "Nothing to publish" from
-    the draft summary.
+  - A publish with nothing changed is refused (`409 NOTHING_TO_PUBLISH`, the owner's decision).
+    "Nothing changed" compares what diners would get (the snapshot's hash), so a change that
+    was undone leaves nothing to publish; a re-confirmation counts, as the snapshot carries
+    each dish's confirmation date.
   - An older version answers `410 GONE` with the current number, and the diner (P3) must
     follow it to the current version rather than show an error. Already an owner item
     (`docs/PROGRESS.md` "Needs owner").
-  - The preview token is a credential: anyone with the link sees the draft for an hour, and
-    there is no way to cancel it early. Its path is masked in logs; the page will send no
-    referrer.
+  - The preview token is a credential: anyone with the link sees the draft for an hour, until
+    an owner or manager cancels it (the owner's decision). Its path is masked in logs; the page
+    will send no referrer. The list of open links lives only in Valkey: if Valkey is emptied,
+    the links stop working too, so nothing is left that cannot be cancelled.
   - A publish holds the restaurant row's lock while it reads the whole draft, so a second
     publish, and the menu edits that take the same lock (ADR-038), wait for it. That takes
     milliseconds for a menu of a few hundred dishes; measure it in the P3 load tests.
@@ -753,13 +760,18 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
   revalidation (`6c83037`); the seed's v1 (`269390d`); ADR-041 written up in DECISIONS, and
   DATA_MODEL, ARCHITECTURE §6.5 and §7, API.md, SEED_DATA and the plan brought in line.
 - **Choices (ADR-041):** publish runs in the request, not the worker (a few hundred dishes take
-  well under a second, and the owner sees the outcome at once); a publish always makes a
-  version; the snapshot's hash leaves out the version and time, so the seed and the console can
-  tell "nothing changed"; old versions answer 410 with the current number rather than serving
-  stale prices.
+  well under a second, and the owner sees the outcome at once); the snapshot's hash leaves out
+  the version and time, so the seed and the console can tell "nothing changed"; old versions
+  answer 410 with the current number rather than serving stale prices.
 - **Checked by breaking it:** with the retry turned off, the test of two simultaneous publishes
-  fails with PostgreSQL's "could not serialize access"; with it on they become two versions in
-  order.
+  fails with PostgreSQL's "could not serialize access"; with it on, the second waits for the
+  first and then finds nothing left to publish (checked again after the owner's decisions).
+- **The owner's decisions after the first report** (`91597e1`, ADR-041): "if there is nothing
+  to publish do not allow to publish" → `409 NOTHING_TO_PUBLISH`, nothing written, sent or
+  revalidated (the first version of this task published a new version every time); "the
+  preview link can always be cancelled" → each restaurant's open links are listed
+  (`GET …/menu/previews`, no tokens) and any can be cancelled at once
+  (`DELETE …/menu/previews/{id}`), at most 20 open; creating and cancelling are audited.
 - **Tests:** unit 1383 (shared 778, console 229, api 123, ui 86, config 64, worker 45, db 37,
   mail 10, diner 6, storage 3, api-client 2); integration api 225, db 94, worker 26, storage 8,
   config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI); Playwright

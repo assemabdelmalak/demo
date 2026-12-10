@@ -435,7 +435,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
   - invalidates Valkey;
   - calls the diner revalidate webhook (secret);
   - emits `menu.published`.
-- **Preview:** `GET …/preview-snapshot` renders in the diner app at `/preview/{token}` (signed, 1 h). As built (ADR-041): `POST …/menu/previews` keeps the draft snapshot in Valkey for 1 h under a random token, read through `GET /v1/public/menu-previews/{token}`; no signing secret. `GET …/menu/draft` gives the dialog its stats and diff.
+- **Preview:** `GET …/preview-snapshot` renders in the diner app at `/preview/{token}` (signed, 1 h). As built (ADR-041): `POST …/menu/previews` keeps the draft snapshot in Valkey for 1 h under a random token, read through `GET /v1/public/menu-previews/{token}`; no signing secret; any open link can be listed and cancelled (`GET`/`DELETE …/menu/previews`, owner's decision 2026-12-10). `GET …/menu/draft` gives the dialog its stats and diff; a publish with nothing changed is refused (`409 NOTHING_TO_PUBLISH`, owner's decision 2026-12-10).
 - **Console:** a "Publish" button with a stats summary and warnings (AS §3.9).
 
 **Accept:**
