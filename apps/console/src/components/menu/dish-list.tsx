@@ -346,7 +346,8 @@ function DishRow({
             {item.allergensNeedReview ? (
               <span className="inline-flex items-center gap-1 font-semibold text-danger-text">
                 <TriangleAlert aria-hidden="true" className="size-3.5" />
-                {t('needsReview')}
+                {/* Confirmed once and changed since (AS §3.5), or never confirmed. */}
+                {item.allergensLastConfirmedAt ? t('needsReconfirmation') : t('needsReview')}
               </span>
             ) : null}
             {missing.map((language) => (
@@ -408,6 +409,13 @@ function DishRow({
               }}
             >
               {t('edit')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                onEdit(item, 'allergens');
+              }}
+            >
+              {t('editAllergens')}
             </DropdownMenuItem>
             <DropdownMenuItem
               className="text-danger-text"
