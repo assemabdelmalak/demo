@@ -116,7 +116,9 @@ test.describe('publish and preview @smoke', () => {
     await expectAccessible();
     await expectNoHorizontalScroll(page);
     await publishNow(page);
-    await expect(page.getByText(format('publish.dialog.published', { version: 1 }))).toBeVisible();
+    await expect(
+      page.getByText(format('publish.dialog.published', { version: 1 }), { exact: true }),
+    ).toBeVisible();
     await expect(bar(page)).toContainText(format('publish.state.upToDate', { version: 1 }));
     const nothing = bar(page).getByRole('button', {
       name: text('publish.nothingToPublish'),
