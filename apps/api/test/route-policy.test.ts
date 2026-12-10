@@ -92,6 +92,10 @@ describe('route access policies (ADR-024)', () => {
     expect(publicRoutes.map((route) => route.name).sort()).toEqual([
       'HealthController.live',
       'HealthController.ready',
+      // The current version of a live restaurant's menu, read through `withPublic` (RLS shows no
+      // other version), and a draft preview behind a random 32-byte token in Valkey (ADR-041).
+      'PublicMenuController.preview',
+      'PublicMenuController.version',
       // A shared tablet may have nobody signed in (ADR-026). It needs the device's own cookie and
       // the member's PIN, counted in Valkey before any check, and refuses every failure alike.
       'StaffDevicesController.switch',

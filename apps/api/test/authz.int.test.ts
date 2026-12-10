@@ -486,6 +486,21 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/restaurants/:rid/modifier-options/:id/confirm-allergens', method: 'POST', url: () => `${menuBase}/modifier-options/${halloumi.id}/confirm-allergens`,
           body: () => ({ addsAllergens: ['milk'] }),
           expected: [200, 200, 403, 403, 404, 404, 401] },
+        // Preview and publish (P2-T08): publishing is the owner's and the manager's; staff read
+        // what is published. The menu still has visible dishes here.
+        { name: 'GET /v1/restaurants/:rid/menu/draft', method: 'GET', url: () => `${menuBase}/menu/draft`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/menu/previews', method: 'POST', url: () => `${menuBase}/menu/previews`,
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/menu/publish', method: 'POST', url: () => `${menuBase}/menu/publish`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/menu/versions', method: 'GET', url: () => `${menuBase}/menu/versions`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        // Public: the same answer for everyone, signed in or not.
+        { name: 'GET /v1/public/menus/:restaurantId/versions/:version', method: 'GET', url: () => `/v1/public/menus/${restaurantA.id}/versions/999999`,
+          expected: [404, 404, 404, 404, 404, 404, 404] },
+        { name: 'GET /v1/public/menu-previews/:token', method: 'GET', url: () => `/v1/public/menu-previews/${'x'.repeat(43)}`,
+          expected: [404, 404, 404, 404, 404, 404, 404] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },
         { name: 'GET /v1/health/live', method: 'GET', url: () => '/v1/health/live',

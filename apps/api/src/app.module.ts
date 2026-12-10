@@ -32,9 +32,11 @@ import { IdempotencyModule } from './idempotency/idempotency.module';
 import { type IdempotencyOptions } from './idempotency/idempotency.store';
 import { MailModule } from './mail/mail.module';
 import { type AllergenSuggester } from './menu/allergen-suggestions';
+import { type DinerRevalidator } from './menu/diner-revalidator';
 import { MenuModule } from './menu/menu.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { OutboxModule } from './outbox/outbox.module';
+import { PublicModule } from './public/public.module';
 import { QueuesModule } from './queues/queues.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { StaffModule, type StaffModuleOptions } from './staff/staff.module';
@@ -80,6 +82,8 @@ export interface AppModuleOptions {
   storage?: ObjectStorage;
   /** Replaces the allergen suggestion stub, e.g. with a fixed source in tests. */
   allergenSuggester?: AllergenSuggester;
+  /** Replaces the diner revalidation call after a publish, e.g. to record it in tests. */
+  dinerRevalidator?: DinerRevalidator;
 }
 
 @Module({})
@@ -126,7 +130,11 @@ export class AppModule {
         AuthModule.register(options.auth),
         OrganizationsModule,
         RestaurantsModule,
-        MenuModule.register(options.allergenSuggester),
+        MenuModule.register({
+          allergenSuggester: options.allergenSuggester,
+          dinerRevalidator: options.dinerRevalidator,
+        }),
+        PublicModule,
         AssetsModule,
         StaffModule.register(options.staff),
         AdminModule,

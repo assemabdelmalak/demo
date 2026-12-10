@@ -516,6 +516,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/menu/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublishController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/menu/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublishController_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/menu/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublishController_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/menu/previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublishController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/menus/{restaurantId}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicMenuController_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/menu-previews/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicMenuController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assets/presign": {
         parameters: {
             query?: never;
@@ -1901,6 +1997,543 @@ export interface components {
         SuggestAllergensDto: {
             itemIds: string[];
         };
+        PublishMenuResultDto: {
+            version: {
+                /** Format: uuid */
+                id: string;
+                version: number;
+                snapshotHash: string;
+                stats: {
+                    items: number;
+                    categories: number;
+                    unconfirmedAllergenItems: number;
+                    missingTranslations: number;
+                };
+                /** Format: date-time */
+                publishedAt: string;
+                /** Format: uuid */
+                publishedByUserId: string;
+                current: boolean;
+            };
+            previousVersion: number | null;
+            stats: {
+                items: number;
+                categories: number;
+                unconfirmedAllergenItems: number;
+                missingTranslations: number;
+            };
+            diff: {
+                added: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                removed: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                priceChanges: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    variantId: string | null;
+                    variantName: {
+                        [key: string]: string;
+                    } | null;
+                    from: number;
+                    to: number;
+                }[];
+            };
+        };
+        MenuDraftSummaryDto: {
+            /** @enum {string} */
+            restaurantStatus: "draft" | "live" | "suspended";
+            current: {
+                /** Format: uuid */
+                id: string;
+                version: number;
+                snapshotHash: string;
+                stats: {
+                    items: number;
+                    categories: number;
+                    unconfirmedAllergenItems: number;
+                    missingTranslations: number;
+                };
+                /** Format: date-time */
+                publishedAt: string;
+                /** Format: uuid */
+                publishedByUserId: string;
+                current: boolean;
+            } | null;
+            draft: {
+                snapshotHash: string;
+                stats: {
+                    items: number;
+                    categories: number;
+                    unconfirmedAllergenItems: number;
+                    missingTranslations: number;
+                };
+                diff: {
+                    added: {
+                        /** Format: uuid */
+                        id: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                    }[];
+                    removed: {
+                        /** Format: uuid */
+                        id: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                    }[];
+                    priceChanges: {
+                        /** Format: uuid */
+                        id: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        variantId: string | null;
+                        variantName: {
+                            [key: string]: string;
+                        } | null;
+                        from: number;
+                        to: number;
+                    }[];
+                };
+            };
+            unpublishedChanges: boolean;
+        };
+        MenuVersionListDto: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                version: number;
+                snapshotHash: string;
+                stats: {
+                    items: number;
+                    categories: number;
+                    unconfirmedAllergenItems: number;
+                    missingTranslations: number;
+                };
+                /** Format: date-time */
+                publishedAt: string;
+                /** Format: uuid */
+                publishedByUserId: string;
+                current: boolean;
+            }[];
+            nextCursor: string | null;
+        };
+        MenuPreviewCreatedDto: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        MenuSnapshotDto: {
+            /** @constant */
+            schema: 1;
+            restaurant: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: {
+                    [key: string]: string;
+                };
+                description: {
+                    [key: string]: string;
+                } | null;
+                address: {
+                    [key: string]: string;
+                } | null;
+                city: string | null;
+                phone: string | null;
+                whatsappNumber: string | null;
+                instagramHandle: string | null;
+                logo: {
+                    width: number;
+                    height: number;
+                    thumbhash: string | null;
+                    variants: {
+                        /** @enum {string} */
+                        format: "avif" | "webp";
+                        width: number;
+                        key: string;
+                    }[];
+                } | null;
+                cover: {
+                    width: number;
+                    height: number;
+                    thumbhash: string | null;
+                    variants: {
+                        /** @enum {string} */
+                        format: "avif" | "webp";
+                        width: number;
+                        key: string;
+                    }[];
+                } | null;
+                theme: {
+                    /** @enum {string} */
+                    preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
+                    primaryColor?: string;
+                };
+                timezone: string;
+                locales: ("en" | "ar" | "fr")[];
+                /** @enum {string} */
+                defaultLocale: "en" | "ar" | "fr";
+                currency: {
+                    /** @enum {string} */
+                    base: "USD" | "LBP";
+                    showSecondary: boolean;
+                    rounding: {
+                        step: number;
+                        /** @enum {string} */
+                        mode: "nearest" | "up";
+                    };
+                };
+                service: {
+                    bps: number;
+                    label: {
+                        [key: string]: string;
+                    } | null;
+                };
+                tax: {
+                    bps: number;
+                    inclusive: boolean;
+                    appliesToService: boolean;
+                };
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                openingHours: {
+                    day: number;
+                    open: string;
+                    close: string;
+                }[];
+            };
+            categories: {
+                /** Format: uuid */
+                id: string;
+                name: {
+                    [key: string]: string;
+                };
+                description: {
+                    [key: string]: string;
+                } | null;
+                schedule: {
+                    days: number[];
+                    from: string;
+                    to: string;
+                }[] | null;
+                itemIds: string[];
+            }[];
+            items: {
+                [key: string]: {
+                    /** Format: uuid */
+                    id: string;
+                    token: string;
+                    /** Format: uuid */
+                    categoryId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    description: {
+                        [key: string]: string;
+                    } | null;
+                    image: {
+                        width: number;
+                        height: number;
+                        thumbhash: string | null;
+                        variants: {
+                            /** @enum {string} */
+                            format: "avif" | "webp";
+                            width: number;
+                            key: string;
+                        }[];
+                    } | null;
+                    price: number;
+                    variants: {
+                        /** Format: uuid */
+                        id: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        price: number;
+                        default: boolean;
+                    }[];
+                    spice: number | null;
+                    calories: number | null;
+                    diets: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
+                    tags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+                    ingredients: {
+                        /** Format: uuid */
+                        id: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        key: boolean;
+                        removable: boolean;
+                    }[];
+                    modifierGroupIds: string[];
+                    allergens: {
+                        confirmedAt: string | null;
+                        statuses: {
+                            [key: string]: "contains" | "may_contain" | "free" | "unknown";
+                        };
+                        notes: {
+                            [key: string]: {
+                                [key: string]: string;
+                            };
+                        };
+                    };
+                    schedule: {
+                        days: number[];
+                        from: string;
+                        to: string;
+                    }[] | null;
+                };
+            };
+            modifierGroups: {
+                [key: string]: {
+                    /** Format: uuid */
+                    id: string;
+                    token: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    min: number;
+                    max: number;
+                    options: {
+                        /** Format: uuid */
+                        id: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        delta: number;
+                        default: boolean;
+                        addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+                        addsConfirmed: boolean;
+                    }[];
+                };
+            };
+            faq: {
+                q: {
+                    [key: string]: string;
+                };
+                a: {
+                    [key: string]: string;
+                };
+            }[];
+            version: number;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        MenuPreviewDto: {
+            /** Format: date-time */
+            expiresAt: string;
+            snapshot: {
+                /** @constant */
+                schema: 1;
+                restaurant: {
+                    /** Format: uuid */
+                    id: string;
+                    slug: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    description: {
+                        [key: string]: string;
+                    } | null;
+                    address: {
+                        [key: string]: string;
+                    } | null;
+                    city: string | null;
+                    phone: string | null;
+                    whatsappNumber: string | null;
+                    instagramHandle: string | null;
+                    logo: {
+                        width: number;
+                        height: number;
+                        thumbhash: string | null;
+                        variants: {
+                            /** @enum {string} */
+                            format: "avif" | "webp";
+                            width: number;
+                            key: string;
+                        }[];
+                    } | null;
+                    cover: {
+                        width: number;
+                        height: number;
+                        thumbhash: string | null;
+                        variants: {
+                            /** @enum {string} */
+                            format: "avif" | "webp";
+                            width: number;
+                            key: string;
+                        }[];
+                    } | null;
+                    theme: {
+                        /** @enum {string} */
+                        preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
+                        primaryColor?: string;
+                    };
+                    timezone: string;
+                    locales: ("en" | "ar" | "fr")[];
+                    /** @enum {string} */
+                    defaultLocale: "en" | "ar" | "fr";
+                    currency: {
+                        /** @enum {string} */
+                        base: "USD" | "LBP";
+                        showSecondary: boolean;
+                        rounding: {
+                            step: number;
+                            /** @enum {string} */
+                            mode: "nearest" | "up";
+                        };
+                    };
+                    service: {
+                        bps: number;
+                        label: {
+                            [key: string]: string;
+                        } | null;
+                    };
+                    tax: {
+                        bps: number;
+                        inclusive: boolean;
+                        appliesToService: boolean;
+                    };
+                    /** @enum {string} */
+                    orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                    groupOrdering: boolean;
+                    openingHours: {
+                        day: number;
+                        open: string;
+                        close: string;
+                    }[];
+                };
+                categories: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    description: {
+                        [key: string]: string;
+                    } | null;
+                    schedule: {
+                        days: number[];
+                        from: string;
+                        to: string;
+                    }[] | null;
+                    itemIds: string[];
+                }[];
+                items: {
+                    [key: string]: {
+                        /** Format: uuid */
+                        id: string;
+                        token: string;
+                        /** Format: uuid */
+                        categoryId: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        description: {
+                            [key: string]: string;
+                        } | null;
+                        image: {
+                            width: number;
+                            height: number;
+                            thumbhash: string | null;
+                            variants: {
+                                /** @enum {string} */
+                                format: "avif" | "webp";
+                                width: number;
+                                key: string;
+                            }[];
+                        } | null;
+                        price: number;
+                        variants: {
+                            /** Format: uuid */
+                            id: string;
+                            name: {
+                                [key: string]: string;
+                            };
+                            price: number;
+                            default: boolean;
+                        }[];
+                        spice: number | null;
+                        calories: number | null;
+                        diets: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
+                        tags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+                        ingredients: {
+                            /** Format: uuid */
+                            id: string;
+                            name: {
+                                [key: string]: string;
+                            };
+                            key: boolean;
+                            removable: boolean;
+                        }[];
+                        modifierGroupIds: string[];
+                        allergens: {
+                            confirmedAt: string | null;
+                            statuses: {
+                                [key: string]: "contains" | "may_contain" | "free" | "unknown";
+                            };
+                            notes: {
+                                [key: string]: {
+                                    [key: string]: string;
+                                };
+                            };
+                        };
+                        schedule: {
+                            days: number[];
+                            from: string;
+                            to: string;
+                        }[] | null;
+                    };
+                };
+                modifierGroups: {
+                    [key: string]: {
+                        /** Format: uuid */
+                        id: string;
+                        token: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        min: number;
+                        max: number;
+                        options: {
+                            /** Format: uuid */
+                            id: string;
+                            name: {
+                                [key: string]: string;
+                            };
+                            delta: number;
+                            default: boolean;
+                            addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+                            addsConfirmed: boolean;
+                        }[];
+                    };
+                };
+                faq: {
+                    q: {
+                        [key: string]: string;
+                    };
+                    a: {
+                        [key: string]: string;
+                    };
+                }[];
+            };
+        };
         PresignAssetDto: {
             /** @enum {string} */
             kind: "image" | "pdf" | "spreadsheet";
@@ -2048,7 +2681,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "PREVIEW_EXPIRED";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -3546,6 +4179,216 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DishAllergensListDto"];
                 };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublishController_publish: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishMenuResultDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublishController_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuDraftSummaryDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublishController_versions: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuVersionListDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublishController_preview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuPreviewCreatedDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicMenuController_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurantId: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuSnapshotDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `{ current }`: the version to fetch instead */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicMenuController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuPreviewDto"];
+                };
+            };
+            /** @description `PREVIEW_EXPIRED` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error (RFC 9457 problem details) */
             default: {
