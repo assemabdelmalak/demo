@@ -24,6 +24,29 @@
       "ar": "العربية"
     }
   },
+  "preview": {
+    "title": "Menu preview",
+    "eyebrow": "Radd",
+    "banner": "Preview, not published",
+    "bannerBody": "Only people with this link can see this. Diners still see the published menu. The link stops working at {time}.",
+    "empty": "This menu has no dishes yet.",
+    "ended": {
+      "title": "This preview has ended",
+      "body": "Preview links work for one hour, or until they are cancelled. Make a new one with the Preview button on the menu screen."
+    },
+    "allergens": {
+      "title": "Allergens",
+      "stamp": "Confirmed by {restaurant} on {date}",
+      "contains": "Contains",
+      "mayContain": "May contain (traces)",
+      "notPresent": "Not present (confirmed)",
+      "notConfirmed": "Not confirmed — ask staff",
+      "separator": ", ",
+      "note": "{restaurant}'s note on {allergen}: {note}",
+      "never": "Allergen information not confirmed by the restaurant — please ask staff",
+      "footer": "Kitchens handle many ingredients. If you have a severe allergy, please tell your server before ordering."
+    }
+  },
   "notFound": {
     "title": "Page not found",
     "body": "This link doesn't lead to a menu. Scan the table code again or ask a member of staff.",

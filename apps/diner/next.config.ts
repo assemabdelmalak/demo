@@ -22,13 +22,27 @@ const SECURITY_HEADERS = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
 ];
 
+/**
+ * A menu preview's token is its only credential (ADR-041): never sent on as a referrer, never
+ * indexed. (Next sets its own Cache-Control on dynamic pages: `no-store` for this one.)
+ */
+export const PREVIEW_HEADERS = [
+  { key: 'Referrer-Policy', value: 'no-referrer' },
+  { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+];
+
 const config: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: root,
   turbopack: { root },
   reactStrictMode: true,
   poweredByHeader: false,
-  headers: () => Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]),
+  // Later entries win for the same header, so the preview's stricter rules come after the baseline.
+  headers: () =>
+    Promise.resolve([
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      { source: '/preview/:path*', headers: PREVIEW_HEADERS },
+    ]),
 };
 
 const withIntl = createNextIntlPlugin('./src/i18n/request.ts');
