@@ -11,7 +11,7 @@ import {
 import { createDb, type DbHandle, RestaurantsRepository, withTenant } from '@radd/db';
 import { createTestDatabase, type TestDatabase } from '@radd/db/testing';
 import { MemoryMailer } from '@radd/mail';
-import { type MemberRole, REQUEST_ID_HEADER, uuidv7 } from '@radd/shared';
+import { ALLERGEN_CODES, type MemberRole, REQUEST_ID_HEADER, uuidv7 } from '@radd/shared';
 import { MemoryObjectStorage } from '@radd/storage';
 
 import { createApp } from '../src/app.factory';
@@ -329,6 +329,36 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
       const orderDishId = await newDish(orderCategoryId, 'Kafta');
       const doomedDishes: string[] = [];
       for (const caller of CALLERS) doomedDishes.push(await newDish(categoryId, `Gone ${caller}`));
+      // Allergen rows (P2-T07). The confirm row has a dish of its own, all 14 set, that no other
+      // row changes: the owner confirms it and the manager's confirm finds it confirmed.
+      const allergenDishId = await newDish(categoryId, 'Fattoush');
+      const allergenStatuses = Object.fromEntries(ALLERGEN_CODES.map((code) => [code, 'free']));
+      const allergenSet = await t.owner.client.put(
+        `${menuBase}/items/${allergenDishId}/allergens`,
+        { statuses: allergenStatuses },
+        key(),
+      );
+      expect(allergenSet.statusCode, allergenSet.body).toBe(200);
+      const { basisHash } = allergenSet.json<{ basisHash: string }>();
+      const optionGroup = await t.owner.client.post(
+        `${menuBase}/modifier-groups`,
+        {
+          name: { en: 'Add protein' },
+          options: [
+            {
+              name: { en: 'Halloumi' },
+              priceDeltaMinor: 250,
+              isDefault: false,
+              isAvailable: true,
+              addsAllergens: ['milk'],
+            },
+          ],
+        },
+        key(),
+      );
+      expect(optionGroup.statusCode, optionGroup.body).toBe(201);
+      const [halloumi] = optionGroup.json<{ options: { id: string }[] }>().options;
+      if (!halloumi) throw new Error('no option');
 
       // prettier-ignore
       const ROWS: readonly Row[] = [
@@ -435,6 +465,27 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'DELETE /v1/restaurants/:rid/kitchen-stations/:id', method: 'DELETE', url: () => `${menuBase}/kitchen-stations/${takeOne(doomedStations)}`,
           expected: [204, 204, 403, 403, 404, 404, 401] },
+        // Allergens (P2-T07): owners and managers only; staff and kitchen neither read the
+        // drafts nor edit nor confirm.
+        { name: 'GET /v1/restaurants/:rid/items/:id/allergens', method: 'GET', url: () => `${menuBase}/items/${allergenDishId}/allergens`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/items/:id/allergens/confirm', method: 'POST', url: () => `${menuBase}/items/${allergenDishId}/allergens/confirm`,
+          body: () => ({ acknowledgement: true, basisHash }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/items/:id/allergens', method: 'PUT', url: () => `${menuBase}/items/${dishId}/allergens`,
+          body: () => ({ statuses: { milk: 'contains' } }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/allergens/matrix', method: 'GET', url: () => `${menuBase}/allergens/matrix?filter=has_unknown`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/allergens/bulk-set', method: 'POST', url: () => `${menuBase}/allergens/bulk-set`,
+          body: () => ({ itemIds: [dishId], allergen: 'sesame', status: 'contains' }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/allergens/suggest', method: 'POST', url: () => `${menuBase}/allergens/suggest`,
+          body: () => ({ itemIds: [dishId] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/modifier-options/:id/confirm-allergens', method: 'POST', url: () => `${menuBase}/modifier-options/${halloumi.id}/confirm-allergens`,
+          body: () => ({ addsAllergens: ['milk'] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },
         { name: 'GET /v1/health/live', method: 'GET', url: () => '/v1/health/live',
