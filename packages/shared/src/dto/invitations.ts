@@ -26,3 +26,6 @@ export const invitationSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type InvitationView = z.infer<typeof invitationSchema>;
+
+/** `:id` of an invitation (`DELETE /v1/invitations/{id}`). */
+export const invitationParamsSchema = z.strictObject({ id: z.uuid() });

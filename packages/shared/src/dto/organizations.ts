@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { MEMBER_ROLES, ORGANIZATION_STATUSES, PLAN_CODES } from '../enums.js';
+import { INVITABLE_ROLES } from './invitations.js';
 import { nullableText } from './view.js';
 
 /**
@@ -48,6 +49,10 @@ export const memberSchema = z.object({
   email: z.email(),
   role: z.enum(MEMBER_ROLES),
   displayName: nullableText('Name shown on staff screens, if set'),
+  /** Whether a quick-switch PIN is set (never the PIN or its hash). */
+  hasPin: z.boolean(),
+  /** The PIN was disabled after too many failures and waits for a new one (ADR-026). */
+  pinDisabled: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type MemberView = z.infer<typeof memberSchema>;
@@ -57,3 +62,26 @@ export const memberListSchema = z.object({
   nextCursor: z.uuid().nullable(),
 });
 export type MemberList = z.infer<typeof memberListSchema>;
+
+/**
+ * `PATCH /v1/members/{id}` (ADR-044): a new role, a name for staff screens, or both. `null`
+ * clears the name. Nobody becomes `owner` this way; ownership moves only by transfer.
+ */
+export const updateMemberSchema = z
+  .strictObject({
+    role: z.enum(INVITABLE_ROLES).optional(),
+    displayName: displayNameSchema.max(60).nullable().optional(),
+  })
+  .refine((input) => input.role !== undefined || input.displayName !== undefined, {
+    error: 'Change the role, the name or both',
+  });
+export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;
+
+/** What `PATCH /v1/members/{id}` answers: the member's role, name and PIN state after it. */
+export const memberChangeSchema = z.object({
+  role: z.enum(MEMBER_ROLES),
+  displayName: nullableText('Name shown on staff screens, if set'),
+  hasPin: z.boolean(),
+  pinDisabled: z.boolean(),
+});
+export type MemberChange = z.infer<typeof memberChangeSchema>;
