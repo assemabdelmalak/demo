@@ -80,7 +80,7 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T05 + P2-T06 Modifier groups, options, ingredients | ✅ CI green ([CI 165](https://github.com/assemabdelmalak/demo/actions/runs/48429243647), [Docker 122](https://github.com/assemabdelmalak/demo/actions/runs/48429243670), [Lighthouse 41](https://github.com/assemabdelmalak/demo/actions/runs/48429243777)) | Done 2026-12-09, see §12; ADR-038 (T05 and T06 section); migration `0010` |
 | P2-T07.a Allergen API and seed | ✅ CI green ([CI 171](https://github.com/assemabdelmalak/demo/actions/runs/48438287487), [Docker 128](https://github.com/assemabdelmalak/demo/actions/runs/48438287449), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.a section); no migration |
 | P2-T07.b Allergen tab, confirm modal, matrix | ✅ CI green ([CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.b section); migration `0011` |
-| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ✅ (CI pending) | Done 2026-12-10, see §12; ADR-041 |
+| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ✅ CI green ([CI 187](https://github.com/assemabdelmalak/demo/actions/runs/48562946737), [Docker 144](https://github.com/assemabdelmalak/demo/actions/runs/48562946637)) | Done 2026-12-10, see §12; ADR-041 |
 | P2-T08.b Publish bar and dialog, versions, diner preview page | ⬜ next | ADR-041 |
 | P2-T09 Live availability | ⬜ | ADR-042 |
 | P2-T10.a Tables, areas, QR SVG and PDF | ⬜ | ADR-043; Arabic PDF check first |
@@ -765,7 +765,7 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
   config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI); Playwright
   76 (unchanged: the publish and preview screens and their E2E come in T08.b; the seeded
   restaurant now being live broke none of them); seeding twice writes nothing.
-- **CI:** (CI pending). The phase branch was fast-forwarded to the commit that records these links.
+- **CI:** [CI 187](https://github.com/assemabdelmalak/demo/actions/runs/48562946737), [Docker 144](https://github.com/assemabdelmalak/demo/actions/runs/48562946637). The phase branch was fast-forwarded to the commit that records these links.
 - **Session:** https://claude.ai/code/session_01YNpMivE6hx972ySDb5nknZ
 
 ### 2026-12-10 — P2-T07.b the allergen screens · branches `ccr-5f7d81e2-hsvv71`, then `ccr-2262e4c9-vhmjgj`
