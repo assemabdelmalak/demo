@@ -15,11 +15,14 @@ import {
   type DiningFloor,
   type DiningTableView,
   isQrToken,
+  logoPngKey,
   tableUrl,
   uuidv7,
 } from '@radd/shared';
+import { MemoryObjectStorage } from '@radd/storage';
 
 import { createApp } from '../src/app.factory';
+import { QueueProducer } from '../src/queues/queue-producer';
 import { QR_QUIET_ZONE, qrMatrix, qrSvg } from '../src/tables/qr-svg';
 import { qrFileName } from '../src/tables/tables.controller';
 import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
@@ -44,6 +47,8 @@ describe.skipIf(!runtime.ready)('tables, areas and QR codes (P2-T10, ADR-043)', 
   let sql: DbHandle;
   let app: NestFastifyApplication;
   const mailer = new MemoryMailer();
+  const storage = new MemoryObjectStorage();
+  let publicBucket: string;
 
   const query = async <T>(text: string, values: unknown[] = []): Promise<T[]> =>
     (await sql.pool.query(text, values)).rows as T[];
@@ -117,10 +122,11 @@ describe.skipIf(!runtime.ready)('tables, areas and QR codes (P2-T10, ADR-043)', 
         CONSOLE_PUBLIC_URL: CONSOLE,
         DINER_PUBLIC_URL: DINER,
       }),
-      { mailer, auth: { rateLimit: false, codeRequestLimit: false } },
+      { mailer, storage, auth: { rateLimit: false, codeRequestLimit: false } },
     );
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
+    publicBucket = testEnv({}).S3_BUCKET_PUBLIC;
   });
 
   afterAll(async () => {
@@ -418,6 +424,65 @@ describe.skipIf(!runtime.ready)('tables, areas and QR codes (P2-T10, ADR-043)', 
       const res = await o.client.get(`${base(o.rid)}/tables/qr.pdf?${bad}`);
       expect(res.statusCode, `${bad}: ${res.body}`).toBe(400);
     }
+  });
+
+  /** A processed logo, as the worker leaves it (its variants are not needed here). */
+  async function readyLogo(o: Owner) {
+    const id = uuidv7();
+    await query(
+      `insert into assets (id, organization_id, kind, bucket, storage_key, mime, bytes, width,
+         height, thumbhash, variants, status, original_filename)
+       values ($1, $2, 'image', 'radd-private', $3, 'image/png', 1000, 800, 400,
+         'YJqGPQw7sFlslqhFafSE+Q6oJ1h2iHB2Rw', $4, 'ready', 'logo.png')`,
+      [
+        id,
+        o.orgId,
+        `uploads/${o.orgId}/${id}`,
+        JSON.stringify([
+          { format: 'webp', width: 640, key: `${o.orgId}/${id}/640.webp`, bytes: 100 },
+        ]),
+      ],
+    );
+    return id;
+  }
+
+  const embedsImage = (pdf: Buffer) => /\/Subtype\s*\/Image/.test(pdf.toString('latin1'));
+
+  it('puts the logo on the tents from its PNG copy, queued when the logo is attached', async () => {
+    const o = await owner('pdf-logo');
+    await table(o, { label: '1' });
+    const logo = await readyLogo(o);
+    const attached = await o.client.patch(`/v1/restaurants/${o.rid}`, { logoAssetId: logo }, key());
+    expect(attached.statusCode, attached.body).toBe(200);
+    const queue = app.get(QueueProducer).queue('image.logo_png');
+    const job = await queue.getJob(`logo-png-${logo}`);
+    expect(job?.data).toEqual({ assetId: logo, organizationId: o.orgId });
+
+    // Before the worker writes the copy, the tents print without a logo and the copy is asked
+    // for again (the same job, so nothing is done twice).
+    await job?.remove();
+    const before = await o.client.get(`${base(o.rid)}/tables/qr.pdf`);
+    expect(before.statusCode, before.body).toBe(200);
+    expect(embedsImage(before.rawPayload)).toBe(false);
+    expect((await queue.getJob(`logo-png-${logo}`))?.data).toEqual({
+      assetId: logo,
+      organizationId: o.orgId,
+    });
+
+    // A 2 × 2 red PNG with transparency, as the worker would write it.
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGM4oaHxH4QZYAwASgQIXRyHR0QAAAAASUVORK5CYII=',
+      'base64',
+    );
+    await storage.put({
+      bucket: publicBucket,
+      key: logoPngKey(o.orgId, logo),
+      body: png,
+      contentType: 'image/png',
+    });
+    const after = await o.client.get(`${base(o.rid)}/tables/qr.pdf`);
+    expect(after.statusCode, after.body).toBe(200);
+    expect(embedsImage(after.rawPayload)).toBe(true);
   });
 
   it('names downloaded files safely', () => {

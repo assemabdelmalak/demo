@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
   type DiningAreaRow,
@@ -16,17 +16,25 @@ import {
   type DiningTableView,
   diningTableSchema,
   DomainError,
+  logoPngKey,
   type MemberActor,
   type QrPdfQuery,
   tableUrl,
   type UpdateDiningTable,
 } from '@radd/shared';
+import { type ObjectStorage } from '@radd/storage';
 
 import { AuditService } from '../audit/audit.service';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { canonical } from '../menu/menu-views';
+import { QueueProducer } from '../queues/queue-producer';
+import { enqueueLogoPng } from '../restaurants/restaurants.service';
+import { OBJECT_STORAGE } from '../storage/storage.module';
 import { renderQrPdf } from './qr-pdf';
 import { qrSvg } from './qr-svg';
+
+/** A logo copy is at most 600 px a side; anything far bigger is not ours. */
+const LOGO_PNG_MAX_BYTES = 2 * 1024 * 1024;
 
 const areaNotFound = () => new DomainError('NOT_FOUND', { detail: 'Area not found' });
 const tableNotFound = () => new DomainError('NOT_FOUND', { detail: 'Table not found' });
@@ -70,8 +78,12 @@ export class TablesService {
     private readonly dining: DiningRepository,
     private readonly restaurants: RestaurantsRepository,
     private readonly audit: AuditService,
+    private readonly queues: QueueProducer,
+    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
+
+  private readonly logger = new Logger(TablesService.name);
 
   private async lock(restaurantId: string): Promise<void> {
     if (!(await this.dining.lockRestaurant(restaurantId))) {
@@ -279,7 +291,7 @@ export class TablesService {
    */
   async qrPdf(actor: MemberActor, restaurantId: string, query: QrPdfQuery): Promise<Buffer> {
     assertCan(actor, 'tables.manage');
-    const restaurant = await this.restaurants.findById(restaurantId);
+    const restaurant = await this.restaurants.findDetail(restaurantId);
     if (!restaurant) throw new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
     const wanted = query.tableIds === undefined ? undefined : [...new Set(query.tableIds)];
     const rows = await this.dining.listTables(restaurantId, wanted);
@@ -292,11 +304,35 @@ export class TablesService {
     if (tables.length === 0) {
       throw new DomainError('CONFLICT', { detail: 'Add a table before printing its code' });
     }
+    const logo = restaurant.logoAssetId
+      ? await this.logoPng(restaurant.organizationId, restaurant.logoAssetId)
+      : undefined;
     return renderQrPdf({
       layout: query.layout,
       restaurantName: restaurant.name,
+      logo,
       dinerPublicUrl: this.env.DINER_PUBLIC_URL,
       tables: tables.map((row) => ({ label: row.label, qrToken: row.qrToken })),
     });
+  }
+
+  /**
+   * The logo's PNG copy (ADR-043). Without one (a logo attached before copies were made, or the
+   * worker not done yet) the tents print without it and the copy is queued for the next print;
+   * a storage problem never stops the print.
+   */
+  private async logoPng(organizationId: string, assetId: string): Promise<Buffer | undefined> {
+    try {
+      const bytes = await this.storage.get(
+        this.env.S3_BUCKET_PUBLIC,
+        logoPngKey(organizationId, assetId),
+        LOGO_PNG_MAX_BYTES,
+      );
+      if (bytes) return Buffer.from(bytes);
+      await enqueueLogoPng(this.queues, organizationId, assetId);
+    } catch (error) {
+      this.logger.warn({ assetId, err: error }, 'tents printed without the logo');
+    }
+    return undefined;
   }
 }

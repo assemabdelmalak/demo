@@ -35,9 +35,23 @@ import { AssetImagesService } from '../assets/asset-images.service';
 import { AuditService } from '../audit/audit.service';
 import { LiveAvailability } from '../availability/live-availability';
 import { OutboxService } from '../outbox/outbox.service';
+import { QueueProducer } from '../queues/queue-producer';
 
 export function toRestaurantView(row: RestaurantRow): RestaurantView {
   return restaurantSchema.parse({ ...row, createdAt: row.createdAt.toISOString() });
+}
+
+/** Queues the PNG copy of a logo; a copy already queued or made in the last day is not redone. */
+export async function enqueueLogoPng(
+  queues: QueueProducer,
+  organizationId: string,
+  assetId: string,
+): Promise<void> {
+  await queues.enqueue(
+    'image.logo_png',
+    { assetId, organizationId },
+    { jobId: `logo-png-${assetId}` },
+  );
 }
 
 /** The images settings can attach; each is shown from the asset its ID names. */
@@ -99,6 +113,7 @@ export class RestaurantsService {
     private readonly outbox: OutboxService,
     private readonly images: AssetImagesService,
     private readonly availability: LiveAvailability,
+    private readonly queues: QueueProducer,
   ) {}
 
   /** The restaurant with its logo and cover as diners will see them. */
@@ -201,6 +216,11 @@ export class RestaurantsService {
       },
       { restaurantId },
     );
+    // The printed table tents need the new logo as PNG (ADR-043). Queued before the commit, like
+    // an upload's processing: a job that runs first reads the same ready asset.
+    if (changes.logoAssetId) {
+      await enqueueLogoPng(this.queues, row.organizationId, changes.logoAssetId);
+    }
     return after;
   }
 

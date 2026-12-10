@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import {
   Document,
   Font,
+  Image,
   Line,
   Page,
   Path,
@@ -74,11 +75,13 @@ export interface QrPdfInput {
   restaurantName: LocalizedText;
   dinerPublicUrl: string;
   tables: readonly TentTable[];
+  /** The logo's PNG copy, when there is one. */
+  logo?: Buffer;
 }
 
 // A6 is 105 × 148 mm; react-pdf measures in points (1 mm ≈ 2.835 pt).
 const A6 = { width: 297.64, height: 419.53 };
-const QR_SIZE = 170;
+const QR_SIZE = 160;
 
 const styles = StyleSheet.create({
   page: { fontFamily: FAMILY, color: '#111111' },
@@ -92,6 +95,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     textAlign: 'center',
   },
+  logo: { maxWidth: 120, maxHeight: 40, objectFit: 'contain', marginBottom: 6 },
   name: { fontSize: 15, fontWeight: 600 },
   nameSecond: { fontSize: 12, marginTop: 2 },
   caption: { fontSize: 9, color: '#555555', marginTop: 10 },
@@ -132,6 +136,9 @@ function tent(input: QrPdfInput, table: TentTable, key: string): ReactElement {
     h(
       View,
       { style: { alignItems: 'center' } },
+      input.logo === undefined
+        ? null
+        : h(Image, { style: styles.logo, src: { data: input.logo, format: 'png' } }),
       first === undefined ? null : h(Text, { style: styles.name }, first),
       second === undefined ? null : h(Text, { style: styles.nameSecond }, second),
       h(Text, { style: styles.caption }, 'طاولة · Table'),
