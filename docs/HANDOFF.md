@@ -763,7 +763,8 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
 - **Tests:** unit 1383 (shared 778, console 229, api 123, ui 86, config 64, worker 45, db 37,
   mail 10, diner 6, storage 3, api-client 2); integration api 225, db 94, worker 26, storage 8,
   config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI); Playwright
-  Playwright (result pending); seeding twice writes nothing.
+  76 (unchanged: the publish and preview screens and their E2E come in T08.b; the seeded
+  restaurant now being live broke none of them); seeding twice writes nothing.
 - **CI:** (CI pending). The phase branch was fast-forwarded to the commit that records these links.
 - **Session:** https://claude.ai/code/session_01YNpMivE6hx972ySDb5nknZ
 
