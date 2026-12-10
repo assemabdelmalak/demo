@@ -113,3 +113,50 @@ export function allergenBasisCanonical(basis: AllergenBasisInput): string {
       .map((row) => ({ allergen: row.allergen, status: row.status, notes: text(row.notes) })),
   });
 }
+
+/** What a dish's allergen rows tell about its confirmation, read from the database. */
+export interface AllergenRowState {
+  allergen: AllergenCode;
+  /** When the owner explicitly chose the status; null while it has never been chosen. */
+  statusSetAt: Date | string | null;
+  confirmedAt: Date | string | null;
+}
+
+/** Each of the 14 allergens exactly once among `rows`. */
+function coversAllAllergens(rows: readonly AllergenRowState[]): boolean {
+  const codes = new Set(rows.map((row) => row.allergen));
+  return rows.length === ALLERGEN_CODES.length && ALLERGEN_CODES.every((code) => codes.has(code));
+}
+
+/**
+ * Whether all 14 statuses were chosen explicitly, an explicit `unknown` included: the condition
+ * for confirming a dish (ALLERGEN_SAFETY §3.3, ADR-039).
+ */
+export function allAllergensSet(rows: readonly AllergenRowState[]): boolean {
+  return coversAllAllergens(rows) && rows.every((row) => row.statusSetAt !== null);
+}
+
+/**
+ * Whether a dish's allergen confirmation still stands (ADR-039): it was confirmed, nothing has
+ * flagged it for review, all 14 rows carry the confirmation, and the fingerprint stored at
+ * confirmation equals the one computed from the dish as it is now. Anything less means diners see
+ * "Not confirmed — ask staff" for every allergen, so a write path that forgot
+ * `reconcileAllergenConfirmation` still cannot show a stale confirmation. The console shows this
+ * and the snapshot builder (P2-T08) publishes statuses only when it is true.
+ */
+export function allergenConfirmationStands(dish: {
+  confirmedAt: Date | string | null;
+  needsReview: boolean;
+  storedHash: string | null;
+  currentHash: string;
+  rows: readonly AllergenRowState[];
+}): boolean {
+  return (
+    dish.confirmedAt !== null &&
+    !dish.needsReview &&
+    dish.storedHash !== null &&
+    dish.storedHash === dish.currentHash &&
+    coversAllAllergens(dish.rows) &&
+    dish.rows.every((row) => row.confirmedAt !== null && row.statusSetAt !== null)
+  );
+}

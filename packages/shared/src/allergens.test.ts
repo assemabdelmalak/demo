@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  allAllergensSet,
   ALLERGEN_NAMES,
   allergenBasisCanonical,
   type AllergenBasisInput,
+  allergenConfirmationStands,
   allergenName,
+  type AllergenRowState,
   canonicalJson,
 } from './allergens.js';
 import { ALLERGEN_CODES } from './enums.js';
@@ -160,5 +163,89 @@ describe('allergenBasisHash', () => {
       })),
     };
     expect(hash(twice)).toBe(hash(basis()));
+  });
+});
+
+describe('allAllergensSet (ALLERGEN_SAFETY §3.3)', () => {
+  const at = '2026-12-09T10:00:00.000Z';
+  const rows = (set: (code: string) => string | null): AllergenRowState[] =>
+    ALLERGEN_CODES.map((allergen) => ({ allergen, statusSetAt: set(allergen), confirmedAt: null }));
+
+  it('is true only when every one of the 14 was chosen, an explicit unknown included', () => {
+    expect(allAllergensSet(rows(() => at))).toBe(true);
+    expect(allAllergensSet(rows((code) => (code === 'lupin' ? null : at)))).toBe(false);
+    expect(allAllergensSet(rows(() => null))).toBe(false);
+  });
+
+  it('is false with a row missing or one allergen twice', () => {
+    const all = rows(() => at);
+    expect(allAllergensSet(all.slice(1))).toBe(false);
+    const twice = [...all.slice(1), { ...all[1], allergen: 'eggs' as const, confirmedAt: null }];
+    expect(twice).toHaveLength(14);
+    expect(allAllergensSet(twice as AllergenRowState[])).toBe(false);
+  });
+});
+
+describe('allergenConfirmationStands (ADR-039)', () => {
+  const at = new Date('2026-12-09T10:00:00.000Z');
+  const hashValue = 'a'.repeat(64);
+  const dish = () => ({
+    confirmedAt: at,
+    needsReview: false,
+    storedHash: hashValue,
+    currentHash: hashValue,
+    rows: ALLERGEN_CODES.map((allergen): AllergenRowState => ({
+      allergen,
+      statusSetAt: at,
+      confirmedAt: at,
+    })),
+  });
+
+  it('stands when confirmed, not flagged, all 14 rows confirmed and the fingerprint matches', () => {
+    expect(allergenConfirmationStands(dish())).toBe(true);
+    // Dates read back as text count the same.
+    const text = dish();
+    expect(
+      allergenConfirmationStands({
+        ...text,
+        confirmedAt: at.toISOString(),
+        rows: text.rows.map((row) => ({ ...row, confirmedAt: at.toISOString() })),
+      }),
+    ).toBe(true);
+  });
+
+  it.each<[string, (d: ReturnType<typeof dish>) => ReturnType<typeof dish>]>([
+    ['never confirmed', (d) => ({ ...d, confirmedAt: null as unknown as Date })],
+    ['flagged for review', (d) => ({ ...d, needsReview: true })],
+    ['without a stored fingerprint', (d) => ({ ...d, storedHash: null as unknown as string })],
+    ['when the dish changed since', (d) => ({ ...d, currentHash: 'b'.repeat(64) })],
+    ['with fewer than 14 rows', (d) => ({ ...d, rows: d.rows.slice(1) })],
+    [
+      'with one row not confirmed',
+      (d) => ({
+        ...d,
+        rows: d.rows.map((row) =>
+          row.allergen === 'sesame' ? { ...row, confirmedAt: null } : row,
+        ),
+      }),
+    ],
+    [
+      'with one row never chosen',
+      (d) => ({
+        ...d,
+        rows: d.rows.map((row) => (row.allergen === 'milk' ? { ...row, statusSetAt: null } : row)),
+      }),
+    ],
+    [
+      'with one allergen twice and another missing',
+      (d) => ({
+        ...d,
+        rows: d.rows.map((row) =>
+          row.allergen === 'lupin' ? { ...row, allergen: 'milk' as const } : row,
+        ),
+      }),
+    ],
+  ])('does not stand %s', (_what, change) => {
+    expect(allergenConfirmationStands(change(dish()))).toBe(false);
   });
 });

@@ -64,6 +64,18 @@ export const ERROR_CATALOGUE = {
     status: 409,
     title: 'The allergens have changed; check them again before confirming',
   },
+
+  // Allergen confirmation of a dish (P2-T07, ADR-039)
+  /** The dish's recipe or statuses changed since the screen that asked to confirm was loaded. */
+  ALLERGENS_CHANGED: {
+    status: 409,
+    title: 'This dish changed since you checked it; check its allergens again',
+  },
+  /** Fewer than all 14 statuses were chosen explicitly (ALLERGEN_SAFETY §3.3). */
+  ALLERGENS_INCOMPLETE: {
+    status: 409,
+    title: 'Choose a status for all 14 allergens before confirming',
+  },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

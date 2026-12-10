@@ -507,8 +507,9 @@ export type ConfirmModifierOptionAllergensInput = z.infer<
 // ── The draft menu ──────────────────────────────────────────────────────────────────────────
 
 /**
- * Everything the menu editor shows (`GET /restaurants/{rid}/menu`), in menu order. It grows with
- * each task: allergen statuses arrive in P2-T07.
+ * Everything the menu editor shows (`GET /restaurants/{rid}/menu`), in menu order. A dish's
+ * allergen statuses are not here: they are read through `…/items/{id}/allergens` and the matrix
+ * (P2-T07), which need `allergens.edit`.
  */
 export const menuDraftSchema = z.object({
   restaurantId: z.uuid(),

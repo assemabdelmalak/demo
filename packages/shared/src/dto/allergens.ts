@@ -1,0 +1,158 @@
+import { z } from 'zod';
+
+import {
+  ALLERGEN_CODES,
+  ALLERGEN_STATUSES,
+  type AllergenCode,
+  SUGGESTION_SOURCES,
+} from '../enums.js';
+import { localizedTextSchema } from '../localized-text.js';
+import { MAX_ORDERED_IDS } from './menu.js';
+import { localizedTextViewSchema } from './restaurants.js';
+import { nullableText } from './view.js';
+
+/**
+ * The allergen workflow of a dish (ALLERGEN_SAFETY §3, ADR-039, P2-T07): the owner sets each of
+ * the 14 statuses, then confirms all of them at once. Setting never confirms; a confirmation is
+ * cleared by any later change to what it vouched for. Every write takes an `Idempotency-Key`.
+ */
+
+/** An owner's note on one allergen of a dish, shown verbatim to diners once confirmed. */
+export const ALLERGEN_NOTE_MAX = 300;
+
+/** A SHA-256 fingerprint in hex (`allergenBasisHash`). */
+const basisHashSchema = z
+  .string()
+  .regex(/^[0-9a-f]{64}$/)
+  .meta({ description: 'The fingerprint of what a confirmation vouches for (ADR-039)' });
+
+/**
+ * What an AI or the import text suggests for one allergen (P6-T05). Never shown to diners and
+ * never pre-selected: the owner sets the status themselves.
+ */
+export const allergenSuggestionSchema = z.object({
+  status: z.enum(ALLERGEN_STATUSES),
+  source: z.enum(SUGGESTION_SOURCES).nullable(),
+  // Annotated so zod writes `anyOf`, not a type list the generated client misreads (see view.ts).
+  reason: nullableText('Short evidence, e.g. "tahini (sesame) in description"'),
+  confidence: z.number().meta({ description: 'How sure the suggester is, 0 to 1' }).nullable(),
+});
+export type AllergenSuggestionView = z.infer<typeof allergenSuggestionSchema>;
+
+/** One of a dish's 14 allergen rows as the owner works on it. */
+export const dishAllergenSchema = z.object({
+  allergen: z.enum(ALLERGEN_CODES),
+  /** The owner's status; diners see it only while the dish's confirmation stands. */
+  status: z.enum(ALLERGEN_STATUSES),
+  /** When the owner chose the status; null while it has never been chosen (a new dish). */
+  statusSetAt: z.iso.datetime().nullable(),
+  notes: localizedTextViewSchema.nullable(),
+  confirmedAt: z.iso.datetime().nullable(),
+  suggestion: allergenSuggestionSchema.nullable(),
+});
+export type DishAllergenView = z.infer<typeof dishAllergenSchema>;
+
+/** A dish's allergens: the 14 rows in ALLERGEN_SAFETY §1 order, and where its confirmation stands. */
+export const dishAllergensSchema = z.object({
+  itemId: z.uuid(),
+  categoryId: z.uuid(),
+  name: localizedTextViewSchema,
+  allergens: z.array(dishAllergenSchema),
+  /** All 14 statuses chosen explicitly: the dish can be confirmed. */
+  allSet: z.boolean(),
+  /** The confirmation stands (ADR-039): diners will see these statuses after the next publish. */
+  confirmed: z.boolean(),
+  allergensConfirmedAt: z.iso.datetime().nullable(),
+  /** True until confirmed, and again after any change that cleared the confirmation. */
+  allergensNeedReview: z.boolean(),
+  /**
+   * The dish's current fingerprint. Confirming sends it back, so nobody confirms a dish that
+   * changed after their screen was loaded.
+   */
+  basisHash: basisHashSchema,
+});
+export type DishAllergensView = z.infer<typeof dishAllergensSchema>;
+
+export const dishAllergensListSchema = z.object({ items: z.array(dishAllergensSchema) });
+export type DishAllergensList = z.infer<typeof dishAllergensListSchema>;
+
+/** The matrix's filters (ALLERGEN_SAFETY §3.8). */
+export const ALLERGEN_MATRIX_FILTERS = ['needs_confirmation', 'confirmed', 'has_unknown'] as const;
+export type AllergenMatrixFilter = (typeof ALLERGEN_MATRIX_FILTERS)[number];
+
+export const allergenMatrixQuerySchema = z.strictObject({
+  filter: z.enum(ALLERGEN_MATRIX_FILTERS).optional(),
+});
+export type AllergenMatrixQuery = z.infer<typeof allergenMatrixQuerySchema>;
+
+/**
+ * Every live dish of a live category, in menu order, with its 14 allergens; and counts over all
+ * of them, whatever the filter ("38 of 52 confirmed").
+ */
+export const allergenMatrixSchema = z.object({
+  items: z.array(dishAllergensSchema),
+  counts: z.object({
+    dishes: z.int(),
+    confirmed: z.int(),
+    needsConfirmation: z.int(),
+    /** Dishes with at least one allergen `unknown`, chosen or not. */
+    hasUnknown: z.int(),
+  }),
+});
+export type AllergenMatrix = z.infer<typeof allergenMatrixSchema>;
+
+/** An object with one optional key per allergen code; unknown codes are refused. */
+function perAllergen<T extends z.ZodType>(value: T) {
+  return z.strictObject(
+    Object.fromEntries(ALLERGEN_CODES.map((code) => [code, value.optional()])) as Record<
+      AllergenCode,
+      z.ZodOptional<T>
+    >,
+  );
+}
+
+/**
+ * Sets the statuses and notes it names, and only those (ALLERGEN_SAFETY §3, ADR-039): an allergen
+ * left out keeps its status, its note and whether it was chosen. A status sent counts as chosen,
+ * `unknown` included. A note of `null` removes it. Never confirms; a change clears a standing
+ * confirmation.
+ */
+export const setDishAllergensSchema = z
+  .strictObject({
+    statuses: perAllergen(z.enum(ALLERGEN_STATUSES)).optional(),
+    notes: perAllergen(localizedTextSchema(ALLERGEN_NOTE_MAX).nullable()).optional(),
+  })
+  .refine(
+    (input) =>
+      Object.keys(input.statuses ?? {}).length > 0 || Object.keys(input.notes ?? {}).length > 0,
+    { error: 'Set at least one status or note' },
+  );
+export type SetDishAllergensInput = z.infer<typeof setDishAllergensSchema>;
+
+/**
+ * Confirms all 14 statuses as the owner saw them: the acknowledgement of ALLERGEN_SAFETY §3.3 and
+ * the dish's `basisHash` from the screen.
+ */
+export const confirmDishAllergensSchema = z.strictObject({
+  acknowledgement: z.literal(true),
+  basisHash: basisHashSchema,
+});
+export type ConfirmDishAllergensInput = z.infer<typeof confirmDishAllergensSchema>;
+
+const dishIdsSchema = z
+  .array(z.uuid())
+  .min(1)
+  .max(MAX_ORDERED_IDS)
+  .refine((ids) => new Set(ids).size === ids.length, { error: 'Each dish only once' });
+
+/** One allergen set to one status on several dishes (a matrix column). Never confirms. */
+export const bulkSetAllergenSchema = z.strictObject({
+  itemIds: dishIdsSchema,
+  allergen: z.enum(ALLERGEN_CODES),
+  status: z.enum(ALLERGEN_STATUSES),
+});
+export type BulkSetAllergenInput = z.infer<typeof bulkSetAllergenSchema>;
+
+/** Asks for allergen suggestions for these dishes (a stub that suggests nothing until P6-T05). */
+export const suggestAllergensSchema = z.strictObject({ itemIds: dishIdsSchema });
+export type SuggestAllergensInput = z.infer<typeof suggestAllergensSchema>;
