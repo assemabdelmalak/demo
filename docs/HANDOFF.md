@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b and P2-T09 done 2026-12-10; next: P2-T10.a** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09 and P2-T10.a done 2026-12-10; next: P2-T10.b** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -83,8 +83,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ✅ CI green ([CI 191](https://github.com/assemabdelmalak/demo/actions/runs/48574935394), [Docker 148](https://github.com/assemabdelmalak/demo/actions/runs/48574935753)) | Done 2026-12-10, see §12; ADR-041 |
 | P2-T08.b Publish bar and dialog, versions, diner preview page | ✅ CI green ([CI 197](https://github.com/assemabdelmalak/demo/actions/runs/48634190661), [Docker 153](https://github.com/assemabdelmalak/demo/actions/runs/48634190639)) | Done 2026-12-10, see §12; ADR-041 (P2-T08.b section) |
 | P2-T09 Live availability | ✅ CI green ([CI 200](https://github.com/assemabdelmalak/demo/actions/runs/48639691541), [Docker 156](https://github.com/assemabdelmalak/demo/actions/runs/48639692019)) | Done 2026-12-10, see §12; ADR-042; migration `0012` |
-| P2-T10.a Tables, areas, QR SVG and PDF | ⬜ next | ADR-043; Arabic PDF check first |
-| P2-T10.b Tables screens and print dialog | ⬜ | |
+| P2-T10.a Tables, areas, QR SVG and PDF | ✅ CI green ([CI 206](https://github.com/assemabdelmalak/demo/actions/runs/48648229448), [Docker 162](https://github.com/assemabdelmalak/demo/actions/runs/48648229422)) | Done 2026-12-10, see §12; ADR-043; no migration |
+| P2-T10.b Tables screens and print dialog | ⬜ next | |
 | P2-T11 Team management, devices, PIN switch screen | ⬜ | ADR-044 |
 | Security review of Phase 2 | ⬜ | `docs/SECURITY_REVIEW_P2.md` |
 | Docs pass, acceptance audit, Phase 2 PR, Demo checkpoint P2 | ⬜ | |
@@ -107,11 +107,12 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-10, P2-T09):** lint, typecheck, format and build pass. Unit
-tests: 1418 (shared 789, console 244, api 123, ui 86, config 64, worker 45, db 37, mail 10, diner 15,
-storage 3, api-client 2). Integration: api 236, db 95, worker 26, storage 8, config 2 of 4 (the two
+**Last verified numbers (2026-12-10, P2-T10.a):** lint, typecheck, format and build pass. Unit
+tests: 1432 (shared 800, console 244, api 123, ui 86, config 64, worker 48, db 37, mail 10, diner 15,
+storage 3, api-client 2). Integration: api 248, db 95, worker 28, storage 8, config 2 of 4 (the two
 PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 79 in CI (no screen changed
-in P2-T09, so none ran here). Seeding twice writes nothing. CI and Docker green on the code head.
+in P2-T10.a, so none ran here). Docker images: API 241 MB, worker 220 MB (limit 250 MB). CI and
+Docker green on the code head.
 
 ---
 
@@ -120,12 +121,13 @@ in P2-T09, so none ran here). Seeding twice writes nothing. CI and Docker green 
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T10.a** Tables, areas, QR SVG and PDF (`docs/plans/phase-02-plan.md` §P2‑T10 ".a";
-   ADR-043 is decided in the plan and written into `docs/DECISIONS.md` by this task). Start with
-   the plan's quick check of `@react-pdf/renderer` (Arabic text and image size) and its fallback.
-   Read API.md §4 (tables) and DATA_MODEL (areas, tables) first.
+1. **P2-T10.b** Tables screens and print dialog (`docs/plans/phase-02-plan.md` §P2‑T10 ".b"):
+   `(owner)/r/[rid]/tables` with the areas and tables grid, the add and edit sheet, the
+   regenerate dialog ("Old printed codes will stop working") and the print dialog (layout, table
+   selection, preview), plus the E2E "create a table and download the PDF". The API is done and
+   described in API.md §4 "Tables" and ADR-043; read the P2-T10.a list in §10 first.
 2. Then one sub-task per session in the plan's order:
-   T10.b → T11 → security review → docs pass, acceptance audit
+   T11 → security review → docs pass, acceptance audit
    and the Phase 2 PR (Demo checkpoint P2).
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
@@ -172,8 +174,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T09
-  (session branch `claude/p2-t09-live-availability`, identical to it). Start P2-T10.a from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T10.a
+  (session branch `claude/p2-t10a-tables-qr`, identical to it). Start P2-T10.b from
   `origin/phase/02-restaurant-menu`.
 - **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
   "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
@@ -333,7 +335,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-042 and ADR-045 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-043 and ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-043 and ADR-045 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 is decided in the Phase 2 plan and written by P2-T11) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -352,6 +354,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Allergen screens (console) | drawer tab `apps/console/src/components/allergens/dish-allergens.tsx`, matrix `allergen-matrix.tsx` and page `apps/console/src/app/(owner)/r/[rid]/allergens/page.tsx`, shared dialog `confirm-allergens-dialog.tsx`, saving `use-allergen-saver.ts`, API hooks `use-allergens-api.ts`; screen logic `apps/console/src/lib/allergens.ts` (states, cycle, grid moves, refusal messages) and `basisChanges`/`basisDiffers` in `apps/console/src/lib/menu-items.ts`; icons `packages/ui/src/components/allergen-icons.tsx`; tests `apps/console/src/lib/allergens.test.ts`, `e2e/console.allergens.spec.ts` |
 | Publishing and preview (console) | bar `apps/console/src/components/publish/publish-bar.tsx` (on the menu and allergens pages), `publish-dialog.tsx`, `preview-dialog.tsx`, `publishing-sheet.tsx` (versions and open links), API hooks and the draft-changed middleware `use-publish-api.ts`; logic `apps/console/src/lib/publish.ts`, loader `publish.server.ts`; tests `apps/console/src/lib/publish.test.ts`, `e2e/console.publish.spec.ts` |
 | Live availability (86, public answer, event) | `apps/api/src/availability/live-availability.ts` (Valkey copy and generation, event), the switches in `apps/api/src/menu/menu-items.service.ts` and `modifier-groups.service.ts`, the public route in `apps/api/src/public/public-menu.controller.ts`; `packages/shared/src/menu/availability.ts` (contract, resolver), `isWithinSchedule` in `menu/schedule.ts`, the event in `realtime.ts`; `packages/db/src/public-availability-queries.ts`, migration `0012_public_availability.sql`; tests `apps/api/test/availability.int.test.ts` |
+| Tables, areas and QR codes (API, PDF) | tokens and URLs `packages/shared/src/tables.ts` (`generateQrToken` in `node.ts`), DTOs `packages/shared/src/dto/tables.ts`; `packages/db/src/repositories/dining.ts`; `apps/api/src/tables/*` (`qr-svg.ts`, `qr-pdf.ts`, fonts in `apps/api/assets/fonts/`); the logo's PNG copy `apps/worker/src/processors/logo-png.processor.ts`, `apps/worker/src/images/logo-png.ts`; tests `apps/api/test/tables.int.test.ts`, `apps/worker/test/image-process.int.test.ts` |
 | Menu preview page (diner) | `apps/diner/src/app/preview/[token]/page.tsx`, logic `apps/diner/src/lib/preview.ts`, headers `PREVIEW_HEADERS` in `apps/diner/next.config.ts`; tests `apps/diner/src/lib/preview.test.ts`, `src/next-config.test.ts` |
 | Menu editor: categories and kitchen stations | rules and schedule `packages/shared/src/menu/`, DTOs `packages/shared/src/dto/menu.ts`; `packages/db/src/repositories/menu-categories.ts`, `kitchen-stations.ts`; `apps/api/src/menu/*`; console page `apps/console/src/app/(owner)/r/[rid]/menu/page.tsx`, components `apps/console/src/components/menu/`, form logic `apps/console/src/lib/menu-categories.ts`; tests `apps/api/test/menu.int.test.ts`, `e2e/console.menu.spec.ts` |
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
@@ -705,6 +708,24 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     (adding `socket.io` to the API is P4-T03's install). P4-T03 should add a test through the
     real gateway.
 
+- **New in P2-T10.a:**
+  - The Phase 4 join must lock the table row (`select … for update` on `dining_tables`) before it
+    opens a session; deleting or deactivating a table takes that lock to refuse a live session,
+    and without it the two can cross.
+  - A logo attached before this task gets its PNG copy at the first print, so its first tents
+    print without the logo. P2-T10.b's print preview could ask for the PDF once in advance, or
+    say "the logo appears on the next print".
+  - The tent's short address comes from `DINER_PUBLIC_URL`; real tents wait for the product name
+    and domain (§11 item 4). Printed codes stop working if that address changes.
+  - The PDF's fonts are Fontsource's static subsets of Readex Pro (Arabic and Latin). A table
+    label or restaurant name in another script (Cyrillic, CJK, emoji) prints as empty boxes;
+    labels could be limited to Arabic and Latin in P2-T10.b if that matters.
+  - Up to 200 tents are drawn in the request, about 1.3 s; P10's load test should include a print.
+  - The API image is 241 MB of 250. Its Dockerfile deletes files of the PDF library it never
+    loads; a new API dependency needs its size checked first (§7).
+  - The QR token alphabet is allowlisted in `.gitleaks.toml` (gitleaks saw a 58-character
+    constant as a key).
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -715,7 +736,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   1. Console components: hand-made in shadcn's style; you do nothing (P2-T01.a).
   2. New restaurants default to "diners order, staff approve" (applied in P2-T01.b).
   3. LBP prices for new restaurants rounded to the nearest 5,000 (applied in P2-T01.b).
-  4. Product name and domain: needed before tents are printed for real tables (P2-T10).
+  4. Product name and domain: needed before tents are printed for real tables. The tents can be
+     printed now (P2-T10.a), so print only test tents until the address is final.
   5. Old menu versions answer "gone" with the new number, never served again (P2-T08).
   6. A "free" tag allows a price of 0 (P2-T04).
   7. Seed photos: two placeholders drawn by code are in (P2-T02.c, hummus and knefeh); send two
@@ -746,6 +768,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-10 — P2-T10.a tables, areas, QR SVG and PDF · branch `claude/p2-t10a-tables-qr`
+- **What now works:** owners and managers can add areas and tables (label, seats, area,
+  active), rename, move and delete them, and give a table a new code, which retires the old
+  one at once. A table with an open session cannot be deleted or switched off. Each table has a
+  QR code as an SVG picture, and the whole floor (or chosen tables) prints as a PDF of table
+  tents: one A6 tent per page, or four on an A4 page with cut lines, in Arabic and English, with
+  the restaurant's logo once its PNG copy exists. The codes were checked to scan.
+- **Built:** shared tokens, schemas and errors (`4a7b233`); the dining repository (`cf772ae`);
+  the routes and the SVG (`69fab2e`); `@react-pdf/renderer` and the fonts (`91d3e72`); the PDF
+  (`c1a800a`); the `image.logo_png` queue (`77ac407`), the worker's PNG copy (`a6e82f1`) and the
+  logo on the tents (`252697c`); the gitleaks allowlist (`9c632d0`); ADR-043.
+- **Choices:** the Arabic check of `@react-pdf/renderer` passed (shadda and hamza as HarfBuzz
+  shapes them), so `pdf-lib` was not needed; the owner approved the library. The logo's PNG is
+  made by its own job, because the PDF is drawn in the API. Routes keep `/restaurants/{rid}` in
+  front, and `GET …/tables` lists the floor (ADR-043). No migration.
+- **Tests:** unit 1432 (+11 shared, +3 worker); integration api 248 (+12), worker 28 (+2), db 95,
+  storage 8, config 2 of 4. No screen changed, so no browser tests ran.
+- **CI:** [CI 206](https://github.com/assemabdelmalak/demo/actions/runs/48648229448), [Docker 162](https://github.com/assemabdelmalak/demo/actions/runs/48648229422). The phase branch was fast-forwarded to the commit that records these links.
 
 ### 2026-12-10 — P2-T09 live availability · branch `claude/p2-t09-live-availability`
 - **What now works:** staff, managers and owners can mark a dish or an extra (an option such as

@@ -169,12 +169,14 @@ Error codes added in Phase 2: `MENU_EMPTY` (409; publishing a menu with no visib
 - `POST /imports/{id}/apply`
 - `POST /imports/{id}/cancel`
 
-**Tables**
-- `POST|PATCH|DELETE /restaurants/{rid}/areas[/{id}]`
-- `POST|PATCH|DELETE /restaurants/{rid}/tables[/{id}]`
-- `POST /tables/{id}/regenerate-qr`
-- `GET /restaurants/{rid}/tables/qr.pdf?layout=a6|a4x4&tableIds=`
-- `GET /tables/{id}/qr.svg`
+**Tables** (P2-T10.a, ADR-043; every route `tables.manage`: owner or manager; writes take an `Idempotency-Key`)
+- ✅ `GET /restaurants/{rid}/tables` → `{ areas: [{ id, name, position, tableCount }], tables: [{ id, areaId, label, seats, qrToken, isActive, position, hasLiveSession, createdAt, updatedAt }] }`: areas in order, tables by area, then position and label.
+- ✅ `POST /restaurants/{rid}/areas` with `{ name }` (localized, at most 40 characters) → `201` area, at the end. `PATCH /restaurants/{rid}/areas/{id}` renames. `DELETE /restaurants/{rid}/areas/{id}` → `204`; its tables stay, without an area.
+- ✅ `POST /restaurants/{rid}/tables` with `{ label (1–20), seats? (1–99), areaId?, isActive? }` → `201` table with a new token. `PATCH /restaurants/{rid}/tables/{id}` changes any of those. `409 TABLE_LABEL_TAKEN` when another live table of the restaurant has the label; `400` on `areaId` for an area that is not the restaurant's. Deactivating a table whose session is open or waiting for its bill is `409 TABLE_HAS_LIVE_SESSION`, and so is `DELETE /restaurants/{rid}/tables/{id}` (→ `204` otherwise). Audited without the token.
+- ✅ `POST /restaurants/{rid}/tables/{id}/regenerate-qr` → `200` table with a new token; codes already printed stop working at once.
+- ✅ `GET /restaurants/{rid}/tables/{id}/qr.svg` → `image/svg+xml`, `no-store`: the code for `{DINER_PUBLIC_URL}/t/{token}`, error correction M, 4-module quiet zone.
+- ✅ `GET /restaurants/{rid}/tables/qr.pdf?layout=a6|a4x4&tableIds=a,b` → `application/pdf`, `attachment; filename="tables-qr-{layout}.pdf"`, `no-store`. `a6` (default) is one tent per page, `a4x4` four per A4 page. Without `tableIds`, every active table in floor order; with it, those tables (at most 200, inactive ones too); an unknown or deleted table is `400` on `tableIds`; no table to print is `409 CONFLICT`. The logo prints once its PNG copy exists (queued when the logo is attached).
+- Deviation (ADR-043): the table routes keep `/restaurants/{rid}` in front (planned as `/tables/{id}/…`), and the floor list is added.
 
 **Staff and floor**
 - `GET /restaurants/{rid}/live` — tables with session summaries, pending rounds, open calls, bill requests
