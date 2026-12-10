@@ -1,5 +1,9 @@
 # HANDOFF — the one file to read first
 
+> **Out of date: Phase 2 is under way.** Read the current copy on `phase/02-restaurant-menu`
+> (`git fetch origin && git show origin/phase/02-restaurant-menu:docs/HANDOFF.md`) and follow
+> that instead. This note goes when the Phase 2 PR merges.
+
 This is the central record of the project: what is done, what is next, how to set up, the rules,
 the risks and what only the owner can do. Any session, on any day, starts here and can continue
 where the last one stopped with no chat history.
