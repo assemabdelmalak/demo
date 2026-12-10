@@ -242,16 +242,21 @@ In short:
 
 ### 6.5 Publish
 
-1. `POST /v1/restaurants/{rid}/menu/publish` → `menu.publish` job.
-2. The job builds `snapshot` (diner JSON) and `ai_context_text`, hashes them, inserts into `menu_versions`, and sets the pointer.
-3. It warms Valkey, calls the diner revalidate webhook (`/api/revalidate` with a secret, tag `menu:{rid}`), and emits `menu.published`.
+As built (P2-T08.a, ADR-041): publishing runs **in the request**, not as a `menu.publish` job. A snapshot of a few hundred dishes takes milliseconds, and the owner sees the new version number, the stats and the diff at once.
+
+1. `POST /v1/restaurants/{rid}/menu/publish` opens its own `repeatable read` transaction (retried once on a serialisation failure), locks the restaurant row and reads the whole draft from one snapshot, so a change committed halfway can never pair old allergen rows with new ingredients, and two simultaneous publishes become the next two versions.
+2. In that transaction it builds `snapshot` (diner JSON) and `ai_context_text` with the pure builders in `packages/shared/src/menu/`, hashes the content, inserts into `menu_versions`, sets the pointer (and `live` for a draft restaurant), and writes the audit entry and the `menu.published` outbox event.
+3. After the commit it deletes the Valkey pointer key (before the event goes out, so a diner who refetches on it gets the new pointer), publishes the event, and calls the diner revalidate webhook (`POST {DINER_PUBLIC_URL}/api/revalidate` with `x-revalidate-secret`, tag `menu:{rid}`, 2 s timeout). A failure there is logged and never fails the publish: the version is already durable and the caches expire within 15 s.
+
+The seed publishes with the same code (`publishMenuVersion` in `packages/db`). The `menu.publish` queue stays declared but unused; it may carry warm-up work later. The diner's `/api/revalidate` route arrives with the cached menu pages (P3).
 
 ## 7. Data and caching strategy
 
 | Data | Source of truth | Cache | Invalidation |
 |---|---|---|---|
 | Published menu snapshot | `menu_versions.snapshot` | Cloudflare (immutable URL by version), Next.js tag cache, Valkey `menu:{rid}:v{n}` | New version → new URL; pointer cached 15 s |
-| Current version pointer | `restaurants.published_menu_version_id` | Valkey 15 s, Cloudflare 15 s | Publish deletes the key and purges the pointer URL |
+| Current version pointer | `restaurants.published_menu_version_id` | Valkey 15 s (`menu:{rid}:pointer`), Cloudflare 15 s | Publish deletes the key (P2-T08); the pointer URL and its Cloudflare purge arrive in P3 |
+| Menu preview (draft) | built from the draft on demand | Valkey `menu-preview:{token}`, 1 h | expires; never cached elsewhere (`no-store`) |
 | Item availability (86) | `menu_items.is_available` | Valkey set `avail:{rid}:unavailable` | Updated in the same request; socket event |
 | Session state | Postgres | none (fetched on demand, small) | `session.version` bump on every change |
 | Exchange rate | `restaurants.lbp_rate` (+ history) | inside snapshot and availability payload | Rate change publishes a lightweight `restaurant.settings_changed` event; bill locks the rate at request time |

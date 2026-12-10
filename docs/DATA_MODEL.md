@@ -344,6 +344,8 @@ UNIQUE (restaurant_id, version)
 
 RLS allows public read of the row referenced by a live restaurant's `published_menu_version_id`, inside `withPublic()` only (`app.public = 'on'`, ADR-022). There is no separate database role for public reads. Published versions are immutable: the application roles may insert and read them, never update or delete.
 
+As built (P2-T08.a, ADR-041): `snapshot_hash` is the sha256 of the canonical JSON of the snapshot **without** `version` and `publishedAt`, so two versions with the same content have the same hash, and "unpublished changes" means the draft's hash differs from the published one's. Publishing owns `restaurants.status` and `published_menu_version_id`: the first publish sets a draft restaurant `live`; a suspended one stays suspended.
+
 ---
 
 ## 6. Tables and QR
@@ -685,33 +687,44 @@ key text pk, scope text, response jsonb, status_code int, created_at  -- TTL 24h
 ```jsonc
 {
   "schema": 1,
-  "restaurant": { "id": "…", "slug": "beit-tayta", "name": {"ar":"…","en":"…"}, "logo": {…variants}, "theme": {…},
+  "restaurant": { "id": "…", "slug": "beit-tayta", "name": {"ar":"…","en":"…"}, "description": {…}, "address": {…},
+                  "city": "Beirut", "phone": "…", "whatsappNumber": "…", "instagramHandle": "…",
+                  "logo": { "width": 800, "height": 800, "thumbhash": "…", "variants": [ { "format": "webp", "width": 320, "key": "…" } ] },
+                  "cover": null, "theme": {…}, "timezone": "Asia/Beirut",
                   "locales": ["en","ar"], "defaultLocale": "en",
-                  "currency": { "base": "USD", "showSecondary": true, "lbpRate": 89500, "rounding": {"step":5000,"mode":"nearest"} },
-                  "service": { "bps": 1000, "label": {…} }, "tax": { "bps": 1100, "inclusive": true },
-                  "orderingMode": "diner_with_approval", "groupOrdering": true, "ai": { "enabled": true, "name": {…} } },
+                  "currency": { "base": "USD", "showSecondary": true, "rounding": {"step":5000,"mode":"nearest"} },
+                  "service": { "bps": 1000, "label": {…} }, "tax": { "bps": 1100, "inclusive": true, "appliesToService": true },
+                  "orderingMode": "diner_with_approval", "groupOrdering": true, "openingHours": […] },
   "categories": [ { "id": "…", "name": {…}, "description": {…}, "schedule": null, "itemIds": ["…"] } ],
   "items": {
     "<itemId>": {
       "id": "…", "token": "D12",                      // short stable token per version for AI/UI
-      "name": {…}, "description": {…}, "image": { "thumbhash": "…", "variants": […] },
+      "categoryId": "…", "name": {…}, "description": {…}, "image": { "width": …, "height": …, "thumbhash": "…", "variants": […] },
       "price": 650, "variants": [ { "id": "…", "name": {…}, "price": 650, "default": true } ],
       "spice": 1, "calories": null, "diets": ["vegan"], "tags": ["popular"],
-      "ingredients": [ { "id": "…", "name": {…}, "removable": true } ],
+      "ingredients": [ { "id": "…", "name": {…}, "key": true, "removable": true } ],
       "modifierGroupIds": ["…"],
       "allergens": {                                    // ALREADY FILTERED: unconfirmed ⇒ "unknown"
         "confirmedAt": "2026-10-12T09:30:00Z",          // null if never fully confirmed
         "statuses": { "gluten": "contains", "sesame": "free", "milk": "unknown", … all 14 },
-        "notes": {…}
+        "notes": { "sesame": {"en":"…"} }                // per allergen; empty unless confirmed
       },
       "schedule": null
     }
   },
-  "modifierGroups": { "<groupId>": { "id": "…", "name": {…}, "min": 0, "max": 1,
-                      "options": [ { "id": "…", "name": {…}, "delta": 300, "addsAllergens": ["milk"], "addsConfirmed": true } ] } },
+  "modifierGroups": { "<groupId>": { "id": "…", "token": "G2", "name": {…}, "min": 0, "max": 1,
+                      "options": [ { "id": "…", "name": {…}, "delta": 300, "default": false, "addsAllergens": ["milk"], "addsConfirmed": true } ] } },
   "faq": [ { "q": {…}, "a": {…} } ],
   "publishedAt": "…", "version": 7
 }
 ```
+
+**As built (P2-T08.a, ADR-041).** The schema is `menuSnapshotSchema` in `packages/shared/src/menu/snapshot.ts`; `buildMenuSnapshot` builds it from the draft, the same function for the API and the seed. Deviations from the first sketch above:
+- **Live facts are left out**: the exchange rate (`lbpRate`) and the assistant switch (`ai`). The rate changes at once (ADR-037) and the assistant has a kill switch (P7); both are read live (`/availability`, P3), so neither needs a new version. So is "sold out" (P2-T09).
+- **Images are CDN keys, not URLs**, with their width and height, so a new CDN host needs no new version.
+- **Allergen notes are per allergen** (`{ [code]: LocalizedText }`) and only while the confirmation stands; a dish whose confirmation does not stand (ADR-039: confirmed, not flagged, all 14 rows confirmed, fingerprint unchanged) publishes all 14 as `unknown` and no notes.
+- An option publishes `addsAllergens` only when its impact is confirmed (`addsConfirmed`); otherwise an empty list.
+- Ingredients carry `key`; dishes carry `categoryId`; groups get `G1…Gn` tokens in the order dishes first use them.
+- Hidden categories and dishes, empty categories, and groups no published dish uses are left out. Suggestions, positions, stations and every other working field never appear.
 
 **Token assignment.** `D1..Dn` are assigned in menu order at publish. They are stable within a version only. The AI and UI use tokens; the server maps tokens to IDs.

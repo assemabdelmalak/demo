@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a and P2-T07.b done 2026-12-10; next: P2-T08.a** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b and P2-T08.a done 2026-12-10; next: P2-T08.b** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -80,8 +80,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T05 + P2-T06 Modifier groups, options, ingredients | ✅ CI green ([CI 165](https://github.com/assemabdelmalak/demo/actions/runs/48429243647), [Docker 122](https://github.com/assemabdelmalak/demo/actions/runs/48429243670), [Lighthouse 41](https://github.com/assemabdelmalak/demo/actions/runs/48429243777)) | Done 2026-12-09, see §12; ADR-038 (T05 and T06 section); migration `0010` |
 | P2-T07.a Allergen API and seed | ✅ CI green ([CI 171](https://github.com/assemabdelmalak/demo/actions/runs/48438287487), [Docker 128](https://github.com/assemabdelmalak/demo/actions/runs/48438287449), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.a section); no migration |
 | P2-T07.b Allergen tab, confirm modal, matrix | ✅ CI green ([CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.b section); migration `0011` |
-| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ⬜ next | ADR-041 |
-| P2-T08.b Publish bar and dialog, versions, diner preview page | ⬜ | |
+| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ✅ (CI pending) | Done 2026-12-10, see §12; ADR-041 |
+| P2-T08.b Publish bar and dialog, versions, diner preview page | ⬜ next | ADR-041 |
 | P2-T09 Live availability | ⬜ | ADR-042 |
 | P2-T10.a Tables, areas, QR SVG and PDF | ⬜ | ADR-043; Arabic PDF check first |
 | P2-T10.b Tables screens and print dialog | ⬜ | |
@@ -120,26 +120,32 @@ nothing. CI and Docker green on the code head.
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T08.a** The snapshot builder, publish, public versions and preview, and the seed
-   publishing v1 (`docs/plans/phase-02-plan.md` §P2‑T08 .a; read ADR-041 in the plan,
-   ADR-039 (every section; its snapshot rule is binding) and `docs/ALLERGEN_SAFETY.md` §3 and
-   §4 first).
-   - **The snapshot rule is already written:** `allergenConfirmationStands` in
-     `packages/shared/src/allergens.ts` is the one test of "confirmed" (confirmed, no review
-     flag, 14 rows chosen and confirmed, stored fingerprint equal to the current one). The
-     console and the API already use it; the snapshot must use the same function, publish
-     every status of a dish that fails it as `unknown`, and leave its notes out.
-   - Unconfirmed option impact is published empty; no `suggested_*` keys reach the snapshot;
-     hidden dishes and categories are left out; only ready images.
-   - Every allergen status or note save moves the dish's `content_version` (ADR-039, T07.a),
-     so allergen work counts as an unpublished change. T08.b's publish bar should say so in
-     words an owner recognises.
-   - The seed changes of ADR-041 (v1 with a fixed ID and time; seeding twice still writes
-     nothing; "publish pending" gone).
-   - Tests as the plan lists them (unit, integration; the E2E for publish and preview in en and
-     ar comes with T08.b's screens).
+1. **P2-T08.b** The publish bar and dialog, the versions list, the Preview button and the
+   diner's preview page (`docs/plans/phase-02-plan.md` §P2‑T08 .b; read ADR-041 in
+   `docs/DECISIONS.md` and API.md §4 "Preview and publish" first). The API is done (T08.a):
+   - **Publish bar** ("Published v3 · unpublished changes"): `GET …/menu/draft` gives
+     `restaurantStatus`, `current` (null before the first publish) and `unpublishedChanges`
+     (a hash comparison, so an undone change shows nothing to publish). Allergen work counts
+     as a change (it changes what diners see); say so in words an owner recognises.
+   - **Publish dialog:** the same response's `draft.stats` (dishes, categories, dishes whose
+     allergens diners will see as "Not confirmed — ask staff", missing translations) and
+     `draft.diff` (added, removed, price changes). Show the ALLERGEN_SAFETY §3.9 warning when
+     `unconfirmedAllergenItems > 0`. `POST …/menu/publish` with an `Idempotency-Key` (keep it
+     until the outcome is final, ADR-046); `409 MENU_EMPTY` needs its own message. A publish
+     always creates a version, even with nothing changed: show "Nothing to publish" from
+     `unpublishedChanges` rather than relying on the API to refuse.
+   - **Versions list:** `GET …/menu/versions` (cursor = version number), `current` marks the
+     live one.
+   - **Preview:** `POST …/menu/previews` → `{ token, expiresAt }`; open the diner's
+     `/preview/{token}` (new: `apps/diner/src/app/preview/[token]/page.tsx`, a plain list with a
+     "Preview, not published" banner, `noindex`, `Referrer-Policy: no-referrer`; reads
+     `GET /v1/public/menu-previews/{token}`, `404 PREVIEW_EXPIRED` after an hour). Its path is
+     already masked in logs (`/preview/…`).
+   - The seeded restaurant is now **live** with v1 published (the seed does it); a new
+     restaurant stays a draft until its first publish.
+   - Tests: the E2E for publish and preview in en and ar, at 360 px, with axe.
 2. Then one sub-task per session in the plan's order:
-   T08.b → T09 → T10.a → T10.b → T11 → security review → docs pass, acceptance audit
+   T09 → T10.a → T10.b → T11 → security review → docs pass, acceptance audit
    and the Phase 2 PR (Demo checkpoint P2).
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
@@ -186,9 +192,9 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T07.b
-  (session branch `ccr-2262e4c9-vhmjgj`, identical to it; it contains all of
-  `ccr-5f7d81e2-hsvv71`). Start P2-T08.a from `origin/phase/02-restaurant-menu`.
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T08.a
+  (session branch `ccr-2262e4c9-vhmjgj`, identical to it). Start P2-T08.b from
+  `origin/phase/02-restaurant-menu`.
 - **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
   "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
   on `origin/phase/02-restaurant-menu` (or a newer session branch) before choosing its task.
@@ -571,8 +577,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 - **New in P2-T04.a:**
   - `reconcileAllergenConfirmation` protects only the writes that call it. T05 to T07, import
     (P6) and translation jobs must call it on every change to a description, ingredient, attached
-    group, option impact, status or note. The snapshot rule of ADR-039 (T08) is the backstop;
-    until T08 nothing is published, so diners cannot see a stale confirmation yet.
+    group, option impact, status or note. The snapshot rule of ADR-039 is the backstop: since
+    P2-T08.a every publish re-checks each dish's fingerprint and publishes a stale
+    confirmation as 14 × `unknown`.
   - A new kind of data that a confirmation vouches for needs a line in the canonical form
     (`allergenBasisCanonical`), a `format` bump (which asks for every confirmation again) and a
     row in `menu-allergens.int.test.ts`.
@@ -660,6 +667,27 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     limit after pushing the code but before its last fix and the docs; this session redid
     both from its transcript. Push after every commit, not only at the end.
 
+- **New in P2-T08.a:**
+  - Every publish logs a warning ("diner revalidation refused" or "failed") until the diner's
+    `/api/revalidate` route exists (P3). Nothing breaks: the publish has committed by then,
+    the call gives up after 2 s, and the diner app reads no published menu yet.
+  - The pointer key `menu:{rid}:pointer` is cleared after each publish but nothing reads it yet
+    (the diner's resolver comes in P3). The CDN purge of ADR-033 is not built either (P3).
+  - A publish always creates a version, even when nothing changed (the owner asked for a
+    publish). Only the seed skips an unchanged menu. T08.b's bar says "Nothing to publish" from
+    the draft summary.
+  - An older version answers `410 GONE` with the current number, and the diner (P3) must
+    follow it to the current version rather than show an error. Already an owner item
+    (`docs/PROGRESS.md` "Needs owner").
+  - The preview token is a credential: anyone with the link sees the draft for an hour, and
+    there is no way to cancel it early. Its path is masked in logs; the page will send no
+    referrer.
+  - A publish holds the restaurant row's lock while it reads the whole draft, so a second
+    publish, and the menu edits that take the same lock (ADR-038), wait for it. That takes
+    milliseconds for a menu of a few hundred dishes; measure it in the P3 load tests.
+  - Unavailable options in a required group are not warned about yet (the plan puts that
+    warning in T09).
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -701,6 +729,43 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-10 — P2-T08.a publish, versions and preview (API) · branch `ccr-2262e4c9-vhmjgj`
+- **What now works:** an owner or manager can publish the menu (`POST …/menu/publish`): the
+  API reads the whole draft in one consistent view, builds the snapshot diners will get, stores
+  it as the next version, points the restaurant at it and makes the restaurant live (a
+  suspended one stays suspended). A menu with no visible dish is refused ("Add a visible dish
+  before publishing the menu"). `GET …/menu/draft` says what a publish would contain (counts,
+  added and removed dishes, price changes) and whether anything changed since the last one;
+  `GET …/menu/versions` lists the versions. `POST …/menu/previews` makes a link to the draft
+  that works for an hour. Anyone can read the current version at
+  `/v1/public/menus/{restaurant}/versions/{n}` (cached for good, with an ETag); an older one
+  answers "gone" with the current number. Seeding now publishes Beit Tayta's menu as v1, so
+  the demo restaurant is live; seeding twice still writes nothing.
+- **Allergens in the snapshot:** only statuses that pass `allergenConfirmationStands` (the same
+  test the console uses) are published; any other dish publishes all 14 as `unknown` with no
+  notes, and its option impacts empty. No suggestion, no hidden dish or category and no
+  unprocessed image reaches it. A test checks the seeded v1 against SEED_DATA's confirmed dishes.
+- **Built:** the snapshot, AI context, diff and counts in `packages/shared/menu` (`b2488d9`); the
+  publish query with its REPEATABLE READ transaction, the lock and one retry
+  (`65feeb9`); the DTOs, the `menu.published` event and the log masking of preview links
+  (`310c803`); the draft summary (`f88e6a9`); the API routes, preview store and diner
+  revalidation (`6c83037`); the seed's v1 (`269390d`); ADR-041 written up in DECISIONS, and
+  DATA_MODEL, ARCHITECTURE §6.5 and §7, API.md, SEED_DATA and the plan brought in line.
+- **Choices (ADR-041):** publish runs in the request, not the worker (a few hundred dishes take
+  well under a second, and the owner sees the outcome at once); a publish always makes a
+  version; the snapshot's hash leaves out the version and time, so the seed and the console can
+  tell "nothing changed"; old versions answer 410 with the current number rather than serving
+  stale prices.
+- **Checked by breaking it:** with the retry turned off, the test of two simultaneous publishes
+  fails with PostgreSQL's "could not serialize access"; with it on they become two versions in
+  order.
+- **Tests:** unit 1383 (shared 778, console 229, api 123, ui 86, config 64, worker 45, db 37,
+  mail 10, diner 6, storage 3, api-client 2); integration api 225, db 94, worker 26, storage 8,
+  config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI); Playwright
+  Playwright (result pending); seeding twice writes nothing.
+- **CI:** (CI pending). The phase branch was fast-forwarded to the commit that records these links.
+- **Session:** https://claude.ai/code/session_01YNpMivE6hx972ySDb5nknZ
 
 ### 2026-12-10 — P2-T07.b the allergen screens · branches `ccr-5f7d81e2-hsvv71`, then `ccr-2262e4c9-vhmjgj`
 - **What now works:** the dish drawer has an Allergens tab: the 14 allergens with their icons,

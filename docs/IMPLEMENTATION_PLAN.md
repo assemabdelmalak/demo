@@ -307,7 +307,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - `pnpm db:seed` implementing SEED fully: org, users, restaurant, settings, areas, tables, stations, modifier groups, items, ingredients, allergen rows with confirmations as specified, FAQ.
 - Deterministic IDs. Idempotent.
 - `--with-session` flag.
-- Publishing v1 is done by calling the publish service once P2-T08 exists; until then the seed prints "publish pending".
+- Publishing v1 is done by calling the publish service once P2-T08 exists; until then the seed prints "publish pending". (Done in P2-T08.a, ADR-041: the seed publishes v1 itself.)
 
 **Accept:** running the seed twice gives the same state, with no duplicates.
 
@@ -435,13 +435,13 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
   - invalidates Valkey;
   - calls the diner revalidate webhook (secret);
   - emits `menu.published`.
-- **Preview:** `GET …/preview-snapshot` renders in the diner app at `/preview/{token}` (signed, 1 h).
+- **Preview:** `GET …/preview-snapshot` renders in the diner app at `/preview/{token}` (signed, 1 h). As built (ADR-041): `POST …/menu/previews` keeps the draft snapshot in Valkey for 1 h under a random token, read through `GET /v1/public/menu-previews/{token}`; no signing secret. `GET …/menu/draft` gives the dialog its stats and diff.
 - **Console:** a "Publish" button with a stats summary and warnings (AS §3.9).
 
 **Accept:**
 - Seed publish creates v1.
 - Editing a price and publishing creates v2.
-- The old version URL still serves v1 (immutable).
+- The old version URL still serves v1 (immutable). Changed by ADR-041: an older version answers `410 GONE` with the current number (`no-store`), so a corrected allergen fact is never served again from our servers; the current version's URL is immutable.
 
 **Test:** unit (snapshot builder rules; AI context excludes allergen statuses). Integration (publish flow).
 

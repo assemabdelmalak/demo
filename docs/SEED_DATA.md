@@ -6,7 +6,7 @@ Fictional restaurant used for local development, E2E tests, AI evals and sales d
 
 `pnpm db:seed` must be idempotent: upsert by deterministic IDs. It publishes version 1 at the end.
 
-**As built (P1-T08, ADR-033).** `pnpm db:seed [--with-session]` (code in `packages/db/src/seed/`) writes only rows that differ, so a second run changes nothing; it needs the API's `BETTER_AUTH_SECRET` and refuses `APP_ENV=production`. Publishing needs the publish service (P2-T08): until then the seed prints "publish pending" and the restaurant stays `draft`, invisible to diners. Dish photos (P2-T02.c): the seed copies the two committed photos to storage and points hummus and knefeh at them; without the `S3_*` variables it leaves them out and says so. Seeded rows bypass the API, so they produce no audit entries or outbox events.
+**As built (P1-T08, ADR-033).** `pnpm db:seed [--with-session]` (code in `packages/db/src/seed/`) writes only rows that differ, so a second run changes nothing; it needs the API's `BETTER_AUTH_SECRET` and refuses `APP_ENV=production`. It then publishes the menu with the publish code (P2-T08.a, ADR-041): v1 with a fixed ID and time, which makes the restaurant `live`, and later a new version only when the menu differs from the published one (so a second run still writes nothing). The restaurant upsert never writes `status` or the published pointer, which publishing owns. The four unconfirmed dishes publish all 14 allergens as `unknown`. Dish photos (P2-T02.c): the seed copies the two committed photos to storage and points hummus and knefeh at them; without the `S3_*` variables it leaves them out and says so. Seeded rows bypass the API, so they produce no audit entries or outbox events.
 
 ## Organization and users
 
