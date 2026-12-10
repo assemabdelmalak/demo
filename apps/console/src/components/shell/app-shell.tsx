@@ -12,6 +12,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { UnsavedChangesProvider } from '@/components/unsaved/unsaved-changes';
 import { adminLinkFor, NAV_ITEMS, type NavItem, ownerNavItems, type Shell } from '@/lib/navigation';
 import { type ShellContext } from '@/lib/session.server';
+import { SWITCH_PATH } from '@/lib/team';
 import { parseConsoleTheme, THEME_COOKIE } from '@/lib/theme';
 
 type ShellProps =
@@ -87,7 +88,11 @@ export async function AppShell({
         </div>
         <LanguageSwitch />
         <ThemeToggle initial={theme} compact />
-        <UserMenu name={me.user.name} email={me.user.email} />
+        <UserMenu
+          name={me.user.name}
+          email={me.user.email}
+          switchHref={me.session.staffDeviceId ? SWITCH_PATH : undefined}
+        />
       </header>
       <div className="flex flex-1">
         <aside className="hidden w-60 shrink-0 flex-col gap-3 border-e border-border p-3 md:flex">

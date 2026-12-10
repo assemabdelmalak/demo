@@ -16,8 +16,19 @@ import {
 
 import { useSignOut } from './use-sign-out';
 
-/** The signed-in person's menu: who they are, two-factor settings and sign out. */
-export function UserMenu({ name, email }: { name: string; email: string }) {
+/**
+ * The signed-in person's menu: who they are, two-factor settings and sign out. On a shared
+ * tablet (a PIN session) it also leads back to the switch page, for the next person.
+ */
+export function UserMenu({
+  name,
+  email,
+  switchHref,
+}: {
+  name: string;
+  email: string;
+  switchHref?: string | undefined;
+}) {
   const t = useTranslations('shell');
   const router = useRouter();
   const { signOut, failed } = useSignOut();
@@ -47,6 +58,15 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
             {t.rich('signedInAs', { address: email, email: (chunks) => <bdi>{chunks}</bdi> })}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          {switchHref ? (
+            <DropdownMenuItem
+              onSelect={() => {
+                router.push(switchHref);
+              }}
+            >
+              {t('switchPerson')}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             onSelect={() => {
               router.push('/two-factor');
