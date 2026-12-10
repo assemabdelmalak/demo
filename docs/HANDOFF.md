@@ -80,7 +80,7 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T05 + P2-T06 Modifier groups, options, ingredients | ✅ CI green ([CI 165](https://github.com/assemabdelmalak/demo/actions/runs/48429243647), [Docker 122](https://github.com/assemabdelmalak/demo/actions/runs/48429243670), [Lighthouse 41](https://github.com/assemabdelmalak/demo/actions/runs/48429243777)) | Done 2026-12-09, see §12; ADR-038 (T05 and T06 section); migration `0010` |
 | P2-T07.a Allergen API and seed | ✅ CI green ([CI 171](https://github.com/assemabdelmalak/demo/actions/runs/48438287487), [Docker 128](https://github.com/assemabdelmalak/demo/actions/runs/48438287449), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.a section); no migration |
 | P2-T07.b Allergen tab, confirm modal, matrix | ✅ CI green ([CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.b section); migration `0011` |
-| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ✅ CI green ([CI 187](https://github.com/assemabdelmalak/demo/actions/runs/48562946737), [Docker 144](https://github.com/assemabdelmalak/demo/actions/runs/48562946637)) | Done 2026-12-10, see §12; ADR-041 |
+| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ✅ CI green ([CI 191](https://github.com/assemabdelmalak/demo/actions/runs/48574935394), [Docker 148](https://github.com/assemabdelmalak/demo/actions/runs/48574935753)) | Done 2026-12-10, see §12; ADR-041 |
 | P2-T08.b Publish bar and dialog, versions, diner preview page | ⬜ next | ADR-041 |
 | P2-T09 Live availability | ⬜ | ADR-042 |
 | P2-T10.a Tables, areas, QR SVG and PDF | ⬜ | ADR-043; Arabic PDF check first |
@@ -772,12 +772,16 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
   preview link can always be cancelled" → each restaurant's open links are listed
   (`GET …/menu/previews`, no tokens) and any can be cancelled at once
   (`DELETE …/menu/previews/{id}`), at most 20 open; creating and cancelling are audited.
+  Tests after them: integration api 227 (+2: list and cancel with another organisation refused
+  and expired links pruned; the 20-link limit), db 94 (the unchanged and undone cases replace
+  "skips only when asked"); unit 1383 unchanged.
 - **Tests:** unit 1383 (shared 778, console 229, api 123, ui 86, config 64, worker 45, db 37,
   mail 10, diner 6, storage 3, api-client 2); integration api 225, db 94, worker 26, storage 8,
   config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI); Playwright
   76 (unchanged: the publish and preview screens and their E2E come in T08.b; the seeded
   restaurant now being live broke none of them); seeding twice writes nothing.
-- **CI:** [CI 187](https://github.com/assemabdelmalak/demo/actions/runs/48562946737), [Docker 144](https://github.com/assemabdelmalak/demo/actions/runs/48562946637). The phase branch was fast-forwarded to the commit that records these links.
+- **CI:** [CI 187](https://github.com/assemabdelmalak/demo/actions/runs/48562946737), [Docker 144](https://github.com/assemabdelmalak/demo/actions/runs/48562946637) for the first version; [CI 191](https://github.com/assemabdelmalak/demo/actions/runs/48574935394), [Docker 148](https://github.com/assemabdelmalak/demo/actions/runs/48574935753) after the owner's decisions. The phase branch
+  was fast-forwarded to the commit that records these links.
 - **Session:** https://claude.ai/code/session_01YNpMivE6hx972ySDb5nknZ
 
 ### 2026-12-10 — P2-T07.b the allergen screens · branches `ccr-5f7d81e2-hsvv71`, then `ccr-2262e4c9-vhmjgj`
