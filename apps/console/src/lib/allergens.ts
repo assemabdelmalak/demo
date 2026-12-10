@@ -8,6 +8,7 @@ import {
   LOCALES,
 } from '@radd/shared';
 
+import { type Failure, isCode } from './auth-errors';
 import { localizedFromForm, type LocalizedForm, localizedToForm } from './restaurant-settings';
 
 export type DishAllergens = components['schemas']['DishAllergensDto'];
@@ -16,6 +17,19 @@ export type AllergenMatrix = components['schemas']['AllergenMatrixDto'];
 export type AllergenSuggestion = NonNullable<DishAllergen['suggestion']>;
 export type SetAllergensBody = components['schemas']['SetDishAllergensDto'];
 export type MatrixFilter = 'needs_confirmation' | 'confirmed' | 'has_unknown';
+
+/**
+ * The message for a confirmation the API refused because of the dish itself, after which the
+ * screen reloads it; null for any other failure, which the dialog shows in place. An incomplete
+ * dish gets its own message: the reload marks each allergen still without a status, so the
+ * message points at them. The screens only offer Confirm once all 14 are chosen, so this is the
+ * API's backstop rather than an everyday path.
+ */
+export function confirmRefusal(failure: Failure): 'incompleteToast' | 'changedToast' | null {
+  if (isCode(failure, 'ALLERGENS_INCOMPLETE')) return 'incompleteToast';
+  if (isCode(failure, 'ALLERGENS_CHANGED') || isCode(failure, 'NOT_FOUND')) return 'changedToast';
+  return null;
+}
 
 /** The matrix's filters, in the order its chips show them (AS §3.8). */
 export const MATRIX_FILTERS: readonly MatrixFilter[] = [

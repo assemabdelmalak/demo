@@ -22,8 +22,8 @@ import { useConfirmDishAllergens } from './use-allergens-api';
 
 import { FailureAlert } from '@/components/auth/form-messages';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
-import { byStatus, consoleLocale, type DishAllergens } from '@/lib/allergens';
-import { type Failure, isCode } from '@/lib/auth-errors';
+import { byStatus, confirmRefusal, consoleLocale, type DishAllergens } from '@/lib/allergens';
+import { type Failure } from '@/lib/auth-errors';
 import { localizedName } from '@/lib/menu-categories';
 
 /**
@@ -80,12 +80,9 @@ export function ConfirmAllergensDialog({
       return;
     }
     if (signedOut(result.failure)) return;
-    if (
-      isCode(result.failure, 'ALLERGENS_CHANGED') ||
-      isCode(result.failure, 'ALLERGENS_INCOMPLETE') ||
-      isCode(result.failure, 'NOT_FOUND')
-    ) {
-      toast({ title: t('changedToast'), tone: 'danger' });
+    const refusal = confirmRefusal(result.failure);
+    if (refusal) {
+      toast({ title: t(refusal), tone: 'danger' });
       reset();
       await onStale(dish.itemId);
       return;

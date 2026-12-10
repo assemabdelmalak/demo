@@ -1087,6 +1087,7 @@
     "cancel": "Cancel",
     "confirmedToast": "Allergens of {name} confirmed. Publish your menu to show them to diners.",
     "changedToast": "This dish changed since you opened it. Check its allergens again, then confirm.",
+    "incompleteToast": "Some allergens have no status yet: they are marked \"No status yet\". Choose one for each, then confirm.",
     "allergenChange": {
       "description": "the description",
       "ingredients": "the ingredients",

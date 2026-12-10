@@ -8,6 +8,7 @@ import {
   chosenCount,
   clampPosition,
   CONFIRM_COLUMN,
+  confirmRefusal,
   consoleLocale,
   type DishAllergen,
   type DishAllergens,
@@ -249,6 +250,22 @@ describe('the confirmation summary', () => {
     expect(groups.map((group) => group.status)).toEqual(['contains', 'free', 'unknown']);
     expect(groups[0]?.allergens).toEqual(['gluten', 'sesame']);
     expect(groups.flatMap((group) => group.allergens)).toHaveLength(14);
+  });
+});
+
+describe('a refused confirmation', () => {
+  const code = (value: string) => ({ kind: 'code', code: value, status: 409 }) as const;
+
+  it('says the dish changed, or that statuses are missing, before the screen reloads it', () => {
+    expect(confirmRefusal(code('ALLERGENS_CHANGED'))).toBe('changedToast');
+    expect(confirmRefusal({ ...code('NOT_FOUND'), status: 404 })).toBe('changedToast');
+    expect(confirmRefusal(code('ALLERGENS_INCOMPLETE'))).toBe('incompleteToast');
+  });
+
+  it('leaves any other failure to the dialog', () => {
+    expect(confirmRefusal(code('VALIDATION_FAILED'))).toBeNull();
+    expect(confirmRefusal({ kind: 'network' })).toBeNull();
+    expect(confirmRefusal({ kind: 'rate-limited', retryAfterSeconds: 3 })).toBeNull();
   });
 });
 
