@@ -61,7 +61,11 @@ export type ValidationField =
   | 'areaName'
   | 'tableLabel'
   | 'tableSeats'
-  | 'tableArea';
+  | 'tableArea'
+  // Team (P2-T11.b)
+  | 'displayName'
+  | 'pin'
+  | 'deviceName';
 
 /**
  * Translates a react-hook-form error. The zod resolver puts the issue code (`too_small`,
