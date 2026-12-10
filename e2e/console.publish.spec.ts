@@ -125,7 +125,8 @@ test.describe('publish and preview @smoke', () => {
       exact: true,
     });
     await expect(nothing).toHaveAttribute('aria-disabled', 'true');
-    await nothing.click();
+    // Playwright counts aria-disabled as disabled; a forced click shows that it opens nothing.
+    await nothing.click({ force: true });
     await expect(page.getByRole('dialog')).toBeHidden();
 
     // A new price is a change diners don't see yet, listed in the dialog.
