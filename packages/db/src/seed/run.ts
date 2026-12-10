@@ -474,7 +474,6 @@ async function publishSeedMenu(
     publishMenuVersion({
       restaurantId: SEED_IDS.restaurant,
       publishedByUserId: SEED_IDS.users.owner,
-      onlyIfChanged: true,
       stamp: (version) => ({
         id: seedId('menu-version', String(version)),
         publishedAt: version === 1 ? SEED_EPOCH : now,

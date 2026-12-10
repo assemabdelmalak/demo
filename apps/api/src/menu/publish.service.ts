@@ -18,13 +18,17 @@ import {
   type MemberActor,
   menuCache,
   type MenuDraftSummary,
+  MAX_OPEN_MENU_PREVIEWS,
   type MenuPreviewCreated,
+  type MenuPreviewLink,
+  type MenuPreviewLinkList,
   menuPublishedPayloadSchema,
   type MenuVersionList,
   type MenuVersionView,
   type PublishMenuResult,
   realtimeRooms,
   type SnapshotStats,
+  uuidv7,
 } from '@radd/shared';
 
 import { AuditService } from '../audit/audit.service';
@@ -32,7 +36,7 @@ import { DB } from '../db/db.module';
 import { OutboxService } from '../outbox/outbox.service';
 import { VALKEY } from '../valkey/valkey.module';
 import { DinerRevalidator } from './diner-revalidator';
-import { MenuPreviewStore } from './menu-preview.store';
+import { MenuPreviewStore, newPreviewToken } from './menu-preview.store';
 
 const restaurantNotFound = () => new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
 
@@ -43,6 +47,16 @@ function statsOf(stored: Record<string, number>): SnapshotStats {
     categories: stored.categories ?? 0,
     unconfirmedAllergenItems: stored.unconfirmedAllergenItems ?? 0,
     missingTranslations: stored.missingTranslations ?? 0,
+  };
+}
+
+/** A link as listed: never its token, which only its creator received. */
+function toLinkView(link: MenuPreviewLink): MenuPreviewLink {
+  return {
+    id: link.id,
+    createdAt: link.createdAt,
+    expiresAt: link.expiresAt,
+    createdByUserId: link.createdByUserId,
   };
 }
 
@@ -61,7 +75,8 @@ function toVersionView(row: MenuVersionRow, currentId: string | null): MenuVersi
 /**
  * Publishing the menu (P2-T08, ADR-041). A publish runs in the request, in a `repeatable read`
  * transaction of its own retried once on a serialisation failure, so the snapshot comes from one
- * instant and two simultaneous publishes become the next two versions. The audit entry and the
+ * instant. A draft identical to the published version is refused (`NOTHING_TO_PUBLISH`), so of
+ * two simultaneous publishes of one change the second finds nothing left. The audit entry and the
  * `menu.published` event commit with the version. After the commit the cached pointer is
  * cleared, the event goes out, and the diner is asked to revalidate; none of these can fail the
  * publish, because the version is already durable.
@@ -86,8 +101,11 @@ export class PublishService {
       const result = await publishMenuVersion({ restaurantId, publishedByUserId: actor.userId });
       if (result.outcome === 'not_found') throw restaurantNotFound();
       if (result.outcome === 'empty') throw new DomainError('MENU_EMPTY');
-      // Only the seed asks to skip an unchanged menu; a member's publish always publishes.
-      if (result.outcome === 'unchanged') throw new Error('unexpected unchanged publish');
+      if (result.outcome === 'unchanged') {
+        throw new DomainError('NOTHING_TO_PUBLISH', {
+          detail: `Diners already see this menu as version ${String(result.version.version)}`,
+        });
+      }
 
       const { version } = result;
       await this.audit.record(
@@ -180,13 +198,62 @@ export class PublishService {
     };
   }
 
-  /** Stores the draft as it would publish now for an hour, behind a random link. */
+  /**
+   * Stores the draft as it would publish now for an hour, behind a random link, and audits it.
+   * The ID and token are chosen before the transaction, so its one retry rewrites the same link.
+   * A restaurant keeps at most `MAX_OPEN_MENU_PREVIEWS` open links: each is a way into the draft.
+   */
   async createPreview(actor: MemberActor, restaurantId: string): Promise<MenuPreviewCreated> {
     assertCan(actor, 'menu.edit');
-    const draft = await withSnapshotTransaction(this.handle.db, actor.organizationId, () =>
-      buildDraftSnapshot(restaurantId),
-    );
-    if (!draft) throw restaurantNotFound();
-    return this.previews.create(draft.content);
+    const id = uuidv7();
+    const token = newPreviewToken();
+    return withSnapshotTransaction(this.handle.db, actor.organizationId, async () => {
+      const draft = await buildDraftSnapshot(restaurantId);
+      if (!draft) throw restaurantNotFound();
+      const others = (await this.previews.open(restaurantId)).filter((link) => link.id !== id);
+      // Two links made at the same instant can both pass this check; the cap is a guard against
+      // a runaway client, not an exact count.
+      if (others.length >= MAX_OPEN_MENU_PREVIEWS) throw new DomainError('PREVIEW_LIMIT');
+      // Audited first: if the link cannot be stored, the entry rolls back with the transaction.
+      await this.audit.record(
+        { action: 'menu.preview.create', entityType: 'menu_preview', entityId: id },
+        { restaurantId },
+      );
+      return this.previews.create({
+        restaurantId,
+        id,
+        token,
+        snapshot: draft.content,
+        createdByUserId: actor.userId,
+      });
+    });
+  }
+
+  /** The restaurant's open preview links, newest first, without their tokens. */
+  async listPreviews(actor: MemberActor, restaurantId: string): Promise<MenuPreviewLinkList> {
+    assertCan(actor, 'menu.edit');
+    // The keys carry no tenant: the restaurant is checked under its tenant first.
+    if (!(await this.versions.restaurant(restaurantId))) throw restaurantNotFound();
+    return { items: (await this.previews.open(restaurantId)).map(toLinkView) };
+  }
+
+  /**
+   * Cancels an open preview link: its draft is deleted at once, so the link answers
+   * `PREVIEW_EXPIRED` from then on. A link that has already expired or been cancelled is
+   * already what the caller wants, so that answers 204 too, with nothing audited.
+   */
+  async cancelPreview(actor: MemberActor, restaurantId: string, id: string): Promise<void> {
+    assertCan(actor, 'menu.edit');
+    if (!(await this.versions.restaurant(restaurantId))) throw restaurantNotFound();
+    const link = await this.previews.find(restaurantId, id);
+    if (!link) return;
+    // Audited first: if the link cannot be deleted, the entry rolls back with the request.
+    await this.audit.record({
+      action: 'menu.preview.cancel',
+      entityType: 'menu_preview',
+      entityId: id,
+      before: toLinkView(link),
+    });
+    await this.previews.cancel(restaurantId, link);
   }
 }

@@ -236,13 +236,12 @@ export interface PublishMenuInput {
   publishedByUserId: string;
   /** The new version's ID and time, from its number. Default: a new UUIDv7 and now. */
   stamp?: (version: number) => { id?: string; publishedAt: Date };
-  /** Publish only if the draft differs from the published version (the seed, ADR-041). */
-  onlyIfChanged?: boolean;
 }
 
 export type PublishMenuResult =
   | { outcome: 'not_found' }
   | { outcome: 'empty' }
+  /** The draft is what diners already see; nothing was written. */
   | { outcome: 'unchanged'; version: MenuVersionRow }
   | {
       outcome: 'published';
@@ -258,7 +257,10 @@ export type PublishMenuResult =
  * the snapshot, the AI context and the stats, inserts the version, points the restaurant at it
  * and makes it live unless suspended. Run it inside `withSnapshotTransaction`; the caller adds
  * the audit entry and the `menu.published` event in the same transaction. An empty menu is
- * refused, because diners would scan a QR code into nothing.
+ * refused, because diners would scan a QR code into nothing, and so is a draft identical to the
+ * published version (the owner's decision, ADR-041): a version that changes nothing would only
+ * make the history harder to read. Of two simultaneous publishes of one change, the one retried
+ * after the lock therefore finds nothing left to publish.
  */
 export async function publishMenuVersion(input: PublishMenuInput): Promise<PublishMenuResult> {
   const loaded = await loadSnapshotDraft(input.restaurantId, { forUpdate: true });
@@ -270,7 +272,7 @@ export async function publishMenuVersion(input: PublishMenuInput): Promise<Publi
   const versions = new MenuVersionsRepository();
   const pointer = loaded.restaurant.publishedMenuVersionId;
   const current = pointer === null ? undefined : await versions.find(input.restaurantId, pointer);
-  if (input.onlyIfChanged && current?.snapshotHash === hash) {
+  if (current?.snapshotHash === hash) {
     const { snapshot: _snapshot, ...version } = current;
     return { outcome: 'unchanged', version };
   }

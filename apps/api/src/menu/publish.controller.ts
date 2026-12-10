@@ -1,10 +1,17 @@
-import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
-import { ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiHeader,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import {
   type MemberActor,
   type MenuDraftSummary,
   type MenuPreviewCreated,
+  type MenuPreviewLinkList,
   type MenuVersionList,
   type PublishMenuResult,
 } from '@radd/shared';
@@ -16,10 +23,12 @@ import {
 } from '../authz/access.decorators';
 import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
 import { RestaurantParamsDto } from '../restaurants/restaurants.dto';
+import { RestaurantChildParamsDto } from './menu.dto';
 import {
   ListMenuVersionsQueryDto,
   MenuDraftSummaryDto,
   MenuPreviewCreatedDto,
+  MenuPreviewLinkListDto,
   MenuVersionListDto,
   PublishMenuResultDto,
 } from './publish.dto';
@@ -37,7 +46,8 @@ export class PublishController {
 
   /**
    * Publishes the draft as the next version and makes a draft restaurant live. `409 MENU_EMPTY`
-   * when no visible dish is left. Dishes whose allergens are not confirmed publish as "Not
+   * when no visible dish is left; `409 NOTHING_TO_PUBLISH` when diners already see this draft
+   * (`GET …/menu/draft` says so beforehand as `unpublishedChanges: false`). Dishes whose allergens are not confirmed publish as "Not
    * confirmed — ask staff": `stats` counts them, and missing translations, as warnings.
    */
   @Post('publish')
@@ -80,7 +90,8 @@ export class PublishController {
 
   /**
    * Keeps the draft, as it would publish now, for one hour behind a random token; the diner's
-   * `/preview/{token}` page shows it (`GET /v1/public/menu-previews/{token}`).
+   * `/preview/{token}` page shows it (`GET /v1/public/menu-previews/{token}`). The token is in
+   * this answer only. `409 PREVIEW_LIMIT` while the restaurant has 20 open links.
    */
   @Post('previews')
   @RequirePermission('menu.edit')
@@ -93,5 +104,33 @@ export class PublishController {
     @Param() params: RestaurantParamsDto,
   ): Promise<MenuPreviewCreated> {
     return this.publishing.createPreview(actor, params.rid);
+  }
+
+  /** The open preview links, newest first, so any can be cancelled; tokens are not listed. */
+  @Get('previews')
+  @RequirePermission('menu.edit')
+  @ApiOkResponse({ type: MenuPreviewLinkListDto })
+  previews(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantParamsDto,
+  ): Promise<MenuPreviewLinkList> {
+    return this.publishing.listPreviews(actor, params.rid);
+  }
+
+  /**
+   * Cancels a preview link at once: it answers `PREVIEW_EXPIRED` from then on. 204 also for a
+   * link that has already expired or been cancelled.
+   */
+  @Delete('previews/:id')
+  @RequirePermission('menu.edit')
+  @Idempotent()
+  @HttpCode(204)
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiNoContentResponse()
+  async cancelPreview(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantChildParamsDto,
+  ): Promise<void> {
+    await this.publishing.cancelPreview(actor, params.rid, params.id);
   }
 }

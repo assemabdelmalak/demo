@@ -43,14 +43,18 @@ describe.skipIf(!runtime.ready)('publishMenuVersion (ADR-041)', () => {
   let app: DbHandle;
 
   const exec = (query: ReturnType<typeof sql>) => superuser.db.execute(query);
-  const publish = (options: { onlyIfChanged?: boolean; restaurantId?: string } = {}) =>
+  const publish = (restaurantId = RESTAURANT) =>
     withSnapshotTransaction(app.db, ORG, () =>
-      publishMenuVersion({
-        restaurantId: options.restaurantId ?? RESTAURANT,
-        publishedByUserId: OWNER,
-        onlyIfChanged: options.onlyIfChanged ?? false,
-      }),
+      publishMenuVersion({ restaurantId, publishedByUserId: OWNER }),
     );
+  /** A change diners would see, so the next publish has something to publish. */
+  let nudges = 0;
+  const nudge = async () => {
+    nudges += 1;
+    await exec(
+      sql`update restaurants set city = ${`Beirut ${String(nudges)}`} where id = ${RESTAURANT}`,
+    );
+  };
   async function restaurantState(id = RESTAURANT) {
     const result = await exec(sql`
       select r.status, v.version from restaurants r
@@ -81,6 +85,7 @@ describe.skipIf(!runtime.ready)('publishMenuVersion (ADR-041)', () => {
 
   it('publishes the next version, points the live restaurant at it and stores what it built', async () => {
     const before = await restaurantState();
+    await nudge();
     const result = published(await publish());
     const number = (before.version ?? 0) + 1;
     expect(result.version.version).toBe(number);
@@ -105,6 +110,7 @@ describe.skipIf(!runtime.ready)('publishMenuVersion (ADR-041)', () => {
   });
 
   it('publishes a price change as the next version and leaves the last one as it was', async () => {
+    await nudge();
     const first = published(await publish());
     await exec(sql`update menu_items set base_price_minor = 650 where id = ${HUMMUS}`);
     const second = published(await publish());
@@ -122,15 +128,23 @@ describe.skipIf(!runtime.ready)('publishMenuVersion (ADR-041)', () => {
     await exec(sql`update menu_items set base_price_minor = 500 where id = ${HUMMUS}`);
   });
 
-  it('skips an unchanged menu only when asked to', async () => {
+  it('publishes nothing when the draft is what diners already see', async () => {
+    await nudge();
     const first = published(await publish());
-    const again = await publish({ onlyIfChanged: true });
-    expect(again).toEqual({ outcome: 'unchanged', version: first.version });
-    expect(published(await publish()).version.version).toBe(first.version.version + 1);
+    const before = await exec(sql`select count(*)::int as n from menu_versions`);
+    expect(await publish()).toEqual({ outcome: 'unchanged', version: first.version });
+    expect(await exec(sql`select count(*)::int as n from menu_versions`)).toMatchObject({
+      rows: before.rows,
+    });
+    // A change undone is no change either: the hash covers the content, not the edits.
+    await exec(sql`update menu_items set base_price_minor = 650 where id = ${HUMMUS}`);
+    await exec(sql`update menu_items set base_price_minor = 500 where id = ${HUMMUS}`);
+    expect(await publish()).toEqual({ outcome: 'unchanged', version: first.version });
   });
 
-  it('makes two simultaneous publishes the next two versions, retrying the one that waited', async () => {
+  it('publishes one of two simultaneous publishes, and retries the other into "unchanged"', async () => {
     const { version: before } = await restaurantState();
+    await nudge();
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
     let locked!: () => void;
@@ -154,14 +168,13 @@ describe.skipIf(!runtime.ready)('publishMenuVersion (ADR-041)', () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     release();
     const [a, b] = await Promise.all([first, second]);
-    expect([published(a).version.version, published(b).version.version]).toEqual([
-      (before ?? 0) + 1,
-      (before ?? 0) + 2,
-    ]);
-    expect(published(b).previousVersion).toBe((before ?? 0) + 1);
+    // Without the retry the second fails to serialise; with it, it sees the first's version.
+    expect(published(a).version.version).toBe((before ?? 0) + 1);
+    expect(b).toEqual({ outcome: 'unchanged', version: published(a).version });
   });
 
   it('serves diners the current version only, and nothing of a restaurant that is not live', async () => {
+    await nudge();
     const current = published(await publish());
     const seen = await findPublicMenuVersion(app.db, RESTAURANT);
     expect(seen?.version).toBe(current.version.version);
@@ -178,6 +191,7 @@ describe.skipIf(!runtime.ready)('publishMenuVersion (ADR-041)', () => {
     try {
       expect(await findPublicMenuVersion(app.db, RESTAURANT)).toBeUndefined();
       // Publishing never lifts a suspension.
+      await nudge();
       published(await publish());
       expect((await restaurantState()).status).toBe('suspended');
       expect(await findPublicMenuVersion(app.db, RESTAURANT)).toBeUndefined();
@@ -189,9 +203,9 @@ describe.skipIf(!runtime.ready)('publishMenuVersion (ADR-041)', () => {
 
   it('refuses an empty menu and leaves a new restaurant a draft', async () => {
     const empty = await createRestaurant(superuser.db, ORG);
-    expect(await publish({ restaurantId: empty.id })).toEqual({ outcome: 'empty' });
+    expect(await publish(empty.id)).toEqual({ outcome: 'empty' });
     expect(await restaurantState(empty.id)).toEqual({ status: 'draft', version: null });
-    expect(await publish({ restaurantId: '01890000-0000-7000-8000-000000000000' })).toEqual({
+    expect(await publish('01890000-0000-7000-8000-000000000000')).toEqual({
       outcome: 'not_found',
     });
   });

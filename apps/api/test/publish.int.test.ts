@@ -18,6 +18,7 @@ import {
   type MenuItemView,
   type MenuPreview,
   type MenuPreviewCreated,
+  type MenuPreviewLinkList,
   menuCache,
   type MenuSnapshot,
   menuSnapshotSchema,
@@ -267,6 +268,23 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
     expect(after).toMatchObject({ restaurantStatus: 'live', unpublishedChanges: false });
     expect(after.draft.diff).toEqual({ added: [], removed: [], priceChanges: [] });
 
+    // Nothing changed since: refused, and nothing is written, sent or revalidated.
+    const nothing = await a.client.post(`${base(rid)}/menu/publish`, {}, key());
+    expect(nothing.statusCode, nothing.body).toBe(409);
+    expect(nothing.json()).toMatchObject({
+      code: 'NOTHING_TO_PUBLISH',
+      detail: 'Diners already see this menu as version 1',
+    });
+    expect(await restaurantRow(rid)).toEqual({ status: 'live', version: 1 });
+    expect(revalidator.calls).toEqual([[menuCache.tag(rid)]]);
+    const counts = await query<{ audits: number; events: number; versions: number }>(
+      `select (select count(*)::int from audit_logs where action = 'menu.publish' and restaurant_id = $1) as audits,
+              (select count(*)::int from outbox_events where organization_id = $2 and type = 'menu.published') as events,
+              (select count(*)::int from menu_versions where restaurant_id = $1) as versions`,
+      [rid, a.orgId],
+    );
+    expect(counts).toEqual([{ audits: 1, events: 1, versions: 1 }]);
+
     // Diners read it: immutable, with the hash as ETag, and only confirmed allergens.
     const res = await publicVersion(rid, 1);
     expect(res.statusCode, res.body).toBe(200);
@@ -342,18 +360,29 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
     });
   });
 
-  it('replays a publish with the same Idempotency-Key, and turns two at once into the next two', async () => {
+  it('replays a publish with the same Idempotency-Key, and publishes one change once when sent twice at once', async () => {
     const a = await owner('twice');
-    const { rid } = await restaurant(a, [{ en: 'Hummus', price: 500 }]);
+    const { rid, items } = await restaurant(a, [{ en: 'Hummus', price: 500 }]);
     const headers = key();
     const first = await publish(a, rid, headers);
     const replay = await publish(a, rid, headers);
     expect(replay).toEqual(first);
     expect(await restaurantRow(rid)).toEqual({ status: 'live', version: 1 });
 
-    const both = await Promise.all([publish(a, rid), publish(a, rid)]);
-    expect(both.map((r) => r.version.version).sort()).toEqual([2, 3]);
-    expect(await restaurantRow(rid)).toEqual({ status: 'live', version: 3 });
+    const patched = await a.client.patch(
+      `${base(rid)}/items/${items[0]?.id ?? ''}`,
+      { basePriceMinor: 550 },
+      key(),
+    );
+    expect(patched.statusCode, patched.body).toBe(200);
+    const both = await Promise.all([
+      a.client.post(`${base(rid)}/menu/publish`, {}, key()),
+      a.client.post(`${base(rid)}/menu/publish`, {}, key()),
+    ]);
+    expect(both.map((res) => res.statusCode).sort()).toEqual([200, 409]);
+    const refused = both.find((res) => res.statusCode === 409);
+    expect(refused?.json()).toMatchObject({ code: 'NOTHING_TO_PUBLISH' });
+    expect(await restaurantRow(rid)).toEqual({ status: 'live', version: 2 });
   });
 
   it('never lifts a suspension, and diners see nothing of a suspended restaurant', async () => {
@@ -362,6 +391,7 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
     await publish(a, rid);
     await query(`update restaurants set status = 'suspended' where id = $1`, [rid]);
     expect((await publicVersion(rid, 1)).statusCode).toBe(404);
+    await query(`update menu_items set base_price_minor = 600 where restaurant_id = $1`, [rid]);
     const v2 = await publish(a, rid);
     expect(v2.version.version).toBe(2);
     expect(await restaurantRow(rid)).toEqual({ status: 'suspended', version: 2 });
@@ -373,8 +403,14 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
     const { rid, items } = await restaurant(a, [{ en: 'Hummus', price: 500 }]);
     const created = await a.client.post(`${base(rid)}/menu/previews`, {}, key());
     expect(created.statusCode, created.body).toBe(201);
-    const { token, expiresAt } = created.json<MenuPreviewCreated>();
+    const { token, expiresAt, id, createdByUserId } = created.json<MenuPreviewCreated>();
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    const [creator] = await query<{ id: string }>(
+      `select user_id as id from member where organization_id = $1`,
+      [a.orgId],
+    );
+    expect(createdByUserId).toBe(creator?.id);
     const ttl = await redis.ttl(`menu-preview:${token}`);
     expect(ttl).toBeGreaterThan(3590);
     expect(ttl).toBeLessThanOrEqual(3600);
@@ -399,6 +435,95 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
     expect(expired.json()).toMatchObject({ code: 'PREVIEW_EXPIRED' });
     const malformed = await app.inject({ method: 'GET', url: '/v1/public/menu-previews/short' });
     expect(malformed.statusCode).toBe(400);
+  });
+
+  it('lists the open preview links without their tokens and cancels any of them at once', async () => {
+    const a = await owner('cancel');
+    const { rid } = await restaurant(a, [{ en: 'Hummus', price: 500 }]);
+    const make = async () => {
+      const res = await a.client.post(`${base(rid)}/menu/previews`, {}, key());
+      expect(res.statusCode, res.body).toBe(201);
+      return res.json<MenuPreviewCreated>();
+    };
+    const read = (token: string) =>
+      app.inject({ method: 'GET', url: `/v1/public/menu-previews/${token}` });
+    const list = async () => {
+      const res = await a.client.get(`${base(rid)}/menu/previews`);
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json<MenuPreviewLinkList>();
+    };
+    const first = await make();
+    const second = await make();
+
+    const open = await list();
+    expect(open.items.map((link) => link.id)).toEqual([second.id, first.id]);
+    expect(JSON.stringify(open)).not.toContain(first.token);
+    expect(open.items[0]).toEqual({
+      id: second.id,
+      createdAt: second.createdAt,
+      expiresAt: second.expiresAt,
+      createdByUserId: second.createdByUserId,
+    });
+
+    // Another organisation's owner can neither see nor cancel them.
+    const b = await owner('cancel-other');
+    expect((await b.client.get(`${base(rid)}/menu/previews`)).statusCode).toBe(404);
+    const foreign = await b.client.delete(`${base(rid)}/menu/previews/${first.id}`, key());
+    expect(foreign.statusCode).toBe(404);
+    expect((await read(first.token)).statusCode).toBe(200);
+
+    const cancelled = await a.client.delete(`${base(rid)}/menu/previews/${first.id}`, key());
+    expect(cancelled.statusCode, cancelled.body).toBe(204);
+    const gone = await read(first.token);
+    expect(gone.statusCode).toBe(404);
+    expect(gone.json()).toMatchObject({ code: 'PREVIEW_EXPIRED' });
+    expect((await read(second.token)).statusCode).toBe(200);
+    expect((await list()).items.map((link) => link.id)).toEqual([second.id]);
+
+    // Cancelling again, or a link that never existed, is already done: 204, nothing audited.
+    expect(
+      (await a.client.delete(`${base(rid)}/menu/previews/${first.id}`, key())).statusCode,
+    ).toBe(204);
+    expect(
+      (await a.client.delete(`${base(rid)}/menu/previews/${uuidv7()}`, key())).statusCode,
+    ).toBe(204);
+    const audit = await query<{ action: string; entity_id: string }>(
+      `select action, entity_id from audit_logs
+        where restaurant_id = $1 and action like 'menu.preview.%' order by created_at, id`,
+      [rid],
+    );
+    expect(audit).toEqual([
+      { action: 'menu.preview.create', entity_id: first.id },
+      { action: 'menu.preview.create', entity_id: second.id },
+      { action: 'menu.preview.cancel', entity_id: first.id },
+    ]);
+
+    // A link past its hour leaves the list (and the stored list) when it is next read.
+    await redis.hset(
+      `menu-previews:${rid}`,
+      second.id,
+      JSON.stringify({ ...second, expiresAt: new Date(Date.now() - 1000).toISOString() }),
+    );
+    expect((await list()).items).toEqual([]);
+    expect(await redis.hexists(`menu-previews:${rid}`, second.id)).toBe(0);
+  });
+
+  it('keeps at most 20 open preview links per restaurant', async () => {
+    const a = await owner('limit');
+    const { rid } = await restaurant(a, [{ en: 'Hummus', price: 500 }]);
+    const made: MenuPreviewCreated[] = [];
+    for (let i = 0; i < 20; i += 1) {
+      const res = await a.client.post(`${base(rid)}/menu/previews`, {}, key());
+      expect(res.statusCode, res.body).toBe(201);
+      made.push(res.json<MenuPreviewCreated>());
+    }
+    const refused = await a.client.post(`${base(rid)}/menu/previews`, {}, key());
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ code: 'PREVIEW_LIMIT' });
+    const oldest = made[0];
+    if (!oldest) throw new Error('no link');
+    await a.client.delete(`${base(rid)}/menu/previews/${oldest.id}`, key());
+    expect((await a.client.post(`${base(rid)}/menu/previews`, {}, key())).statusCode).toBe(201);
   });
 
   it('validates the public version path', async () => {

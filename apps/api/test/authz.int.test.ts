@@ -492,8 +492,14 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [200, 200, 200, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/menu/previews', method: 'POST', url: () => `${menuBase}/menu/previews`,
           expected: [201, 201, 403, 403, 404, 404, 401] },
-        { name: 'POST /v1/restaurants/:rid/menu/publish', method: 'POST', url: () => `${menuBase}/menu/publish`,
+        { name: 'GET /v1/restaurants/:rid/menu/previews', method: 'GET', url: () => `${menuBase}/menu/previews`,
           expected: [200, 200, 403, 403, 404, 404, 401] },
+        // A link that does not exist is already cancelled: 204 for those allowed to cancel.
+        { name: 'DELETE /v1/restaurants/:rid/menu/previews/:id', method: 'DELETE', url: () => `${menuBase}/menu/previews/${uuidv7()}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        // The owner publishes; the manager, allowed too, then finds nothing new to publish.
+        { name: 'POST /v1/restaurants/:rid/menu/publish', method: 'POST', url: () => `${menuBase}/menu/publish`,
+          expected: [200, 409, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/menu/versions', method: 'GET', url: () => `${menuBase}/menu/versions`,
           expected: [200, 200, 200, 403, 404, 404, 401] },
         // Public: the same answer for everyone, signed in or not.

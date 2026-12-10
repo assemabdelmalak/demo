@@ -93,10 +93,28 @@ export type MenuDraftSummary = z.infer<typeof menuDraftSummarySchema>;
 /** A preview token: 32 random bytes, base64url. It is the only credential the link carries. */
 export const menuPreviewTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
-/** `POST /v1/restaurants/{rid}/menu/previews`. */
-export const menuPreviewCreatedSchema = z.object({
-  token: menuPreviewTokenSchema,
+/** How many preview links a restaurant may have open at once (ADR-041). */
+export const MAX_OPEN_MENU_PREVIEWS = 20;
+
+/**
+ * An open preview link as `GET …/menu/previews` lists it, so an owner can cancel any of them.
+ * The token is left out: the list names links, it does not hand them out again.
+ */
+export const menuPreviewLinkSchema = z.object({
+  id: z.uuid(),
+  createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
+  createdByUserId: z.uuid(),
+});
+export type MenuPreviewLink = z.infer<typeof menuPreviewLinkSchema>;
+
+/** `GET /v1/restaurants/{rid}/menu/previews`: the open links, newest first. */
+export const menuPreviewLinkListSchema = z.object({ items: z.array(menuPreviewLinkSchema) });
+export type MenuPreviewLinkList = z.infer<typeof menuPreviewLinkListSchema>;
+
+/** `POST /v1/restaurants/{rid}/menu/previews`: the new link, with its token this once. */
+export const menuPreviewCreatedSchema = menuPreviewLinkSchema.extend({
+  token: menuPreviewTokenSchema,
 });
 export type MenuPreviewCreated = z.infer<typeof menuPreviewCreatedSchema>;
 

@@ -80,8 +80,12 @@ export const ERROR_CATALOGUE = {
   // Publishing (P2-T08, ADR-041)
   /** No visible dish in a visible category: diners would scan a QR code into nothing. */
   MENU_EMPTY: { status: 409, title: 'Add a visible dish before publishing the menu' },
-  /** A preview link older than its hour, or one that never existed. */
-  PREVIEW_EXPIRED: { status: 404, title: 'This preview has expired' },
+  /** The draft is what diners already see: a publish would add a version and change nothing. */
+  NOTHING_TO_PUBLISH: { status: 409, title: 'Nothing has changed since the last publish' },
+  /** A preview link older than its hour, cancelled, or one that never existed. */
+  PREVIEW_EXPIRED: { status: 404, title: 'This preview link has expired or was cancelled' },
+  /** Every open preview link is a way into the draft; a restaurant keeps a few at a time. */
+  PREVIEW_LIMIT: { status: 409, title: 'Cancel an open preview link before making another' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;
