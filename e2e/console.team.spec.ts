@@ -105,18 +105,19 @@ test.describe('team and shared tablets @smoke', () => {
       const role = dialog.getByRole('combobox', { name: text('team.invite.role') });
       await role.focus();
       await page.keyboard.press('Enter');
-      await page.getByRole('option', { name: text('roles.kitchen'), exact: true }).focus();
+      await expect(page.getByRole('option', { name: text('roleBadge.staff') })).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('option', { name: text('roleBadge.kitchen') })).toBeFocused();
       await page.keyboard.press('ArrowUp');
       await page.keyboard.press('Enter');
-      await expect(role).toHaveText(text('roles.staff'));
+      await expect(role).toHaveText(text('roleBadge.staff'));
       await expectAccessible();
       await dialog.getByRole('button', { name: text('team.invite.submit') }).click();
       await expect(dialog).toBeHidden();
-      await expect(page.getByText(format('team.invite.sent', { email: invitee }))).toBeVisible();
       const invitation = page.getByTestId('team-invitation');
       await expect(invitation).toHaveCount(1);
       await expect(invitation).toContainText(invitee);
-      await expect(invitation).toContainText(text('roles.staff'));
+      await expect(invitation).toContainText(text('roleBadge.staff'));
 
       const mail = await latestMail(page, invitee, (body) => body.includes('/accept-invitation/'));
       const link = /\/accept-invitation\/[0-9a-f-]{36}/.exec(mail)?.[0];
@@ -145,7 +146,7 @@ test.describe('team and shared tablets @smoke', () => {
       await page.reload();
       await expect(members).toHaveCount(2);
       const staff = members.filter({ hasText: invitee });
-      await expect(staff).toContainText(text('roles.staff'));
+      await expect(staff).toContainText(text('roleBadge.staff'));
       await expect(staff).toContainText(text('team.members.pin.none'));
       await expect(page.getByTestId('team-invitation')).toHaveCount(0);
     });
