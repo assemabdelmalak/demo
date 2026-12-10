@@ -56,7 +56,12 @@ export type ValidationField =
   | 'options'
   | 'ingredients'
   | 'ingredientName'
-  | 'modifierGroups';
+  | 'modifierGroups'
+  // Tables (P2-T10.b)
+  | 'areaName'
+  | 'tableLabel'
+  | 'tableSeats'
+  | 'tableArea';
 
 /**
  * Translates a react-hook-form error. The zod resolver puts the issue code (`too_small`,

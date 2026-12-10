@@ -354,6 +354,25 @@
     "modifierGroups": {
       "too_big": "Add at most 20 groups to one dish.",
       "custom": "This dish changed meanwhile. Close it and open it again."
+    },
+    "areaName": {
+      "too_small": "Enter the area's name.",
+      "too_big": "Use 40 characters or fewer.",
+      "custom": "Enter the area's name in at least one language."
+    },
+    "tableLabel": {
+      "too_small": "Enter the table's label.",
+      "too_big": "Use 20 characters or fewer.",
+      "invalid_format": "Keep the label on one line.",
+      "taken": "Another table already has this label. Choose another."
+    },
+    "tableSeats": {
+      "invalid_type": "Enter a whole number, like 4.",
+      "too_small": "Use 1 or more.",
+      "too_big": "Use 99 or fewer."
+    },
+    "tableArea": {
+      "invalid_format": "Choose an area from the list."
     }
   },
   "errors": {
@@ -387,7 +406,8 @@
     "forbidden": "You don't have permission to do this. Ask the organisation's owner.",
     "notFound": "This restaurant no longer exists, or you no longer have access to it.",
     "categoryNotEmpty": "This category still has dishes. Choose where they go, then try again.",
-    "orderOutOfDate": "The list changed while you were moving a category. We loaded the latest order; try again."
+    "orderOutOfDate": "The list changed while you were moving a category. We loaded the latest order; try again.",
+    "tableHasLiveSession": "Diners are seated at this table. Wait until their bill is closed, then try again."
   },
   "shell": {
     "skipToContent": "Skip to content",
@@ -1203,5 +1223,120 @@
     "description": "You have changes that aren't saved. If you go on, they are lost.",
     "keep": "Keep editing",
     "discard": "Discard changes"
+  },
+  "tables": {
+    "intro": "Add your dining areas and tables, then print a QR code for each table. Diners scan it to open your menu at that table.",
+    "addTable": "Add table",
+    "addArea": "Add area",
+    "printQr": "Print QR codes",
+    "print": {
+      "close": "Close",
+      "title": "Print QR codes",
+      "hint": "Download a PDF of table tents to print. Each tent has the table's label and its QR code, in Arabic and English.",
+      "layout": "Paper",
+      "layouts": {
+        "a6": "One tent per page (A6)",
+        "a4x4": "Four tents per A4 page"
+      },
+      "layoutHints": {
+        "a6": "For a print shop or a printer that takes A6 card.",
+        "a4x4": "For an office printer. Cut along the dashed lines."
+      },
+      "tables": "Tables to print",
+      "selectAll": "Select all",
+      "selectNone": "Clear",
+      "noArea": "No area",
+      "emptyArea": "No tables",
+      "summary": "{count, plural, =0 {No tables chosen} one {# table} other {# tables}} · {pages, plural, =0 {no pages} one {# page} other {# pages}}",
+      "nothingChosen": "Choose at least one table to print.",
+      "tooMany": "Print at most {max} tables at a time.",
+      "preview": "First page",
+      "previewEmpty": "Choose a table to see the first page.",
+      "previewLabel": "Preview of the first page, starting with table {label}",
+      "logoNote": "The printed tents also show your logo. If you added it in the last few minutes, it may only appear from your next print.",
+      "noLogoNote": "Add your logo in Settings to print it on the tents.",
+      "download": "Download PDF",
+      "preparing": "Preparing…",
+      "downloaded": "PDF downloaded. Open it to print.",
+      "off": "Switched off"
+    },
+    "empty": "No tables yet. Add your first table, then print its QR code.",
+    "noArea": "No area",
+    "tableCount": "{count, plural, =0 {No tables} one {# table} other {# tables}}",
+    "areaActions": "Actions for {name}",
+    "renameArea": "Rename area",
+    "deleteArea": "Delete area",
+    "emptyArea": "No tables in this area yet.",
+    "addTableTo": "Add table to {name}",
+    "tableName": "table {label}",
+    "edit": "Edit {name}",
+    "actions": "Actions for {name}",
+    "editItem": "Edit",
+    "downloadSvg": "Download QR code (SVG)",
+    "regenerateItem": "New QR code",
+    "regenerate": {
+      "title": "Give table {label} a new QR code?",
+      "warning": "Old printed codes will stop working. Print the new code and replace the one on the table.",
+      "inUse": "Diners seated at this table now keep their session.",
+      "cancel": "Cancel",
+      "confirm": "Make a new code",
+      "done": "Table {label} has a new QR code. Print it to replace the old one.",
+      "gone": "This table no longer exists. Someone may have deleted it."
+    },
+    "delete": "Delete",
+    "qrLabel": "QR code for {name}",
+    "seats": "{count, plural, one {# seat} other {# seats}}",
+    "off": "Switched off",
+    "inUse": "Diners seated",
+    "area": {
+      "close": "Close",
+      "newTitle": "Add an area",
+      "editTitle": "Rename area",
+      "hint": "A part of your dining room, such as Indoor, Terrace or Bar. Staff see this name.",
+      "name": "Name in {language}",
+      "save": "Save",
+      "create": "Add area",
+      "cancel": "Cancel",
+      "saved": "Area renamed.",
+      "created": "Area added.",
+      "gone": "This area no longer exists. Someone may have deleted it.",
+      "deleteTitle": "Delete {name}?",
+      "deleteUsed": "{count, plural, one {Its table stays, without an area.} other {Its # tables stay, without an area.}}",
+      "deleteEmpty": "It has no tables.",
+      "confirmDelete": "Delete area",
+      "deleted": "Area deleted."
+    },
+    "sheet": {
+      "close": "Close",
+      "newTitle": "Add a table",
+      "editTitle": "Edit table",
+      "hint": "Diners and staff see the table's label. It is printed large on the table's QR code.",
+      "label": "Label",
+      "labelHint": "What your team calls the table, such as 12, T3 or Bar 2.",
+      "seats": "Seats",
+      "seatsHint": "Optional. Helps staff seat groups.",
+      "area": "Area",
+      "noAreas": "Add areas to group your tables, such as Indoor and Terrace.",
+      "noArea": "No area",
+      "active": "Takes diners",
+      "activeHint": "Switch off a table you are not using. Its QR code then tells diners it is no longer active.",
+      "activeLocked": "Diners are seated at this table, so it stays on until their bill is closed.",
+      "address": "Where its QR code leads",
+      "save": "Save",
+      "create": "Add table",
+      "cancel": "Cancel",
+      "delete": "Delete table",
+      "saved": "Table {label} saved.",
+      "created": "Table {label} added. Print its QR code when you are ready.",
+      "gone": "This table no longer exists. Someone may have deleted it."
+    },
+    "deleteTable": {
+      "title": "Delete table {label}?",
+      "description": "Its printed QR code stops working.",
+      "inUse": "Diners are seated at this table. You can delete it once their bill is closed.",
+      "cancel": "Cancel",
+      "confirm": "Delete table",
+      "deleted": "Table {label} deleted."
+    }
   }
 }

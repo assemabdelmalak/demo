@@ -59,6 +59,7 @@ export type ErrorMessageKey =
   | 'notFound'
   | 'categoryNotEmpty'
   | 'orderOutOfDate'
+  | 'tableHasLiveSession'
   | 'generic';
 
 /**
@@ -103,6 +104,8 @@ const MESSAGES: Readonly<Record<string, ErrorMessageKey>> = {
   // Menu (ADR-038)
   CATEGORY_NOT_EMPTY: 'categoryNotEmpty',
   ORDER_OUT_OF_DATE: 'orderOutOfDate',
+  // Tables (ADR-043)
+  TABLE_HAS_LIVE_SESSION: 'tableHasLiveSession',
   RATE_LIMITED: 'rateLimitedLater',
   SERVICE_UNAVAILABLE: 'unavailable',
 };
