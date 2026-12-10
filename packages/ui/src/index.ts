@@ -23,6 +23,13 @@ export {
   type ThemeInput,
 } from './theme/restaurant-theme.js';
 export { ThemeProvider, type ThemeProviderProps } from './theme/theme-provider.js';
+export {
+  ALLERGEN_ICONS,
+  ALLERGEN_STATUS_ICONS,
+  ALLERGEN_STATUS_TONE,
+  AllergenIcon,
+  AllergenStatusIcon,
+} from './components/allergen-icons.js';
 export { Alert, type AlertProps, type AlertTone } from './components/alert.js';
 export {
   AlertDialog,

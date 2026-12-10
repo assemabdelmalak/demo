@@ -57,6 +57,11 @@
   --line: var(--border);
   /* #b42318 on the dark background is below AA; error text uses the lighter destructive red. */
   --danger-text: var(--destructive);
+  /* The allergen statuses, lightened the same way: AA on the background, cards and inputs. */
+  --allergen-contains: #f97066;
+  --allergen-may-contain: #e8a33d;
+  --allergen-free: #4cc38a;
+  --allergen-unknown: #a9abb3;
 }
 
 @theme inline {

@@ -72,6 +72,23 @@ describe('hoverShade', () => {
       hoverShade(value(dark, '--console-primary') ?? '', '#000000'),
     );
   });
+
+  it('keeps every allergen status colour at AA, light and dark (UX_SPEC §3)', () => {
+    const css = (file: string) =>
+      readFileSync(new URL(`../styles/${file}`, import.meta.url), 'utf8');
+    const value = (source: string, name: string) =>
+      new RegExp(`${name}:\\s*(#[0-9a-f]{6});`).exec(source)?.[1] ?? '';
+    const light = css('tokens.css');
+    const dark = css('console.css').split("[data-theme='dark']")[1] ?? '';
+    for (const status of ['contains', 'may-contain', 'free', 'unknown']) {
+      const name = `--allergen-${status}`;
+      expect(contrastRatio(value(light, name), '#ffffff'), name).toBeGreaterThanOrEqual(AA_TEXT);
+      // The dark background, cards and the secondary surface.
+      for (const surface of ['#1b1d24', '#22252d', '#2c2f38']) {
+        expect(contrastRatio(value(dark, name), surface), name).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    }
+  });
 });
 
 describe.each(PRESET_IDS)('preset %s', (id) => {
