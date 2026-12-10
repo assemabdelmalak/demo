@@ -174,20 +174,61 @@ export function withSnapshotTransaction<T>(
   );
 }
 
+export interface DraftSnapshot {
+  content: MenuSnapshotContent;
+  hash: string;
+  restaurant: RestaurantDraftRow;
+}
+
 /** The draft as it would publish now, without a number or time: for the preview and the console. */
-export async function buildDraftSnapshot(
-  restaurantId: string,
-): Promise<{ content: MenuSnapshotContent; hash: string } | undefined> {
+export async function buildDraftSnapshot(restaurantId: string): Promise<DraftSnapshot | undefined> {
   const loaded = await loadSnapshotDraft(restaurantId);
   if (!loaded) return undefined;
   const content = buildMenuSnapshot(loaded.draft);
-  return { content, hash: menuSnapshotHash(content) };
+  return { content, hash: menuSnapshotHash(content), restaurant: loaded.restaurant };
 }
 
 /** A stored snapshot, or null when it is not one this code wrote (a test fixture). */
 function parseStored(snapshot: Record<string, unknown>): MenuSnapshot | null {
   const parsed = menuSnapshotSchema.safeParse(snapshot);
   return parsed.success ? parsed.data : null;
+}
+
+export interface DraftSummary {
+  restaurantStatus: RestaurantDraftRow['status'];
+  current: MenuVersionRow | null;
+  draft: { hash: string; stats: SnapshotStats; diff: SnapshotDiff };
+  /** The draft's content differs from the published version's (or nothing is published). */
+  unpublishedChanges: boolean;
+}
+
+/**
+ * What publishing now would change: the draft's stats and its diff from the published version.
+ * Run it in `withSnapshotTransaction` so the counts and the diff come from one instant.
+ */
+export async function summarizeDraft(restaurantId: string): Promise<DraftSummary | undefined> {
+  const draft = await buildDraftSnapshot(restaurantId);
+  if (!draft) return undefined;
+  const pointer = draft.restaurant.publishedMenuVersionId;
+  const stored =
+    pointer === null ? undefined : await new MenuVersionsRepository().find(restaurantId, pointer);
+  let current: MenuVersionRow | null = null;
+  let previous: MenuSnapshot | null = null;
+  if (stored) {
+    const { snapshot, ...row } = stored;
+    current = row;
+    previous = parseStored(snapshot);
+  }
+  return {
+    restaurantStatus: draft.restaurant.status,
+    current,
+    draft: {
+      hash: draft.hash,
+      stats: snapshotStats(draft.content),
+      diff: diffSnapshots(previous, draft.content),
+    },
+    unpublishedChanges: current?.snapshotHash !== draft.hash,
+  };
 }
 
 export interface PublishMenuInput {
