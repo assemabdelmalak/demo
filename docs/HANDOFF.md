@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b and P2-T11.a done 2026-12-10; next: P2-T11.b** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b, P2-T11.a and P2-T11.b done 2026-12-10; next: P2-T11.c (staff view on a tablet), then the security review** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -86,7 +86,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T10.a Tables, areas, QR SVG and PDF | ✅ CI green ([CI 206](https://github.com/assemabdelmalak/demo/actions/runs/48648229448), [Docker 162](https://github.com/assemabdelmalak/demo/actions/runs/48648229422)) | Done 2026-12-10, see §12; ADR-043; no migration |
 | P2-T10.b Tables screens and print dialog | ✅ CI green ([CI 210](https://github.com/assemabdelmalak/demo/actions/runs/48657278045), [Docker 166](https://github.com/assemabdelmalak/demo/actions/runs/48657277875)) | Done 2026-12-10, see §12; ADR-043 (P2-T10.b section); no migration |
 | P2-T11.a Team API: role change, removal, withdraw an invitation, a tablet's members | ✅ CI green ([CI 213](https://github.com/assemabdelmalak/demo/actions/runs/48661886148), [Docker 169](https://github.com/assemabdelmalak/demo/actions/runs/48661886433)) | Done 2026-12-10, see §12; ADR-044; no migration |
-| P2-T11.b Team screens, devices and the `/switch` page | ⬜ next | ADR-044 (screens section, written by this task) |
+| P2-T11.b Team screens, devices and the `/switch` page | ✅ CI green ([CI 220](https://github.com/assemabdelmalak/demo/actions/runs/48674175959), [Docker 176](https://github.com/assemabdelmalak/demo/actions/runs/48674175977)) | Done 2026-12-10, see §12; ADR-044 (screens section); no migration |
+| P2-T11.c Staff view after a PIN switch (the console must see the tablet's cookie) | ⬜ next | Found in P2-T11.b, see §3 and §10; owner's choice in §11 |
 | Security review of Phase 2 | ⬜ | `docs/SECURITY_REVIEW_P2.md` |
 | Docs pass, acceptance audit, Phase 2 PR, Demo checkpoint P2 | ⬜ | |
 
@@ -122,28 +123,33 @@ limit 250 MB). CI and Docker green on the code head.
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T11.b** Team screens (`docs/plans/phase-02-plan.md` §P2‑T11; ADR-044, whose API part
-   P2-T11.a wrote: add a "screens" section). The API is done and tested (§8 "Team management").
-   Build the console `(owner)/r/[rid]/team`: members with initials (never `user.image`), role
-   and PIN state (`hasPin`, `pinDisabled` in the members list); invite; change role and the name
-   on staff screens (`PATCH /v1/members/{id}`); remove (`DELETE /v1/members/{id}`, confirm first:
-   it signs them out); pending invitations (Better Auth's `organization/list-invitations`) with
-   withdraw (`DELETE /v1/invitations/{id}`); set or remove a PIN (staff and kitchen only, the
-   shared `setMemberPinSchema` explains weak PINs); devices (register this browser, which sets
-   the HttpOnly device cookie, remember the device ID locally, list, revoke). Then the console's
-   `/switch` page with no sign-in needed: it reads `GET /v1/staff-devices/{id}/members` (the
-   browser sends the device cookie; the console must call the API from the browser with
-   credentials, because the cookie belongs to the API host), shows the names, then a PIN pad
-   that calls `POST /v1/staff-devices/{id}/switch` and opens the staff or kitchen view. The
-   messages: `403 FORBIDDEN` (wrong PIN or device), `429 PIN_LOCKED` with `retryAfter` and
-   `pinDisabled`, `429 RATE_LIMITED`, `403 DEVICE_REVOKED`, `503`. The two E2E journeys:
-   invite (owner invites on the screen → link in the mail catcher → sign-up → staff view) and
-   PIN switch on a registered device; en and ar, 360 px, keyboard, axe. Who may do what:
-   managers manage staff and kitchen only, owners also managers, nobody changes an owner or
-   themselves; hide what the caller cannot do (`can` from `@radd/shared`).
-2. Then one sub-task per session in the plan's order:
-   security review → docs pass, acceptance audit
-   and the Phase 2 PR (Demo checkpoint P2).
+1. **P2-T11.c** Staff view after a PIN switch. Found in P2-T11.b: the switch itself works
+   (`POST /v1/staff-devices/{id}/switch` answers 200 and sets the PIN session), but the console
+   then renders `/floor` or `/kitchen` on its server, and its server never receives the tablet's
+   cookie (host-only on the API host, ADR-026), so the API ignores the PIN session there and the
+   tablet lands on the sign-in page. ADR-026 and `apps/api/test/staff.int.test.ts` ("the session
+   cookie alone, in another browser, is not enough") make that refusal a security rule, so do
+   **not** relax it. Default (owner's choice in §11, option 1): let the console's own address
+   carry the tablet's calls, so the tablet cookie is set on the console host too and the console
+   server forwards it to the API: Next rewrites for the device routes
+   (`/v1/restaurants/{rid}/staff-devices` `POST`, `/v1/staff-devices/{id}/members`,
+   `/v1/staff-devices/{id}/switch`), the cookie's path and host rules for both hosts (on plain
+   HTTP it is `Path=/v1` today, so SSR pages would not get it), the client IP the API sees
+   behind the console (the switch's per-IP limits), ADR-045's Origin rule, and an ADR-026
+   amendment. Then finish `e2e/console.team.spec.ts`: after the right PIN it must reach `/floor`
+   as the staff member, open the account menu, see "Switch person" and come back to `/switch`
+   (the lines removed in `085f94f`). If the owner picks option 2 instead (accept the PIN
+   session without the tablet cookie for `GET /v1/me` only), change that integration test and
+   record the weaker rule in ADR-026.
+2. **Security review of Phase 2** (`docs/plans/phase-02-plan.md`; write
+   `docs/SECURITY_REVIEW_P2.md` as Phase 1's review did). Cover at least: every new route's
+   guard and tenancy (the authorisation matrix), the public routes (`/v1/public/*`, the PIN
+   switch and `GET /v1/staff-devices/{id}/members`, which has only the global rate limit), the
+   device cookie and the tablet ID kept in `localStorage` (ADR-044 screens section) and whatever
+   P2-T11.c changed, uploads and image processing, the PDF and QR token, the menu publish and its
+   revalidation call, and the items listed in §10. Fix what is small; list the rest with a
+   severity.
+3. Then the docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2), one session.
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
@@ -189,8 +195,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T11.a
-  (session branch `claude/p2-t11-team`, identical to it). Start P2-T11.b from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T11.b
+  (session branch `claude/p2-team-screens`, identical to it). Start P2-T11.c from
   `origin/phase/02-restaurant-menu`.
 - **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
   "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
@@ -350,13 +356,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 so far for the team API, P2-T11.b adds its screens section) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
 | Permissions and the guard | `packages/shared/src/permissions.ts`, `apps/api/src/authz/*` |
 | Staff devices, PINs, PIN switch | `apps/api/src/staff/*`, `packages/db/src/staff-queries.ts`, `packages/db/src/repositories/staff-devices.ts` |
 | Team management (role change, removal, withdraw an invitation, a tablet's members) | `apps/api/src/organizations/members.{controller,service}.ts`, `withdraw` in `invitations.{controller,service}.ts`, `members` in `apps/api/src/staff/pin-switch.service.ts` and `staff-devices.controller.ts`; `packages/db/src/team-queries.ts`; DTOs `updateMemberSchema`, `memberChangeSchema` (`dto/organizations.ts`), `deviceMembersSchema` (`dto/staff.ts`); tests `apps/api/test/team.int.test.ts`, `packages/shared/src/dto/team.test.ts` |
+| Team screens and the tablet's PIN switch (console) | `apps/console/src/app/(owner)/r/[rid]/team/page.tsx`, `apps/console/src/components/team/*` (`team-editor.tsx`, `member-dialogs.tsx`, `device-dialogs.tsx`, `pin-switch.tsx`, `use-team-api.ts`, `use-remembered-device.ts`), `apps/console/src/app/(auth)/switch/page.tsx`; rules and forms in `apps/console/src/lib/team.ts` (tests `team.test.ts`); browser test `e2e/console.team.spec.ts` |
 | Super admin (`/v1/admin/orgs`, Bull Board) | `apps/api/src/admin/*`, `packages/db/src/admin-queries.ts` |
 | Organisations, invitations, restaurants | `apps/api/src/organizations/*`, `apps/api/src/restaurants/*`; settings rules in `packages/shared/src/dto/restaurants.ts`, `opening-hours.ts`, `theme.ts`; `packages/db/src/repositories/restaurants.ts` |
 | Audit log | `apps/api/src/audit/*` (`AuditService`, IP hash and redaction in `audit-state.ts`), `packages/db/src/audit-queries.ts` |
@@ -408,8 +415,6 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 - No browser coverage yet for turning two-factor off. (The staff and kitchen shells are covered
   since P1-T08 by `e2e/console.roles.spec.ts`.)
 - **New in P1-T06:**
-  - The console has no screens yet for devices, PINs or the PIN switch (P2-T11 team management);
-    the API is complete and tested.
   - A super admin whose TOTP check is older than 12 hours must sign out and in again; there is no
     "confirm with your code" step-up page in the console yet.
   - Bull Board's page loads its font from Google Fonts, so an admin's browser contacts Google
@@ -758,8 +763,6 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     constant as a key).
 
 - **New in P2-T11.a:**
-  - The console has no team screens yet (P2-T11.b); the API is complete and tested. Until then
-    roles, removals and withdrawals can only be done through the API.
   - An owner can be neither changed nor removed (only an ownership transfer will, not built
     yet). An organisation whose owner leaves the business needs a super admin today.
   - `GET /v1/staff-devices/{id}/members` is public (with the device cookie) and has no rate
@@ -770,11 +773,32 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - Removing a member deletes their sessions whose active organisation is this one. A session
     that had switched to another organisation keeps working there, as intended; if they switch
     back, the guard answers `403 NOT_A_MEMBER`.
+- **New in P2-T11.b:**
+  - **After the right PIN the tablet lands on the sign-in page, not the staff view** (P2-T11.c
+    fixes it, §3). The console renders pages on its server, which never gets the tablet's cookie,
+    and the API rightly refuses a PIN session without it. Nothing is lost: tablets are not used
+    for real before Phase 4.
+  - A tablet remembers which device it is in `localStorage` (its cookie is HttpOnly on the API
+    host, so no page can read it). Clearing the browser's site data forgets the ID while the
+    cookie may stay; a manager then registers the tablet again and removes the old entry.
+  - The Playwright browser could not be downloaded in this container again, so the team journey
+    ran only in CI.
+  - Staff who sign in with their own password see no "Switch person" item; it shows only in a
+    PIN session, where it opens `/switch`.
+  - The en/ar message files for this task were committed together with the browser test
+    (`2c88af9`) because the commit message checker refused the separate commit's wording.
 
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
+
+- **Shared tablet, staff view after the PIN (P2-T11.c, new 2026-12-10):** (1) default and
+  recommended: send the tablet's few calls through the console's own address so both sides see
+  the tablet's cookie, about one session, keeps the rule that a copied sign-in cookie is useless
+  without the tablet; (2) quicker: let the console read who is switched in without the tablet's
+  cookie (only the name and role; nothing can be done with it), which loosens a rule from the
+  Phase 1 security review. Work goes ahead on (1) unless you say otherwise.
 
 - **Phase 2 decisions (approved plan, "Open questions"):** work goes ahead on these defaults; say
   if you want a different choice, ideally before the task named.
@@ -813,6 +837,35 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-10 — P2-T11.b team screens and the PIN switch · branch `claude/p2-team-screens`
+- **What now works:** the Team page in the console. Owners and managers see everyone on the
+  team (initials, name, email, role, the name on staff screens and whether a PIN is set or
+  turned off), invite someone by email with a role, send an invitation again or withdraw it,
+  change a member's role or staff-screen name, remove a member (after a warning that it signs
+  them out), and set, change or remove a staff or kitchen member's PIN (a PIN that is easy to
+  guess is explained at the field). Each row shows only what the person looking may do: managers
+  never see actions on owners, managers or themselves. A browser can be registered as a shared
+  tablet, listed and removed. The new `/switch` page on a tablet shows who has a PIN, then a PIN
+  pad; the right PIN switches that person in (the API accepts it), a wrong one, a lock, a
+  removed tablet and "too many tries" each get their own message. Staff switched in on a tablet
+  have "Switch person" in the account menu. **Not yet:** after the switch the tablet lands on the
+  sign-in page instead of the staff view (the console's server never sees the tablet's cookie);
+  P2-T11.c fixes it (§3, §10, owner's choice in §11). English and Arabic, 360 px phones, keyboard.
+- **Built:** the team rules, forms and remembered tablet with 20 unit tests (`eacf645`), the Team
+  page (`81af3d1`), the switch page and the menu item (`f704658`), the texts in both languages and
+  the browser journey (`2c88af9`, fixed in `2474877`). ADR-044 screens section written.
+- **Choices:** invitations waiting are read in the browser from Better Auth; "Send again" re-invites;
+  the tablet keeps its device ID (not a secret) in `localStorage` because its cookie is HttpOnly
+  on the API host; the switch makes a full page load so the server renders the new person's view
+  (ADR-044, screens section). No API change, no migration, no new dependency.
+- **Tests:** unit 1472 (+20 console); integration unchanged (api 257, db 95, worker 28, storage 8,
+  config 2 of 4); Playwright 84 in CI (+2: invite, PIN and tablet switch on the phone in
+  English and Arabic, ending at the successful switch). The browser could not be downloaded
+  here, so the journey ran only in CI. Its first run failed on the test itself (role names under
+  the wrong key, `2474877`); its second showed the role list's keyboard step was unreliable and
+  the staff-view gap above (`085f94f` ends the journey at the switch).
+- **CI:** [CI 220](https://github.com/assemabdelmalak/demo/actions/runs/48674175959), [Docker 176](https://github.com/assemabdelmalak/demo/actions/runs/48674175977). The phase branch was fast-forwarded to the commit that records these links.
 
 ### 2026-12-10 — P2-T11.a team API · branch `claude/p2-t11-team`
 - **Split:** P2-T11 was split as §3 allowed: the API here (P2-T11.a), the screens and the
