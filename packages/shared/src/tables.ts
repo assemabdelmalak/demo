@@ -22,6 +22,18 @@ export const qrTokenSchema = z.string().regex(QR_TOKEN_PATTERN);
 /** Bits of randomness in one token: 12 × log2(58), about 70.3. */
 export const QR_TOKEN_BITS = QR_TOKEN_LENGTH * Math.log2(QR_TOKEN_ALPHABET.length);
 
+/**
+ * The fixed words of a printed table tent, in Arabic and English whatever the restaurant's
+ * languages: the API prints them (`qr-pdf.ts`) and the console's print preview shows them, so
+ * the preview never drifts from the paper.
+ */
+export const TENT_TEXT = {
+  caption: 'طاولة · Table',
+  scanAr: 'امسح الرمز لتصفّح القائمة والطلب',
+  scanEn: 'Scan to see the menu & order',
+  poweredBy: 'Powered by Radd',
+} as const;
+
 /** Where a printed code sends the diner: `{DINER_PUBLIC_URL}/t/{qrToken}` (ARCHITECTURE §4). */
 export function tableUrl(dinerPublicUrl: string, qrToken: string): string {
   return `${dinerPublicUrl.replace(/\/+$/, '')}/t/${qrToken}`;

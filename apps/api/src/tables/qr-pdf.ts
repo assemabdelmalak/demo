@@ -22,6 +22,7 @@ import {
   type QrPdfLayout,
   shortTableUrl,
   tableUrl,
+  TENT_TEXT,
 } from '@radd/shared';
 
 import { qrMatrix } from './qr-svg';
@@ -60,10 +61,6 @@ function registerFonts(): void {
   // Labels, names and addresses are never split across lines with a hyphen.
   Font.registerHyphenationCallback((word) => [word]);
 }
-
-export const SCAN_LINE_AR = 'امسح الرمز لتصفّح القائمة والطلب';
-export const SCAN_LINE_EN = 'Scan to see the menu & order';
-export const POWERED_BY = 'Powered by Radd';
 
 export interface TentTable {
   label: string;
@@ -141,7 +138,7 @@ function tent(input: QrPdfInput, table: TentTable, key: string): ReactElement {
         : h(Image, { style: styles.logo, src: { data: input.logo, format: 'png' } }),
       first === undefined ? null : h(Text, { style: styles.name }, first),
       second === undefined ? null : h(Text, { style: styles.nameSecond }, second),
-      h(Text, { style: styles.caption }, 'طاولة · Table'),
+      h(Text, { style: styles.caption }, TENT_TEXT.caption),
       h(
         Text,
         { style: [styles.label, ...(table.label.length > 9 ? [styles.labelLong] : [])] },
@@ -157,10 +154,10 @@ function tent(input: QrPdfInput, table: TentTable, key: string): ReactElement {
     h(
       View,
       { style: { alignItems: 'center' } },
-      h(Text, { style: styles.scanAr }, SCAN_LINE_AR),
-      h(Text, { style: styles.scanEn }, SCAN_LINE_EN),
+      h(Text, { style: styles.scanAr }, TENT_TEXT.scanAr),
+      h(Text, { style: styles.scanEn }, TENT_TEXT.scanEn),
     ),
-    h(Text, { style: styles.powered }, POWERED_BY),
+    h(Text, { style: styles.powered }, TENT_TEXT.poweredBy),
   );
 }
 
