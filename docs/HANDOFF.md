@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b and P2-T08.a done 2026-12-10; next: P2-T08.b** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a and P2-T08.b done 2026-12-10; next: P2-T09** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -81,8 +81,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T07.a Allergen API and seed | ✅ CI green ([CI 171](https://github.com/assemabdelmalak/demo/actions/runs/48438287487), [Docker 128](https://github.com/assemabdelmalak/demo/actions/runs/48438287449), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.a section); no migration |
 | P2-T07.b Allergen tab, confirm modal, matrix | ✅ CI green ([CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.b section); migration `0011` |
 | P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ✅ CI green ([CI 191](https://github.com/assemabdelmalak/demo/actions/runs/48574935394), [Docker 148](https://github.com/assemabdelmalak/demo/actions/runs/48574935753)) | Done 2026-12-10, see §12; ADR-041 |
-| P2-T08.b Publish bar and dialog, versions, diner preview page | ⬜ next | ADR-041 |
-| P2-T09 Live availability | ⬜ | ADR-042 |
+| P2-T08.b Publish bar and dialog, versions, diner preview page | ✅ CI green ([CI 197](https://github.com/assemabdelmalak/demo/actions/runs/48634190661), [Docker 153](https://github.com/assemabdelmalak/demo/actions/runs/48634190639)) | Done 2026-12-10, see §12; ADR-041 (P2-T08.b section) |
+| P2-T09 Live availability | ⬜ next | ADR-042 |
 | P2-T10.a Tables, areas, QR SVG and PDF | ⬜ | ADR-043; Arabic PDF check first |
 | P2-T10.b Tables screens and print dialog | ⬜ | |
 | P2-T11 Team management, devices, PIN switch screen | ⬜ | ADR-044 |
@@ -107,11 +107,12 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-10, P2-T07.b):** lint, typecheck, format and build pass. Unit
-tests: 1355 (shared 751, console 229, api 123, ui 86, config 63, worker 45, db 37, mail 10, diner 6,
-storage 3, api-client 2). Integration: api 218, db 85, worker 26, storage 8, config 2 of 4 (the two
-PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 76. Seeding twice writes
-nothing. CI and Docker green on the code head.
+**Last verified numbers (2026-12-10, P2-T08.b):** lint, typecheck, format and build pass. Unit
+tests: 1407 (shared 778, console 244, api 123, ui 86, config 64, worker 45, db 37, mail 10, diner 15,
+storage 3, api-client 2). Integration: api 227, db 94, worker 26, storage 8, config 2 of 4 (the two
+PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 79 in CI (the browser
+download is blocked in this container, so the browser tests ran in CI only this time). Seeding
+twice writes nothing. CI and Docker green on the code head.
 
 ---
 
@@ -120,37 +121,10 @@ nothing. CI and Docker green on the code head.
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T08.b** The publish bar and dialog, the versions list, the Preview button and the
-   diner's preview page (`docs/plans/phase-02-plan.md` §P2‑T08 .b; read ADR-041 in
-   `docs/DECISIONS.md` and API.md §4 "Preview and publish" first). The API is done (T08.a):
-   - **Publish bar** ("Published v3 · unpublished changes"): `GET …/menu/draft` gives
-     `restaurantStatus`, `current` (null before the first publish) and `unpublishedChanges`
-     (a hash comparison, so an undone change shows nothing to publish). Allergen work counts
-     as a change (it changes what diners see); say so in words an owner recognises.
-   - **Publish dialog:** the same response's `draft.stats` (dishes, categories, dishes whose
-     allergens diners will see as "Not confirmed — ask staff", missing translations) and
-     `draft.diff` (added, removed, price changes). Show the ALLERGEN_SAFETY §3.9 warning when
-     `unconfirmedAllergenItems > 0`. `POST …/menu/publish` with an `Idempotency-Key` (keep it
-     until the outcome is final, ADR-046); `409 MENU_EMPTY` needs its own message. **Owner's
-     decision:** with nothing to publish, Publish is greyed out ("Nothing to publish", from
-     `unpublishedChanges: false`); the API refuses it anyway with `409 NOTHING_TO_PUBLISH`
-     (e.g. someone else published the same change meanwhile), which needs its own message too.
-   - **Versions list:** `GET …/menu/versions` (cursor = version number), `current` marks the
-     live one.
-   - **Preview:** `POST …/menu/previews` → `{ id, token, createdAt, expiresAt, … }`; open the
-     diner's `/preview/{token}` (new: `apps/diner/src/app/preview/[token]/page.tsx`, a plain list
-     with a "Preview, not published" banner, `noindex`, `Referrer-Policy: no-referrer`; reads
-     `GET /v1/public/menu-previews/{token}`, `404 PREVIEW_EXPIRED` after an hour or once
-     cancelled). Its path is already masked in logs (`/preview/…`).
-   - **Open preview links (owner's decision: always cancellable):** list them from
-     `GET …/menu/previews` (who made each, when it ends; no tokens) with a Cancel on each
-     (`DELETE …/menu/previews/{id}`, 204). `409 PREVIEW_LIMIT` at 20 open links needs a message
-     that says to cancel one.
-   - The seeded restaurant is now **live** with v1 published (the seed does it); a new
-     restaurant stays a draft until its first publish.
-   - Tests: the E2E for publish and preview in en and ar, at 360 px, with axe.
+1. **P2-T09** Live availability (`docs/plans/phase-02-plan.md` §P2‑T09; ADR-042 is decided in
+   the plan and written into `docs/DECISIONS.md` by this task). Read API.md §4 first.
 2. Then one sub-task per session in the plan's order:
-   T09 → T10.a → T10.b → T11 → security review → docs pass, acceptance audit
+   T10.a → T10.b → T11 → security review → docs pass, acceptance audit
    and the Phase 2 PR (Demo checkpoint P2).
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
@@ -197,8 +171,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T08.a
-  (session branch `ccr-2262e4c9-vhmjgj`, identical to it). Start P2-T08.b from
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T08.b
+  (session branch `claude/p2-t08b-publish-preview`, identical to it). Start P2-T09 from
   `origin/phase/02-restaurant-menu`.
 - **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
   "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
@@ -358,7 +332,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-040 and ADR-045 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-041 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-041 and ADR-045 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-042 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -375,6 +349,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Image processing (worker) | `apps/worker/src/processors/image-process.processor.ts`, `apps/worker/src/images/` (`process-image.ts`: sharp settings, widths, thumbhash; `file-signature.ts`: byte checks), `apps/worker/src/storage/storage.module.ts`; tests `apps/worker/test/image-process.int.test.ts`, `packages/db/src/assets.int.test.ts` |
 | Allergen workflow (API) | rules `allAllergensSet`, `allergenConfirmationStands` in `packages/shared/src/allergens.ts`; DTOs `packages/shared/src/dto/allergens.ts`; `MenuAllergensRepository` and `reconcileAllergenConfirmation` in `packages/db/src/repositories/menu-allergens.ts`; `apps/api/src/menu/menu-allergens.{controller,service}.ts`, suggestion stub `allergen-suggestions.ts`; tests `apps/api/test/menu-allergens.int.test.ts`, `packages/db/src/repositories/menu-allergens.int.test.ts` |
 | Allergen screens (console) | drawer tab `apps/console/src/components/allergens/dish-allergens.tsx`, matrix `allergen-matrix.tsx` and page `apps/console/src/app/(owner)/r/[rid]/allergens/page.tsx`, shared dialog `confirm-allergens-dialog.tsx`, saving `use-allergen-saver.ts`, API hooks `use-allergens-api.ts`; screen logic `apps/console/src/lib/allergens.ts` (states, cycle, grid moves, refusal messages) and `basisChanges`/`basisDiffers` in `apps/console/src/lib/menu-items.ts`; icons `packages/ui/src/components/allergen-icons.tsx`; tests `apps/console/src/lib/allergens.test.ts`, `e2e/console.allergens.spec.ts` |
+| Publishing and preview (console) | bar `apps/console/src/components/publish/publish-bar.tsx` (on the menu and allergens pages), `publish-dialog.tsx`, `preview-dialog.tsx`, `publishing-sheet.tsx` (versions and open links), API hooks and the draft-changed middleware `use-publish-api.ts`; logic `apps/console/src/lib/publish.ts`, loader `publish.server.ts`; tests `apps/console/src/lib/publish.test.ts`, `e2e/console.publish.spec.ts` |
+| Menu preview page (diner) | `apps/diner/src/app/preview/[token]/page.tsx`, logic `apps/diner/src/lib/preview.ts`, headers `PREVIEW_HEADERS` in `apps/diner/next.config.ts`; tests `apps/diner/src/lib/preview.test.ts`, `src/next-config.test.ts` |
 | Menu editor: categories and kitchen stations | rules and schedule `packages/shared/src/menu/`, DTOs `packages/shared/src/dto/menu.ts`; `packages/db/src/repositories/menu-categories.ts`, `kitchen-stations.ts`; `apps/api/src/menu/*`; console page `apps/console/src/app/(owner)/r/[rid]/menu/page.tsx`, components `apps/console/src/components/menu/`, form logic `apps/console/src/lib/menu-categories.ts`; tests `apps/api/test/menu.int.test.ts`, `e2e/console.menu.spec.ts` |
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
@@ -672,6 +648,22 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     limit after pushing the code but before its last fix and the docs; this session redid
     both from its transcript. Push after every commit, not only at the end.
 
+- **New in P2-T08.b:**
+  - The bar learns about edits from the console's own requests (a middleware marks it stale
+    after any write to the restaurant's menu routes). An edit made in another tab or by another
+    person shows when the page regains focus or the Publish dialog opens, not at once; the API
+    refuses a publish that has become empty or unchanged, so nothing wrong can be published.
+  - A new write route under `/v1/restaurants/{rid}/` that does not change the menu (like the
+    exchange rate) must be added to the exceptions in `changesDraft` (`apps/console/src/lib/publish.ts`),
+    or it merely refreshes the bar for nothing.
+  - Opening the Preview dialog always makes a new link (it is cheap and ends in an hour), so
+    opening it 20 times within an hour reaches the limit; the message says to cancel one.
+  - The diner preview is a plain list in the reader's language with the kitchen footer once at
+    the top; the real layout (P3-T02) must keep the AS §4 rules the list follows. There is no
+    Call staff button yet (P4).
+  - The Playwright browser could not be downloaded in this container (blocked), so the new
+    browser test ran only in CI. The next session should try `pnpm exec playwright install
+    chromium` again if `agent-env.sh` finds no browser.
 - **New in P2-T08.a:**
   - Every publish logs a warning ("diner revalidation refused" or "failed") until the diner's
     `/api/revalidate` route exists (P3). Nothing breaks: the publish has committed by then,
@@ -736,6 +728,34 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-10 — P2-T08.b publish and preview screens · branch `claude/p2-t08b-publish-preview`
+- **What now works:** above the menu editor and the allergen matrix, a bar says whether diners
+  see the latest menu ("Version 2 is live. You have changes diners don't see yet."). Publish
+  opens a summary: how many dishes and categories, the warning when some dishes' allergens are
+  not confirmed (diners see "Not confirmed — ask staff"; publishing still allowed), names missing
+  in a menu language, and what changes for diners (dishes added or removed, new prices). With
+  nothing new, the button reads "Nothing to publish" and does nothing (the owner's decision); an
+  empty menu cannot be published and says why. Preview makes a link that shows the menu as it
+  would look if published now, with Copy and Open. "Versions and links" lists every published
+  version (the live one marked) and the open preview links, each with Cancel. The diner's
+  `/preview/{link}` page shows the draft as a plain list under a "Preview, not published"
+  banner, with prices, sizes and allergens the way ALLERGEN_SAFETY §4 words them; a cancelled
+  or expired link shows "This preview has ended". The page is never indexed or passed on as a
+  referrer. English and Arabic, 360 px.
+- **Built:** console publish bar, dialog, preview dialog, versions and links sheet, hooks and
+  logic (`90f0c49`); the diner preview page and its headers (`4e16e1b`); the E2E journey on
+  the two phone projects and the tablet (`3dd2b38`, then `b11e179` and `93d30dd`: the first CI
+  runs showed the toast's text twice, once in its live region, and that Playwright will not
+  click an `aria-disabled` button without `force`); ADR-041's T08.b section.
+- **Choices:** the bar is refreshed by an openapi-fetch middleware after any menu write instead
+  of polling; Publish greyed out is `aria-disabled` so it stays focusable; the preview opens
+  from a link in the dialog (no popup blocker). Details in ADR-041.
+- **Tests:** unit 1407 (+15 console, +9 diner); integration api 227, db 94, worker 26,
+  storage 8, config 2 of 4 (unchanged, no API change); Playwright 79 in CI (+3: publish and
+  preview on phone en, phone ar and tablet). The browser download is blocked in this container,
+  so Playwright ran in CI only.
+- **CI:** [CI 197](https://github.com/assemabdelmalak/demo/actions/runs/48634190661), [Docker 153](https://github.com/assemabdelmalak/demo/actions/runs/48634190639). The phase branch was fast-forwarded to the commit that records these links.
 
 ### 2026-12-10 — P2-T08.a publish, versions and preview (API) · branch `ccr-2262e4c9-vhmjgj`
 - **What now works:** an owner or manager can publish the menu (`POST …/menu/publish`): the
