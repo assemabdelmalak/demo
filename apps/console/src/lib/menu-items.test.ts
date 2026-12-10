@@ -7,6 +7,7 @@ import {
   allergenChanges,
   applyBulk,
   assetImage,
+  basisChanges,
   chooseDefaultVariant,
   descriptionChanged,
   dishCreateBody,
@@ -576,5 +577,21 @@ describe('ingredients and groups of options (P2-T05, P2-T06)', () => {
         ingredients: [],
       }),
     ).toEqual([]);
+  });
+
+  it('says what unsaved edit holds back a confirmation, confirmed or not', () => {
+    const unconfirmed = dish({ ...hummus, allergensConfirmedAt: null });
+    const form = dishToForm(unconfirmed, CATEGORY, 'USD');
+    expect(basisChanges(unconfirmed, form)).toEqual([]);
+    expect(basisChanges(unconfirmed, { ...form, ingredients: [] })).toEqual(['ingredients']);
+    expect(
+      basisChanges(unconfirmed, {
+        ...form,
+        description: { ...form.description, en: 'Now with pine nuts' },
+        modifierGroupIds: [],
+      }),
+    ).toEqual(['description', 'options']);
+    // A dish not saved yet has no allergens to confirm.
+    expect(basisChanges(null, form)).toEqual([]);
   });
 });

@@ -33,7 +33,7 @@ type GroupTarget = { groupId: string | null } | null;
  * menu order, each category's dishes, the groups of options, and the kitchen stations. What it shows is the API's draft; every change is saved at
  * once and the answer, or a reload, becomes what it shows next.
  */
-export function MenuEditor({ initial }: { initial: MenuDraft }) {
+export function MenuEditor({ initial, timeZone }: { initial: MenuDraft; timeZone: string }) {
   const t = useTranslations('menu.categories');
   const tErrors = useTranslations('errors');
   const tDishes = useTranslations('menu.dishes');
@@ -291,10 +291,18 @@ export function MenuEditor({ initial }: { initial: MenuDraft }) {
         }}
         draft={draft}
         locale={locale}
+        timeZone={timeZone}
         onSaved={(item) => {
           setItems((items) => upsertDish(items, item));
           // Show where the dish now is, also when its category changed.
           setShownCategoryId(item.categoryId);
+        }}
+        onAllergensChanged={(itemId, fields) => {
+          setItems((items) =>
+            items.map((candidate) =>
+              candidate.id === itemId ? { ...candidate, ...fields } : candidate,
+            ),
+          );
         }}
         onDelete={(item) => {
           setDish(null);

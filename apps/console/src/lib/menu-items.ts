@@ -366,7 +366,7 @@ export function dishResolver(
 
 /** The tab of the drawer that shows a field, so a refused save opens where the problem is. */
 export type DishTab =
-  'basics' | 'prices' | 'ingredients' | 'options' | 'visibility' | 'translations';
+  'basics' | 'prices' | 'ingredients' | 'allergens' | 'options' | 'visibility' | 'translations';
 
 export function dishTabOf(path: string, defaultLocale: Locale): DishTab {
   const [field = '', locale] = path.split('.');
@@ -474,6 +474,18 @@ export function allergenChanges(
   form: DishForm,
 ): ('description' | 'ingredients' | 'options')[] {
   if (!item?.allergensConfirmedAt) return [];
+  return basisChanges(item, form);
+}
+
+/**
+ * The same changes whether or not the dish is confirmed: while the drawer holds any of them
+ * unsaved, its allergens cannot be confirmed, as a confirmation vouches for the dish as saved.
+ */
+export function basisChanges(
+  item: MenuItem | null,
+  form: DishForm,
+): ('description' | 'ingredients' | 'options')[] {
+  if (!item) return [];
   const changes: ('description' | 'ingredients' | 'options')[] = [];
   if (descriptionChanged(item, form)) changes.push('description');
   const typed = form.ingredients.map((ingredient) => ({

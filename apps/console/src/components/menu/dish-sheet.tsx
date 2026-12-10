@@ -46,6 +46,7 @@ import { shownLocales } from './localized-name-fields';
 import { ScheduleEditor } from './schedule-editor';
 import { useCreateItem, useUpdateItem } from './use-menu-api';
 
+import { type DishAllergenFields, DishAllergens } from '@/components/allergens/dish-allergens';
 import { FailureAlert, useFieldMessage } from '@/components/auth/form-messages';
 import { SubmitButton } from '@/components/auth/submit-button';
 import { ChoiceField, SwitchField } from '@/components/settings/settings-section';
@@ -62,6 +63,7 @@ import { localizedName, type MenuDraft, newScheduleWindow } from '@/lib/menu-cat
 import {
   allergenChanges,
   assetImage,
+  basisChanges,
   dishCreateBody,
   type DishForm,
   type DishInput,
@@ -84,6 +86,7 @@ const TABS: readonly DishTab[] = [
   'basics',
   'prices',
   'ingredients',
+  'allergens',
   'options',
   'visibility',
   'translations',
@@ -97,17 +100,20 @@ export interface DishSheetTarget {
 }
 
 /**
- * Adds a dish or edits one (P2-T04.b), in tabs: Basics, Prices, Ingredients (P2-T06), Options
- * (P2-T05), Visibility and Translations; Allergens arrive with P2-T07. The form mounts fresh
- * each time the drawer opens, so it starts from the dish as the list shows it; a save sends only
- * what changed. Closing over an unsaved edit asks first.
+ * Adds a dish or edits one (P2-T04.b), in tabs: Basics, Prices, Ingredients (P2-T06), Allergens
+ * (P2-T07.b), Options (P2-T05), Visibility and Translations. The form mounts fresh each time the
+ * drawer opens, so it starts from the dish as the list shows it; a save sends only what changed.
+ * Closing over an unsaved edit asks first. The Allergens tab is not part of the form: its choices
+ * are saved as they are made (ADR-039).
  */
 export function DishSheet({
   target,
   onClose,
   draft,
   locale,
+  timeZone,
   onSaved,
+  onAllergensChanged,
   onDelete,
   onGone,
 }: {
@@ -115,7 +121,11 @@ export function DishSheet({
   onClose: () => void;
   draft: MenuDraft;
   locale: string;
+  /** The restaurant's, for the dates of allergen confirmations. */
+  timeZone: string;
   onSaved: (item: MenuItem) => void;
+  /** The Allergens tab saved or confirmed: the list's copy of the dish follows. */
+  onAllergensChanged: (itemId: string, fields: DishAllergenFields) => void;
   onDelete: (item: MenuItem) => void;
   /** The dish was deleted meanwhile: the editor reloads, which closes the drawer. */
   onGone: () => Promise<void>;
@@ -149,10 +159,12 @@ export function DishSheet({
             initialTab={target.tab}
             draft={draft}
             locale={locale}
+            timeZone={timeZone}
             onSaved={(saved) => {
               onSaved(saved);
               onClose();
             }}
+            onAllergensChanged={onAllergensChanged}
             onDelete={onDelete}
             onGone={onGone}
             onDirtyChange={guard.setDirty}
@@ -170,7 +182,9 @@ function DishFormBody({
   initialTab,
   draft,
   locale,
+  timeZone,
   onSaved,
+  onAllergensChanged,
   onDelete,
   onGone,
   onDirtyChange,
@@ -180,13 +194,16 @@ function DishFormBody({
   initialTab: DishTab;
   draft: MenuDraft;
   locale: string;
+  timeZone: string;
   onSaved: (item: MenuItem) => void;
+  onAllergensChanged: (itemId: string, fields: DishAllergenFields) => void;
   onDelete: (item: MenuItem) => void;
   onGone: () => Promise<void>;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const t = useTranslations('menu.dish');
   const tLanguage = useTranslations('contentLanguage');
+  const tAllergens = useTranslations('allergens');
   const message = useFieldMessage();
   const { toast } = useToast();
   const signedOut = useSignedOutRedirect();
@@ -244,13 +261,16 @@ function DishFormBody({
   );
   const otherLocales = locales.filter((language) => language !== defaultLocale);
   const tabsWithErrors = new Set(errorPaths(errors).map((path) => dishTabOf(path, defaultLocale)));
-  // What this edit changes that the dish's allergen confirmation vouched for (AS §3.5).
-  const allergenWarnings = allergenChanges(item, {
+  // What this edit changes that an allergen confirmation vouches for (AS §3.5): a standing one
+  // is warned about; a new one waits until the change is saved.
+  const watched = {
     ...getValues(),
     description: descriptions,
     ingredients,
     modifierGroupIds: groupIds,
-  });
+  };
+  const allergenWarnings = allergenChanges(item, watched);
+  const unsavedBasis = basisChanges(item, watched);
 
   const showFirst = (paths: readonly string[]) => {
     const [first] = paths;
@@ -528,6 +548,23 @@ function DishFormBody({
             locales={locales}
             defaultLocale={defaultLocale}
           />
+        </TabsContent>
+
+        <TabsContent value="allergens">
+          {item ? (
+            <DishAllergens
+              item={item}
+              restaurantId={draft.restaurantId}
+              defaultLocale={defaultLocale}
+              enabledLocales={draft.enabledLocales}
+              timeZone={timeZone}
+              blockedBy={unsavedBasis}
+              onItemChanged={onAllergensChanged}
+              onGone={onGone}
+            />
+          ) : (
+            <p className="text-small">{tAllergens('newDish')}</p>
+          )}
         </TabsContent>
 
         <TabsContent value="options">
