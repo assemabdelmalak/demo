@@ -359,6 +359,67 @@ describe.skipIf(!runtime.ready)('tables, areas and QR codes (P2-T10, ADR-043)', 
     }
   });
 
+  /** Page objects in a PDF made by react-pdf, which writes them uncompressed. */
+  const pdfPages = (pdf: Buffer) =>
+    pdf.toString('latin1').match(/\/Type \/Page\b(?!s)/g)?.length ?? 0;
+
+  it('prints tents as a valid PDF: one A6 page per table, or four tables to an A4 page', async () => {
+    const o = await owner('pdf');
+    const none = await o.client.get(`${base(o.rid)}/tables/qr.pdf`);
+    expect(none.statusCode, none.body).toBe(409);
+
+    const made: DiningTableView[] = [];
+    for (const label of ['1', '2', '3', '4', 'Terrace 5']) made.push(await table(o, { label }));
+    made.push(await table(o, { label: 'Spare', isActive: false }));
+
+    const a6 = await o.client.get(`${base(o.rid)}/tables/qr.pdf`);
+    expect(a6.statusCode, a6.body).toBe(200);
+    expect(a6.headers['content-type']).toBe('application/pdf');
+    expect(a6.headers['cache-control']).toBe('no-store');
+    expect(a6.headers['content-disposition']).toBe('attachment; filename="tables-qr-a6.pdf"');
+    const pdf = a6.rawPayload;
+    expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    expect(pdf.subarray(-6).toString('latin1')).toContain('%%EOF');
+    // Only the five active tables when none are chosen.
+    expect(pdfPages(pdf)).toBe(5);
+    // Both Readex Pro subsets are embedded, so Arabic and Latin both print in the font.
+    const fonts = new Set(pdf.toString('latin1').match(/\/BaseFont \/[A-Z]{6}\+[^\s/]+/g));
+    expect(fonts.size).toBeGreaterThanOrEqual(2);
+    expect([...fonts].every((font) => font.includes('Readex'))).toBe(true);
+    expect(pdf.toString('latin1')).toContain('/FontFile2');
+
+    const sheet = await o.client.get(`${base(o.rid)}/tables/qr.pdf?layout=a4x4`);
+    expect(sheet.statusCode, sheet.body).toBe(200);
+    expect(sheet.headers['content-disposition']).toBe('attachment; filename="tables-qr-a4x4.pdf"');
+    expect(pdfPages(sheet.rawPayload)).toBe(2);
+
+    // Chosen tables, inactive ones included, and a repeated id prints once.
+    const ids = [made[0]?.id, made[5]?.id, made[0]?.id].join(',');
+    const chosen = await o.client.get(`${base(o.rid)}/tables/qr.pdf?tableIds=${ids}`);
+    expect(chosen.statusCode, chosen.body).toBe(200);
+    expect(pdfPages(chosen.rawPayload)).toBe(2);
+  });
+
+  it('prints only the restaurant’s own live tables', async () => {
+    const o = await owner('pdf-guard');
+    const other = await owner('pdf-other');
+    const mine = await table(o, { label: '1' });
+    const theirs = await table(other, { label: '1' });
+    const gone = await table(o, { label: '2' });
+    const removed = await o.client.delete(`${base(o.rid)}/tables/${gone.id}`, key());
+    expect(removed.statusCode, removed.body).toBe(204);
+
+    for (const ids of [`${mine.id},${theirs.id}`, gone.id, uuidv7()]) {
+      const res = await o.client.get(`${base(o.rid)}/tables/qr.pdf?tableIds=${ids}`);
+      expect(res.statusCode, res.body).toBe(400);
+      expect(res.json<{ errors: { path: string }[] }>().errors[0]?.path).toBe('tableIds');
+    }
+    for (const bad of ['layout=a5', 'tableIds=', 'tableIds=nope', 'size=a4']) {
+      const res = await o.client.get(`${base(o.rid)}/tables/qr.pdf?${bad}`);
+      expect(res.statusCode, `${bad}: ${res.body}`).toBe(400);
+    }
+  });
+
   it('names downloaded files safely', () => {
     expect(qrFileName('12', 'pdf')).toBe('table-12.pdf');
     expect(qrFileName('طاولة ٥', 'svg')).toBe('table-qr.svg');

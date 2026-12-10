@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { type DiningAreaRow, DiningRepository, type DiningTableRow } from '@radd/db';
+import {
+  type DiningAreaRow,
+  DiningRepository,
+  type DiningTableRow,
+  RestaurantsRepository,
+} from '@radd/db';
 import {
   assertCan,
   type CreateDiningTable,
@@ -12,6 +17,7 @@ import {
   diningTableSchema,
   DomainError,
   type MemberActor,
+  type QrPdfQuery,
   tableUrl,
   type UpdateDiningTable,
 } from '@radd/shared';
@@ -19,6 +25,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { canonical } from '../menu/menu-views';
+import { renderQrPdf } from './qr-pdf';
 import { qrSvg } from './qr-svg';
 
 const areaNotFound = () => new DomainError('NOT_FOUND', { detail: 'Area not found' });
@@ -61,6 +68,7 @@ function audited(row: DiningTableRow) {
 export class TablesService {
   constructor(
     private readonly dining: DiningRepository,
+    private readonly restaurants: RestaurantsRepository,
     private readonly audit: AuditService,
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
@@ -262,5 +270,33 @@ export class TablesService {
     const row = await this.dining.findTable(restaurantId, tableId);
     if (!row) throw tableNotFound();
     return { svg: qrSvg(tableUrl(this.env.DINER_PUBLIC_URL, row.qrToken)), label: row.label };
+  }
+
+  /**
+   * The printable tents: the chosen tables (any live table of the restaurant, active or not), or
+   * every active table when none is chosen, in floor order. `400` for an unknown table;
+   * `409 CONFLICT` when there is nothing to print.
+   */
+  async qrPdf(actor: MemberActor, restaurantId: string, query: QrPdfQuery): Promise<Buffer> {
+    assertCan(actor, 'tables.manage');
+    const restaurant = await this.restaurants.findById(restaurantId);
+    if (!restaurant) throw new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
+    const wanted = query.tableIds === undefined ? undefined : [...new Set(query.tableIds)];
+    const rows = await this.dining.listTables(restaurantId, wanted);
+    if (wanted !== undefined && rows.length !== wanted.length) {
+      throw new DomainError('VALIDATION_FAILED', {
+        errors: [{ path: 'tableIds', message: 'Unknown table' }],
+      });
+    }
+    const tables = wanted === undefined ? rows.filter((row) => row.isActive) : rows;
+    if (tables.length === 0) {
+      throw new DomainError('CONFLICT', { detail: 'Add a table before printing its code' });
+    }
+    return renderQrPdf({
+      layout: query.layout,
+      restaurantName: restaurant.name,
+      dinerPublicUrl: this.env.DINER_PUBLIC_URL,
+      tables: tables.map((row) => ({ label: row.label, qrToken: row.qrToken })),
+    });
   }
 }

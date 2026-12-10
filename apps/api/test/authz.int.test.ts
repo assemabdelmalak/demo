@@ -505,6 +505,8 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/tables/:id/qr.svg', method: 'GET', url: () => `${menuBase}/tables/${tableId}/qr.svg`,
           expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/tables/qr.pdf', method: 'GET', url: () => `${menuBase}/tables/qr.pdf?tableIds=${tableId}`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/areas', method: 'POST', url: () => `${menuBase}/areas`,
           body: () => ({ name: { en: `Area ${nextLabel()}` } }),
           expected: [201, 201, 403, 403, 404, 404, 401] },

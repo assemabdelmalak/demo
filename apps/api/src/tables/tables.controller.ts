@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiHeader,
@@ -26,6 +37,7 @@ import {
   DiningAreaInputDto,
   DiningFloorDto,
   DiningTableDto,
+  QrPdfQueryDto,
   UpdateDiningTableDto,
 } from './tables.dto';
 import { TablesService } from './tables.service';
@@ -178,5 +190,28 @@ export class TablesController {
       .header('cache-control', 'no-store')
       .header('content-disposition', `inline; filename="${qrFileName(label, 'svg')}"`);
     return svg;
+  }
+
+  /**
+   * Printable table tents: `layout=a6` gives one A6 tent per page, `a4x4` four on each A4 page.
+   * `tableIds` (comma-separated, at most 200) picks tables; without it every active table is
+   * printed, in floor order. `409 CONFLICT` when there is no table to print.
+   */
+  @Get('tables/qr.pdf')
+  @RequirePermission('tables.manage')
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({ description: 'A PDF file', schema: { type: 'string', format: 'binary' } })
+  async qrPdf(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantParamsDto,
+    @Query() query: QrPdfQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<Buffer> {
+    const pdf = await this.tables.qrPdf(actor, params.rid, query);
+    void reply
+      .header('content-type', 'application/pdf')
+      .header('cache-control', 'no-store')
+      .header('content-disposition', `attachment; filename="tables-qr-${query.layout}.pdf"`);
+    return pdf;
   }
 }
