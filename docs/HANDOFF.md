@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a done 2026-12-10; next: P2-T07.b** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a and P2-T07.b done 2026-12-10; next: P2-T08.a** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -79,8 +79,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T04.b Item list and item drawer | ✅ CI green ([CI 159](https://github.com/assemabdelmalak/demo/actions/runs/48377573066), [Docker 116](https://github.com/assemabdelmalak/demo/actions/runs/48377573072), [Lighthouse 38](https://github.com/assemabdelmalak/demo/actions/runs/48375768785)) | Done 2026-12-09, see §12; ADR-038 (T04.b section); the owner may still pick the other dish layout (PROGRESS) |
 | P2-T05 + P2-T06 Modifier groups, options, ingredients | ✅ CI green ([CI 165](https://github.com/assemabdelmalak/demo/actions/runs/48429243647), [Docker 122](https://github.com/assemabdelmalak/demo/actions/runs/48429243670), [Lighthouse 41](https://github.com/assemabdelmalak/demo/actions/runs/48429243777)) | Done 2026-12-09, see §12; ADR-038 (T05 and T06 section); migration `0010` |
 | P2-T07.a Allergen API and seed | ✅ CI green ([CI 171](https://github.com/assemabdelmalak/demo/actions/runs/48438287487), [Docker 128](https://github.com/assemabdelmalak/demo/actions/runs/48438287449), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.a section); no migration |
-| P2-T07.b Allergen tab, confirm modal, matrix | ⬜ next | |
-| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ⬜ | ADR-041 |
+| P2-T07.b Allergen tab, confirm modal, matrix | ✅ CI green ([CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.b section); migration `0011` |
+| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ⬜ next | ADR-041 |
 | P2-T08.b Publish bar and dialog, versions, diner preview page | ⬜ | |
 | P2-T09 Live availability | ⬜ | ADR-042 |
 | P2-T10.a Tables, areas, QR SVG and PDF | ⬜ | ADR-043; Arabic PDF check first |
@@ -107,13 +107,11 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-10, P2-T07.a):** lint, typecheck, format and build pass.
-Unit tests: 1304 (shared 751, console 196, api 123, ui 68, config 63, worker 45, db 37, mail 10,
-diner 6, storage 3, api-client 2). Integration: api 218, db 85, worker 26, storage 8, config 2
-of 4 (the other 2 assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16 by
-design; green in CI). Playwright: 74 at P2-T06, not rerun (no screen changed in P2-T07.a; CI's
-browser smoke ran). Seeding twice writes nothing. CI, Docker and Lighthouse green on the code
-head.
+**Last verified numbers (2026-12-10, P2-T07.b):** lint, typecheck, format and build pass. Unit
+tests: 1355 (shared 751, console 229, api 123, ui 86, config 63, worker 45, db 37, mail 10, diner 6,
+storage 3, api-client 2). Integration: api 218, db 85, worker 26, storage 8, config 2 of 4 (the two
+PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 76. Seeding twice writes
+nothing. CI and Docker green on the code head.
 
 ---
 
@@ -122,29 +120,26 @@ head.
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T07.b** The allergen screens (`docs/plans/phase-02-plan.md` §P2‑T07 .b; read
-   `docs/ALLERGEN_SAFETY.md` §1, §2, §3 and §6 and ADR-039, including its P2-T07.a section, first).
-   - The API is done (P2-T07.a): `GET`/`PUT …/items/{id}/allergens`,
-     `POST …/items/{id}/allergens/confirm`, `GET …/allergens/matrix?filter=`,
-     `POST …/allergens/bulk-set`, `POST …/allergens/suggest` (API.md). Every answer carries the 14
-     rows, `allSet`, `confirmed` (the snapshot rule) and the dish's current `basisHash`.
-   - **Icons:** the 14 allergen icons and 4 status icons of AS §1 in `packages/ui`, readable at
-     20 px, always beside their text, shared with the diner in P3.
-   - **Allergens tab** in the dish drawer (the seventh tab; the tabs already wrap on a phone):
-     14 rows in AS §1 order, a 4-state segmented control (`contains`, `may_contain`, `free`,
-     `unknown`, labelled as in AS §2), suggestion chips that are never pre-selected, an owner
-     note per language, "Needs re-confirmation" when `allergensNeedReview` is set or a fully set
-     dish is not confirmed. Save sends only the rows changed (the `PUT` is partial).
-   - **Confirm modal** with its acknowledgement checkbox, enabled only when `allSet`; it sends
-     the `basisHash` the screen loaded. `409 ALLERGENS_CHANGED` → reload and say the dish
-     changed; `409 ALLERGENS_INCOMPLETE` → name the allergens in `missing`.
-   - **Matrix page** `(owner)/r/[rid]/allergens`: sticky dish column, tap to cycle, filters
-     (`needs_confirmation`, `confirmed`, `has_unknown`), row selection with a column bulk set,
-     per-row Confirm, counters from `counts` ("38 of 52 confirmed"), keyboard and touch, RTL.
-   - Tests: E2E "confirm a dish, edit its ingredients → Needs re-confirmation" in en and ar at
-     360 px; the matrix keyboard test; axe on each screen; unit tests for the screen logic.
+1. **P2-T08.a** The snapshot builder, publish, public versions and preview, and the seed
+   publishing v1 (`docs/plans/phase-02-plan.md` §P2‑T08 .a; read ADR-041 in the plan,
+   ADR-039 (every section; its snapshot rule is binding) and `docs/ALLERGEN_SAFETY.md` §3 and
+   §4 first).
+   - **The snapshot rule is already written:** `allergenConfirmationStands` in
+     `packages/shared/src/allergens.ts` is the one test of "confirmed" (confirmed, no review
+     flag, 14 rows chosen and confirmed, stored fingerprint equal to the current one). The
+     console and the API already use it; the snapshot must use the same function, publish
+     every status of a dish that fails it as `unknown`, and leave its notes out.
+   - Unconfirmed option impact is published empty; no `suggested_*` keys reach the snapshot;
+     hidden dishes and categories are left out; only ready images.
+   - Every allergen status or note save moves the dish's `content_version` (ADR-039, T07.a),
+     so allergen work counts as an unpublished change. T08.b's publish bar should say so in
+     words an owner recognises.
+   - The seed changes of ADR-041 (v1 with a fixed ID and time; seeding twice still writes
+     nothing; "publish pending" gone).
+   - Tests as the plan lists them (unit, integration; the E2E for publish and preview in en and
+     ar comes with T08.b's screens).
 2. Then one sub-task per session in the plan's order:
-   T08.a → T08.b → T09 → T10.a → T10.b → T11 → security review → docs pass, acceptance audit
+   T08.b → T09 → T10.a → T10.b → T11 → security review → docs pass, acceptance audit
    and the Phase 2 PR (Demo checkpoint P2).
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
@@ -191,9 +186,12 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T07.a
-  (session branch `ccr-5f7d81e2-hsvv71`, identical to it). Start P2-T07.b from
-  `origin/phase/02-restaurant-menu`.
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T07.b
+  (session branch `ccr-2262e4c9-vhmjgj`, identical to it; it contains all of
+  `ccr-5f7d81e2-hsvv71`). Start P2-T08.a from `origin/phase/02-restaurant-menu`.
+- **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
+  "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
+  on `origin/phase/02-restaurant-menu` (or a newer session branch) before choosing its task.
 
 ---
 
@@ -345,7 +343,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-040 and ADR-045 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 so far for the fingerprint and the reconcile helper; ADR-041 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-040 and ADR-045 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-041 to ADR-044 are decided in the Phase 2 plan and written by the task that builds each) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -361,6 +359,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Seed photos | `infra/seed-assets/` (generated by `pnpm --filter @radd/worker seed-photos`, code in `apps/worker/src/images/seed-photos.ts`), copied by `packages/db/src/seed/photos.ts` |
 | Image processing (worker) | `apps/worker/src/processors/image-process.processor.ts`, `apps/worker/src/images/` (`process-image.ts`: sharp settings, widths, thumbhash; `file-signature.ts`: byte checks), `apps/worker/src/storage/storage.module.ts`; tests `apps/worker/test/image-process.int.test.ts`, `packages/db/src/assets.int.test.ts` |
 | Allergen workflow (API) | rules `allAllergensSet`, `allergenConfirmationStands` in `packages/shared/src/allergens.ts`; DTOs `packages/shared/src/dto/allergens.ts`; `MenuAllergensRepository` and `reconcileAllergenConfirmation` in `packages/db/src/repositories/menu-allergens.ts`; `apps/api/src/menu/menu-allergens.{controller,service}.ts`, suggestion stub `allergen-suggestions.ts`; tests `apps/api/test/menu-allergens.int.test.ts`, `packages/db/src/repositories/menu-allergens.int.test.ts` |
+| Allergen screens (console) | drawer tab `apps/console/src/components/allergens/dish-allergens.tsx`, matrix `allergen-matrix.tsx` and page `apps/console/src/app/(owner)/r/[rid]/allergens/page.tsx`, shared dialog `confirm-allergens-dialog.tsx`, saving `use-allergen-saver.ts`, API hooks `use-allergens-api.ts`; screen logic `apps/console/src/lib/allergens.ts` (states, cycle, grid moves, refusal messages) and `basisChanges`/`basisDiffers` in `apps/console/src/lib/menu-items.ts`; icons `packages/ui/src/components/allergen-icons.tsx`; tests `apps/console/src/lib/allergens.test.ts`, `e2e/console.allergens.spec.ts` |
 | Menu editor: categories and kitchen stations | rules and schedule `packages/shared/src/menu/`, DTOs `packages/shared/src/dto/menu.ts`; `packages/db/src/repositories/menu-categories.ts`, `kitchen-stations.ts`; `apps/api/src/menu/*`; console page `apps/console/src/app/(owner)/r/[rid]/menu/page.tsx`, components `apps/console/src/components/menu/`, form logic `apps/console/src/lib/menu-categories.ts`; tests `apps/api/test/menu.int.test.ts`, `e2e/console.menu.spec.ts` |
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
@@ -637,6 +636,26 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     under load. If it recurs in CI, make that test wait for the earlier job's report before
     clearing the mock.
 
+- **New in P2-T07.b:**
+  - Allergen statuses save as they are tapped, with no Save button (ADR-039, §11 item 11); a
+    stray tap is saved too. It never confirms anything, and a never-chosen matrix cell becomes
+    "Contains" first, never "Not present".
+  - The matrix loads every dish at once and draws 14 buttons per dish, with no paging or
+    virtual scrolling: fine for a menu of a few hundred dishes, slow beyond. Dishes are in menu
+    order without category headings.
+  - Two people changing the same allergen of the same dish at once: the later save wins, and
+    each screen shows the server's answer once its own saves have answered. A confirmation
+    can never cover a status its confirmer did not see (the fingerprint check of T07.a).
+  - Every allergen save moves the dish's `content_version`, so the console cannot use it to
+    spot someone else's edit; the drawer compares the recipe itself when Confirm is pressed
+    (`basisDiffers`). A new kind of basis data needs a line there as well as in the canonical
+    form (ADR-039 consequences).
+  - The browser test covers one dish; the matrix with many dishes, bulk set across batches of
+    500 and the "someone else changed it" path are covered by unit tests only.
+  - A session's unpushed commits are lost when it stops: the first T07.b session hit its usage
+    limit after pushing the code but before its last fix and the docs; this session redid
+    both from its transcript. Push after every commit, not only at the end.
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -660,6 +679,9 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
      (ADR-039, P2-T07.a). Say if a dish should wait for its options.
   10. Only owners and managers can see allergen statuses that are not yet published; staff
       and kitchen see them on the published menu (ADR-039, P2-T07.a).
+  11. Allergen choices save as soon as they are tapped, in the dish drawer and in the matrix;
+      there is no Save button for them. Confirming stays a separate step with its checkbox
+      (ADR-039, P2-T07.b). Say if you want a Save button on the Allergens tab.
 - **Seed decisions (ADR-033), say if you want them changed:** the side (fries, salad) and sugar
   options are seeded with their allergen impact **not confirmed** (SEED_DATA confirms only the
   protein and bread options), so diners will see "allergen impact not confirmed" on them; the local
@@ -675,6 +697,46 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-10 — P2-T07.b the allergen screens · branches `ccr-5f7d81e2-hsvv71`, then `ccr-2262e4c9-vhmjgj`
+- **What now works:** the dish drawer has an Allergens tab: the 14 allergens with their icons,
+  four choices each (Contains, May contain traces, Not present, Not known) with none shown as
+  chosen until the owner picks one, any suggestion as a button to accept, and a note per
+  language. Each choice saves at once. Confirm opens a summary with the acknowledgement
+  checkbox; it waits until all 14 are chosen and while the drawer holds an unsaved change to
+  the description, ingredients or options. After an ingredient change the dish says "Needs
+  re-confirmation", in the drawer and in the dish list ("Allergens need re-confirmation"; a
+  dish never confirmed still says "need review"); the dish's menu has an "Allergens" action.
+  The new Allergens page is the matrix: counts ("24 of 28 confirmed"), filters, a key, and a
+  grid of every dish against the 14 with the dish names kept in view, tap or Enter to change a
+  cell, the arrow keys to move (mirrored in Arabic), a column set for selected dishes, and a
+  Confirm on each row. Both screens work at 360 px in English and Arabic.
+- **Two sessions:** the first (session_01YNpMitHsNapTWZWQ95pvCe, the T07.a session continuing)
+  built and pushed the code to `ccr-5f7d81e2-hsvv71` (head `a139cdf`, CI and Docker green), then
+  hit its usage limit before pushing its last fix and the docs. This session took that branch,
+  redid the fix (`934aa68`, now unit-tested) and the docs from its transcript, reran the gates
+  and the browser tests, and fast-forwarded the phase branch.
+- **Built:** `allergens_last_confirmed_at` (migration 0011, `0526c71`), the 14 allergen and 4
+  status icons in `packages/ui` with dark-mode colours (`de085b2`), the drawer tab and the
+  confirm dialog (`35626de`), the dish list badge and action (`15ccb0f`), the matrix
+  (`05a46f3`), the recipe check before confirming (`9d28091`), the browser test (`a139cdf`),
+  the "incomplete" message (`934aa68`), ADR-039's T07.b section, DATA_MODEL and API.md.
+- **Choices (ADR-039, T07.b):** statuses save as tapped (owner to review, §11 item 11); a
+  never-chosen matrix cell becomes "Contains" first; "Needs re-confirmation" comes from the new
+  column, not a guess; bulk set never confirms; filters run in the browser over the whole
+  matrix; a confirmation refused as incomplete reloads the dish, which marks the allergens
+  still without a status, instead of listing them in the message (the screens never offer
+  Confirm then, so it is the API's backstop).
+- **Found and fixed on the way:** every status save moves the dish's `content_version`, so the
+  first version of the drawer's "someone else changed this dish" check fired on the owner's own
+  choices and kept Confirm disabled; the browser test caught it. The drawer now compares the
+  recipe itself when Confirm is pressed.
+- **Tests:** unit 1355 (shared 751, console 229, api 123, ui 86, config 63, worker 45, db 37, mail 10, diner 6, storage 3, api-client 2); integration api 218, db 85, worker 26, storage 8, config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI); Playwright 76 (+2:
+  `e2e/console.allergens.spec.ts`, en and ar at 360 px, with axe and the sideways-scroll check
+  on each screen); seeding twice writes nothing.
+- **CI:** [CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288). The phase branch was fast-forwarded to the commit that records these links.
+- **Sessions:** https://claude.ai/code/session_01YNpMitHsNapTWZWQ95pvCe (code),
+  https://claude.ai/code/session_01YNpMivE6hx972ySDb5nknZ (fix, checks, docs)
 
 ### 2026-12-10 — P2-T07.a the allergen API · branch `ccr-5f7d81e2-hsvv71`
 - **What now works (API only; the screens are P2-T07.b):** an owner or manager can read a
