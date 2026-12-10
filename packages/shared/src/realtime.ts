@@ -76,9 +76,19 @@ export type RestaurantSettingsChangedPayload = z.infer<
   typeof restaurantSettingsChangedPayloadSchema
 >;
 
+/**
+ * `menu.published` on the restaurant's public and staff rooms (ADR-041): a new version is live.
+ * Diners refetch the pointer and the version; other console screens show the new number.
+ */
+export const menuPublishedPayloadSchema = z.strictObject({
+  version: z.number().int().min(1),
+});
+export type MenuPublishedPayload = z.infer<typeof menuPublishedPayloadSchema>;
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
+  'menu.published': menuPublishedPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 

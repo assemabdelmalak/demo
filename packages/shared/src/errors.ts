@@ -76,6 +76,12 @@ export const ERROR_CATALOGUE = {
     status: 409,
     title: 'Choose a status for all 14 allergens before confirming',
   },
+
+  // Publishing (P2-T08, ADR-041)
+  /** No visible dish in a visible category: diners would scan a QR code into nothing. */
+  MENU_EMPTY: { status: 409, title: 'Add a visible dish before publishing the menu' },
+  /** A preview link older than its hour, or one that never existed. */
+  PREVIEW_EXPIRED: { status: 404, title: 'This preview has expired' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

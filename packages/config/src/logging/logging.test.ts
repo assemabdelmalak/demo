@@ -6,7 +6,7 @@ import pino from 'pino';
 import { pinoHttp } from 'pino-http';
 import { describe, expect, it } from 'vitest';
 
-import { loggerOptions } from './index.js';
+import { loggerOptions, safeUrl } from './index.js';
 
 function capture() {
   const lines: string[] = [];
@@ -149,6 +149,13 @@ describe('HTTP request logging (pino-http)', () => {
     ]) {
       expect(text).not.toContain(secret);
     }
+  });
+
+  it('masks menu preview tokens, in the API path and the diner path (ADR-041)', async () => {
+    const api = await logOneRequest('/v1/public/menu-previews/preview-api-secret', {});
+    expect(api).toContain('/v1/public/menu-previews/[redacted]');
+    expect(api).not.toContain('preview-api-secret');
+    expect(safeUrl('/ar/preview/preview-diner-secret?x=1')).toBe('/ar/preview/[redacted]');
   });
 });
 

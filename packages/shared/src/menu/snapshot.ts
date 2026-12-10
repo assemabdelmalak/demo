@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { allergenConfirmationStands } from '../allergens.js';
 import { IMAGE_VARIANT_FORMATS } from '../dto/assets.js';
 import { LBP_ROUNDING_MODES, localizedTextViewSchema } from '../dto/restaurants.js';
+import { nullableText } from '../dto/view.js';
 import {
   ALLERGEN_CODES,
   ALLERGEN_STATUSES,
@@ -39,7 +40,7 @@ export const MENU_SNAPSHOT_SCHEMA = 1;
 export const snapshotImageSchema = z.object({
   width: z.int(),
   height: z.int(),
-  thumbhash: z.string().nullable(),
+  thumbhash: nullableText('A tiny placeholder of the image, base64'),
   variants: z.array(
     z.object({ format: z.enum(IMAGE_VARIANT_FORMATS), width: z.int(), key: z.string() }),
   ),
@@ -54,10 +55,10 @@ export const snapshotRestaurantSchema = z.object({
   name: localized,
   description: localized.nullable(),
   address: localized.nullable(),
-  city: z.string().nullable(),
-  phone: z.string().nullable(),
-  whatsappNumber: z.string().nullable(),
-  instagramHandle: z.string().nullable(),
+  city: nullableText('City'),
+  phone: nullableText('Phone number'),
+  whatsappNumber: nullableText('WhatsApp number'),
+  instagramHandle: nullableText('Instagram handle, without @'),
   logo: snapshotImageSchema.nullable(),
   cover: snapshotImageSchema.nullable(),
   theme: restaurantThemeSchema,

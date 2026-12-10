@@ -11,6 +11,7 @@ import {
   REALTIME_EVENT_PAYLOADS,
   realtimeEventTypeSchema,
   realtimeRooms,
+  menuPublishedPayloadSchema,
   restaurantSettingsChangedPayloadSchema,
 } from './realtime.js';
 
@@ -57,6 +58,13 @@ describe('event payloads', () => {
       { ...payload, name: 'Beit Tayta' },
     ]) {
       expect(restaurantSettingsChangedPayloadSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it('keeps menu.published to the new version number', () => {
+    expect(menuPublishedPayloadSchema.parse({ version: 3 })).toEqual({ version: 3 });
+    for (const bad of [{ version: 0 }, { version: 2.5 }, {}, { version: 3, snapshot: {} }]) {
+      expect(menuPublishedPayloadSchema.safeParse(bad).success).toBe(false);
     }
   });
 });

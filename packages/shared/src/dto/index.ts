@@ -5,6 +5,7 @@ export * from './auth.js';
 export * from './invitations.js';
 export * from './menu.js';
 export * from './organizations.js';
+export * from './publishing.js';
 export * from './restaurants.js';
 export * from './admin.js';
 export * from './staff.js';
