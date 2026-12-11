@@ -3,8 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { serverApiClient } from './api.server';
 
+const env = vi.hoisted(() => ({
+  API_PUBLIC_URL: 'http://api.test',
+  DINER_PUBLIC_URL: 'https://menu.radd.test/some/path',
+  CLIENT_IP_HEADER: undefined as string | undefined,
+}));
+
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
-vi.mock('@radd/config/env', () => ({ loadEnv: () => ({ API_PUBLIC_URL: 'http://api.test' }) }));
+vi.mock('@radd/config/env', () => ({ loadEnv: () => env }));
 
 const ID = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
 
@@ -21,6 +27,7 @@ async function sentHeaders(incoming: HeadersInit): Promise<Headers> {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  env.CLIENT_IP_HEADER = undefined;
 });
 
 describe('serverApiClient', () => {
@@ -30,5 +37,21 @@ describe('serverApiClient', () => {
 
   it('sends no request ID header when the page has none', async () => {
     expect((await sentHeaders({})).has('x-request-id')).toBe(false);
+  });
+
+  it("sends the diner's own origin, never the browser's (ADR-045)", async () => {
+    const sent = await sentHeaders({ origin: 'https://evil.example' });
+    expect(sent.get('origin')).toBe('https://menu.radd.test');
+  });
+
+  it("forwards the diner's address only in the configured header (ADR-049)", async () => {
+    const incoming = { 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' };
+    expect((await sentHeaders(incoming)).has('cf-connecting-ip')).toBe(false);
+
+    env.CLIENT_IP_HEADER = 'cf-connecting-ip';
+    const sent = await sentHeaders(incoming);
+    expect(sent.get('cf-connecting-ip')).toBe('203.0.113.7');
+    expect(sent.has('x-forwarded-for')).toBe(false);
+    expect((await sentHeaders({})).has('cf-connecting-ip')).toBe(false);
   });
 });

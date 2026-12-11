@@ -36,7 +36,8 @@ const publicUrls = {
 /**
  * Header the edge proxy sets to the real client IP (`cf-connecting-ip` behind Cloudflare).
  * Unset: use the socket address. Forwarding headers are never trusted otherwise (ADR-016). The
- * console passes this one header on when it relays a shared tablet's calls (ADR-026, P2-T11.c).
+ * console passes this one header on when it relays a shared tablet's calls (ADR-026, P2-T11.c),
+ * and the diner's server on its calls to the public routes (ADR-049).
  */
 const clientIpHeader = z.preprocess(
   (value) => (value === '' ? undefined : typeof value === 'string' ? value.toLowerCase() : value),
@@ -195,6 +196,7 @@ export const dinerEnvSchema = z
     ...publicUrls,
     ...dinerPublicEnvSchema.shape,
     DINER_REVALIDATE_SECRET: requiredString,
+    CLIENT_IP_HEADER: clientIpHeader,
     ...tracing,
   })
   .superRefine(refineSecrets(['DINER_REVALIDATE_SECRET', 'TRACE_SAMPLING_SECRET']));
