@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   deviceRoutePath,
+  readCapped,
   RELAY_BODY_LIMIT_BYTES,
   relayDeviceCall,
   relayRequestHeaders,
@@ -169,6 +170,30 @@ describe('relayDeviceCall', () => {
     expect(fetchApi).not.toHaveBeenCalled();
   });
 
+  // Security review of Phase 2: a chunked body names no length, so the cap applies while reading.
+  it('refuses a chunked body over the limit without reading it all', async () => {
+    let sent = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1024;
+        controller.enqueue(new Uint8Array(1024));
+      },
+    });
+    const fetchApi = vi.fn();
+    const response = await relayDeviceCall(
+      new Request(`http://app.test/v1/staff-devices/${DEVICE}/switch`, {
+        method: 'POST',
+        body: endless,
+        duplex: 'half',
+      } as RequestInit),
+      { kind: 'switch', deviceId: DEVICE },
+      fetchApi,
+    );
+    expect(response.status).toBe(413);
+    expect(fetchApi).not.toHaveBeenCalled();
+    expect(sent).toBeLessThanOrEqual(RELAY_BODY_LIMIT_BYTES + 3 * 1024);
+  });
+
   it('answers 502 when the API cannot be reached', async () => {
     const fetchApi = vi.fn(() => Promise.reject(new Error('down')));
     const response = await relayDeviceCall(
@@ -188,5 +213,19 @@ describe('relayDeviceCall', () => {
     );
     expect(response.status).toBe(204);
     expect(response.body).toBeNull();
+  });
+});
+
+describe('readCapped', () => {
+  it('returns the whole body up to the limit, and an empty one when there is none', async () => {
+    const body = await readCapped(
+      new Request('http://app.test/', { method: 'POST', body: 'abc' }),
+      3,
+    );
+    expect(new TextDecoder().decode(body ?? undefined)).toBe('abc');
+    expect(
+      await readCapped(new Request('http://app.test/', { method: 'POST', body: 'abcd' }), 3),
+    ).toBeNull();
+    expect((await readCapped(new Request('http://app.test/'), 3))?.byteLength).toBe(0);
   });
 });

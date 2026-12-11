@@ -91,6 +91,35 @@ function problem(status: number, code: string, title: string): Response {
   );
 }
 
+/**
+ * The request body, or null as soon as it passes `limit`. A chunked body names no length, so it is
+ * read piece by piece and dropped at the limit rather than held whole first (security review of
+ * Phase 2).
+ */
+export async function readCapped(request: Request, limit: number): Promise<ArrayBuffer | null> {
+  if (!request.body) return new ArrayBuffer(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const whole = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    whole.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return whole.buffer;
+}
+
 /** Passes one device call to the API and its answer back. */
 export async function relayDeviceCall(
   request: Request,
@@ -106,10 +135,8 @@ export async function relayDeviceCall(
     if (declared > RELAY_BODY_LIMIT_BYTES) {
       return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
     }
-    body = await request.arrayBuffer();
-    if (body.byteLength > RELAY_BODY_LIMIT_BYTES) {
-      return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
-    }
+    body = await readCapped(request, RELAY_BODY_LIMIT_BYTES);
+    if (!body) return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
   }
 
   const env = loadEnv('console');
