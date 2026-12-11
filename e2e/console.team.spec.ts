@@ -223,10 +223,22 @@ test.describe('team and shared tablets @smoke', () => {
           /\/v1\/staff-devices\/[0-9a-f-]{36}\/switch$/.test(new URL(response.url()).pathname),
       );
       await page.keyboard.press('Enter');
-      expect((await switched).status()).toBe(200);
-      // Opening the staff view as the switched-in member is not tested yet: the console renders
-      // it on its server, which never receives the tablet's cookie, so the API does not accept
-      // the PIN session there (HANDOFF §10, "New in P2-T11.b").
+      const answer = await switched;
+      expect(answer.status()).toBe(200);
+      // The switch went through the console's own address (P2-T11.c), which keeps the device
+      // cookie on the console's host, where every page request carries it.
+      expect(new URL(answer.url()).origin).toBe(new URL(page.url()).origin);
+      await expect(page).toHaveURL(/\/floor$/);
+      const deviceCookie = (await page.context().cookies(page.url())).find((cookie) =>
+        /^(?:__Host-)?radd_device$/.test(cookie.name),
+      );
+      expect(deviceCookie).toMatchObject({ path: '/', httpOnly: true });
+      // The staff view belongs to the member who switched in, with a way back to the tablet.
+      await page.getByRole('button', { name: text('shell.account') }).click();
+      await expect(page.getByRole('menu')).toContainText(staffName);
+      await page.getByRole('menuitem', { name: text('shell.switchPerson') }).click();
+      await expect(page).toHaveURL(/\/switch$/);
+      await expect(page.getByTestId('switch-member')).toContainText(staffName);
     });
   });
 });
