@@ -62,7 +62,9 @@ export interface PinSwitchOutcome {
  *
  * Order matters: the device cookie and the member are read first (no secret is checked yet),
  * then the attempt is counted in Valkey, and only then is the PIN verified, with exactly one
- * argon2id verification on every path so timing says nothing. Valkey unreachable: refused.
+ * argon2id verification on every path past the device check so timing says nothing about
+ * members. A request without this device's cookie is refused before any of it. Valkey
+ * unreachable: refused.
  */
 @Injectable()
 export class PinSwitchService {
@@ -84,17 +86,21 @@ export class PinSwitchService {
     request: FastifyRequest,
   ): Promise<PinSwitchOutcome> {
     const device = await this.deviceOf(request, deviceId);
-    if (device?.revokedAt) {
+    // Without this device's own cookie no PIN is checked, so nothing is hashed or counted: the
+    // refusal is the same, but an anonymous caller can no longer make this public route run
+    // argon2id (19 MiB each) at will, nor use up a tablet's switch rate by naming its ID
+    // (security review of Phase 2). The timing says only that the cookie is not this device's,
+    // which the caller already knows.
+    if (!device) throw switchRefused();
+    if (device.revokedAt) {
       await this.hasher.verify(undefined, input.pin);
       throw new DomainError('DEVICE_REVOKED');
     }
-    const member = device
-      ? await findMemberForPin(this.handle.db, device.organizationId, input.memberId)
-      : undefined;
+    const member = await findMemberForPin(this.handle.db, device.organizationId, input.memberId);
     const eligible = member !== undefined && PIN_ROLES.has(member.role) && member.pinHash !== null;
 
     // A PIN a manager has not reset since it was disabled: no counting, nothing to guess.
-    if (device && eligible && member.pinDisabledAt) {
+    if (eligible && member.pinDisabledAt) {
       await this.hasher.verify(undefined, input.pin);
       throw pinDisabled();
     }
@@ -104,7 +110,7 @@ export class PinSwitchService {
       memberId: input.memberId,
       generation: pinGeneration(member?.pinHash),
     };
-    const attempt = await this.begin(key, device !== undefined);
+    const attempt = await this.begin(key);
     if (attempt.kind === 'rate_limited') {
       throw new DomainError('RATE_LIMITED', {
         extensions: { retryAfter: retryAfterSeconds(attempt.retryAfterMs) },
@@ -121,8 +127,8 @@ export class PinSwitchService {
     }
 
     const verified = await this.hasher.verify(eligible ? member.pinHash : undefined, input.pin);
-    if (!device || !eligible || !verified) {
-      await this.recordFailure(key, attempt, device ? member : undefined);
+    if (!eligible || !verified) {
+      await this.recordFailure(key, attempt, member);
       throw switchRefused();
     }
 
@@ -161,8 +167,8 @@ export class PinSwitchService {
     return device?.id === deviceId ? device : undefined;
   }
 
-  private begin(key: PinAttemptKey, count: boolean): Promise<PinAttempt> {
-    return this.guard(() => this.lockout.begin(key, count));
+  private begin(key: PinAttemptKey): Promise<PinAttempt> {
+    return this.guard(() => this.lockout.begin(key, true));
   }
 
   private async recordFailure(

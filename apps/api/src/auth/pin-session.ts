@@ -82,4 +82,12 @@ export class PinSessionGate {
     if (!verdict.ok && verdict.end) await deleteSessionById(this.handle.db, session.sessionId);
     return verdict;
   }
+
+  /** The registered, unrevoked device whose cookie the request carries, if any. */
+  async device(cookieHeader: string | undefined): Promise<StaffDeviceIdentity | undefined> {
+    const token = readDeviceToken(cookieHeader, this.cookie.name);
+    if (!token) return undefined;
+    const device = await findStaffDeviceByTokenHash(this.handle.db, hashDeviceToken(token));
+    return device && !device.revokedAt ? device : undefined;
+  }
 }
