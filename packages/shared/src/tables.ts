@@ -36,7 +36,14 @@ export const TENT_TEXT = {
 
 /** Where a printed code sends the diner: `{DINER_PUBLIC_URL}/t/{qrToken}` (ARCHITECTURE §4). */
 export function tableUrl(dinerPublicUrl: string, qrToken: string): string {
-  return `${dinerPublicUrl.replace(/\/+$/, '')}/t/${qrToken}`;
+  return `${withoutTrailingSlashes(dinerPublicUrl)}/t/${qrToken}`;
+}
+
+/** Drops trailing slashes in one linear pass (a `/\/+$/` regex is quadratic on long runs). */
+function withoutTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return value.slice(0, end);
 }
 
 /** The short form printed under the code: the address without its scheme. */

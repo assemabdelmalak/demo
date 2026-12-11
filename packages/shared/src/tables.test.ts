@@ -89,6 +89,15 @@ describe('table links', () => {
     );
   });
 
+  it('drops any number of trailing slashes', () => {
+    expect(tableUrl('https://m.example.com///', 'abcdefghijkm')).toBe(
+      'https://m.example.com/t/abcdefghijkm',
+    );
+    expect(tableUrl(`https://m.example.com${'/'.repeat(50_000)}`, 'abcdefghijkm')).toBe(
+      'https://m.example.com/t/abcdefghijkm',
+    );
+  });
+
   it('prints the address without its scheme', () => {
     expect(shortTableUrl('https://m.example.com/', 'abcdefghijkm')).toBe(
       'm.example.com/t/abcdefghijkm',
