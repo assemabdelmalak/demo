@@ -28,6 +28,9 @@ export class HttpDinerRevalidator extends DinerRevalidator {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-revalidate-secret': this.secret },
         body: JSON.stringify({ tags }),
+        // The secret goes to the diner app's own address only, never on to wherever a redirect
+        // points (security review of Phase 2).
+        redirect: 'error',
         signal: AbortSignal.timeout(REVALIDATE_TIMEOUT_MS),
       });
       if (!response.ok) {
