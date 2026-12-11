@@ -12,6 +12,7 @@ import {
 
 import { authClient } from '@/lib/auth-client';
 import { type Result, runApi, runApiEmpty, runAuth } from '@/lib/auth-errors';
+import { deviceApiClient } from '@/lib/device-api';
 import {
   type MemberChange,
   type RawInvitation,
@@ -132,14 +133,14 @@ export function useRemovePin() {
 }
 
 /**
- * Registers this browser as a shared tablet of the restaurant. The API sets the device cookie on
- * its own host; the answer carries only the device's ID and name, which the page remembers.
+ * Registers this browser as a shared tablet of the restaurant, through the console's own address
+ * so the device cookie is kept on the console's host (P2-T11.c, ADR-026); the answer carries only
+ * the device's ID and name, which the page remembers.
  */
 export function useRegisterDevice(rid: string) {
-  const api = useApiClient();
   return useIdempotentMutation((body: CreateStaffDeviceInput, key): Promise<Result<StaffDevice>> =>
     runApi(() =>
-      api.POST('/v1/restaurants/{rid}/staff-devices', {
+      deviceApiClient().POST('/v1/restaurants/{rid}/staff-devices', {
         params: { path: { rid }, header: { 'idempotency-key': key } },
         body,
       }),

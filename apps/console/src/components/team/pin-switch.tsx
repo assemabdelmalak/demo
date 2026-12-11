@@ -4,13 +4,13 @@ import { Delete } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type SyntheticEvent, useCallback, useEffect, useRef, useState } from 'react';
 
-import { useApiClient } from '@radd/api-client/react';
 import { PIN_PATTERN } from '@radd/shared';
 import { Alert, Avatar, Button, Field, Input } from '@radd/ui';
 
 import { useRememberedDevice } from './use-remembered-device';
 
 import { AuthHeading } from '@/components/auth/auth-heading';
+import { deviceApiClient } from '@/lib/device-api';
 import { westernDigits } from '@/lib/numbers';
 import {
   type DeviceMember,
@@ -33,34 +33,33 @@ const PIN_MAX = 6;
  * The shared tablet's switch page (P2-T11.b, ADR-026, ADR-044). Nobody needs to be signed in:
  * the browser proves it is the registered tablet with the device cookie the API set, the page
  * lists who may switch onto it, and a member's PIN opens a 12-hour session for them, which
- * signs out whoever used the tablet before. The browser calls the API itself, with credentials,
- * because the device cookie belongs to the API's host.
+ * signs out whoever used the tablet before. These calls go through the console's own address,
+ * which keeps the device cookie and relays them to the API (P2-T11.c).
  */
 export function PinSwitch({ signedInDeviceId }: { signedInDeviceId: string | null }) {
   const t = useTranslations('switch');
-  const api = useApiClient();
   const { device: remembered, forget } = useRememberedDevice();
   const deviceId = remembered?.id ?? signedInDeviceId;
   const [listing, setListing] = useState<Listing>({ state: 'loading' });
   const [chosen, setChosen] = useState<DeviceMember | null>(null);
 
-  const load = useCallback(
-    async (id: string): Promise<Listing> => {
-      try {
-        const { data, error, response } = await api.GET('/v1/staff-devices/{id}/members', {
+  const load = useCallback(async (id: string): Promise<Listing> => {
+    try {
+      const { data, error, response } = await deviceApiClient().GET(
+        '/v1/staff-devices/{id}/members',
+        {
           params: { path: { id } },
-        });
-        if (data) return { state: 'ready', data };
-        return {
-          state: 'problem',
-          problem: switchProblem(response.status, error, response.headers.get('retry-after')),
-        };
-      } catch {
-        return { state: 'problem', problem: { kind: 'network' } };
-      }
-    },
-    [api],
-  );
+        },
+      );
+      if (data) return { state: 'ready', data };
+      return {
+        state: 'problem',
+        problem: switchProblem(response.status, error, response.headers.get('retry-after')),
+      };
+    } catch {
+      return { state: 'problem', problem: { kind: 'network' } };
+    }
+  }, []);
 
   useEffect(() => {
     let current = true;
@@ -241,7 +240,6 @@ function PinPad({
   onRevoked: () => void;
 }) {
   const t = useTranslations('switch');
-  const api = useApiClient();
   const [pin, setPin] = useState('');
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<SwitchProblem | null>(null);
@@ -271,10 +269,13 @@ function PinPad({
     setPending(true);
     setProblem(null);
     try {
-      const { data, error, response } = await api.POST('/v1/staff-devices/{id}/switch', {
-        params: { path: { id: deviceId } },
-        body: { memberId: member.id, pin: typed },
-      });
+      const { data, error, response } = await deviceApiClient().POST(
+        '/v1/staff-devices/{id}/switch',
+        {
+          params: { path: { id: deviceId } },
+          body: { memberId: member.id, pin: typed },
+        },
+      );
       if (data) {
         // A full load, so the server renders the new member's shell with the new session.
         window.location.assign(switchDestination(member.role));

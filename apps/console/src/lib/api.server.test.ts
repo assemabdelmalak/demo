@@ -69,6 +69,16 @@ describe('session cookie forwarding', () => {
     expect((await sentHeaders({})).has('cookie')).toBe(false);
   });
 
+  // P2-T11.c: a shared tablet's device cookie lives on the console's host, and the API accepts
+  // its PIN session only together with it (ADR-026).
+  it("forwards a shared tablet's device cookie in both spellings", () => {
+    expect(authCookieHeader('NEXT_LOCALE=ar; radd_device=t1; radd-local.session_token=s')).toBe(
+      'radd_device=t1; radd-local.session_token=s',
+    );
+    expect(authCookieHeader('__Host-radd_device=t2')).toBe('__Host-radd_device=t2');
+    expect(authCookieHeader('__Secure-radd_device=x; radd_devices=y; xradd_device=z')).toBeNull();
+  });
+
   it('ignores look-alike names', () => {
     expect(authCookieHeader('raddx.session_token=1; radd-.x=2; xradd.session_token=3')).toBeNull();
     expect(authCookieHeader('radd.session_token=1')).toBe('radd.session_token=1');

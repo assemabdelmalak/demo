@@ -11,7 +11,17 @@ import { REQUEST_ID_HEADER } from '@radd/shared';
  */
 const AUTH_COOKIE = /^(?:__Secure-|__Host-)?radd(?:-[a-z0-9]+)?\./;
 
-/** The incoming `Cookie` header reduced to the API's session cookies, or null when none is left. */
+/**
+ * A shared tablet's device cookie, which lives on the console's host since P2-T11.c (ADR-026):
+ * `__Host-radd_device` over HTTPS, `radd_device` over plain HTTP. The API accepts a PIN session
+ * only together with it, so the console's server passes it on when it renders the tablet's pages.
+ */
+const DEVICE_COOKIE = /^(?:__Host-)?radd_device$/;
+
+/**
+ * The incoming `Cookie` header reduced to the cookies the API reads (the session cookies and the
+ * tablet's device cookie), or null when none is left.
+ */
 export function authCookieHeader(cookie: string | null): string | null {
   if (!cookie) return null;
   const kept = cookie
@@ -19,7 +29,8 @@ export function authCookieHeader(cookie: string | null): string | null {
     .map((part) => part.trim())
     .filter((part) => {
       const eq = part.indexOf('=');
-      return eq > 0 && AUTH_COOKIE.test(part.slice(0, eq));
+      const name = part.slice(0, eq);
+      return eq > 0 && (AUTH_COOKIE.test(name) || DEVICE_COOKIE.test(name));
     });
   return kept.length > 0 ? kept.join('; ') : null;
 }
@@ -27,8 +38,8 @@ export function authCookieHeader(cookie: string | null): string | null {
 /**
  * API client for server components and route handlers. It forwards the request ID set by
  * proxy.ts, so the API logs this call under the same ID as the page request (P0-T09), and the
- * visitor's session cookie, so the API answers as them. Nothing else from the page request is
- * passed on.
+ * visitor's session cookie (with a shared tablet's device cookie), so the API answers as them.
+ * Nothing else from the page request is passed on.
  *
  * Node's `fetch` sends no `Origin`, and the API refuses a cookie-carrying write without one
  * (ADR-045), so every request names the console's own origin, as the browser would.

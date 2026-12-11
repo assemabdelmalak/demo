@@ -1,0 +1,192 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  deviceRoutePath,
+  RELAY_BODY_LIMIT_BYTES,
+  relayDeviceCall,
+  relayRequestHeaders,
+  relayResponseHeaders,
+} from './device-relay.server';
+
+const env = {
+  API_PUBLIC_URL: 'http://api.test',
+  CONSOLE_PUBLIC_URL: 'http://app.test',
+  CLIENT_IP_HEADER: undefined as string | undefined,
+};
+vi.mock('@radd/config/env', () => ({ loadEnv: () => env }));
+
+const DEVICE = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
+const RESTAURANT = '0199f2a4-5b6c-7d8e-9f01-000000000001';
+
+afterEach(() => {
+  env.CLIENT_IP_HEADER = undefined;
+});
+
+describe('deviceRoutePath', () => {
+  it('builds the three API paths', () => {
+    expect(deviceRoutePath({ kind: 'register', restaurantId: RESTAURANT })).toBe(
+      `/v1/restaurants/${RESTAURANT}/staff-devices`,
+    );
+    expect(deviceRoutePath({ kind: 'members', deviceId: DEVICE })).toBe(
+      `/v1/staff-devices/${DEVICE}/members`,
+    );
+    expect(deviceRoutePath({ kind: 'switch', deviceId: DEVICE.toUpperCase() })).toBe(
+      `/v1/staff-devices/${DEVICE}/switch`,
+    );
+  });
+
+  it('refuses anything that is not a UUID, so no other API path can be reached', () => {
+    for (const id of ['..', '../members', `${DEVICE}/..`, '%2e%2e', '', 'abc']) {
+      expect(deviceRoutePath({ kind: 'switch', deviceId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'register', restaurantId: id })).toBeNull();
+    }
+  });
+});
+
+describe('relayRequestHeaders', () => {
+  it("passes the browser's own Origin and only the API's cookies", () => {
+    const sent = relayRequestHeaders(
+      new Headers({
+        origin: 'https://evil.example',
+        cookie:
+          'NEXT_LOCALE=ar; radd_device=tok; radd-local.session_token=s; radd_console_theme=dark; xradd_device=no',
+        'content-type': 'application/json',
+        'idempotency-key': 'k1',
+        'x-request-id': 'rid',
+        'x-forwarded-for': '6.6.6.6',
+        authorization: 'Bearer nope',
+      }),
+    );
+    // The API judges the real caller's Origin (ADR-045); the relay never substitutes its own.
+    expect(sent.get('origin')).toBe('https://evil.example');
+    expect(sent.get('cookie')).toBe('radd_device=tok; radd-local.session_token=s');
+    expect(sent.get('content-type')).toBe('application/json');
+    expect(sent.get('idempotency-key')).toBe('k1');
+    expect(sent.get('x-request-id')).toBe('rid');
+    expect(sent.has('x-forwarded-for')).toBe(false);
+    expect(sent.has('authorization')).toBe(false);
+  });
+
+  it('sends no Origin or cookie when the browser sent none', () => {
+    const sent = relayRequestHeaders(new Headers({ cookie: 'NEXT_LOCALE=en' }));
+    expect(sent.has('origin')).toBe(false);
+    expect(sent.has('cookie')).toBe(false);
+  });
+
+  it('passes the edge-set client IP header only when one is configured', () => {
+    const incoming = new Headers({ 'cf-connecting-ip': '203.0.113.7' });
+    expect(relayRequestHeaders(incoming).has('cf-connecting-ip')).toBe(false);
+    expect(relayRequestHeaders(incoming, 'cf-connecting-ip').get('cf-connecting-ip')).toBe(
+      '203.0.113.7',
+    );
+  });
+});
+
+describe('relayResponseHeaders', () => {
+  it('hands back every Set-Cookie and the listed headers only', () => {
+    const answer = new Headers();
+    answer.append('set-cookie', 'radd_device=tok; Path=/; HttpOnly; SameSite=Lax');
+    answer.append('set-cookie', 'radd-local.session_token=s; Path=/; HttpOnly');
+    answer.set('content-type', 'application/json');
+    answer.set('retry-after', '30');
+    answer.set('idempotent-replayed', 'true');
+    answer.set('access-control-allow-origin', 'http://app.test');
+    const back = relayResponseHeaders(answer);
+    expect(back.getSetCookie()).toEqual([
+      'radd_device=tok; Path=/; HttpOnly; SameSite=Lax',
+      'radd-local.session_token=s; Path=/; HttpOnly',
+    ]);
+    expect(back.get('retry-after')).toBe('30');
+    expect(back.get('idempotent-replayed')).toBe('true');
+    expect(back.get('cache-control')).toBe('no-store');
+    expect(back.has('access-control-allow-origin')).toBe(false);
+  });
+});
+
+describe('relayDeviceCall', () => {
+  it('sends the call to the API and returns its answer', async () => {
+    env.CLIENT_IP_HEADER = 'cf-connecting-ip';
+    const fetchApi = vi.fn((_url: URL, _init: RequestInit) => {
+      const headers = new Headers({ 'content-type': 'application/json' });
+      headers.append('set-cookie', 'radd-local.session_token=s; Path=/; HttpOnly');
+      return Promise.resolve(new Response('{"memberId":"m"}', { status: 200, headers }));
+    });
+    const request = new Request(`http://app.test/v1/staff-devices/${DEVICE}/switch`, {
+      method: 'POST',
+      headers: {
+        origin: 'http://app.test',
+        'content-type': 'application/json',
+        cookie: 'radd_device=tok',
+        'cf-connecting-ip': '203.0.113.7',
+      },
+      body: JSON.stringify({ memberId: 'm', pin: '2580' }),
+    });
+    const response = await relayDeviceCall(
+      request,
+      { kind: 'switch', deviceId: DEVICE },
+      fetchApi as unknown as typeof fetch,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ memberId: 'm' });
+    expect(response.headers.getSetCookie()).toEqual([
+      'radd-local.session_token=s; Path=/; HttpOnly',
+    ]);
+    const [url, init] = fetchApi.mock.calls[0] ?? [];
+    expect(String(url)).toBe(`http://api.test/v1/staff-devices/${DEVICE}/switch`);
+    expect(init?.method).toBe('POST');
+    expect(init?.redirect).toBe('manual');
+    const headers = new Headers(init?.headers);
+    expect(headers.get('cookie')).toBe('radd_device=tok');
+    expect(headers.get('origin')).toBe('http://app.test');
+    expect(headers.get('cf-connecting-ip')).toBe('203.0.113.7');
+    expect(new TextDecoder().decode(init?.body as ArrayBuffer)).toBe(
+      '{"memberId":"m","pin":"2580"}',
+    );
+  });
+
+  it('answers 404 for an ID that is not a UUID without calling the API', async () => {
+    const fetchApi = vi.fn();
+    const response = await relayDeviceCall(
+      new Request('http://app.test/v1/staff-devices/x/members'),
+      { kind: 'members', deviceId: '..' },
+      fetchApi,
+    );
+    expect(response.status).toBe(404);
+    expect(fetchApi).not.toHaveBeenCalled();
+  });
+
+  it('refuses a body over the limit', async () => {
+    const fetchApi = vi.fn();
+    const response = await relayDeviceCall(
+      new Request(`http://app.test/v1/staff-devices/${DEVICE}/switch`, {
+        method: 'POST',
+        body: 'x'.repeat(RELAY_BODY_LIMIT_BYTES + 1),
+      }),
+      { kind: 'switch', deviceId: DEVICE },
+      fetchApi,
+    );
+    expect(response.status).toBe(413);
+    expect(fetchApi).not.toHaveBeenCalled();
+  });
+
+  it('answers 502 when the API cannot be reached', async () => {
+    const fetchApi = vi.fn(() => Promise.reject(new Error('down')));
+    const response = await relayDeviceCall(
+      new Request(`http://app.test/v1/staff-devices/${DEVICE}/members`),
+      { kind: 'members', deviceId: DEVICE },
+      fetchApi,
+    );
+    expect(response.status).toBe(502);
+  });
+
+  it('passes a 204 on without a body', async () => {
+    const fetchApi = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    const response = await relayDeviceCall(
+      new Request(`http://app.test/v1/staff-devices/${DEVICE}/members`),
+      { kind: 'members', deviceId: DEVICE },
+      fetchApi,
+    );
+    expect(response.status).toBe(204);
+    expect(response.body).toBeNull();
+  });
+});
