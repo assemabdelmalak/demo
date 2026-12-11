@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b, P2-T11.a and P2-T11.b done 2026-12-10, P2-T11.c done 2026-12-11; next: the security review, then the docs pass and the Phase 2 PR** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b, P2-T11.a and P2-T11.b done 2026-12-10, P2-T11.c and the security review done 2026-12-11; next: the docs pass, acceptance audit and the Phase 2 PR** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -88,8 +88,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T11.a Team API: role change, removal, withdraw an invitation, a tablet's members | ✅ CI green ([CI 213](https://github.com/assemabdelmalak/demo/actions/runs/48661886148), [Docker 169](https://github.com/assemabdelmalak/demo/actions/runs/48661886433)) | Done 2026-12-10, see §12; ADR-044; no migration |
 | P2-T11.b Team screens, devices and the `/switch` page | ✅ CI green ([CI 220](https://github.com/assemabdelmalak/demo/actions/runs/48674175959), [Docker 176](https://github.com/assemabdelmalak/demo/actions/runs/48674175977)) | Done 2026-12-10, see §12; ADR-044 (screens section); no migration |
 | P2-T11.c Staff view after a PIN switch (the console must see the tablet's cookie) | ✅ CI green ([CI 224](https://github.com/assemabdelmalak/demo/actions/runs/48678438673), [Docker 180](https://github.com/assemabdelmalak/demo/actions/runs/48678438116)) | Done 2026-12-11, see §12; ADR-026 amendment (option 1); no migration |
-| Security review of Phase 2 | ⬜ next | `docs/SECURITY_REVIEW_P2.md` |
-| Docs pass, acceptance audit, Phase 2 PR, Demo checkpoint P2 | ⬜ | |
+| Security review of Phase 2 | ✅ CI green ([CI 231](https://github.com/assemabdelmalak/demo/actions/runs/48682835916), [Docker 187](https://github.com/assemabdelmalak/demo/actions/runs/48682835907)) | Done 2026-12-11, see §12; report `docs/SECURITY_REVIEW_P2.md`; no migration |
+| Docs pass, acceptance audit, Phase 2 PR, Demo checkpoint P2 | ⬜ next | |
 
 ### Phase 1 tasks
 
@@ -109,12 +109,12 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-10, P2-T11.a):** lint, typecheck, format and build pass. Unit
-tests: 1452 (shared 804, console 260, api 123, ui 86, config 64, worker 48, db 37, mail 10, diner 15,
-storage 3, api-client 2). Integration: api 257, db 95, worker 28, storage 8, config 2 of 4 (the two
-PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 82 in CI (the container has
-no browser, so they ran only there). Docker images: no new dependency (API 241 MB, worker 220 MB;
-limit 250 MB). CI and Docker green on the code head.
+**Last verified numbers (2026-12-11, security review of Phase 2):** lint, typecheck, format and
+build pass. Unit tests: 1491 (shared 804, console 297, api 125, ui 86, config 64, worker 48, db 37,
+diner 15, mail 10, storage 3, api-client 2). Integration: api 259, db 95, worker 28, storage 8,
+config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI
+only (the container could not download a browser). No new dependency, so the Docker images are
+unchanged in size. CI and Docker green on the code head.
 
 ---
 
@@ -123,17 +123,12 @@ limit 250 MB). CI and Docker green on the code head.
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **Security review of Phase 2** (`docs/plans/phase-02-plan.md`; write
-   `docs/SECURITY_REVIEW_P2.md` as Phase 1's review did). Cover at least: every new route's
-   guard and tenancy (the authorisation matrix), the public routes (`/v1/public/*`, the PIN
-   switch and `GET /v1/staff-devices/{id}/members`, which has only the global rate limit), the
-   device cookie and the tablet ID kept in `localStorage` (ADR-044 screens section), the console's
-   device relay of P2-T11.c (`apps/console/src/app/v1/`, `lib/device-relay.server.ts`, ADR-026
-   amendment: its header lists, the device cookie now on the console's host and on `Path=/`, the
-   client IP behind it), uploads and image processing, the PDF and QR token, the menu publish and its
-   revalidation call, and the items listed in §10. Fix what is small; list the rest with a
-   severity.
-2. Then the docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2), one session.
+1. **Docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2)**, one session: check
+   every Phase 2 acceptance line of `docs/plans/phase-02-plan.md` against what was built, bring
+   API.md, ARCHITECTURE, DATA_MODEL, DEPLOYMENT, IMPLEMENTATION_PLAN and OWNER_CHECKLIST §8 up to
+   date, remove `master`'s note as §4 says, and open the PR from `phase/02-restaurant-menu` to
+   `master` for the owner. The security review's open items (L4 to L8,
+   `docs/SECURITY_REVIEW_P2.md`) stay in §10; none blocks the PR.
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
@@ -179,9 +174,9 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T11.c
-  (session branch `claude/p2-t11c-tablet-staff-view`, identical to it). Start the security review
-  from `origin/phase/02-restaurant-menu`.
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to the security
+  review of Phase 2 (session branch `claude/p2-security-review`, identical to it). Start the docs
+  pass from `origin/phase/02-restaurant-menu`.
 - **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
   "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
   on `origin/phase/02-restaurant-menu` (or a newer session branch) before choosing its task.
@@ -377,11 +372,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 9. Docs debt (clear it in the task that touches the area)
 
-- The authorisation matrix in `apps/api/test/authz.int.test.ts` has no rows yet for the P2-T05
-  and T06 routes (groups of options `GET`/`POST`/`PATCH`/`DELETE`, `PUT …/items/{id}/ingredients`,
-  `PUT …/items/{id}/modifier-groups`); their permissions are tested only in
-  `modifier-groups.int.test.ts`. P2-T07.a added the option confirm route's row. Add the others in
-  the Phase 2 security review at the latest.
+- ~~The authorisation matrix had no rows for the P2-T05 and T06 routes~~ (added in the security
+  review of Phase 2, which also made the matrix fail when any route lacks a row).
 - The Phase 1 docs pass (2026-11-26) wrote ADR-023 to ADR-027, ADR-029, ADR-030 and
   ADR-032, the missing PROGRESS rows, and the API.md, ARCHITECTURE, DATA_MODEL, DEPLOYMENT,
   IMPLEMENTATION_PLAN, CLAUDE §5 and OWNER_CHECKLIST corrections. Add here anything a session
@@ -632,7 +624,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - Staff and kitchen accounts cannot read working allergen statuses (they need
     `allergens.edit`); they will see allergen facts only on the published menu (PROGRESS
     "Needs owner").
-  - The authorisation matrix still lacks rows for the P2-T05 and T06 routes (§9).
+  - ~~The authorisation matrix still lacks rows for the P2-T05 and T06 routes~~ (added in the
+    security review of Phase 2).
   - `apps/worker/test/worker.int.test.ts` ("does not retry a job whose payload is invalid") failed
     once locally while every integration suite ran at once (`captureException` called twice);
     it passed three runs alone and in CI 170. Likely a late report from the retry test before it
@@ -750,7 +743,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - An owner can be neither changed nor removed (only an ownership transfer will, not built
     yet). An organisation whose owner leaves the business needs a super admin today.
   - `GET /v1/staff-devices/{id}/members` is public (with the device cookie) and has no rate
-    limit of its own beyond the global one; include it in the Phase 2 security review.
+    limit of its own beyond the global one. Reviewed in the security review of Phase 2: the
+    global limit now counts per tablet (M1 there), which is enough for a list of names.
   - The phone run of the allergens browser journey (`e2e/console.allergens.spec.ts:75`) failed
     once in CI 213 and passed on its retry, with no console change in this task. If it recurs,
     look at its waits before the matrix step.
@@ -780,7 +774,10 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     tablet nobody is signed in to share the console's 300-a-minute bucket, so one busy caller could
     slow every tablet's switch screen. The switch's own limits (per device, per PIN) are unchanged.
     The console's server-side rendering already sends anonymous `/v1/me` calls from its own
-    address the same way (sign-in pages). Decide in the security review or P10.
+    address the same way (sign-in pages). **Resolved in the security review of Phase 2** (M1):
+    a signed-out tablet is now counted as itself, and the console no longer calls `/v1/me` for a
+    visitor without a session cookie. An internal API address (P10) is still better for the
+    client IP of everything else (L4 there).
   - **P4 must send a tablet's browser calls through the console too.** The device cookie is now
     only on the console's host. Anything a PIN session's browser calls on the API host directly
     (the live floor, the kitchen display, the `/staff` socket) arrives without it, and the API
@@ -793,6 +790,22 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     The switch was checked by hand against the built API and console with `curl` (staff view
     opens after the PIN; the same sign-in without the device cookie is sent to sign-in; a
     cross-origin switch through the relay answers 403; a bad device ID answers 404).
+
+- **New in the security review of Phase 2** (details in `docs/SECURITY_REVIEW_P2.md`):
+  - L4: the console relay trusts the client-IP header it receives, as the API does (Phase 1 L4);
+    the firewall rule or Cloudflare Tunnel and an internal API address close it in P10.
+  - L5: the QR PDF is drawn inside the API process (about 1.3 s of CPU for 200 tents), limited
+    only by the 300-a-minute per-user limit. Give it a small limit of its own, or draw it in the
+    worker, once P10's load test measures it.
+  - L6: script injection on the console could try PINs through the relay with the tablet's
+    cookie, bounded by the PIN limits. Keep user text out of `dangerouslySetInnerHTML`.
+  - L7: when P3 builds the diner's `/api/revalidate`, it must refuse a missing secret, compare it
+    in constant time and accept only POST.
+  - L8: the public availability route's Postgres reads (already in the P2-T09 list) belong in
+    the P3 load test.
+  - The matrix test now fails when a route has no row. A new route needs its row in the same
+    commit; only `/__test` routes and `/v1/admin/*` (tested in `admin.int.test.ts`) are left out.
+  - The Playwright browser could not be downloaded here again; browser tests ran only in CI.
 
 ## 11. Owner: what only you can do
 
@@ -839,6 +852,24 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-11 — Security review of Phase 2 · branch `claude/p2-security-review`
+- **Result:** no High finding; nothing let one restaurant or organisation see or change
+  another's data. Two Medium and three Low findings, all fixed with tests that failed before;
+  five Low items listed for later (§10). Report: `docs/SECURITY_REVIEW_P2.md`.
+- **Fixed:** M1, every tablet nobody is signed in to shared the console's 300-a-minute bucket
+  behind the relay, so one busy caller froze every tablet's switch screen: a registered device
+  cookie now makes the tablet its own rate-limit actor (`c81fcc6`), and the console no longer
+  calls `/v1/me` without a session cookie (`28486c4`). M2, a switch without the device cookie ran
+  argon2id and spent the tablet's 30 tries a minute, so anyone knowing a device ID could block its
+  PIN pad: it is now refused before hashing or counting (`c81fcc6`). L1, the relay read a chunked
+  body whole before its 4 KB check (`530d374`, `a5de980`). L2, the revalidation call would carry
+  its secret through a redirect (`ec37aaa`). L3, matrix rows for the P2-T05/T06 routes and
+  `health/ready`, and the matrix now fails when a route has no row (`9874559`, clears §9).
+- **Docs:** `c6771d4` (the report; ADR-026 amendment and API.md on the per-device limit).
+- **Tests:** unit 1491 (+7: console 5, api 2); integration api 259 (+2), db 95, worker 28,
+  storage 8, config 2 of 4 (the usual PostgreSQL 17 pair); Playwright in CI only.
+- **CI:** [CI 231](https://github.com/assemabdelmalak/demo/actions/runs/48682835916), [Docker 187](https://github.com/assemabdelmalak/demo/actions/runs/48682835907). The phase branch was fast-forwarded to the commit that records these links.
 
 ### 2026-12-11 — P2-T11.c the tablet opens the staff view after the PIN · branch `claude/p2-t11c-tablet-staff-view`
 - **What now works:** after the right PIN a shared tablet opens the staff (or kitchen) view as
