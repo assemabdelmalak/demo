@@ -282,7 +282,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 **Do:**
 - Admin guard: allowlisted email + 2FA verified within the session.
 - `/v1/admin/*` skeleton. Bull Board at `/v1/admin/queues`.
-- `staff_devices` registration: a manager registers a device and receives a one-time token, stored as an HttpOnly device cookie. The cookie is host-only on the **API host** (the API must receive it; the console origin never sees it) and the token never appears in a response body (ADR-026).
+- `staff_devices` registration: a manager registers a device and receives a one-time token, stored as an HttpOnly device cookie. The cookie is host-only and the token never appears in a response body (ADR-026). It was first kept on the API host; since P2-T11.c the console relays the device calls so the cookie lives on the console's host, where its server can pass it to the API (ADR-026 amendment).
 - PIN switch endpoint (argon2id hash, 5 attempts → 5-minute lockout).
 
 **Accept:**
