@@ -135,8 +135,9 @@ export async function relayDeviceCall(
     if (declared > RELAY_BODY_LIMIT_BYTES) {
       return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
     }
-    body = await readCapped(request, RELAY_BODY_LIMIT_BYTES);
-    if (!body) return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
+    const read = await readCapped(request, RELAY_BODY_LIMIT_BYTES);
+    if (!read) return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
+    body = read;
   }
 
   const env = loadEnv('console');
