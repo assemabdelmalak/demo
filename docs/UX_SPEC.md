@@ -99,6 +99,9 @@ Allergen states always pair colour with an icon and text.
 ### 6.2 Menu
 
 - **Sticky category tabs.** Horizontal scroll with a scroll-spy underline in `primary`.
+- **Menu layout** (a restaurant setting, owner 2026-12-11; the owner chooses, diners get no switch):
+  - **One list** (default): every category on one scrolling page; tapping a tab scrolls to it.
+  - **One category at a time:** only the chosen category is shown; tapping a tab switches to it, the first category opens, and the selected tab has the `primary` underline. Search still covers every category.
 - **Search** is an icon in the tab row. It expands into a full-width field with filter chips:
   - dietary chips
   - "Exclude allergens…" (opens a sheet with the 14 allergens)
