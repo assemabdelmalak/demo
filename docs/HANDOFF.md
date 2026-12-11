@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 plan written 2026-12-11 ([`docs/plans/phase-03-plan.md`](plans/phase-03-plan.md)); waits for the owner's approval** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -58,6 +58,18 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
 | P10 | Hardening and launch | ⬜ |
+
+### Phase 3 tasks
+
+The owner approved the plan in `docs/plans/phase-03-plan.md` on 2026-12-12 (all six defaults);
+its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
+`docs/DECISIONS.md` by the task that builds it. One sub-task per session.
+
+| Task | State | Notes |
+|---|---|---|
+| P3-T01.a Public resolve routes and the device cookie | ✅ CI green ([CI 259](https://github.com/assemabdelmalak/demo/actions/runs/48898101010), [Docker 214](https://github.com/assemabdelmalak/demo/actions/runs/48898100952), [Lighthouse 66](https://github.com/assemabdelmalak/demo/actions/runs/48898100994)) | Done 2026-12-12, see §12; ADR-049; migration `0013` |
+| P3-T01.b Diner routes | ⬜ next | `/t`, `/r`, the snapshot loader, `/api/revalidate` |
+| P3-T03 → P3-T02.a → P3-T02.b → P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -109,28 +121,29 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-11, Phase 2 docs pass and PR):** lint, typecheck, format and
-build pass. Unit tests: 1492 (shared 805, console 297, api 125, ui 86, config 64, worker 48, db 37,
-diner 15, mail 10, storage 3, api-client 2). Integration: api 259, db 95, worker 28, storage 8,
-config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI
-only (the container could not download a browser). No new dependency, so the Docker images are
-unchanged in size. CI and Docker green on the code head.
+**Last verified numbers (2026-12-12, P3-T01.a):** lint, typecheck, format and build pass. Unit
+tests: 1510 (shared 814, console 297, api 129, ui 86, config 67, worker 48, db 37, diner 17,
+mail 10, storage 3, api-client 2). Integration: api 272, db 96, worker 28, storage 8, config 2 of 4
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI only. No new
+dependency, so the Docker images are unchanged in size. CI and Docker green on the code head.
 
 ---
 
 ## 3. Next up (in this order, one per session)
 
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
-are in `docs/plans/phase-03-plan.md` once the owner approves it.
+are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **Owner: approve the Phase 3 plan.** Not a session task. The plan is
-   `docs/plans/phase-03-plan.md`, in its own pull request to `master`; the owner reads it,
-   answers its open questions (or keeps the defaults) and merges it. A session that finds the
-   plan not yet merged into `master` does nothing else and says so.
-2. **P3-T01.a Public resolve routes and the device cookie** (after the approval). Create
-   `phase/03-diner-menu` from `origin/master` first and push it; details in
-   `docs/plans/phase-03-plan.md` (the task list, then ADR-049).
-3. Then, one per session, in the plan's order: P3-T01.b → P3-T03 → P3-T02.a → P3-T02.b →
+1. **P3-T01.b Diner routes.** Details in the plan's task list and ADR-049 (plan and
+   `docs/DECISIONS.md`). Notes from P3-T01.a: read the table and restaurant through
+   `serverApiClient` (it already sends the diner's `Origin` and the address header); the routes
+   answer `openStatus` (`openStatusAt` in `packages/shared/src/open-status.ts`, which replaces the
+   plan's `isOpenNow`); the publish's revalidation call sends the body **`{ tags: [...] }`** (an
+   array; see `apps/api/src/menu/diner-revalidator.ts`), not `{ tag }` as the plan says, so
+   `/api/revalidate` must accept that shape; `serverApiClient` does not forward the diner's
+   `rm_dev` cookie, so server-rendered reads count by address (forward it if per-device counting
+   is wanted there).
+2. Then, one per session, in the plan's order: P3-T03 → P3-T02.a → P3-T02.b →
    P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
 
@@ -159,8 +172,7 @@ demo checkpoint (CLAUDE §2.5).
 ## 4. Branches and sessions
 
 - **Phase branch (the shared truth):** `phase/03-diner-menu` for Phase 3, created from
-  `origin/master` by the first Phase 3 build session (P3-T01.a), after the plan is approved. Its PR
-  goes to `master` at the end of Phase 3. `phase/01-data-auth-tenancy` and
+  `origin/master` on 2026-12-12 by P3-T01.a. Its PR goes to `master` at the end of Phase 3. `phase/01-data-auth-tenancy` and
   `phase/02-restaurant-menu` are finished and merged: do not push to them.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
@@ -177,9 +189,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** Phase 2 is merged into `master` (PR #3 and PR #4, 2026-12-12), so `master`'s
-  copy of this file is the current one again. The Phase 3 plan is on branch `claude/p3-plan`, in
-  its own pull request to `master`, waiting for the owner. No phase branch exists for Phase 3 yet.
+- **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
+  `phase/03-diner-menu` holds P3-T01.a and is the current copy of this file; start from it.
 
 ## 5. Start of every session (2 minutes)
 
@@ -246,7 +257,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0012` are applied; the next is `0013`). A generated migration may get
+  migration (`0000`–`0013` are applied; the next is `0014`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -327,7 +338,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 |---|---|
 | Project rules | `CLAUDE.md` |
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
-| Phase 3 plan and design decisions (waiting for approval) | `docs/plans/phase-03-plan.md` |
+| Phase 3 plan and design decisions (approved 2026-12-12) | `docs/plans/phase-03-plan.md` |
+| Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
 | Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
@@ -788,6 +800,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     opens after the PIN; the same sign-in without the device cookie is sent to sign-in; a
     cross-origin switch through the relay answers 403; a bad device ID answers 404).
 
+- **New in P3-T01.a** (ADR-049):
+  - `POST /v1/public/devices` is limited only by the default 300 a minute per address, so
+    `diner_devices` rows can be added in bulk, and a phone that drops its cookie counts by address
+    again. The WAF (P10) and the security review of Phase 3 should look at it.
+  - A publish that commits while a lookup reads the old pointer can put the old version back in
+    the 15 s cache; the diner's `410` follow (P3-T01.b) covers it.
+  - `CLIENT_IP_HEADER` must be set on the diner too when deploying (DEPLOYMENT §4); without it,
+    every server-rendered read counts against the diner server's own address.
+
 - **New in the security review of Phase 2** (details in `docs/SECURITY_REVIEW_P2.md`):
   - L4: the console relay trusts the client-IP header it receives, as the API does (Phase 1 L4);
     the firewall rule or Cloudflare Tunnel and an internal API address close it in P10.
@@ -809,13 +830,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Approve the Phase 3 plan** (`docs/plans/phase-03-plan.md`, in its own pull request): read
-  it, answer its six open questions or keep the defaults, and merge the pull request. Building
-  starts after that.
-
 - **When you deploy staging or production:** set `CLIENT_IP_HEADER=cf-connecting-ip` on the
-  console as well as the API (new in P2-T11.c, DEPLOYMENT §4), and on the diner once Phase 3
-  builds its server-side reads (ADR-049 in the Phase 3 plan).
+  API, the console (P2-T11.c) and the diner (P3-T01.a, ADR-049) (DEPLOYMENT §4).
 
 - **Phase 2 decisions (approved plan, "Open questions"):** work goes ahead on these defaults; say
   if you want a different choice, ideally before the task named.
@@ -854,6 +870,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T01.a public resolve routes and the device cookie · branch `claude/p3-t01a-public-resolve`
+- **Result:** `phase/03-diner-menu` created from `origin/master` (`30fc833`, the merged plan) and
+  fast-forwarded to this work. ADR-049 written.
+- **Built:** shared `openStatusAt` and the public DTOs, `menuPointerSchema` and the pointer's
+  15 s TTL (`50f519f`); migration `0013` with `public_table_by_qr_token` and the resolve queries
+  (`55bda3e`); `GET /v1/public/restaurants/{slug}`, `GET /v1/public/tables/{qrToken}`,
+  `POST /v1/public/devices`, the `rm_dev` cookie and per-device limits on `/v1/public/*`, OpenAPI
+  regenerated (`1871d37`); the diner's `serverApiClient` sends its own `Origin` and the
+  `CLIENT_IP_HEADER` value, which the diner now reads (`6a893ff`).
+- **Dependency check** (for later tasks, nothing installed): Serwist 9.6.0, Socket.IO 4.8.4 with
+  the Redis adapter 8.3.0 (fits the API image), thumbhash 0.1.1; details in ADR-049.
+- **Deviations:** `isOpenNow` became `openStatusAt`; `menu_layout` moves to migration `0014`
+  (plan updated); the plan header now says approved.
+- **Tests:** unit 1510 (+18: shared 9, api 4, diner 2, config 3); integration api 272 (+13
+  `public-resolve.int.test.ts`), db 96 (+1), worker 28, storage 8, config 2 of 4 (the usual
+  PostgreSQL-17 pair); authz matrix +3 rows, pinned public routes +3. Playwright not rerun (no
+  screen changed).
+- **CI:** [CI 259](https://github.com/assemabdelmalak/demo/actions/runs/48898101010), [Docker 214](https://github.com/assemabdelmalak/demo/actions/runs/48898100952), [Lighthouse 66](https://github.com/assemabdelmalak/demo/actions/runs/48898100994).
 
 ### 2026-12-11 — Phase 3 plan · branch `claude/p3-plan`
 - **Result:** `docs/plans/phase-03-plan.md` written in plan mode and put in a pull request to
