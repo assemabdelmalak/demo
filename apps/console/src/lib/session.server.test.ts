@@ -41,7 +41,9 @@ function apiAnswers(response: Response) {
 }
 
 beforeEach(() => {
-  vi.mocked(headers).mockResolvedValue(new Headers({ 'x-radd-path': '/team?x=1' }));
+  vi.mocked(headers).mockResolvedValue(
+    new Headers({ 'x-radd-path': '/team?x=1', cookie: 'radd-local.session_token=s' }),
+  );
 });
 
 afterEach(() => {
@@ -50,6 +52,18 @@ afterEach(() => {
 });
 
 describe('requireShell', () => {
+  // Security review of Phase 2: without a session cookie the API could only answer 401, and the
+  // call would count against the console's own address.
+  it('does not ask the API for a visitor without a session cookie', async () => {
+    vi.mocked(headers).mockResolvedValue(
+      new Headers({ 'x-radd-path': '/team?x=1', cookie: 'NEXT_LOCALE=ar; radd_device=t' }),
+    );
+    const fetch = vi.fn(() => Promise.resolve(Response.json(me('owner'))));
+    vi.stubGlobal('fetch', fetch);
+    await expect(requireShell('owner')).rejects.toThrow('redirect:/sign-in?next=%2Fteam%3Fx%3D1');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('sends a signed-out visitor to sign-in and back to the page afterwards', async () => {
     apiAnswers(Response.json({ code: 'UNAUTHENTICATED' }, { status: 401 }));
     await expect(requireShell('owner')).rejects.toThrow('redirect:/sign-in?next=%2Fteam%3Fx%3D1');

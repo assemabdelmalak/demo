@@ -36,6 +36,18 @@ export function authCookieHeader(cookie: string | null): string | null {
 }
 
 /**
+ * Whether the visitor carries a Better Auth session cookie at all. Without one the API can only
+ * answer 401, so the console does not ask it: anonymous page renders would otherwise all be
+ * counted against the console's own address by the API's rate limit (security review of Phase 2).
+ */
+export function hasSessionCookie(cookie: string | null): boolean {
+  return (authCookieHeader(cookie) ?? '').split('; ').some((part) => {
+    const name = part.slice(0, part.indexOf('='));
+    return AUTH_COOKIE.test(name) && name.endsWith('.session_token');
+  });
+}
+
+/**
  * API client for server components and route handlers. It forwards the request ID set by
  * proxy.ts, so the API logs this call under the same ID as the page request (P0-T09), and the
  * visitor's session cookie (with a shared tablet's device cookie), so the API answers as them.

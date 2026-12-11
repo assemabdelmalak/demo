@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { authCookieHeader, serverApiClient } from './api.server';
+import { authCookieHeader, hasSessionCookie, serverApiClient } from './api.server';
 
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
 vi.mock('@radd/config/env', () => ({
@@ -83,5 +83,20 @@ describe('session cookie forwarding', () => {
     expect(authCookieHeader('raddx.session_token=1; radd-.x=2; xradd.session_token=3')).toBeNull();
     expect(authCookieHeader('radd.session_token=1')).toBe('radd.session_token=1');
     expect(authCookieHeader(null)).toBeNull();
+  });
+});
+
+describe('hasSessionCookie', () => {
+  it('finds a Better Auth session cookie in every environment spelling', () => {
+    expect(hasSessionCookie('NEXT_LOCALE=ar; radd-local.session_token=s')).toBe(true);
+    expect(hasSessionCookie('__Secure-radd.session_token=s')).toBe(true);
+    expect(hasSessionCookie('radd-staging.session_token=s; radd_device=t')).toBe(true);
+  });
+
+  it('is false for a device cookie, other cookies, look-alikes or none', () => {
+    expect(hasSessionCookie('radd_device=t; radd-local.two_factor=x')).toBe(false);
+    expect(hasSessionCookie('xradd.session_token=s; NEXT_LOCALE=en')).toBe(false);
+    expect(hasSessionCookie('')).toBe(false);
+    expect(hasSessionCookie(null)).toBe(false);
   });
 });

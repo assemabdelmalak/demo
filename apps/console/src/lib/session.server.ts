@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
-import { serverApiClient } from './api.server';
+import { hasSessionCookie, serverApiClient } from './api.server';
 import {
   activeMembership,
   destinationFor,
@@ -18,10 +18,12 @@ import { PATH_HEADER } from './request-path';
 
 /**
  * `GET /v1/me` as the visitor, once per request (the layout and the page share it). Null means
- * signed out; any other failure throws, so the error page says the API could not be reached
- * instead of pretending the visitor is signed out.
+ * signed out (without asking the API when there is no session cookie at all); any other failure
+ * throws, so the error page says the API could not be reached instead of pretending the visitor
+ * is signed out.
  */
 export const loadMe = cache(async (): Promise<Me | null> => {
+  if (!hasSessionCookie((await headers()).get('cookie'))) return null;
   const { data, response } = await (await serverApiClient()).GET('/v1/me');
   if (data) return data;
   if (response.status === 401) return null;
