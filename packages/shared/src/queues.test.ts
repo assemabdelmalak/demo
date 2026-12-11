@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_JOB_OPTIONS, parseQueuePayload, QUEUE_NAMES, QUEUES } from './queues.js';
+import { uuidv7 } from './ids.js';
+import {
+  DEFAULT_JOB_OPTIONS,
+  logoPngKey,
+  parseQueuePayload,
+  QUEUE_NAMES,
+  QUEUES,
+} from './queues.js';
 
 describe('queue registry', () => {
   it('lists every queue from ARCHITECTURE §5 plus noop', () => {
@@ -11,6 +18,7 @@ describe('queue registry', () => {
         'chat.classify',
         'db.maintenance',
         'events.flush',
+        'image.logo_png',
         'image.process',
         'import.extract',
         'import.finalize',
@@ -41,6 +49,15 @@ describe('queue registry', () => {
 });
 
 describe('parseQueuePayload', () => {
+  it('takes a logo to copy as PNG and keeps the copy next to its variants', () => {
+    const job = { assetId: uuidv7(), organizationId: uuidv7() };
+    expect(parseQueuePayload('image.logo_png', job)).toEqual(job);
+    expect(() => parseQueuePayload('image.logo_png', { ...job, key: 'x' })).toThrow();
+    expect(logoPngKey(job.organizationId, job.assetId)).toBe(
+      `${job.organizationId}/${job.assetId}/logo.png`,
+    );
+  });
+
   it('applies noop defaults and rejects bad payloads', () => {
     expect(parseQueuePayload('noop', { message: 'hi' })).toEqual({
       message: 'hi',

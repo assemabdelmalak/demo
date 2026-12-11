@@ -10,6 +10,12 @@ import { type Redis } from 'ioredis';
 import { type DbHandle } from '@radd/db';
 import { type Mailer } from '@radd/mail';
 
+import { API_ENV, type ApiEnv } from '../config/env.module';
+import { DB } from '../db/db.module';
+import { MAILER } from '../mail/mail.module';
+import { QueueProducer } from '../queues/queue-producer';
+import { deviceCookieSpec } from '../staff/device-cookie';
+import { VALKEY } from '../valkey/valkey.module';
 import { SignInLockout } from './address-limits';
 import { AuthMailer } from './auth-mailer';
 import { type AuthRateLimitStorage, createValkeyRateLimitStorage } from './auth-rate-limit';
@@ -17,12 +23,6 @@ import { createAuth } from './auth.config';
 import { MeController } from './me.controller';
 import { MeService } from './me.service';
 import { PinSessionGate } from './pin-session';
-import { API_ENV, type ApiEnv } from '../config/env.module';
-import { DB } from '../db/db.module';
-import { MAILER } from '../mail/mail.module';
-import { QueueProducer } from '../queues/queue-producer';
-import { deviceCookieSpec } from '../staff/device-cookie';
-import { VALKEY } from '../valkey/valkey.module';
 
 /** The Better Auth instance (`Auth` from `auth.config.ts`). */
 export const AUTH = Symbol('AUTH');
@@ -61,7 +61,7 @@ export class AuthModule implements BeforeApplicationShutdown {
           provide: PinSessionGate,
           inject: [DB, API_ENV],
           useFactory: (handle: DbHandle, env: ApiEnv) =>
-            new PinSessionGate(handle, deviceCookieSpec(env.BETTER_AUTH_URL)),
+            new PinSessionGate(handle, deviceCookieSpec(env.CONSOLE_PUBLIC_URL)),
         },
         {
           provide: AuthMailer,

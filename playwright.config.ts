@@ -56,6 +56,8 @@ export default defineConfig({
     {
       name: 'tablet-console',
       testMatch: /console\..*\.spec\.ts/,
+      // The settings and menu journeys run at phone width below; one pass per language is enough.
+      testIgnore: /console\.(settings|menu|dishes|allergens|team|demo)\.spec\.ts/,
       use: {
         viewport: { width: 1024, height: 768 },
         baseURL: CONSOLE_URL,
@@ -69,6 +71,30 @@ export default defineConfig({
       testMatch: /console\.(auth|roles)\.spec\.ts/,
       use: {
         viewport: { width: 1024, height: 768 },
+        baseURL: CONSOLE_URL,
+        locale: 'ar-LB',
+        storageState: localeCookie('ar', CONSOLE_URL),
+        launchOptions,
+      },
+    },
+    {
+      // Restaurant setup at 360 px (CLAUDE §8: every screen at 360 px), in English and Arabic.
+      name: 'phone-console',
+      testMatch:
+        /console\.(settings|uploads|menu|dishes|options|allergens|publish|tables|team|demo)\.spec\.ts/,
+      use: {
+        viewport: { width: 360, height: 780 },
+        baseURL: CONSOLE_URL,
+        locale: 'en-US',
+        launchOptions,
+      },
+    },
+    {
+      name: 'phone-console-ar',
+      testMatch:
+        /console\.(settings|uploads|menu|dishes|options|allergens|publish|tables|team|demo)\.spec\.ts/,
+      use: {
+        viewport: { width: 360, height: 780 },
         baseURL: CONSOLE_URL,
         locale: 'ar-LB',
         storageState: localeCookie('ar', CONSOLE_URL),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ALLERGEN_CODES, isUuidV7 } from '@radd/shared';
+import { allergenBasisHash } from '@radd/shared/node';
 
 import {
   SEED_CATEGORIES,
@@ -17,6 +18,7 @@ import {
   buildTenantRows,
   SEED_CONFIRMED_AT,
   SEED_IDS,
+  seedAllergenBasis,
   seedIds,
 } from './rows.js';
 
@@ -98,6 +100,7 @@ describe('Beit Tayta seed data (SEED_DATA)', () => {
         expect(own.every((row) => row.confirmedByUserId === SEED_IDS.users.owner)).toBe(true);
         expect(item).toMatchObject({
           allergensConfirmedAt: SEED_CONFIRMED_AT,
+          allergensLastConfirmedAt: SEED_CONFIRMED_AT,
           allergensConfirmedBy: SEED_IDS.users.owner,
           allergensNeedReview: false,
         });
@@ -106,6 +109,7 @@ describe('Beit Tayta seed data (SEED_DATA)', () => {
         expect(own.every((row) => row.confirmedByUserId === null)).toBe(true);
         expect(item).toMatchObject({
           allergensConfirmedAt: null,
+          allergensLastConfirmedAt: null,
           allergensConfirmedBy: null,
           allergensNeedReview: true,
         });
@@ -114,6 +118,29 @@ describe('Beit Tayta seed data (SEED_DATA)', () => {
       expect(
         own.every((row) => row.suggestedStatus === null && row.suggestionSource === null),
       ).toBe(true);
+    }
+  });
+
+  it('marks every status the owner chose as set, and fingerprints only confirmed dishes (ADR-039)', () => {
+    const rows = buildTenantRows(SECRET);
+    for (const row of rows.menuItemAllergens) {
+      const dish = SEED_DISHES.find((candidate) => seedIds.dish(candidate.key) === row.itemId);
+      const chosen =
+        dish?.confirmed === true || (dish !== undefined && row.allergen in dish.allergens);
+      // The database checks: only a set status may differ from unknown or be confirmed.
+      expect(row.statusSetAt, `${row.itemId} ${row.allergen}`).toBe(
+        chosen ? SEED_CONFIRMED_AT : null,
+      );
+      if (row.status !== 'unknown' || row.confirmedAt) expect(row.statusSetAt).not.toBeNull();
+    }
+    for (const dish of SEED_DISHES) {
+      const item = rows.menuItems.find((row) => row.id === seedIds.dish(dish.key));
+      if (dish.confirmed) {
+        expect(item?.allergensBasisHash).toBe(allergenBasisHash(seedAllergenBasis(dish)));
+        expect(item?.allergensBasisHash).toMatch(/^[0-9a-f]{64}$/);
+      } else {
+        expect(item?.allergensBasisHash).toBeNull();
+      }
     }
   });
 
@@ -198,7 +225,7 @@ describe('Beit Tayta seed data (SEED_DATA)', () => {
     ]);
     expect(SEED_RESTAURANT).toMatchObject({
       defaultLocale: 'en',
-      enabledLocales: ['en', 'ar', 'fr'],
+      enabledLocales: ['en', 'ar'],
       lbpRate: 89_500,
       lbpRoundingStep: 5_000,
       taxRateBps: 1_100,

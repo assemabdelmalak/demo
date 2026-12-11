@@ -28,6 +28,16 @@ export function currentTenantScope(): TenantScope | undefined {
   return tenantStorage.getStore();
 }
 
+export interface TenantTransactionOptions {
+  /**
+   * `repeatable read` reads every query of the transaction from one snapshot, taken by its first
+   * statement (ADR-041: publishing reads the whole draft at one instant). Such a transaction can
+   * fail with a serialisation failure when it locks or writes a row that changed since; wrap it
+   * in `retryOnSerializationFailure`. Default: `read committed`.
+   */
+  isolation?: 'read committed' | 'repeatable read';
+}
+
 /**
  * Runs `fn` in a transaction that can see and write one organisation's rows (ADR-003). The
  * setting is transaction-local, so it never leaks to the next user of the pooled connection and
@@ -37,22 +47,54 @@ export async function withTenant<T>(
   db: Db,
   organizationId: string,
   fn: (tx: DbTransaction) => Promise<T>,
+  { isolation = 'read committed' }: TenantTransactionOptions = {},
 ): Promise<T> {
   // Checked here rather than left to the `::uuid` cast in the policy, which would fail on the
   // first query with a less obvious error.
   if (!isUuid(organizationId)) throw new TypeError('withTenant needs an organisation UUID');
   const committed: (() => Promise<void>)[] = [];
-  const result = await db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.org_id', ${organizationId}, true)`);
-    const afterCommit = (task: () => Promise<void>) => {
-      committed.push(task);
-    };
-    return tenantStorage.run({ organizationId, tx, afterCommit }, () => fn(tx));
-  });
+  const result = await db.transaction(
+    async (tx) => {
+      await tx.execute(sql`select set_config('app.org_id', ${organizationId}, true)`);
+      const afterCommit = (task: () => Promise<void>) => {
+        committed.push(task);
+      };
+      return tenantStorage.run({ organizationId, tx, afterCommit }, () => fn(tx));
+    },
+    { isolationLevel: isolation },
+  );
   for (const task of committed) {
     await task().catch(() => undefined);
   }
   return result;
+}
+
+/** Postgres `serialization_failure` (40001), as thrown directly or wrapped by Drizzle. */
+export function isSerializationFailure(error: unknown): boolean {
+  const code = (value: unknown) =>
+    typeof value === 'object' && value !== null && 'code' in value ? value.code : undefined;
+  return (
+    code(error) === '40001' ||
+    (error instanceof Error && error.cause !== undefined && code(error.cause) === '40001')
+  );
+}
+
+/**
+ * Runs `attempt` (a whole transaction) again after a serialisation failure, up to `retries`
+ * times, then lets the failure through. A failed attempt rolled back, so its after-commit work
+ * never ran and nothing of it is left.
+ */
+export async function retryOnSerializationFailure<T>(
+  attempt: () => Promise<T>,
+  retries = 1,
+): Promise<T> {
+  for (let tried = 0; ; tried += 1) {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (tried >= retries || !isSerializationFailure(error)) throw error;
+    }
+  }
 }
 
 /**

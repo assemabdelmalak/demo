@@ -2,6 +2,7 @@ import { createZodDto } from 'nestjs-zod';
 
 import {
   createStaffDeviceSchema,
+  deviceMembersSchema,
   listStaffDevicesQuerySchema,
   memberParamsSchema,
   pinSwitchResultSchema,
@@ -24,3 +25,4 @@ export class PinSwitchDto extends createZodDto(pinSwitchSchema) {}
 export class PinSwitchResultDto extends createZodDto(pinSwitchResultSchema) {}
 export class SetMemberPinDto extends createZodDto(setMemberPinSchema) {}
 export class MemberParamsDto extends createZodDto(memberParamsSchema) {}
+export class DeviceMembersDto extends createZodDto(deviceMembersSchema) {}

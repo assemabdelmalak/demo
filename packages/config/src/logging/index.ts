@@ -48,9 +48,14 @@ const LOGGED_REQUEST_HEADERS = ['user-agent', 'content-type', 'content-length', 
 
 /**
  * Path segments that are themselves credentials. Receipt links carry a signed token in the path
- * (API §3); add a pattern here whenever a route does the same.
+ * (API §3), and a menu preview link its random token: the API's `/menu-previews/{token}` and
+ * the diner's `/preview/{token}` (ADR-041). Add a pattern here whenever a route does the same.
  */
-const SECRET_PATH_SEGMENTS: readonly RegExp[] = [/(\/receipts\/)[^/]+/g];
+const SECRET_PATH_SEGMENTS: readonly RegExp[] = [
+  /(\/receipts\/)[^/]+/g,
+  /(\/menu-previews\/)[^/]+/g,
+  /(\/preview\/)[^/]+/g,
+];
 
 interface SerializableRequest {
   id?: unknown;

@@ -126,7 +126,9 @@ Route groups:
 
 Layouts are role-gated and work on phone and tablet. Built with shadcn/ui (hand-adapted for now, ADR-020).
 
-As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-in (password or code, then two-factor), password reset, two-factor settings, invitation acceptance and onboarding step 0. `(owner)` serves owners and managers. The console's server checks the role on every shell and sends a member to their own shell; super admins see `(admin)`. Shared tablets switch staff by PIN through the API (ADR-026); their screens arrive in P2-T11.
+As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-in (password or code, then two-factor), password reset, two-factor settings, invitation acceptance and onboarding step 0. `(owner)` serves owners and managers, under `/r/{restaurant}/…` since P2-T01.a (ADR-036): `/` opens the restaurant used last, and an organisation without one sees "No restaurant yet". The console's server checks the role on every shell and sends a member to their own shell; super admins see `(admin)`. Shared tablets switch staff by PIN (ADR-026): the team page registers a browser as a tablet, and its `/switch` page (no sign-in) lists the members who have a PIN and shows the PIN pad (P2-T11.b, ADR-044). The tablet's three device calls go to the console's own address, which relays them to the API, so the device cookie lives on the console's host and the console's server forwards it with the session cookie when it renders pages (P2-T11.c, ADR-026 amendment).
+
+As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the first step of the UX §7 wizard; the rest needs import, P6) and, under `/r/{restaurant}/`, Settings, Menu (categories, dishes with the dish drawer, groups of options, kitchen stations, and the publish bar with Preview, Publish and the versions), Allergens (the matrix), Tables (areas, tables, new codes, the print dialog) and Team (members, invitations, PINs, tablets). Insights stays a placeholder until P8.
 
 ### apps/api (NestJS + Fastify)
 
@@ -146,7 +148,7 @@ As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-
   - problem+json filter
   - throttler (Valkey storage)
   - Helmet
-  - CORS allowlist
+  - CORS and the `Origin` rule, by path (ADR-045)
   - idempotency interceptor
 
 ### apps/worker (NestJS standalone + BullMQ)
@@ -154,7 +156,8 @@ As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-
 | Queue | Purpose | Concurrency |
 |---|---|---|
 | `image.process` | sharp variants, thumbhash, EXIF strip | 4 |
-| `menu.publish` | build snapshot + AI context, cache warm, revalidate diner | 2 |
+| `image.logo_png` | PNG copy of a restaurant logo for the printed table tents (ADR-043) | 2 |
+| `menu.publish` | declared but unused: publishing runs in the request (§6.5, ADR-041); may carry cache warm-up later | 2 |
 | `import.extract` | per-page extraction via Claude | 3 (rate-limited per org) |
 | `import.finalize` | merge, translate, suggest allergens, validate | 2 |
 | `ai.translate` | on-demand translation batches | 2 |
@@ -172,6 +175,8 @@ As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-
 ### packages
 
 - `db` — schema, migrations, RLS SQL, `withTenant()`, repositories base, seed.
+- `storage` — the `ObjectStorage` port, an S3 adapter (R2, SeaweedFS locally) and an in-memory adapter for tests (ADR-040).
+- `mail` — the `Mailer` interface, the SMTP adapter and the plain auth email templates (ADR-029).
 - `shared`:
   - enums
   - zod DTOs
@@ -181,6 +186,8 @@ As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-
   - `plans`
   - `search` (Arabic normalisation, Arabizi map)
   - `allergens` (codes + AR/EN/FR names)
+  - `menu` (editing rules, schedules, availability, and the pure snapshot, AI-context, diff and stats builders used by publish and the seed; ADR-038, ADR-041)
+  - `tables` (QR tokens, table URLs and the tent's fixed words; ADR-043)
   - `diets`
 - `ai`:
   - `LlmClient`, Anthropic adapter, cost table
@@ -242,17 +249,22 @@ In short:
 
 ### 6.5 Publish
 
-1. `POST /v1/restaurants/{rid}/menu/publish` → `menu.publish` job.
-2. The job builds `snapshot` (diner JSON) and `ai_context_text`, hashes them, inserts into `menu_versions`, and sets the pointer.
-3. It warms Valkey, calls the diner revalidate webhook (`/api/revalidate` with a secret, tag `menu:{rid}`), and emits `menu.published`.
+As built (P2-T08.a, ADR-041): publishing runs **in the request**, not as a `menu.publish` job. A snapshot of a few hundred dishes takes milliseconds, and the owner sees the new version number, the stats and the diff at once.
+
+1. `POST /v1/restaurants/{rid}/menu/publish` opens its own `repeatable read` transaction (retried once on a serialisation failure), locks the restaurant row and reads the whole draft from one snapshot, so a change committed halfway can never pair old allergen rows with new ingredients, and two simultaneous publishes become the next two versions.
+2. In that transaction it builds `snapshot` (diner JSON) and `ai_context_text` with the pure builders in `packages/shared/src/menu/`, hashes the content, inserts into `menu_versions`, sets the pointer (and `live` for a draft restaurant), and writes the audit entry and the `menu.published` outbox event.
+3. After the commit it deletes the Valkey pointer key (before the event goes out, so a diner who refetches on it gets the new pointer), publishes the event, and calls the diner revalidate webhook (`POST {DINER_PUBLIC_URL}/api/revalidate` with `x-revalidate-secret`, tag `menu:{rid}`, 2 s timeout). A failure there is logged and never fails the publish: the version is already durable and the caches expire within 15 s.
+
+The seed publishes with the same code (`publishMenuVersion` in `packages/db`). The `menu.publish` queue stays declared but unused; it may carry warm-up work later. The diner's `/api/revalidate` route arrives with the cached menu pages (P3).
 
 ## 7. Data and caching strategy
 
 | Data | Source of truth | Cache | Invalidation |
 |---|---|---|---|
 | Published menu snapshot | `menu_versions.snapshot` | Cloudflare (immutable URL by version), Next.js tag cache, Valkey `menu:{rid}:v{n}` | New version → new URL; pointer cached 15 s |
-| Current version pointer | `restaurants.published_menu_version_id` | Valkey 15 s, Cloudflare 15 s | Publish deletes the key and purges the pointer URL |
-| Item availability (86) | `menu_items.is_available` | Valkey set `avail:{rid}:unavailable` | Updated in the same request; socket event |
+| Current version pointer | `restaurants.published_menu_version_id` | Valkey 15 s (`menu:{rid}:pointer`), Cloudflare 15 s | Publish deletes the key (P2-T08); the pointer URL and its Cloudflare purge arrive in P3 |
+| Menu preview (draft) | built from the draft on demand | Valkey `menu-preview:{token}`, 1 h; the restaurant's open links in `menu-previews:{rid}` | expires, or deleted at once when the link is cancelled; never cached elsewhere (`no-store`) |
+| Dish and option availability (86) | `menu_items.is_available`, `modifier_options.is_available` | Valkey `avail:{rid}` (15 s), stamped with the generation in `avail:{rid}:gen`; public route 10 s | After commit the generation is bumped and the copy deleted; a copy of an older generation is ignored and rebuilt from Postgres; socket event (ADR-042) |
 | Session state | Postgres | none (fetched on demand, small) | `session.version` bump on every change |
 | Exchange rate | `restaurants.lbp_rate` (+ history) | inside snapshot and availability payload | Rate change publishes a lightweight `restaurant.settings_changed` event; bill locks the rate at request time |
 | AI context | `menu_versions.ai_context_text` | Anthropic prompt cache (5 min or 1 h TTL) | New version = new prefix |
@@ -301,6 +313,7 @@ In short:
   - the `public_restaurants` view: public columns of live restaurants only
   - dedicated public repositories that never touch private tables without an explicit restaurant scope
 - **Before a tenant is known**, the API resolves a restaurant's organisation with the `restaurant_org(id)` function, which returns the ID and nothing else; it then checks membership and calls `withTenant`.
+- **Across tenants on purpose:** slugs are unique across organisations, so the slug check calls `restaurant_slug_available(slug)`, which returns one boolean and nothing about who holds a slug (API role only, ADR-037).
 - **Diner tokens** carry `rid` and `sid`. Every public session endpoint verifies the path `sid` equals the token `sid`.
 
 ## 10. Internationalisation
@@ -320,16 +333,16 @@ In short:
 
 ## 11. Files and images
 
-- **Upload:** presigned PUT, direct to R2 (SeaweedFS locally), with content-type and size enforced by the presign policy. After upload, `POST /assets/{id}/complete` → worker validates magic bytes and processes.
-- **Variants:**
-  - widths 320 / 640 / 1280
-  - AVIF + WebP
-  - quality 60–70
+- **Upload (ADR-040):** `POST /assets/presign` creates a `pending` asset and a presigned PUT (10 minutes) direct to R2 (SeaweedFS locally) that signs the declared `Content-Type` and `Content-Length`. Originals go to the **private** bucket at `uploads/{orgId}/{assetId}`: phone photos can carry a location. After the upload, `POST /assets/{id}/complete` reads the stored size and type back (the API never relies on the bucket enforcing the signature), deletes a mismatch, and queues `image.process`; the worker validates the magic bytes and processes. HEIC is refused at presign. Storage sits behind `ObjectStorage` in `packages/storage` (S3 adapter and an in-memory one for tests).
+- **Variants (ADR-040):**
+  - widths 320 / 640 / 1280, never wider than the original
+  - AVIF (quality 55, effort 2) + WebP (quality 70)
   - thumbhash placeholder
-  - EXIF stripped
+  - EXIF and every other metadata stripped: only decoded pixels are re-encoded
+  - at most 100 megapixels; a failed asset records why (`assets.failure_reason`)
 - **Buckets:**
   - `radd-assets` (public) — served at `cdn.<domain>`, immutable keys `/{orgId}/{assetId}/{variant}.{ext}`
-  - `radd-private` — imports and exports (backups use their own `radd-backups` bucket, DEPLOYMENT §7)
+  - `radd-private` — upload originals (`uploads/{orgId}/{assetId}`), imports and exports (backups use their own `radd-backups` bucket, DEPLOYMENT §7)
 
 ## 12. Observability
 

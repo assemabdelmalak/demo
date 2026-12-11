@@ -11,6 +11,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { createdAt, id, localizedText, softDelete, timestamps } from '../columns.js';
 import { restaurants } from './restaurants.js';
 import {
   orgIdUnique,
@@ -19,7 +20,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-import { createdAt, id, localizedText, softDelete, timestamps } from '../columns.js';
 
 export const diningAreas = pgTable(
   'dining_areas',

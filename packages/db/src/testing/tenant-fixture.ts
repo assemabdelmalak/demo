@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 import { type DbExecutor } from '../client.js';
+import * as schema from '../schema/index.js';
 import {
   createCategory,
   createDinerDevice,
@@ -13,7 +14,6 @@ import {
   createTableSession,
   createUser,
 } from './factories.js';
-import * as schema from '../schema/index.js';
 
 function one<T>(rows: T[]): T {
   const [row] = rows;

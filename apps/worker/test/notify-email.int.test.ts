@@ -12,11 +12,11 @@ import { QUEUE_PREFIX, type QueuePayloadInput, uuidv7 } from '@radd/shared';
 // The API's own producer side, so this is the real producer → worker path (P0 carry-over).
 // Imported by path, test-only: a package dependency on @radd/api would make every worker build
 // (and its Docker build stage) build the API too.
-import { freePort, testEnv } from './env';
 import { QueueProducer } from '../../api/src/queues/queue-producer';
 import { QueuesModule } from '../../api/src/queues/queues.module';
 import { VALKEY } from '../../api/src/valkey/valkey.module';
 import { WorkerModule } from '../src/worker.module';
+import { freePort, testEnv } from './env';
 
 vi.mock('@sentry/node', () => ({ captureException: vi.fn() }));
 

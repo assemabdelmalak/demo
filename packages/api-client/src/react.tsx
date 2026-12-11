@@ -5,6 +5,10 @@ import { createContext, type ReactNode, useContext, useState } from 'react';
 
 import { type ApiClient, createApiClient } from './client.js';
 
+// For a browser client with another address than the provider's (the console's device calls),
+// without pulling the socket client of the package root into the page.
+export { createApiClient };
+
 const ApiContext = createContext<ApiClient | null>(null);
 
 export function createQueryClient(): QueryClient {

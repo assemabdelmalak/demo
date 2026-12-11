@@ -12,10 +12,10 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { id, tstz } from '../columns.js';
 import { localeEnum } from './enums.js';
 import { restaurants } from './restaurants.js';
 import { organizationId, restaurantId, tenantFk, type TenantParent } from './tenant.js';
-import { id, tstz } from '../columns.js';
 
 /**
  * Analytics events. The table is range-partitioned by month on `occurred_at`; Drizzle has no

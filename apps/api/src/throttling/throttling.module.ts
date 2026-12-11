@@ -3,9 +3,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { type Redis } from 'ioredis';
 
+import { VALKEY } from '../valkey/valkey.module';
 import { ActorThrottlerGuard } from './actor-throttler.guard';
 import { SlidingWindowThrottlerStorage } from './sliding-window.storage';
-import { VALKEY } from '../valkey/valkey.module';
 
 /**
  * Default policy: 300 requests per actor per minute across all routes together (API §8 "console

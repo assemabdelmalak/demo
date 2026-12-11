@@ -4,9 +4,9 @@ import { type FastifyReply, type FastifyRequest } from 'fastify';
 
 import { ERROR_CATALOGUE, type ProblemDetails } from '@radd/shared';
 
+import { API_ENV, type ApiEnv } from '../config/env.module';
 import { problemTypeBase, toProblem } from './problem';
 import { REQUEST_ID_HEADER } from './request-id';
-import { API_ENV, type ApiEnv } from '../config/env.module';
 
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8';
 

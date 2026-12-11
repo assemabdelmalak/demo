@@ -36,7 +36,7 @@ export const adminUpdateOrganizationSchema = z
     plan: z.enum(PLAN_CODES).optional(),
   })
   .refine((body) => body.status !== undefined || body.plan !== undefined, {
-    message: 'Send status, plan or both',
+    error: 'Send status, plan or both',
   });
 export type AdminUpdateOrganizationInput = z.infer<typeof adminUpdateOrganizationSchema>;
 

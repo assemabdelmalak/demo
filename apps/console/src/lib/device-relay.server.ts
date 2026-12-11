@@ -1,0 +1,161 @@
+import { loadEnv } from '@radd/config/env';
+import { REQUEST_ID_HEADER } from '@radd/shared';
+
+import { authCookieHeader } from './api.server';
+
+/**
+ * The console's own address for a shared tablet's three device calls (P2-T11.c, ADR-026): register
+ * the tablet, list who may switch onto it, and switch. Their answers set the device cookie (and,
+ * for the switch, the PIN session), so the browser keeps the device cookie on the console's host,
+ * where every page request carries it and the console's server can pass it on to the API. The API
+ * still refuses a PIN session without that cookie.
+ *
+ * The relay is deliberately narrow: a fixed API path built from a checked ID, a short list of
+ * request headers (the browser's own `Origin`, so the API's Origin rule of ADR-045 judges the real
+ * caller), the API's cookies only, and a short list of response headers back.
+ */
+
+/** UUIDs only: an ID is put into the API path, so nothing else may reach it. */
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The bodies are a name or a member ID and a PIN; anything larger is not ours. */
+export const RELAY_BODY_LIMIT_BYTES = 4 * 1024;
+
+/** Request headers passed on as sent. `origin` above all: the API checks it, never the relay. */
+const REQUEST_HEADERS = ['origin', 'content-type', 'idempotency-key', 'accept-language'] as const;
+
+/** Response headers handed back. `set-cookie` is handled on its own (it may repeat). */
+const RESPONSE_HEADERS = [
+  'content-type',
+  'retry-after',
+  'idempotent-replayed',
+  REQUEST_ID_HEADER,
+] as const;
+
+export type DeviceRoute =
+  | { kind: 'register'; restaurantId: string }
+  | { kind: 'members'; deviceId: string }
+  | { kind: 'switch'; deviceId: string };
+
+/** The API path for a device route, or null when the ID is not a UUID. */
+export function deviceRoutePath(route: DeviceRoute): string | null {
+  if (route.kind === 'register') {
+    return ID.test(route.restaurantId)
+      ? `/v1/restaurants/${route.restaurantId.toLowerCase()}/staff-devices`
+      : null;
+  }
+  if (!ID.test(route.deviceId)) return null;
+  return `/v1/staff-devices/${route.deviceId.toLowerCase()}/${route.kind}`;
+}
+
+/**
+ * The headers sent to the API: the listed ones, the API's cookies, the request ID set by proxy.ts
+ * and, when the console sits behind an edge that names the client's address, that one header
+ * (ADR-016). Without it the API counts the tablet's calls against the console's own address.
+ */
+export function relayRequestHeaders(incoming: Headers, clientIpHeader?: string): Headers {
+  const sent = new Headers();
+  for (const name of REQUEST_HEADERS) {
+    const value = incoming.get(name);
+    if (value !== null) sent.set(name, value);
+  }
+  const cookie = authCookieHeader(incoming.get('cookie'));
+  if (cookie) sent.set('cookie', cookie);
+  const requestId = incoming.get(REQUEST_ID_HEADER);
+  if (requestId) sent.set(REQUEST_ID_HEADER, requestId);
+  if (clientIpHeader) {
+    const clientIp = incoming.get(clientIpHeader);
+    if (clientIp) sent.set(clientIpHeader, clientIp);
+  }
+  return sent;
+}
+
+/** The headers handed back to the browser, every `Set-Cookie` included. */
+export function relayResponseHeaders(answer: Headers): Headers {
+  const back = new Headers({ 'cache-control': 'no-store' });
+  for (const name of RESPONSE_HEADERS) {
+    const value = answer.get(name);
+    if (value !== null) back.set(name, value);
+  }
+  for (const cookie of answer.getSetCookie()) back.append('set-cookie', cookie);
+  return back;
+}
+
+function problem(status: number, code: string, title: string): Response {
+  return Response.json(
+    { type: 'about:blank', title, status, code },
+    {
+      status,
+      headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store' },
+    },
+  );
+}
+
+/**
+ * The request body, or null as soon as it passes `limit`. A chunked body names no length, so it is
+ * read piece by piece and dropped at the limit rather than held whole first (security review of
+ * Phase 2).
+ */
+export async function readCapped(request: Request, limit: number): Promise<ArrayBuffer | null> {
+  if (!request.body) return new ArrayBuffer(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const whole = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    whole.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return whole.buffer;
+}
+
+/** Passes one device call to the API and its answer back. */
+export async function relayDeviceCall(
+  request: Request,
+  route: DeviceRoute,
+  fetchApi: typeof fetch = fetch,
+): Promise<Response> {
+  const path = deviceRoutePath(route);
+  if (!path) return problem(404, 'NOT_FOUND', 'Not found');
+
+  let body: ArrayBuffer | undefined;
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const declared = Number(request.headers.get('content-length') ?? '0');
+    if (declared > RELAY_BODY_LIMIT_BYTES) {
+      return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
+    }
+    const read = await readCapped(request, RELAY_BODY_LIMIT_BYTES);
+    if (!read) return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
+    body = read;
+  }
+
+  const env = loadEnv('console');
+  let answer: Response;
+  try {
+    answer = await fetchApi(new URL(path, env.API_PUBLIC_URL), {
+      method: request.method,
+      headers: relayRequestHeaders(request.headers, env.CLIENT_IP_HEADER),
+      ...(body && body.byteLength > 0 ? { body } : {}),
+      redirect: 'manual',
+      cache: 'no-store',
+    });
+  } catch {
+    return problem(502, 'API_UNREACHABLE', 'The API could not be reached');
+  }
+  const empty = answer.status === 204 || answer.status === 304;
+  return new Response(empty ? null : await answer.arrayBuffer(), {
+    status: answer.status,
+    headers: relayResponseHeaders(answer.headers),
+  });
+}

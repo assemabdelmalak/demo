@@ -7,6 +7,7 @@ import {
   type SuperAdminActor,
 } from '@radd/shared';
 
+import { CurrentSuperAdmin, RequireSuperAdmin } from '../authz/access.decorators';
 import { AdminOrganizationsService } from './admin-organizations.service';
 import {
   AdminListOrganizationsQueryDto,
@@ -15,7 +16,6 @@ import {
   AdminOrganizationParamsDto,
   AdminUpdateOrganizationDto,
 } from './admin.dto';
-import { CurrentSuperAdmin, RequireSuperAdmin } from '../authz/access.decorators';
 
 /**
  * `/v1/admin/orgs` (API §5). Super admins only (ADR-027): an allowlisted, verified address with

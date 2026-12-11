@@ -1,8 +1,13 @@
+import { DEFAULT_THEME_PRESET, THEME_PRESETS, type ThemePreset } from '@radd/shared';
+
 import { readableOn } from '../lib/contrast.js';
 
-/** Restaurant theme presets (UX §3). `onPrimary` is derived, never hand-picked. */
-export const PRESET_IDS = ['zaatar', 'corniche', 'sumac', 'rooftop', 'plain'] as const;
-export type PresetId = (typeof PRESET_IDS)[number];
+/**
+ * Restaurant theme presets (UX §3). `onPrimary` is derived, never hand-picked. The IDs are
+ * `THEME_PRESETS` in `@radd/shared`, which the API validates `restaurants.theme` against.
+ */
+export const PRESET_IDS = THEME_PRESETS;
+export type PresetId = ThemePreset;
 
 export interface ThemeColors {
   surface: string;
@@ -71,7 +76,7 @@ export const PRESETS: Record<PresetId, ThemeColors & { dark: boolean }> = Object
   ]),
 ) as Record<PresetId, ThemeColors & { dark: boolean }>;
 
-export const DEFAULT_PRESET: PresetId = 'zaatar';
+export const DEFAULT_PRESET: PresetId = DEFAULT_THEME_PRESET;
 
 /** System colours are not themeable: they carry meaning (UX §3). */
 export const SYSTEM_COLORS = {

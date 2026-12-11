@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
+import * as dtos from './index.js';
 import { createInvitationSchema } from './invitations.js';
 import {
   createOrganizationSchema,
@@ -73,7 +75,28 @@ describe('restaurant DTOs', () => {
         name: { en: ' Beit Tayta ', ar: 'بيت تيتا' },
         slug: ' Beit-Tayta ',
       }),
-    ).toEqual({ name: { en: 'Beit Tayta', ar: 'بيت تيتا' }, slug: 'beit-tayta' });
+    ).toEqual({
+      name: { en: 'Beit Tayta', ar: 'بيت تيتا' },
+      slug: 'beit-tayta',
+      defaultLocale: 'en',
+      baseCurrency: 'USD',
+    });
+  });
+
+  it('takes a default language and a base currency', () => {
+    expect(
+      createRestaurantSchema.parse({
+        name: { ar: 'بيت تيتا' },
+        slug: 'beit-tayta',
+        defaultLocale: 'ar',
+        baseCurrency: 'LBP',
+      }),
+    ).toMatchObject({ defaultLocale: 'ar', baseCurrency: 'LBP' });
+    for (const extra of [{ defaultLocale: 'de' }, { baseCurrency: 'EUR' }]) {
+      expect(
+        createRestaurantSchema.safeParse({ name: { en: 'A' }, slug: 'abc', ...extra }).success,
+      ).toBe(false);
+    }
   });
 
   it('refuses bad slugs, empty names and extra fields', () => {
@@ -98,5 +121,34 @@ describe('restaurant DTOs', () => {
     expect(listRestaurantsQuerySchema.parse({})).toEqual({ limit: 50 });
     expect(listRestaurantsQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
     expect(listRestaurantsQuerySchema.safeParse({ cursor: 'nope' }).success).toBe(false);
+  });
+});
+
+describe('OpenAPI shape', () => {
+  /** Paths in a JSON schema where `type` is a list, such as `['string', 'null']`. */
+  function typeLists(node: unknown, path = ''): string[] {
+    if (Array.isArray(node))
+      return node.flatMap((child, index) => typeLists(child, `${path}[${String(index)}]`));
+    if (node === null || typeof node !== 'object') return [];
+    const own = Array.isArray((node as { type?: unknown }).type) ? [path || '(root)'] : [];
+    return [
+      ...own,
+      ...Object.entries(node).flatMap(([key, child]) => typeLists(child, `${path}.${key}`)),
+    ];
+  }
+
+  // @nestjs/swagger reads `type: ['string', 'null']` on a DTO property as a string array, and the
+  // generated client then types the field `string[]` (see `nullableText`).
+  it('no DTO schema writes a list of types', () => {
+    const found = Object.entries(dtos).flatMap(([name, schema]) =>
+      schema instanceof z.ZodType
+        ? (['input', 'output'] as const).flatMap((io) =>
+            typeLists(z.toJSONSchema(schema, { io, unrepresentable: 'any' })).map(
+              (path) => `${name} (${io}) ${path}`,
+            ),
+          )
+        : [],
+    );
+    expect(found).toEqual([]);
   });
 });

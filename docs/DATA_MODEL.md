@@ -32,7 +32,7 @@ allergen_code         : 'gluten' | 'crustaceans' | 'eggs' | 'fish' | 'peanuts' |
 allergen_status       : 'contains' | 'may_contain' | 'free' | 'unknown'
 suggestion_source     : 'ai' | 'import_text' | 'owner'
 diet_tag              : 'vegetarian' | 'vegan' | 'pescatarian' | 'halal' | 'alcohol' | 'contains_pork'
-item_tag              : 'new' | 'chef_pick' | 'popular' | 'signature' | 'seasonal'
+item_tag              : 'new' | 'chef_pick' | 'popular' | 'signature' | 'seasonal' | 'free'   -- 'free': every price exactly 0 (ADR-038, migration 0009)
 asset_kind            : 'image' | 'pdf' | 'spreadsheet' | 'export' | 'other'
 import_status         : 'queued' | 'processing' | 'needs_review' | 'applying' | 'applied' | 'failed' | 'cancelled'
 session_status        : 'open' | 'bill_requested' | 'closed' | 'abandoned'
@@ -106,6 +106,7 @@ last_seen_at, revoked_at, created_at
 id                         uuid pk
 organization_id            uuid not null → organization.id
 slug                       citext unique not null            -- [a-z0-9-]{3,48}
+slug_changed_at            timestamptz null                  -- set by the one slug change (ADR-037)
 name                       jsonb LocalizedText not null
 description                jsonb LocalizedText null
 address                    jsonb LocalizedText null
@@ -116,21 +117,22 @@ instagram_handle           text null
 logo_asset_id              uuid null → assets.id
 cover_asset_id             uuid null → assets.id
 theme                      jsonb not null default '{"preset":"zaatar"}'
-                           -- { preset, primaryColor?, fontPair?, cornerStyle?: 'soft'|'sharp', dark?: boolean }
+                           -- { preset, primaryColor? } (ADR-037: `restaurantThemeSchema`; fontPair?,
+                           --   cornerStyle?: 'soft'|'sharp' and dark?: boolean wait for a task that needs them)
 timezone                   text not null default 'Asia/Beirut'
 default_locale             locale not null default 'en'      -- ADR-009
 enabled_locales            locale[] not null default '{en,ar}'
 base_currency              currency not null default 'USD'
 show_secondary_currency    boolean not null default true    -- LBP when base is USD (and vice versa)
 lbp_rate                   integer not null default 89500    -- LBP per 1 USD
-lbp_rounding_step          integer not null default 5000     -- 0 = no rounding; e.g. 1000, 5000, 10000
+lbp_rounding_step          integer not null default 5000     -- 0 = no rounding; the API allows 0, 1000, 5000, 10000
 lbp_rounding_mode          text not null default 'nearest'   -- 'nearest' | 'up'
 tax_rate_bps               integer not null default 1100     -- 11.00%
 tax_inclusive              boolean not null default true
 tax_applies_to_service     boolean not null default true
-service_charge_bps         integer not null default 0
+service_charge_bps         integer not null default 0        -- the API allows 0–3000 for tax and service
 service_charge_label       jsonb LocalizedText null
-ordering_mode              ordering_mode not null default 'browse_only'
+ordering_mode              ordering_mode not null default 'diner_with_approval'  -- 0007, GROUP_ORDERING §2
 group_ordering_enabled     boolean not null default true
 require_staff_approval     boolean not null default true
 lock_new_joiners_default   boolean not null default false
@@ -139,12 +141,15 @@ ai_settings                jsonb not null default '{}'
                            -- { assistantName?: LocalizedText, tone: 'friendly'|'formal', upsell: boolean,
                            --   showDisclaimerAlways: true }
 opening_hours              jsonb not null default '[]'
-                           -- [{ day: 0-6, open: "12:00", close: "23:30" }], close < open means past midnight
+                           -- [{ day: 0-6, open: "12:00", close: "23:30" }], close < open means past midnight;
+                           -- at most 28, no overlaps, stored sorted (`openingHoursSchema`, ADR-037)
 status                     restaurant_status not null default 'draft'
 published_menu_version_id  uuid null → menu_versions.id
 created_at, updated_at, deleted_at
 INDEX (organization_id)
 ```
+
+Slugs are unique across organisations, which RLS hides from a tenant, so the availability check calls `restaurant_slug_available(slug)` (migration `0007`): a `SECURITY DEFINER` function that answers one boolean, never whose slug it is, executable by `app_runtime` only (ADR-037).
 
 ### `exchange_rate_history`
 
@@ -182,7 +187,9 @@ id, organization_id, kind asset_kind, bucket text, storage_key text unique, mime
 width integer null, height integer null, thumbhash text null,
 variants jsonb not null default '[]'   -- [{ format:'avif'|'webp', width, key, bytes }]
 status text not null default 'pending' -- pending | ready | failed
-original_filename text, uploaded_by_user_id, created_at, deleted_at
+failure_reason text null               -- set exactly when status = 'failed' (ADR-040): missing | size_mismatch |
+                                       -- type_mismatch | too_large | unreadable | processing_failed
+original_filename text, uploaded_by_user_id null, created_at, deleted_at
 ```
 
 ---
@@ -193,6 +200,7 @@ original_filename text, uploaded_by_user_id, created_at, deleted_at
 
 ```
 id, organization_id, restaurant_id, name jsonb LocalizedText, position int, created_at
+-- Deleted for good: a delete first clears kitchen_station_id on the restaurant's categories and items (ADR-038)
 ```
 
 ### `menu_categories`
@@ -201,6 +209,7 @@ id, organization_id, restaurant_id, name jsonb LocalizedText, position int, crea
 id, organization_id, restaurant_id, name jsonb LocalizedText not null, description jsonb null,
 position integer not null, is_visible boolean default true,
 availability_schedule jsonb null      -- null = always; [{ days:[0..6], from:"07:00", to:"11:30" }]
+                                      -- 1–14 windows, each day once, from ≠ to; to < from runs past midnight (ADR-038)
 kitchen_station_id uuid null, translation_meta jsonb default '{}',
 created_at, updated_at, deleted_at
 INDEX (restaurant_id, position)
@@ -215,7 +224,7 @@ category_id             uuid not null → menu_categories.id
 name                    jsonb LocalizedText not null
 description             jsonb LocalizedText null
 position                integer not null
-base_price_minor        integer not null check (>= 0)   -- used when no variants
+base_price_minor        integer not null check (>= 0)   -- used when no variants; > 0 unless tagged 'free', then 0 (service rule, ADR-038)
 image_asset_id          uuid null
 is_available            boolean not null default true   -- "86" toggle
 is_visible              boolean not null default true
@@ -230,9 +239,11 @@ translation_meta        jsonb default '{}'              -- { name:{ar:'owner',en
 allergens_confirmed_at  timestamptz null   -- denormalised: all 14 explicitly set & confirmed
 allergens_confirmed_by  uuid null
 allergens_need_review   boolean not null default true   -- true when invalidated by changes
+allergens_basis_hash    text null          -- fingerprint of what the confirmation vouches for (ADR-039); null unless confirmed (check)
+allergens_last_confirmed_at timestamptz null -- the last confirmation, kept when a change clears it: "needs re-confirmation" vs never confirmed (ADR-039, migration 0011); set whenever allergens_confirmed_at is (check)
 search_text             text generated always as (lower(unaccent(coalesce(name->>'ar','')||' '||coalesce(name->>'en','')||' '||coalesce(name->>'fr','')))) stored
 source_import_job_id    uuid null
-content_version         integer not null default 1      -- bump on any diner-visible change
+content_version         integer not null default 1      -- bump on any diner-visible change (not the kitchen station, not the order within a category; ADR-038)
 created_at, updated_at, deleted_at
 INDEX (restaurant_id, category_id, position)
 INDEX gin (search_text gin_trgm_ops)
@@ -270,6 +281,7 @@ item_id              uuid → menu_items.id
 allergen             allergen_code
 organization_id, restaurant_id
 status               allergen_status not null default 'unknown'   -- the OWNER-SET status
+status_set_at        timestamptz null      -- when the owner explicitly set it (ADR-039, migration 0009)
 confirmed_at         timestamptz null      -- set when owner confirms (null ⇒ diners see 'unknown')
 confirmed_by_user_id uuid null
 suggested_status     allergen_status null  -- AI / import suggestion, never shown to diners
@@ -279,7 +291,11 @@ suggestion_confidence real null
 notes                jsonb LocalizedText null  -- optional owner note shown to diners
 updated_at
 PRIMARY KEY (item_id, allergen)
+CHECK (status = 'unknown' OR status_set_at IS NOT NULL)          -- a set status says when
+CHECK (confirmed_at IS NULL OR status_set_at IS NOT NULL)         -- only a set status is confirmed
 ```
+
+A confirmation is cleared, on the dish and its 14 rows, by `reconcileAllergenConfirmation` whenever its basis changes (ADR-039).
 
 **Invariant (enforced in service and tested):** what diners see is computed as
 
@@ -304,6 +320,7 @@ is_available boolean default true, position int,
 adds_allergens allergen_code[] not null default '{}',   -- e.g. "add halloumi" adds milk
 adds_allergens_confirmed_at timestamptz null,           -- unconfirmed ⇒ treat option as "unknown impact"
 created_at, updated_at, deleted_at
+CHECK (price_delta_minor >= 0)                          -- migration 0010; no option lowers a price (ADR-038)
 ```
 
 ### `menu_item_modifier_groups`
@@ -328,6 +345,10 @@ UNIQUE (restaurant_id, version)
 ```
 
 RLS allows public read of the row referenced by a live restaurant's `published_menu_version_id`, inside `withPublic()` only (`app.public = 'on'`, ADR-022). There is no separate database role for public reads. Published versions are immutable: the application roles may insert and read them, never update or delete.
+
+As built (P2-T08.a, ADR-041): `snapshot_hash` is the sha256 of the canonical JSON of the snapshot **without** `version` and `publishedAt`, so two versions with the same content have the same hash, and "unpublished changes" means the draft's hash differs from the published one's. Only the current version is readable publicly; an older version's public URL answers `410 GONE` with the current number, so a corrected allergen fact is never served again from our servers (API §3). Publishing owns `restaurants.status` and `published_menu_version_id`: the first publish sets a draft restaurant `live`; a suspended one stays suspended.
+
+Diners cannot read `menu_items` or `modifier_options`, so the public availability route (ADR-042) calls `public_unavailable_menu_ids(restaurant_id)` (migration `0012`): a `SECURITY DEFINER` function that returns only the IDs of a live restaurant's dishes and options switched off ("86"), answers only inside `withPublic()`, and is executable by `app_runtime` only.
 
 ---
 
@@ -670,33 +691,44 @@ key text pk, scope text, response jsonb, status_code int, created_at  -- TTL 24h
 ```jsonc
 {
   "schema": 1,
-  "restaurant": { "id": "…", "slug": "beit-tayta", "name": {"ar":"…","en":"…"}, "logo": {…variants}, "theme": {…},
+  "restaurant": { "id": "…", "slug": "beit-tayta", "name": {"ar":"…","en":"…"}, "description": {…}, "address": {…},
+                  "city": "Beirut", "phone": "…", "whatsappNumber": "…", "instagramHandle": "…",
+                  "logo": { "width": 800, "height": 800, "thumbhash": "…", "variants": [ { "format": "webp", "width": 320, "key": "…" } ] },
+                  "cover": null, "theme": {…}, "timezone": "Asia/Beirut",
                   "locales": ["en","ar"], "defaultLocale": "en",
-                  "currency": { "base": "USD", "showSecondary": true, "lbpRate": 89500, "rounding": {"step":5000,"mode":"nearest"} },
-                  "service": { "bps": 1000, "label": {…} }, "tax": { "bps": 1100, "inclusive": true },
-                  "orderingMode": "diner_with_approval", "groupOrdering": true, "ai": { "enabled": true, "name": {…} } },
+                  "currency": { "base": "USD", "showSecondary": true, "rounding": {"step":5000,"mode":"nearest"} },
+                  "service": { "bps": 1000, "label": {…} }, "tax": { "bps": 1100, "inclusive": true, "appliesToService": true },
+                  "orderingMode": "diner_with_approval", "groupOrdering": true, "openingHours": […] },
   "categories": [ { "id": "…", "name": {…}, "description": {…}, "schedule": null, "itemIds": ["…"] } ],
   "items": {
     "<itemId>": {
       "id": "…", "token": "D12",                      // short stable token per version for AI/UI
-      "name": {…}, "description": {…}, "image": { "thumbhash": "…", "variants": […] },
+      "categoryId": "…", "name": {…}, "description": {…}, "image": { "width": …, "height": …, "thumbhash": "…", "variants": […] },
       "price": 650, "variants": [ { "id": "…", "name": {…}, "price": 650, "default": true } ],
       "spice": 1, "calories": null, "diets": ["vegan"], "tags": ["popular"],
-      "ingredients": [ { "id": "…", "name": {…}, "removable": true } ],
+      "ingredients": [ { "id": "…", "name": {…}, "key": true, "removable": true } ],
       "modifierGroupIds": ["…"],
       "allergens": {                                    // ALREADY FILTERED: unconfirmed ⇒ "unknown"
         "confirmedAt": "2026-10-12T09:30:00Z",          // null if never fully confirmed
         "statuses": { "gluten": "contains", "sesame": "free", "milk": "unknown", … all 14 },
-        "notes": {…}
+        "notes": { "sesame": {"en":"…"} }                // per allergen; empty unless confirmed
       },
       "schedule": null
     }
   },
-  "modifierGroups": { "<groupId>": { "id": "…", "name": {…}, "min": 0, "max": 1,
-                      "options": [ { "id": "…", "name": {…}, "delta": 300, "addsAllergens": ["milk"], "addsConfirmed": true } ] } },
+  "modifierGroups": { "<groupId>": { "id": "…", "token": "G2", "name": {…}, "min": 0, "max": 1,
+                      "options": [ { "id": "…", "name": {…}, "delta": 300, "default": false, "addsAllergens": ["milk"], "addsConfirmed": true } ] } },
   "faq": [ { "q": {…}, "a": {…} } ],
   "publishedAt": "…", "version": 7
 }
 ```
+
+**As built (P2-T08.a, ADR-041).** The schema is `menuSnapshotSchema` in `packages/shared/src/menu/snapshot.ts`; `buildMenuSnapshot` builds it from the draft, the same function for the API and the seed. Deviations from the first sketch above:
+- **Live facts are left out**: the exchange rate (`lbpRate`) and the assistant switch (`ai`). The rate changes at once (ADR-037) and the assistant has a kill switch (P7); both are read live (`/availability`, P3), so neither needs a new version. So is "sold out" (P2-T09).
+- **Images are CDN keys, not URLs**, with their width and height, so a new CDN host needs no new version.
+- **Allergen notes are per allergen** (`{ [code]: LocalizedText }`) and only while the confirmation stands; a dish whose confirmation does not stand (ADR-039: confirmed, not flagged, all 14 rows confirmed, fingerprint unchanged) publishes all 14 as `unknown` and no notes.
+- An option publishes `addsAllergens` only when its impact is confirmed (`addsConfirmed`); otherwise an empty list.
+- Ingredients carry `key`; dishes carry `categoryId`; groups get `G1…Gn` tokens in the order dishes first use them.
+- Hidden categories and dishes, empty categories, and groups no published dish uses are left out. Suggestions, positions, stations and every other working field never appear.
 
 **Token assignment.** `D1..Dn` are assigned in menu order at publish. They are stable within a version only. The AI and UI use tokens; the server maps tokens to IDs.

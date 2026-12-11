@@ -15,8 +15,10 @@ import { loggerOptions } from '@radd/config/logging';
 import { type Mailer } from '@radd/mail';
 import { DomainError } from '@radd/shared';
 import { type RealtimePublisher } from '@radd/shared/realtime-publisher';
+import { type ObjectStorage } from '@radd/storage';
 
 import { AdminModule } from './admin/admin.module';
+import { AssetsModule } from './assets/assets.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule, type AuthModuleOptions } from './auth/auth.module';
 import { AuthzModule } from './authz/authz.module';
@@ -29,11 +31,17 @@ import { HealthModule } from './health/health.module';
 import { IdempotencyModule } from './idempotency/idempotency.module';
 import { type IdempotencyOptions } from './idempotency/idempotency.store';
 import { MailModule } from './mail/mail.module';
+import { type AllergenSuggester } from './menu/allergen-suggestions';
+import { type DinerRevalidator } from './menu/diner-revalidator';
+import { MenuModule } from './menu/menu.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { OutboxModule } from './outbox/outbox.module';
+import { PublicModule } from './public/public.module';
 import { QueuesModule } from './queues/queues.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { StaffModule, type StaffModuleOptions } from './staff/staff.module';
+import { StorageModule } from './storage/storage.module';
+import { TablesModule } from './tables/tables.module';
 import { ThrottlingModule } from './throttling/throttling.module';
 import { ValkeyModule } from './valkey/valkey.module';
 
@@ -71,6 +79,12 @@ export interface AppModuleOptions {
   staff?: StaffModuleOptions;
   /** Replaces the Redis emitter behind the outbox, e.g. to simulate Valkey failing. */
   realtime?: RealtimePublisher;
+  /** Replaces the S3 adapter, e.g. with a `MemoryObjectStorage` in tests. */
+  storage?: ObjectStorage;
+  /** Replaces the allergen suggestion stub, e.g. with a fixed source in tests. */
+  allergenSuggester?: AllergenSuggester;
+  /** Replaces the diner revalidation call after a publish, e.g. to record it in tests. */
+  dinerRevalidator?: DinerRevalidator;
 }
 
 @Module({})
@@ -105,6 +119,7 @@ export class AppModule {
         DbModule,
         ValkeyModule,
         MailModule.register(options.mailer),
+        StorageModule.register(options.storage),
         QueuesModule,
         ThrottlingModule,
         IdempotencyModule.register(options.idempotency),
@@ -116,6 +131,13 @@ export class AppModule {
         AuthModule.register(options.auth),
         OrganizationsModule,
         RestaurantsModule,
+        MenuModule.register({
+          allergenSuggester: options.allergenSuggester,
+          dinerRevalidator: options.dinerRevalidator,
+        }),
+        PublicModule,
+        TablesModule,
+        AssetsModule,
         StaffModule.register(options.staff),
         AdminModule,
         HealthModule,

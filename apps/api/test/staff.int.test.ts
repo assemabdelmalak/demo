@@ -16,8 +16,6 @@ import { MemoryMailer } from '@radd/mail';
 import { type MemberRole, uuidv7 } from '@radd/shared';
 
 import { createApp } from '../src/app.factory';
-import { latestCode, randomIp, setCookies, TestBrowser, uniqueEmail } from './support/auth-client';
-import { testEnv } from './support/env';
 import { deviceCookieSpec } from '../src/staff/device-cookie';
 import { PinHasher } from '../src/staff/pin-hasher';
 import {
@@ -25,12 +23,14 @@ import {
   PinLockout,
   PinLockoutUnavailableError,
 } from '../src/staff/pin-lockout';
+import { latestCode, randomIp, setCookies, TestBrowser, uniqueEmail } from './support/auth-client';
+import { testEnv } from './support/env';
 
 const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 
 const CONSOLE = 'http://localhost:3001';
 const PASSWORD = 'correct horse battery';
-const DEVICE_COOKIE = deviceCookieSpec(testEnv().BETTER_AUTH_URL).name;
+const DEVICE_COOKIE = deviceCookieSpec(testEnv().CONSOLE_PUBLIC_URL).name;
 /** Short enough to wait out in a test; production locks for 5 minutes (ADR-026). */
 const LOCK_MS = 500;
 const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
@@ -211,8 +211,10 @@ describe.skipIf(!runtime.ready)('staff devices and PIN sessions (ADR-026)', () =
       const cookie = setCookies(res).find((c) => c.name === DEVICE_COOKIE);
       if (!cookie) throw new Error('no device cookie');
       const attributes = cookie.attributes.map((a) => a.toLowerCase());
-      expect(attributes).toEqual(expect.arrayContaining(['httponly', 'path=/v1', 'samesite=lax']));
-      // Host-only: no Domain attribute, so only the API host ever receives it.
+      // On `/` since P2-T11.c, so the console's pages receive it (ADR-026, amended).
+      expect(attributes).toEqual(expect.arrayContaining(['httponly', 'path=/', 'samesite=lax']));
+      // Host-only: no Domain attribute, so only the host that answered (the console, which
+      // relays the tablet's device calls) ever receives it.
       expect(attributes.some((a) => a.startsWith('domain='))).toBe(false);
       expect(res.body).not.toContain(cookie.value);
       const device = res.json<{ id: string; name: string; revokedAt: string | null }>();
@@ -441,6 +443,39 @@ describe.skipIf(!runtime.ready)('staff devices and PIN sessions (ADR-026)', () =
       });
     });
 
+    // ADR-045: the switch is a public route, but it rides on the tablet's cookies, so only the
+    // console's own page may call it.
+    it('accepts a switch from the console only', async () => {
+      const t = await team('switch-origin');
+      await setPin(t, t.members.staff, '2580');
+      const { client, deviceId } = await tablet(t);
+      for (const origin of ['http://localhost:3000', 'https://evil.example', 'null']) {
+        const res = await client.post(
+          `/v1/staff-devices/${deviceId}/switch`,
+          { memberId: t.members.staff, pin: '2580' },
+          { origin },
+        );
+        expect(res.statusCode, origin).toBe(403);
+      }
+      const cookie = [...client.jar].map(([name, value]) => `${name}=${value}`).join('; ');
+      const withoutOrigin = await app.inject({
+        method: 'POST',
+        url: `/v1/staff-devices/${deviceId}/switch`,
+        payload: { memberId: t.members.staff, pin: '2580' },
+        headers: { cookie },
+        remoteAddress: client.options.ip,
+      });
+      expect(withoutOrigin.statusCode).toBe(403);
+      expect(withoutOrigin.json()).toMatchObject({ detail: 'Origin header required' });
+
+      // Nothing was opened, and the right PIN from the console still works.
+      expect((await client.get('/v1/me')).json()).toMatchObject({
+        user: { id: t.manager.userId },
+      });
+      expect((await switchTo(client, deviceId, t.members.staff, '2580')).statusCode).toBe(200);
+      expect((await client.get('/v1/me')).json()).toMatchObject({ user: { id: t.staff.userId } });
+    });
+
     it('locks the PIN after 5 failures until the lock ends', async () => {
       const t = await team('lock');
       await setPin(t, t.members.staff, '2580');
@@ -523,6 +558,66 @@ describe.skipIf(!runtime.ready)('staff devices and PIN sessions (ADR-026)', () =
       } finally {
         down.disconnect();
       }
+    });
+  });
+
+  // Security review of Phase 2. A tablet calls these routes before anyone signs in on it, through
+  // the console's relay (P2-T11.c), so they arrive from the console's address. Keyed by IP, every
+  // tablet in every restaurant would share one limit; keyed by the device cookie, each has its own.
+  describe('tablets before anyone signs in', () => {
+    async function signedOutTablet(t: Team, ip: string, name: string) {
+      const client = new TestBrowser(app, { origin: CONSOLE, ip });
+      const signIn = await client.post('/v1/auth/sign-in/email', {
+        email: t.manager.email,
+        password: PASSWORD,
+      });
+      expect(signIn.statusCode).toBe(200);
+      const res = await client.post(
+        `/v1/restaurants/${t.restaurant.id}/staff-devices`,
+        { name },
+        key(),
+      );
+      expect(res.statusCode, res.body).toBe(201);
+      expect((await client.post('/v1/auth/sign-out')).statusCode).toBe(200);
+      expect(client.jar.has(DEVICE_COOKIE)).toBe(true);
+      return { client, deviceId: res.json<{ id: string }>().id };
+    }
+
+    it('are rate limited per device, not per address', async () => {
+      const t = await team('bucket');
+      const ip = randomIp();
+      const a = await signedOutTablet(t, ip, 'Pass tablet');
+      const b = await signedOutTablet(t, ip, 'Bar tablet');
+      const members = (tablet: { client: TestBrowser; deviceId: string }) =>
+        tablet.client.get(`/v1/staff-devices/${tablet.deviceId}/members`);
+
+      // Tablet A spends the whole default limit (300 a minute, API §8).
+      for (let batch = 0; batch < 6; batch += 1) {
+        const answers = await Promise.all(Array.from({ length: 50 }, () => members(a)));
+        expect(answers.map((res) => res.statusCode)).toEqual(Array(50).fill(200));
+      }
+      expect((await members(a)).statusCode).toBe(429);
+      // Tablet B, behind the same address, is still served, and so is a sign-in page there.
+      expect((await members(b)).statusCode).toBe(200);
+      expect((await b.client.post('/v1/auth/sign-out')).statusCode).not.toBe(429);
+    });
+
+    it('check no PIN and spend no switch attempts for a request without the device cookie', async () => {
+      const t = await team('no-cookie');
+      await setPin(t, t.members.staff, '2580');
+      const { client, deviceId } = await tablet(t);
+      const verify = vi.spyOn(app.get(PinHasher, { strict: false }), 'verify');
+
+      // More than the device's own switch rate (30 a minute), from a browser without its cookie.
+      const stranger = browser();
+      for (let i = 0; i < DEFAULT_PIN_LOCKOUT.ratePerDevice + 5; i += 1) {
+        expect((await switchTo(stranger, deviceId, t.members.staff, '2580')).statusCode).toBe(403);
+      }
+      expect(verify).not.toHaveBeenCalled();
+
+      // The tablet itself can still switch.
+      expect((await switchTo(client, deviceId, t.members.staff, '2580')).statusCode).toBe(200);
+      expect(verify).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -6,7 +6,7 @@ Fictional restaurant used for local development, E2E tests, AI evals and sales d
 
 `pnpm db:seed` must be idempotent: upsert by deterministic IDs. It publishes version 1 at the end.
 
-**As built (P1-T08, ADR-033).** `pnpm db:seed [--with-session]` (code in `packages/db/src/seed/`) writes only rows that differ, so a second run changes nothing; it needs the API's `BETTER_AUTH_SECRET` and refuses `APP_ENV=production`. Publishing needs the publish service (P2-T08): until then the seed prints "publish pending" and the restaurant stays `draft`, invisible to diners. Photos need the assets pipeline (P2-T02): until then it prints "images pending". Seeded rows bypass the API, so they produce no audit entries or outbox events.
+**As built (P1-T08, ADR-033).** `pnpm db:seed [--with-session]` (code in `packages/db/src/seed/`) writes only rows that differ, so a second run changes nothing; it needs the API's `BETTER_AUTH_SECRET` and refuses `APP_ENV=production`. It then publishes the menu with the publish code (P2-T08.a, ADR-041): v1 with a fixed ID and time, which makes the restaurant `live`, and later a new version only when the menu differs from the published one (so a second run still writes nothing). The restaurant upsert never writes `status` or the published pointer, which publishing owns. The four unconfirmed dishes publish all 14 allergens as `unknown`. Dish photos (P2-T02.c): the seed copies the two committed photos to storage and points hummus and knefeh at them; without the `S3_*` variables it leaves them out and says so. Seeded rows bypass the API, so they produce no audit entries or outbox events.
 
 ## Organization and users
 
@@ -28,7 +28,7 @@ Every account has a verified email. Names (owner Mona Haddad, manager Ziad Khour
 | Slug | `beit-tayta` |
 | Name | ar: بيت تيتا · en: Beit Tayta |
 | City | Mar Mikhael, Beirut |
-| Locales | `en` (default), `ar`, `fr` (ADR-009) |
+| Locales | `en` (default), `ar` (ADR-009). French is supported but off for the demo, which has no French text (owner, 2026-12-09) |
 | Currency | USD base, show LBP, rate 89,500, rounding 5,000 nearest |
 | VAT | 11% inclusive, applies to service |
 | Service charge | 10% (label: ar «خدمة» / en "Service") |
@@ -104,6 +104,8 @@ Allergen status codes used in the table:
 | | Lebanese coffee / قهوة لبنانية | $2.00 | vegan | coffee, cardamom | G5 | (all F) | ✅ |
 
 Add at least 2 dish photos (royalty-free placeholders in `infra/seed-assets/`). Give the other dishes no image, to test the no-image layout.
+
+**As built (P2-T02.c).** Hummus and knefeh have a photo; the other 26 dishes have none. The photos are drawn by code, so they are ours and free to use (no stock licence), and the worker's own image processing prepares them: `infra/seed-assets/{dish}/original.jpg`, the six prepared sizes beside it and `manifest.json`. Regenerate them only to change the pictures, with `pnpm --filter @radd/worker seed-photos`, then commit the folder. The seed copies each file to storage unless it is already there at the same size, writes the two asset rows as `ready` (no uploader) and never waits for the worker. Real photos can replace these placeholders later without any code change.
 
 ## Demo session (optional flag `--with-session`)
 

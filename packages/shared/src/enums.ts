@@ -60,11 +60,30 @@ export const DIET_TAGS = [
 ] as const;
 export type DietTag = (typeof DIET_TAGS)[number];
 
-export const ITEM_TAGS = ['new', 'chef_pick', 'popular', 'signature', 'seasonal'] as const;
+/** `free` allows (and requires) a price of 0, e.g. tap water (ADR-038, P2-T04). */
+export const ITEM_TAGS = ['new', 'chef_pick', 'popular', 'signature', 'seasonal', 'free'] as const;
 export type ItemTag = (typeof ITEM_TAGS)[number];
 
 export const ASSET_KINDS = ['image', 'pdf', 'spreadsheet', 'export', 'other'] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
+
+/** `assets.status` (DATA_MODEL §4): `pending` until the worker has checked and processed it. */
+export const ASSET_STATUSES = ['pending', 'ready', 'failed'] as const;
+export type AssetStatus = (typeof ASSET_STATUSES)[number];
+
+/**
+ * Why the worker failed an asset (ADR-040), stored in `assets.failure_reason`. All but
+ * `processing_failed` describe the file; that one means the worker gave up after its retries.
+ */
+export const ASSET_FAILURE_REASONS = [
+  'missing',
+  'size_mismatch',
+  'type_mismatch',
+  'too_large',
+  'unreadable',
+  'processing_failed',
+] as const;
+export type AssetFailureReason = (typeof ASSET_FAILURE_REASONS)[number];
 
 export const IMPORT_STATUSES = [
   'queued',

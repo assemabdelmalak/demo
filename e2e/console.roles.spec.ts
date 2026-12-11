@@ -1,4 +1,4 @@
-import { field, submitPastRateLimit, text } from './console-helpers';
+import { field, localeOf, submitPastRateLimit, text } from './console-helpers';
 import { expect, test } from './fixtures';
 
 /**
@@ -8,13 +8,18 @@ import { expect, test } from './fixtures';
  */
 
 const ORGANIZATION = 'Beit Tayta SAL';
+/** The owner shell lives under one restaurant (ADR-036); the seed has one, Beit Tayta. */
+const RESTAURANT_HOME = '/r/[0-9a-f-]{36}/menu';
+const RESTAURANT_NAME = { en: 'Beit Tayta', ar: 'بيت تيتا' } as const;
+/** Any well-formed restaurant page: the owner shell turns other roles away before the restaurant. */
+const SOME_RESTAURANT_PAGE = '/r/0199f2a4-5b6c-7d8e-9f01-23456789abcd/menu';
 
 const ROLES = [
   {
     role: 'owner',
     email: 'owner@beit-tayta.test',
     password: 'DemoOwner!2026',
-    home: '/menu',
+    home: RESTAURANT_HOME,
     nav: ['menu', 'allergens', 'tables', 'team', 'insights', 'settings'],
     elsewhere: '/floor',
   },
@@ -22,7 +27,7 @@ const ROLES = [
     role: 'manager',
     email: 'manager@beit-tayta.test',
     password: 'DemoManager!2026',
-    home: '/menu',
+    home: RESTAURANT_HOME,
     nav: ['menu', 'allergens', 'tables', 'team', 'insights', 'settings'],
     elsewhere: '/kitchen',
   },
@@ -32,7 +37,7 @@ const ROLES = [
     password: 'DemoStaff!2026',
     home: '/floor',
     nav: ['floor', 'bills'],
-    elsewhere: '/menu',
+    elsewhere: SOME_RESTAURANT_PAGE,
   },
   {
     role: 'kitchen',
@@ -71,9 +76,14 @@ test.describe('seeded roles @smoke', () => {
       await submitPastRateLimit(page, text('auth.signIn.submit'));
 
       await expect(page).toHaveURL(new RegExp(`${account.home}$`));
-      const header = page.locator('header');
+      const header = page.getByRole('banner');
       await expect(header).toContainText(ORGANIZATION);
       await expect(header).toContainText(text(`roleBadge.${account.role}`));
+      if (account.home === RESTAURANT_HOME) {
+        await expect(header).toContainText(RESTAURANT_NAME[localeOf()]);
+        // One restaurant: nothing to switch to.
+        await expect(page.getByRole('button', { name: text('shell.restaurant') })).toHaveCount(0);
+      }
       const nav = page.getByRole('navigation', { name: text('shell.navLabel') });
       for (const key of account.nav) {
         await expect(

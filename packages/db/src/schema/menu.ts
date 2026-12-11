@@ -14,6 +14,9 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { type AvailabilityWindow } from '@radd/shared';
+
+import { createdAt, id, localizedText, money, softDelete, timestamps, tstz } from '../columns.js';
 import { importJobs } from './ai.js';
 import { user } from './auth.js';
 import {
@@ -31,14 +34,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-import { createdAt, id, localizedText, money, softDelete, timestamps, tstz } from '../columns.js';
-
-export interface AvailabilityWindow {
-  /** 0 = Sunday … 6 = Saturday. */
-  days: number[];
-  from: string;
-  to: string;
-}
 
 /** Per field and language: who wrote the text, e.g. `{ name: { ar: 'owner', en: 'machine' } }`. */
 export type TranslationMeta = Record<string, Partial<Record<string, 'owner' | 'machine'>>>;
@@ -122,6 +117,17 @@ export const menuItems = pgTable(
     }),
     /** True until confirmed, and again whenever a change invalidates the confirmation. */
     allergensNeedReview: boolean('allergens_need_review').notNull().default(true),
+    /**
+     * When the allergens were last confirmed, kept when a change clears the confirmation, so the
+     * console can tell "needs re-confirmation" from "never confirmed" (ALLERGEN_SAFETY §3.5).
+     * Never read for what diners see.
+     */
+    allergensLastConfirmedAt: tstz('allergens_last_confirmed_at'),
+    /**
+     * The fingerprint of what the confirmation vouched for (`allergenBasisHash`, ADR-039). A
+     * write that changes the basis clears a confirmation whose fingerprint no longer matches.
+     */
+    allergensBasisHash: text('allergens_basis_hash'),
     // `f_unaccent` is the immutable wrapper from the first migration; plain `unaccent` is not
     // allowed in a generated column.
     searchText: text('search_text').generatedAlwaysAs(
@@ -154,6 +160,16 @@ export const menuItems = pgTable(
     check('menu_items_spice_level_check', sql`${t.spiceLevel} between 0 and 3`),
     check('menu_items_calories_check', sql`${t.calories} >= 0`),
     check('menu_items_prep_minutes_check', sql`${t.prepMinutes} >= 0`),
+    // A fingerprint only ever belongs to a standing confirmation.
+    check(
+      'menu_items_allergens_basis_hash_check',
+      sql`${t.allergensBasisHash} is null or ${t.allergensConfirmedAt} is not null`,
+    ),
+    // A standing confirmation is also the last one.
+    check(
+      'menu_items_allergens_last_confirmed_check',
+      sql`${t.allergensConfirmedAt} is null or ${t.allergensLastConfirmedAt} is not null`,
+    ),
   ],
 );
 
@@ -227,6 +243,11 @@ export const menuItemAllergens = pgTable(
     restaurantId: restaurantId(),
     /** The owner-set status. */
     status: allergenStatusEnum('status').notNull().default('unknown'),
+    /**
+     * When the owner explicitly chose this status (ADR-039). A new dish's 14 rows are `unknown`
+     * and not set; confirming needs all 14 set, an explicit `unknown` included (AS §3.3).
+     */
+    statusSetAt: tstz('status_set_at'),
     /** Set when the owner confirms; null means diners see "unknown". */
     confirmedAt: tstz('confirmed_at'),
     confirmedByUserId: uuid('confirmed_by_user_id').references(() => user.id, {
@@ -251,6 +272,15 @@ export const menuItemAllergens = pgTable(
     ),
     tenantFk('menu_item_allergens_item_fk', t, t.itemId, (): TenantParent => menuItems),
     index('menu_item_allergens_restaurant_id_idx').on(t.restaurantId),
+    // Only an owner sets a status other than unknown, and only a set status can be confirmed.
+    check(
+      'menu_item_allergens_status_set_check',
+      sql`${t.status} = 'unknown' or ${t.statusSetAt} is not null`,
+    ),
+    check(
+      'menu_item_allergens_confirmed_set_check',
+      sql`${t.confirmedAt} is null or ${t.statusSetAt} is not null`,
+    ),
   ],
 );
 
@@ -302,6 +332,8 @@ export const modifierOptions = pgTable(
     tenantFk('modifier_options_restaurant_fk', t, t.restaurantId, (): TenantParent => restaurants),
     tenantFk('modifier_options_group_fk', t, t.groupId, (): TenantParent => modifierGroups),
     index('modifier_options_group_id_idx').on(t.groupId),
+    // An option never lowers a price (ADR-038): a line never costs less than its dish.
+    check('modifier_options_price_delta_check', sql`${t.priceDeltaMinor} >= 0`),
   ],
 );
 

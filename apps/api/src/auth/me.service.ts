@@ -3,11 +3,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { type DbHandle, findUserProfile, listUserMemberships } from '@radd/db';
 import { DomainError } from '@radd/shared';
 
-import { type AuthSession } from './auth-session';
-import { type Me } from './me.dto';
 import { superAdminVerdict } from '../authz/super-admin';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { DB } from '../db/db.module';
+import { type AuthSession } from './auth-session';
+import { type Me } from './me.dto';
 
 /**
  * Reads for `GET /v1/me`. `user`, `member` and `organization` are Better Auth's global tables

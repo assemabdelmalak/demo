@@ -9,10 +9,10 @@ import { detectIntegrationRuntime, startValkey, type StartedService } from '@rad
 import { MemoryMailer } from '@radd/mail';
 import { DEFAULT_JOB_OPTIONS, QUEUE_PREFIX, type QueuePayloadInput } from '@radd/shared';
 
-import { freePort, testEnv } from './env';
 import { HeartbeatService } from '../src/health/heartbeat.service';
 import { ProbeServer } from '../src/health/probe.server';
 import { WorkerModule } from '../src/worker.module';
+import { freePort, testEnv } from './env';
 
 vi.mock('@sentry/node', () => ({ captureException: vi.fn() }));
 

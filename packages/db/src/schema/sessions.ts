@@ -16,6 +16,7 @@ import {
 
 import { type LocalizedText } from '@radd/shared';
 
+import { createdAt, id, localizedText, money, timestamps, tstz } from '../columns.js';
 import { user } from './auth.js';
 import {
   localeEnum,
@@ -39,7 +40,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-import { createdAt, id, localizedText, money, timestamps, tstz } from '../columns.js';
 
 /** Anonymous diner browsers. Global, no PII; the ID is the value in the signed device cookie. */
 export const dinerDevices = pgTable('diner_devices', {

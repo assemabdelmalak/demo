@@ -10,6 +10,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { createdAt, id, timestamps, tstz } from '../columns.js';
 import { user } from './auth.js';
 import {
   allergenCodeEnum,
@@ -30,7 +31,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-import { createdAt, id, timestamps, tstz } from '../columns.js';
 
 export const importJobs = pgTable(
   'import_jobs',

@@ -3,16 +3,18 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { detectIntegrationRuntime, type StartedService, startPostgres } from '@radd/config/testing';
-import { uuidv7 } from '@radd/shared';
+import { ALLERGEN_CODES, menuSnapshotSchema, uuidv7 } from '@radd/shared';
+import { MemoryObjectStorage } from '@radd/storage';
 
 import { createDb, type DbHandle } from '../client.js';
 import { derivePinPepper, verifyPassword, verifyPin } from '../crypto.js';
 import { withTenant } from '../tenant.js';
-import { SEED_MEMBERS, SEED_SUPER_ADMIN } from './data.js';
-import { base32Encode, seedTotpSecret } from './ids.js';
-import { accountId, SEED_IDS, seedIds, twoFactorId } from './rows.js';
-import { runSeed, type SeedOptions, SeedConflictError, totals } from './run.js';
 import { createTestDatabase, type TestDatabase } from '../testing/index.js';
+import { SEED_DISHES, SEED_MEMBERS, SEED_SUPER_ADMIN } from './data.js';
+import { base32Encode, SEED_EPOCH, seedId, seedTotpSecret } from './ids.js';
+import { loadSeedPhotos, seedPhotoAssetId, seedPhotoKeys } from './photos.js';
+import { accountId, allergenStatuses, SEED_IDS, seedIds, twoFactorId } from './rows.js';
+import { runSeed, type SeedOptions, SeedConflictError, totals } from './run.js';
 
 const runtime = await detectIntegrationRuntime(['postgres']);
 
@@ -27,6 +29,7 @@ const TABLES = [
   'two_factor',
   'subscriptions',
   'restaurants',
+  'assets',
   'exchange_rate_history',
   'restaurant_faq',
   'kitchen_stations',
@@ -46,6 +49,7 @@ const TABLES = [
   'order_rounds',
   'session_items',
   'session_item_shares',
+  'menu_versions',
   'audit_logs',
   'outbox_events',
 ] as const;
@@ -57,6 +61,7 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
   let database: TestDatabase;
   let superuser: DbHandle;
   let app: DbHandle;
+  const storage = new MemoryObjectStorage();
 
   const options = (overrides: Partial<SeedOptions> = {}): SeedOptions => ({
     runtimeUrl: database.urls.runtime,
@@ -64,6 +69,7 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
     authSecret: SECRET,
     appEnv: 'test',
     withSession: true,
+    storage: { storage, publicBucket: 'public', privateBucket: 'private' },
     ...overrides,
   });
 
@@ -105,7 +111,9 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
       const created = await runSeed(options());
       expect(totals(created)).toMatchObject({ updated: 0, unchanged: 0 });
       expect(totals(created).inserted).toBeGreaterThan(600);
+      expect(created.photos).toEqual({ dishes: ['hummus', 'knefeh'], objectsWritten: 14 });
       first = await snapshot(superuser);
+      const objects = [...storage.objects.keys()].sort();
 
       const again = await runSeed(options());
       expect(totals(again)).toEqual({
@@ -113,8 +121,75 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
         updated: 0,
         unchanged: totals(created).inserted,
       });
-      // Identical content, row for row, timestamps included.
+      // Identical content, row for row, timestamps included, and no file copied twice.
+      expect(again.photos).toEqual({ dishes: ['hummus', 'knefeh'], objectsWritten: 0 });
       expect(await snapshot(superuser)).toEqual(first);
+      expect([...storage.objects.keys()].sort()).toEqual(objects);
+    });
+
+    it('gives hummus and knefeh a processed photo whose files are in storage', async () => {
+      const photos = await loadSeedPhotos();
+      const assets = await rows<Record<string, unknown>>(
+        superuser,
+        sql`select a.id, a.organization_id, a.kind, a.status, a.bucket, a.storage_key, a.width,
+                   a.height, a.variants, a.uploaded_by_user_id, i.id as dish_id
+              from assets a join menu_items i on i.image_asset_id = a.id
+             order by i.name->>'en'`,
+      );
+      expect(assets.map((asset) => asset.dish_id)).toEqual([
+        seedIds.dish('hummus'),
+        seedIds.dish('knefeh'),
+      ]);
+      for (const [index, asset] of assets.entries()) {
+        const photo = photos[index];
+        if (!photo) throw new Error('missing photo');
+        const keys = seedPhotoKeys(SEED_IDS.organization, photo);
+        expect(asset).toMatchObject({
+          id: seedPhotoAssetId(photo.dish),
+          organization_id: SEED_IDS.organization,
+          kind: 'image',
+          status: 'ready',
+          bucket: 'private',
+          storage_key: keys.original,
+          width: photo.width,
+          height: photo.height,
+          uploaded_by_user_id: null,
+        });
+        expect(await storage.head('private', keys.original)).toEqual({
+          contentType: 'image/jpeg',
+          contentLength: photo.bytes,
+        });
+        const variants = asset.variants as { key: string; format: string; bytes: number }[];
+        expect(variants.map((variant) => variant.key)).toEqual(keys.variants);
+        for (const variant of variants) {
+          expect(await storage.head('public', variant.key)).toEqual({
+            contentType: `image/${variant.format}`,
+            contentLength: variant.bytes,
+          });
+        }
+      }
+      // SEED_DATA: the other dishes show no image.
+      const [others] = await rows<{ n: number }>(
+        superuser,
+        sql`select count(*)::int as n from menu_items where image_asset_id is null`,
+      );
+      expect(others?.n).toBe(26);
+      // The photos are tenant rows like any other.
+      const visible = await withTenant(app.db, uuidv7(), (tx) =>
+        tx.execute(sql`select id from assets`),
+      );
+      expect(visible.rows).toEqual([]);
+    });
+
+    it('copies a photo file again when it is missing from storage', async () => {
+      const [photo] = await loadSeedPhotos();
+      if (!photo) throw new Error('missing photo');
+      const key = seedPhotoKeys(SEED_IDS.organization, photo).original;
+      storage.objects.delete(`private/${key}`);
+      const report = await runSeed(options());
+      expect(report.photos.objectsWritten).toBe(1);
+      expect(totals(report)).toMatchObject({ inserted: 0, updated: 0 });
+      expect((await storage.head('private', key))?.contentLength).toBe(photo.bytes);
     });
 
     it('has the restaurant SEED_DATA describes', async () => {
@@ -160,11 +235,12 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
         org_status: 'active',
         sub_plan: 'pro',
         sub_status: 'active',
-        status: 'draft',
+        // Published as v1 by the seed itself (ADR-041), so diners can see it.
+        status: 'live',
         slug: 'beit-tayta',
         default_locale: 'en',
-        enabled_locales: '{en,ar,fr}',
-        published_menu_version_id: null,
+        enabled_locales: '{en,ar}',
+        published_menu_version_id: seedId('menu-version', '1'),
       });
       expect([365, 366]).toContain(setup?.days);
     });
@@ -198,6 +274,39 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
               from menu_item_allergens where item_id in ${UNCONFIRMED.map(seedIds.dish)}`,
       );
       expect(visible).toEqual([{ status: 'unknown' }]);
+    });
+
+    it('publishes v1 whose allergen statuses are exactly the confirmed ones of SEED_DATA', async () => {
+      const [version] = await rows<{
+        id: string;
+        version: number;
+        published_at: string;
+        published_by_user_id: string;
+        snapshot: unknown;
+      }>(
+        superuser,
+        sql`select id, version, published_at, published_by_user_id, snapshot from menu_versions`,
+      );
+      expect(version).toMatchObject({
+        id: seedId('menu-version', '1'),
+        version: 1,
+        published_by_user_id: SEED_IDS.users.owner,
+      });
+      expect(new Date(version?.published_at ?? '')).toEqual(SEED_EPOCH);
+      const snapshot = menuSnapshotSchema.parse(version?.snapshot);
+      expect(Object.keys(snapshot.items)).toHaveLength(SEED_DISHES.length);
+      const unknown = Object.fromEntries(ALLERGEN_CODES.map((code) => [code, 'unknown']));
+      for (const dish of SEED_DISHES) {
+        const published = snapshot.items[seedIds.dish(dish.key)]?.allergens;
+        expect(published?.statuses, dish.key).toEqual(
+          dish.confirmed ? allergenStatuses(dish) : unknown,
+        );
+        expect(published?.confirmedAt === null, dish.key).toBe(!dish.confirmed);
+      }
+      // The two seeded photos, as CDN keys of their prepared sizes.
+      const hummus = snapshot.items[seedIds.dish('hummus')]?.image;
+      expect(hummus?.variants.length).toBeGreaterThan(0);
+      expect(JSON.stringify(snapshot)).not.toMatch(/https?:\/\//);
     });
 
     it('stores credentials the API can verify', async () => {
@@ -251,10 +360,11 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
     it('puts back what someone changed, and only that', async () => {
       const vineLeaves = seedIds.dish('vine-leaves');
       await superuser.db.execute(
-        sql`update menu_item_allergens set status = 'free', confirmed_at = now() where item_id = ${vineLeaves}`,
+        sql`update menu_item_allergens set status = 'free', status_set_at = now(), confirmed_at = now()
+             where item_id = ${vineLeaves}`,
       );
       await superuser.db.execute(
-        sql`update menu_items set allergens_confirmed_at = now(), allergens_need_review = false, base_price_minor = 1
+        sql`update menu_items set allergens_confirmed_at = now(), allergens_last_confirmed_at = now(), allergens_need_review = false, base_price_minor = 1
              where id = ${vineLeaves}`,
       );
       await superuser.db.execute(
@@ -269,6 +379,8 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
       expect(report.counts.menu_items).toMatchObject({ inserted: 0, updated: 1 });
       expect(report.counts.account).toMatchObject({ updated: 1 });
       expect(report.counts.restaurants).toMatchObject({ inserted: 0, updated: 0 });
+      // Put back as it was, the menu matches v1 again: nothing to publish.
+      expect(report.menu).toEqual({ version: 1, publishedNow: false });
 
       const [item] = await rows<Record<string, unknown>>(
         superuser,
@@ -292,6 +404,28 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
       expect(await verifyPassword(owner?.password ?? '', 'DemoOwner!2026')).toBe(true);
       // Then it is stable again.
       expect(totals(await runSeed(options()))).toMatchObject({ inserted: 0, updated: 0 });
+    });
+
+    it('publishes again only when the menu differs from the published version', async () => {
+      // An FAQ entry the owner added: the seed never deletes, so it changes the published menu.
+      const faq = uuidv7();
+      await superuser.db.execute(
+        sql`insert into restaurant_faq (id, organization_id, restaurant_id, question, answer, position)
+            values (${faq}, ${SEED_IDS.organization}, ${SEED_IDS.restaurant},
+                    '{"en":"Valet?"}', '{"en":"After 7 pm."}', 99)`,
+      );
+      const now = new Date('2026-12-01T10:00:00.000Z');
+      const report = await runSeed(options({ now }));
+      expect(report.menu).toEqual({ version: 2, publishedNow: true });
+      expect(report.counts.menu_versions).toEqual({ inserted: 1, updated: 0, unchanged: 0 });
+      const [v2] = await rows<{ id: string; published_at: string }>(
+        superuser,
+        sql`select id, published_at from menu_versions where version = 2`,
+      );
+      expect(v2?.id).toBe(seedId('menu-version', '2'));
+      expect(new Date(v2?.published_at ?? '')).toEqual(now);
+      expect((await runSeed(options({ now }))).menu).toEqual({ version: 2, publishedNow: false });
+      await superuser.db.execute(sql`delete from restaurant_faq where id = ${faq}`);
     });
   });
 
@@ -340,6 +474,15 @@ describe.skipIf(!runtime.ready)('pnpm db:seed (P1-T08, SEED_DATA)', () => {
       expect(await userCount()).toBe(4);
       expect(
         await rows(freshSql, sql`select 1 from "user" where email = ${SEED_SUPER_ADMIN.email}`),
+      ).toEqual([]);
+    });
+
+    it('leaves the photos out when there is no storage', async () => {
+      const report = await runSeed(freshOptions());
+      expect(report.photos).toEqual({ dishes: [], objectsWritten: 0 });
+      expect(await rows(freshSql, sql`select id from assets`)).toEqual([]);
+      expect(
+        await rows(freshSql, sql`select id from menu_items where image_asset_id is not null`),
       ).toEqual([]);
     });
 

@@ -11,7 +11,9 @@ vi.mock('next/navigation', () => ({
     throw new Error(`redirect:${to}`);
   }),
 }));
-vi.mock('@radd/config/env', () => ({ loadEnv: () => ({ API_PUBLIC_URL: 'http://api.test' }) }));
+vi.mock('@radd/config/env', () => ({
+  loadEnv: () => ({ API_PUBLIC_URL: 'http://api.test', CONSOLE_PUBLIC_URL: 'http://app.test' }),
+}));
 
 const ORG = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
 
@@ -39,7 +41,9 @@ function apiAnswers(response: Response) {
 }
 
 beforeEach(() => {
-  vi.mocked(headers).mockResolvedValue(new Headers({ 'x-radd-path': '/team?x=1' }));
+  vi.mocked(headers).mockResolvedValue(
+    new Headers({ 'x-radd-path': '/team?x=1', cookie: 'radd-local.session_token=s' }),
+  );
 });
 
 afterEach(() => {
@@ -48,6 +52,18 @@ afterEach(() => {
 });
 
 describe('requireShell', () => {
+  // Security review of Phase 2: without a session cookie the API could only answer 401, and the
+  // call would count against the console's own address.
+  it('does not ask the API for a visitor without a session cookie', async () => {
+    vi.mocked(headers).mockResolvedValue(
+      new Headers({ 'x-radd-path': '/team?x=1', cookie: 'NEXT_LOCALE=ar; radd_device=t' }),
+    );
+    const fetch = vi.fn(() => Promise.resolve(Response.json(me('owner'))));
+    vi.stubGlobal('fetch', fetch);
+    await expect(requireShell('owner')).rejects.toThrow('redirect:/sign-in?next=%2Fteam%3Fx%3D1');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('sends a signed-out visitor to sign-in and back to the page afterwards', async () => {
     apiAnswers(Response.json({ code: 'UNAUTHENTICATED' }, { status: 401 }));
     await expect(requireShell('owner')).rejects.toThrow('redirect:/sign-in?next=%2Fteam%3Fx%3D1');
@@ -61,8 +77,9 @@ describe('requireShell', () => {
   it("sends a member to their own role's home from another shell", async () => {
     apiAnswers(Response.json(me('kitchen')));
     await expect(requireShell('owner')).rejects.toThrow('redirect:/kitchen');
+    // Owners and managers go to the root, which picks their restaurant (ADR-036).
     apiAnswers(Response.json(me('manager')));
-    await expect(requireShell('staff')).rejects.toThrow('redirect:/menu');
+    await expect(requireShell('staff')).rejects.toThrow(/^redirect:\/$/);
   });
 
   it('lets owners and managers into the owner shell', async () => {
@@ -75,7 +92,7 @@ describe('requireShell', () => {
 
   it('lets only super admins into the admin shell', async () => {
     apiAnswers(Response.json(me('owner')));
-    await expect(requireShell('admin')).rejects.toThrow('redirect:/menu');
+    await expect(requireShell('admin')).rejects.toThrow(/^redirect:\/$/);
     apiAnswers(Response.json(me(null)));
     await expect(requireShell('admin')).rejects.toThrow('redirect:/onboarding/organization');
     apiAnswers(Response.json(me(null, true)));

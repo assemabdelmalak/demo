@@ -17,8 +17,8 @@ import {
   staffDeviceSchema,
 } from '@radd/shared';
 
-import { hashDeviceToken, newDeviceToken } from './device-cookie';
 import { AuditService } from '../audit/audit.service';
+import { hashDeviceToken, newDeviceToken } from './device-cookie';
 
 export function toStaffDeviceView(row: StaffDeviceRow): StaffDeviceView {
   return staffDeviceSchema.parse({

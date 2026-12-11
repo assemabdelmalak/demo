@@ -8,18 +8,26 @@ import {
   disableMemberPin,
   findMemberForPin,
   findStaffDeviceByTokenHash,
+  listDeviceMembers,
   type PinMember,
   StaffDevicesRepository,
   type StaffDeviceIdentity,
   withTenant,
 } from '@radd/db';
 import {
+  type DeviceMembersView,
+  deviceMembersSchema,
   DomainError,
   type MemberRole,
   type PinSwitchInput,
   type PinSwitchResult,
 } from '@radd/shared';
 
+import { AuditService } from '../audit/audit.service';
+import { type Auth } from '../auth/auth.config';
+import { AUTH } from '../auth/auth.module';
+import { CLIENT_IP_HEADER, toAuthClientIp } from '../auth/auth.utils';
+import { DB } from '../db/db.module';
 import { type DeviceCookieSpec, hashDeviceToken, readDeviceToken } from './device-cookie';
 import { PinHasher } from './pin-hasher';
 import {
@@ -30,11 +38,6 @@ import {
   pinGeneration,
   retryAfterSeconds,
 } from './pin-lockout';
-import { AuditService } from '../audit/audit.service';
-import { type Auth } from '../auth/auth.config';
-import { AUTH } from '../auth/auth.module';
-import { CLIENT_IP_HEADER, toAuthClientIp } from '../auth/auth.utils';
-import { DB } from '../db/db.module';
 
 /** Injection token of the device cookie's name and attributes. */
 export const DEVICE_COOKIE = Symbol('DEVICE_COOKIE');
@@ -59,7 +62,9 @@ export interface PinSwitchOutcome {
  *
  * Order matters: the device cookie and the member are read first (no secret is checked yet),
  * then the attempt is counted in Valkey, and only then is the PIN verified, with exactly one
- * argon2id verification on every path so timing says nothing. Valkey unreachable: refused.
+ * argon2id verification on every path past the device check so timing says nothing about
+ * members. A request without this device's cookie is refused before any of it. Valkey
+ * unreachable: refused.
  */
 @Injectable()
 export class PinSwitchService {
@@ -81,17 +86,21 @@ export class PinSwitchService {
     request: FastifyRequest,
   ): Promise<PinSwitchOutcome> {
     const device = await this.deviceOf(request, deviceId);
-    if (device?.revokedAt) {
+    // Without this device's own cookie no PIN is checked, so nothing is hashed or counted: the
+    // refusal is the same, but an anonymous caller can no longer make this public route run
+    // argon2id (19 MiB each) at will, nor use up a tablet's switch rate by naming its ID
+    // (security review of Phase 2). The timing says only that the cookie is not this device's,
+    // which the caller already knows.
+    if (!device) throw switchRefused();
+    if (device.revokedAt) {
       await this.hasher.verify(undefined, input.pin);
       throw new DomainError('DEVICE_REVOKED');
     }
-    const member = device
-      ? await findMemberForPin(this.handle.db, device.organizationId, input.memberId)
-      : undefined;
+    const member = await findMemberForPin(this.handle.db, device.organizationId, input.memberId);
     const eligible = member !== undefined && PIN_ROLES.has(member.role) && member.pinHash !== null;
 
     // A PIN a manager has not reset since it was disabled: no counting, nothing to guess.
-    if (device && eligible && member.pinDisabledAt) {
+    if (eligible && member.pinDisabledAt) {
       await this.hasher.verify(undefined, input.pin);
       throw pinDisabled();
     }
@@ -101,7 +110,7 @@ export class PinSwitchService {
       memberId: input.memberId,
       generation: pinGeneration(member?.pinHash),
     };
-    const attempt = await this.begin(key, device !== undefined);
+    const attempt = await this.begin(key);
     if (attempt.kind === 'rate_limited') {
       throw new DomainError('RATE_LIMITED', {
         extensions: { retryAfter: retryAfterSeconds(attempt.retryAfterMs) },
@@ -118,13 +127,33 @@ export class PinSwitchService {
     }
 
     const verified = await this.hasher.verify(eligible ? member.pinHash : undefined, input.pin);
-    if (!device || !eligible || !verified) {
-      await this.recordFailure(key, attempt, device ? member : undefined);
+    if (!eligible || !verified) {
+      await this.recordFailure(key, attempt, member);
       throw switchRefused();
     }
 
     await this.guard(() => this.lockout.succeed(key));
     return this.open(device, member, request);
+  }
+
+  /**
+   * Who may switch onto this tablet (ADR-044): its organisation's staff and kitchen members with a
+   * PIN. Only the browser holding this device's own cookie may ask; any other caller gets the same
+   * generic refusal as a failed switch, so the route says nothing about devices or members.
+   */
+  async members(deviceId: string, request: FastifyRequest): Promise<DeviceMembersView> {
+    const device = await this.deviceOf(request, deviceId);
+    if (!device) throw switchRefused();
+    if (device.revokedAt) throw new DomainError('DEVICE_REVOKED');
+    const row = await withTenant(this.handle.db, device.organizationId, () =>
+      this.devices.findById(device.id),
+    );
+    if (!row) throw switchRefused();
+    const members = await listDeviceMembers(this.handle.db, device.organizationId);
+    return deviceMembersSchema.parse({
+      device: { id: row.id, name: row.name, restaurantId: row.restaurantId },
+      members,
+    });
   }
 
   /** The device whose cookie the request carries, only if it is the device in the URL. */
@@ -138,8 +167,8 @@ export class PinSwitchService {
     return device?.id === deviceId ? device : undefined;
   }
 
-  private begin(key: PinAttemptKey, count: boolean): Promise<PinAttempt> {
-    return this.guard(() => this.lockout.begin(key, count));
+  private begin(key: PinAttemptKey): Promise<PinAttempt> {
+    return this.guard(() => this.lockout.begin(key, true));
   }
 
   private async recordFailure(

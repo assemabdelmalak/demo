@@ -4,8 +4,8 @@ import { type Redis } from 'ioredis';
 import { OutboxRepository } from '@radd/db';
 import { RedisEmitterPublisher, type RealtimePublisher } from '@radd/shared/realtime-publisher';
 
-import { OutboxService, REALTIME_PUBLISHER } from './outbox.service';
 import { VALKEY } from '../valkey/valkey.module';
+import { OutboxService, REALTIME_PUBLISHER } from './outbox.service';
 
 /**
  * The outbox and its realtime publisher, available to every module. The publisher emits through

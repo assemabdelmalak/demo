@@ -34,8 +34,8 @@ This file lists all of it, in the order you'll need it. Tick items as you go.
   - You'll use the subdomains `m.`, `app.`, `api.` and `cdn.`.
 - [x] **Default languages.** Decided 2026-10-20: English is the default and shown first; Arabic is fully supported and one tap away (ADR-009). Still open: which pilots enable French content.
 - [ ] **Pricing to test with owners.** Free / Pro $15–20 / Bundle $35–49. Adjust `packages/shared/plans.ts` later.
-- [ ] **Default ordering mode for pilots.** Recommended: "diners order, staff approve".
-- [ ] **LBP display.** Rounding step (5,000 recommended) and mode ("nearest" or "up").
+- [x] **Default ordering mode for pilots.** "Diners order, staff approve", with the Phase 2 plan (2026-12-06); each restaurant can change it in Settings.
+- [x] **LBP display.** Rounding step 5,000, "nearest", with the Phase 2 plan (2026-12-06); each restaurant can change both in Settings.
 - [ ] **Pilot targets.** 5–10 restaurants in one area (e.g. Mar Mikhael / Gemmayze, or the Zalka–Jounieh strip you know).
 
 ---
@@ -153,11 +153,15 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 4. Switch to Arabic and repeat one sign-in: the layout turns right-to-left and every label is Arabic.
 5. On the PR, check that the `test-int` job (tenancy and permission tests) is green.
 
-**P2** — On your phone:
-1. Edit Beit Tayta: change a price, add a photo, 86 a dish.
-2. Confirm allergens for Hummus.
-3. Edit its ingredients and check that it says "needs re-confirmation".
-4. Print the QR PDF and scan a code.
+**P2** — Staging does not exist yet, so run it locally (the commands are in the pull request) or look at the screens in `docs/demo/phase-02/` and on the pull request. Sign in as the demo owner (`owner@beit-tayta.test` / `DemoOwner!2026`) on a phone-sized window:
+1. **Settings:** change the theme colour and the LBP rate; see the rate in the history.
+2. **Menu:** change Hummus's price, add a photo to a dish, mark a dish sold out ("86").
+3. **Allergens:** confirm the allergens of 3 dishes. Edit Hummus's ingredients and check that it says it needs its allergens confirmed again.
+4. **Tables:** print the QR PDF (A6 and four on A4) and scan a code: it opens the diner address (the diner menu itself is Phase 3). Check that a printed code scans from about 40 cm.
+5. **Publish:** see the warnings and the changes, publish version 2, open the preview link.
+6. **Team:** invite a staff member (their email is in the local mail inbox, http://localhost:8025), register this browser as a tablet, and switch to the staff member with PIN `1234`.
+7. Switch to Arabic and repeat one of these: the layout turns right-to-left and every label is Arabic.
+8. On the pull request, check that every CI job is green.
 
 **P3**
 1. Scan a table QR. Time it: is the menu visible in under 2 seconds?

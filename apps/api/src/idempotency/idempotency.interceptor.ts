@@ -15,6 +15,10 @@ import { catchError, finalize, from, mergeMap, type Observable, of, throwError }
 
 import { DomainError, isUuid } from '@radd/shared';
 
+import { actorKey, resolveActor } from '../common/actor';
+import { problemTypeBase, ReplayedProblem, toProblem } from '../common/problem';
+import { API_ENV, type ApiEnv } from '../config/env.module';
+import { VALKEY } from '../valkey/valkey.module';
 import { canonicalJson, JsonTooDeepError } from './canonical-json';
 import {
   type CompletedRecord,
@@ -24,10 +28,6 @@ import {
   type StoredRecord,
 } from './idempotency.store';
 import { IDEMPOTENCY_HEADER, IDEMPOTENT, IDEMPOTENT_REPLAYED_HEADER } from './idempotent.decorator';
-import { actorKey, resolveActor } from '../common/actor';
-import { problemTypeBase, ReplayedProblem, toProblem } from '../common/problem';
-import { API_ENV, type ApiEnv } from '../config/env.module';
-import { VALKEY } from '../valkey/valkey.module';
 
 export const IDEMPOTENCY_OPTIONS = Symbol('IDEMPOTENCY_OPTIONS');
 

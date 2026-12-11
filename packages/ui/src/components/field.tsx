@@ -2,8 +2,8 @@
 
 import { type ReactNode, useId } from 'react';
 
-import { Label } from './label.js';
 import { cn } from '../lib/cn.js';
+import { Label } from './label.js';
 
 /** What a field hands its control so the label, hint and error are announced with it. */
 export interface FieldControlProps {

@@ -17,6 +17,8 @@ import {
 import { hashPassword, verifyPassword } from '@radd/db/crypto';
 import { INVITATION_TTL_DAYS, type NotifyEmailPayload, type UiLocale, uuidv7 } from '@radd/shared';
 
+import { type ApiEnv } from '../config/env.module';
+import { MAX_OWNED_ORGANIZATIONS } from '../organizations/organization.rules';
 import { AUTH_CODE_TTL_SECONDS, type AuthCodeType, type AuthMailer } from './auth-mailer';
 import { createValkeyRateLimitStorage } from './auth-rate-limit';
 import {
@@ -32,8 +34,6 @@ import {
 import { pinSessionDeadline } from './pin-session';
 import { pinSessionPlugin } from './pin-session.plugin';
 import { currentRequestLocale } from './request-locale';
-import { type ApiEnv } from '../config/env.module';
-import { MAX_OWNED_ORGANIZATIONS } from '../organizations/organization.rules';
 
 export interface CreateAuthDeps {
   env: ApiEnv;
@@ -204,7 +204,9 @@ export function createAuth({
     baseURL: origin,
     basePath,
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: env.TRUSTED_ORIGINS,
+    // The console is the only page that may call Better Auth with a session (ADR-045); the diner
+    // shares the cookie's site but never signs anyone in.
+    trustedOrigins: [new URL(env.CONSOLE_PUBLIC_URL).origin],
     // Nothing about our users or setup may be sent to a third party (CLAUDE §3.8).
     telemetry: { enabled: false, debug: false },
     logger: authLogger(logger),

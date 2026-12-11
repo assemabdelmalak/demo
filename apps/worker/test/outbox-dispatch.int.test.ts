@@ -17,10 +17,10 @@ import { MemoryMailer } from '@radd/mail';
 import { QUEUE_PREFIX, type RealtimeEnvelope, realtimeRooms, uuidv7 } from '@radd/shared';
 import { RedisEmitterPublisher, type RealtimePublisher } from '@radd/shared/realtime-publisher';
 
-import { freePort, testEnv } from './env';
 import { OUTBOX_DISPATCH_SCHEDULER } from '../src/outbox/outbox-dispatch.processor';
 import { DEFAULT_OUTBOX_DISPATCH, OutboxDispatcher } from '../src/outbox/outbox-dispatcher';
 import { WorkerModule } from '../src/worker.module';
+import { freePort, testEnv } from './env';
 
 vi.mock('@sentry/node', () => ({ captureException: vi.fn() }));
 

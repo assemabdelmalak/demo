@@ -46,6 +46,52 @@ export const ERROR_CATALOGUE = {
   TWO_FACTOR_REQUIRED: { status: 403, title: 'A recent two-factor check is required' },
   DEVICE_REVOKED: { status: 403, title: 'This device has been revoked' },
   PIN_LOCKED: { status: 429, title: 'PIN temporarily locked' },
+
+  // Restaurant settings (P2-T01, ADR-037)
+  SLUG_TAKEN: { status: 409, title: 'This web address is already taken' },
+  SLUG_LOCKED: { status: 409, title: 'The web address has already been changed once' },
+
+  // Uploads (P2-T02, ADR-040)
+  /** Carries `reason`, one of `UPLOAD_REJECTION_REASONS`. */
+  UPLOAD_REJECTED: { status: 422, title: 'Upload rejected' },
+  ASSET_NOT_READY: { status: 409, title: 'This file is not ready yet' },
+
+  // Menu (P2-T03, ADR-038)
+  CATEGORY_NOT_EMPTY: { status: 409, title: 'This category still has dishes' },
+  ORDER_OUT_OF_DATE: { status: 409, title: 'The list has changed; reload it and try again' },
+  /** A confirmation named allergens that are no longer the option's (P2-T05). */
+  ALLERGENS_OUT_OF_DATE: {
+    status: 409,
+    title: 'The allergens have changed; check them again before confirming',
+  },
+
+  // Allergen confirmation of a dish (P2-T07, ADR-039)
+  /** The dish's recipe or statuses changed since the screen that asked to confirm was loaded. */
+  ALLERGENS_CHANGED: {
+    status: 409,
+    title: 'This dish changed since you checked it; check its allergens again',
+  },
+  /** Fewer than all 14 statuses were chosen explicitly (ALLERGEN_SAFETY §3.3). */
+  ALLERGENS_INCOMPLETE: {
+    status: 409,
+    title: 'Choose a status for all 14 allergens before confirming',
+  },
+
+  // Publishing (P2-T08, ADR-041)
+  /** No visible dish in a visible category: diners would scan a QR code into nothing. */
+  MENU_EMPTY: { status: 409, title: 'Add a visible dish before publishing the menu' },
+  /** The draft is what diners already see: a publish would add a version and change nothing. */
+  NOTHING_TO_PUBLISH: { status: 409, title: 'Nothing has changed since the last publish' },
+  /** A preview link older than its hour, cancelled, or one that never existed. */
+  PREVIEW_EXPIRED: { status: 404, title: 'This preview link has expired or was cancelled' },
+  /** Every open preview link is a way into the draft; a restaurant keeps a few at a time. */
+  PREVIEW_LIMIT: { status: 409, title: 'Cancel an open preview link before making another' },
+
+  // Tables and QR codes (P2-T10, ADR-043)
+  /** Another live table of the restaurant already has this label. */
+  TABLE_LABEL_TAKEN: { status: 409, title: 'Another table already has this name' },
+  /** Diners are seated: the table cannot be deleted or deactivated until the session closes. */
+  TABLE_HAS_LIVE_SESSION: { status: 409, title: 'This table has an open session' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

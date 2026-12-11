@@ -2,8 +2,8 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { detectIntegrationRuntime, type StartedService, startPostgres } from '@radd/config/testing';
+import { type AllergenCode } from '@radd/shared';
 
-import * as schema from './index.js';
 import { createDb, type DbHandle } from '../client.js';
 import {
   createCategory,
@@ -19,6 +19,7 @@ import {
   type Scope,
   type TestDatabase,
 } from '../testing/index.js';
+import * as schema from './index.js';
 
 const runtime = await detectIntegrationRuntime(['postgres']);
 
@@ -145,6 +146,57 @@ describe.skipIf(!runtime.ready)('schema constraints (DATA_MODEL)', () => {
       );
     expect(await variant(-1)).toBe(CHECK_VIOLATION);
     expect(await variant(3_400)).toBeUndefined();
+  });
+
+  it('keeps allergen statuses honest: set before differing from unknown or being confirmed (ADR-039)', async () => {
+    const item = await createMenuItem(handle.db, { ...scope, categoryId });
+    const row = (
+      allergen: AllergenCode,
+      values: Partial<typeof schema.menuItemAllergens.$inferInsert>,
+    ) =>
+      pgCode(
+        handle.db
+          .insert(schema.menuItemAllergens)
+          .values({ ...scope, itemId: item.id, allergen, ...values }),
+      );
+    const now = new Date();
+    // A new dish's rows: unknown, not set, not confirmed.
+    expect(await row('gluten', {})).toBeUndefined();
+    expect(await row('eggs', { status: 'contains' })).toBe(CHECK_VIOLATION);
+    expect(await row('eggs', { status: 'contains', statusSetAt: now })).toBeUndefined();
+    expect(await row('fish', { confirmedAt: now })).toBe(CHECK_VIOLATION);
+    expect(await row('fish', { statusSetAt: now, confirmedAt: now })).toBeUndefined();
+
+    // A fingerprint only with a standing confirmation.
+    const fingerprint = (values: Partial<typeof schema.menuItems.$inferInsert>) =>
+      pgCode(
+        handle.db.update(schema.menuItems).set(values).where(eq(schema.menuItems.id, item.id)),
+      );
+    expect(await fingerprint({ allergensBasisHash: 'a'.repeat(64) })).toBe(CHECK_VIOLATION);
+    // A standing confirmation is also the last one; clearing it keeps the last one.
+    expect(await fingerprint({ allergensConfirmedAt: now })).toBe(CHECK_VIOLATION);
+    expect(
+      await fingerprint({
+        allergensBasisHash: 'a'.repeat(64),
+        allergensConfirmedAt: now,
+        allergensLastConfirmedAt: now,
+      }),
+    ).toBeUndefined();
+    expect(
+      await fingerprint({ allergensBasisHash: null, allergensConfirmedAt: null }),
+    ).toBeUndefined();
+  });
+
+  it('accepts the free tag (ADR-038)', async () => {
+    expect(
+      await pgCode(
+        createMenuItem(
+          handle.db,
+          { ...scope, categoryId },
+          { basePriceMinor: 0, itemTags: ['free'] },
+        ),
+      ),
+    ).toBeUndefined();
   });
 
   it("cannot attach a row to another organisation's parent by ID", async () => {

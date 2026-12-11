@@ -3,8 +3,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { currentTenantScope, findMemberForPin, setMemberPinHash } from '@radd/db';
 import { assertCan, DomainError, type MemberActor } from '@radd/shared';
 
-import { PinHasher } from './pin-hasher';
 import { AuditService } from '../audit/audit.service';
+import { PinHasher } from './pin-hasher';
 
 const memberNotFound = () => new DomainError('NOT_FOUND', { detail: 'Member not found' });
 

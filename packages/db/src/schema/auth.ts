@@ -3,6 +3,7 @@ import { boolean, check, index, integer, pgTable, text, unique, uuid } from 'dri
 
 import { uuidv7 } from '@radd/shared';
 
+import { createdAt, timestamps, tstz } from '../columns.js';
 import { memberRoleEnum, planCodeEnum } from './enums.js';
 import { restaurants } from './restaurants.js';
 import {
@@ -12,7 +13,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-import { createdAt, timestamps, tstz } from '../columns.js';
 
 // Better Auth's tables (DATA_MODEL §2): global, no RLS. Better Auth finds each one by its export
 // name (`user`, `session`, `twoFactor`, …) and each column by its property key, so those must not

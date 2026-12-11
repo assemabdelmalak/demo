@@ -1,69 +1,26 @@
 import { randomUUID } from 'node:crypto';
 
-import { type Page } from '@playwright/test';
-
-import { field, localeOf, submitPastRateLimit, text } from './console-helpers';
+import {
+  API_URL,
+  expectNoHorizontalScroll,
+  field,
+  latestCode,
+  latestMail,
+  localeOf,
+  PASSWORD,
+  submitPastRateLimit,
+  text,
+  uniqueEmail,
+} from './console-helpers';
 import { expect, test } from './fixtures';
 
 /**
  * The account journeys against the running stack (P1-T04): sign up, confirm the email with the
- * code from the mail catcher, create an organisation, land in the owner shell, sign out and in.
+ * code from the mail catcher, create an organisation, reach "Create your restaurant", open a restaurant
+ * in the owner shell and switch to another (ADR-036), sign out and in.
  * Runs in English (tablet-console) and Arabic (tablet-console-ar). Needs the API, worker and a
  * Mailpit-compatible inbox (Mailpit in CI, infra/scripts/mail-catcher.mjs without Docker).
  */
-
-const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
-const API_URL = process.env.E2E_API_URL ?? 'http://localhost:4000';
-const PASSWORD = 'a long and memorable sentence';
-
-function uniqueEmail(label: string): string {
-  return `e2e.${label}.${String(Date.now())}.${String(Math.floor(Math.random() * 1e6))}@radd.test`;
-}
-
-interface MailSummary {
-  ID: string;
-  To: { Address: string }[];
-}
-
-/** The text of the newest email to `address` that `matches`, polling Mailpit's HTTP API. */
-async function latestMail(
-  page: Page,
-  address: string,
-  matches: (text: string) => boolean,
-): Promise<string> {
-  const deadline = Date.now() + 20_000;
-  while (Date.now() < deadline) {
-    const list = (await (
-      await page.request.get(`${MAILPIT_URL}/api/v1/messages?limit=200`)
-    ).json()) as { messages: MailSummary[] };
-    const message = list.messages.find((item) =>
-      item.To.some((to) => to.Address.toLowerCase() === address.toLowerCase()),
-    );
-    if (message) {
-      const full = (await (
-        await page.request.get(`${MAILPIT_URL}/api/v1/message/${message.ID}`)
-      ).json()) as { Text: string };
-      if (matches(full.Text)) return full.Text;
-    }
-    await page.waitForTimeout(250);
-  }
-  throw new Error(`no matching email to ${address}`);
-}
-
-/** The 6-digit code in the newest email to `address`. */
-async function latestCode(page: Page, address: string): Promise<string> {
-  const textOf = await latestMail(page, address, (body) => /^\d{6}\s*$/m.test(body));
-  const code = /^(\d{6})\s*$/m.exec(textOf)?.[1];
-  if (!code) throw new Error(`no code emailed to ${address}`);
-  return code;
-}
-
-async function expectNoHorizontalScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
 
 test.describe('console accounts @smoke', () => {
   test('sign up, confirm, create an organisation, sign out and back in', async ({
@@ -101,8 +58,36 @@ test.describe('console accounts @smoke', () => {
     await field(page, text('auth.onboarding.name')).fill(organization);
     await page.getByRole('button', { name: text('auth.onboarding.submit') }).click();
 
-    await expect(page).toHaveURL(/\/menu$/);
-    const header = page.locator('header');
+    // No restaurant yet (ADR-036): the owner is asked to create one, and shell pages send them
+    // back here until they have.
+    await expect(page).toHaveURL(/\/onboarding\/restaurant$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      text('createRestaurant.title'),
+    );
+    await expect(page.getByText(organization)).toBeVisible();
+    await expectAccessible();
+    await page.goto('/floor');
+    await expect(page).toHaveURL(/\/onboarding\/restaurant$/);
+
+    // Two restaurants through the API; the form has its own journey (console.settings.spec.ts).
+    const stamp = `${locale}-${String(Date.now())}`;
+    const createRestaurant = async (label: string): Promise<{ id: string; name: string }> => {
+      const name = `${label} ${stamp}`;
+      const created = await page.request.post(`${API_URL}/v1/restaurants`, {
+        headers: { origin: new URL(baseURL ?? '').origin, 'idempotency-key': randomUUID() },
+        data: { name: { en: name }, slug: `e2e-${label.toLowerCase()}-${stamp}` },
+      });
+      expect(created.status()).toBe(201);
+      return { id: ((await created.json()) as { id: string }).id, name };
+    };
+    const first = await createRestaurant('First');
+    const second = await createRestaurant('Second');
+    const home = (restaurant: { id: string }, section = 'menu') =>
+      new RegExp(`/r/${restaurant.id}/${section}$`);
+
+    await page.goto('/');
+    await expect(page).toHaveURL(home(first));
+    const header = page.getByRole('banner');
     await expect(header).toContainText(organization);
     await expect(header).toContainText(text('roleBadge.owner'));
     const nav = page.getByRole('navigation', { name: text('shell.navLabel') });
@@ -113,9 +98,26 @@ test.describe('console accounts @smoke', () => {
       'aria-current',
       'page',
     );
+    await expect(header).toContainText(first.name);
     // Owners are not sent to staff or kitchen pages.
     await page.goto('/floor');
-    await expect(page).toHaveURL(/\/menu$/);
+    await expect(page).toHaveURL(home(first));
+    // Another organisation's restaurant, or one that does not exist, is not found.
+    allowFailedRequests(404);
+    const missing = await page.goto('/r/0199f2a4-5b6c-7d8e-9f01-23456789abcd/menu');
+    expect(missing?.status()).toBe(404);
+
+    // The switcher keeps the section, and `/` reopens the restaurant used last.
+    await page.goto(`/r/${first.id}/allergens`);
+    await page.getByRole('button', { name: text('shell.restaurant') }).click();
+    await page.getByRole('menuitem', { name: second.name }).click();
+    await expect(page).toHaveURL(home(second, 'allergens'));
+    await expect(header).toContainText(second.name);
+    await expect(
+      nav.getByRole('link', { name: text('nav.allergens'), exact: true }),
+    ).toHaveAttribute('aria-current', 'page');
+    await page.goto('/');
+    await expect(page).toHaveURL(home(second));
 
     // The owner shell in both themes, and at phone width with the navigation in a sheet.
     await expectAccessible();
@@ -128,9 +130,12 @@ test.describe('console accounts @smoke', () => {
     await page.reload();
     await expectNoHorizontalScroll(page);
     await page.getByRole('button', { name: text('shell.openMenu') }).click();
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name: text('shell.restaurant') }),
+    ).toBeVisible();
     const sheetNav = page.getByRole('dialog').getByRole('navigation');
     await sheetNav.getByRole('link', { name: text('nav.team'), exact: true }).click();
-    await expect(page).toHaveURL(/\/team$/);
+    await expect(page).toHaveURL(home(second, 'team'));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(text('nav.team'));
     await page.setViewportSize({ width: 1024, height: 768 });
 
@@ -138,14 +143,16 @@ test.describe('console accounts @smoke', () => {
     await page.getByRole('menuitem', { name: text('shell.signOut') }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     // Signed out for real: the shell sends us back to sign-in, remembering where we were.
-    await page.goto('/menu');
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Fmenu$/);
+    await page.goto(`/r/${second.id}/menu`);
+    await expect(page).toHaveURL(
+      new RegExp(`/sign-in\\?next=${encodeURIComponent(`/r/${second.id}/menu`)}$`),
+    );
 
     await field(page, text('auth.common.email')).fill(email);
     await field(page, text('auth.common.password')).fill(PASSWORD);
     await submitPastRateLimit(page, text('auth.signIn.submit'));
-    await expect(page).toHaveURL(/\/menu$/);
-    await expect(page.locator('header')).toContainText(organization);
+    await expect(page).toHaveURL(home(second));
+    await expect(page.getByRole('banner')).toContainText(organization);
 
     // The API's queue reaches the worker (carried from P0 into P1-T06): an invitation is put on
     // `notify.email` by the API and only the worker sends it, so its arrival proves both halves

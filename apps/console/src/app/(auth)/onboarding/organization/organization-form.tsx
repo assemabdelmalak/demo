@@ -14,6 +14,7 @@ import { FailureAlert, useFieldMessage } from '@/components/auth/form-messages';
 import { SubmitButton } from '@/components/auth/submit-button';
 import { type Failure, runApi } from '@/lib/auth-errors';
 import { homeForRole, signInHref } from '@/lib/navigation';
+import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
 
 export function OrganizationForm() {
   const t = useTranslations('auth.onboarding');
@@ -21,9 +22,16 @@ export function OrganizationForm() {
   const router = useRouter();
   const api = useApiClient();
   const [failure, setFailure] = useState<Failure | null>(null);
-  // One key per name: retrying the same name after a lost response replays the first result
-  // instead of creating a second organisation (ADR-015); a new name gets a new key.
-  const [attempt, setAttempt] = useState<{ name: string; key: string } | null>(null);
+  // Retrying the same name after a lost response replays the first result instead of creating a
+  // second organisation (ADR-015); a new name gets a new key.
+  const createOrganization = useIdempotentMutation(({ name }: CreateOrganizationInput, key) =>
+    runApi(() =>
+      api.POST('/v1/organizations', {
+        body: { name },
+        params: { header: { 'idempotency-key': key } },
+      }),
+    ),
+  );
   const {
     register,
     handleSubmit,
@@ -33,17 +41,9 @@ export function OrganizationForm() {
     defaultValues: { name: '' },
   });
 
-  const onSubmit = handleSubmit(async ({ name }) => {
+  const onSubmit = handleSubmit(async (input) => {
     setFailure(null);
-    const current = attempt?.name === name ? attempt : { name, key: crypto.randomUUID() };
-    setAttempt(current);
-    const key = current.key;
-    const result = await runApi(() =>
-      api.POST('/v1/organizations', {
-        body: { name },
-        params: { header: { 'idempotency-key': key } },
-      }),
-    );
+    const result = await createOrganization(input);
     if (result.ok) {
       router.replace(homeForRole('owner'));
       return;
@@ -52,8 +52,6 @@ export function OrganizationForm() {
       router.replace(signInHref('/onboarding/organization'));
       return;
     }
-    // A 4xx outcome is final for this key (ADR-015); the next attempt needs a fresh one.
-    if (result.failure.kind !== 'network') setAttempt(null);
     setFailure(result.failure);
   });
 

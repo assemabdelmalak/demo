@@ -33,6 +33,19 @@ const publicUrls = {
   CDN_PUBLIC_URL: url,
 };
 
+/**
+ * Header the edge proxy sets to the real client IP (`cf-connecting-ip` behind Cloudflare).
+ * Unset: use the socket address. Forwarding headers are never trusted otherwise (ADR-016). The
+ * console passes this one header on when it relays a shared tablet's calls (ADR-026, P2-T11.c).
+ */
+const clientIpHeader = z.preprocess(
+  (value) => (value === '' ? undefined : typeof value === 'string' ? value.toLowerCase() : value),
+  z
+    .string()
+    .regex(/^[a-z0-9-]+$/, 'must be an HTTP header name')
+    .optional(),
+);
+
 const database = {
   DATABASE_URL: url,
   DATABASE_POOL_MAX: positiveInt.default(20),
@@ -119,24 +132,12 @@ export const apiEnvSchema = z
     ...mail,
     ...whatsapp,
     API_PORT: port.default(4000),
-    /**
-     * Header the edge proxy sets to the real client IP (`cf-connecting-ip` behind Cloudflare).
-     * Unset: use the socket address. Forwarding headers are never trusted otherwise (ADR-016).
-     */
-    CLIENT_IP_HEADER: z.preprocess(
-      (value) =>
-        value === '' ? undefined : typeof value === 'string' ? value.toLowerCase() : value,
-      z
-        .string()
-        .regex(/^[a-z0-9-]+$/, 'must be an HTTP header name')
-        .optional(),
-    ),
+    CLIENT_IP_HEADER: clientIpHeader,
     /** Keys the HMAC that turns IPs and IDs into Valkey key fragments. */
     ACTOR_HASH_SECRET: requiredString,
     BETTER_AUTH_SECRET: requiredString,
     BETTER_AUTH_URL: url,
     AUTH_COOKIE_DOMAIN: requiredString,
-    TRUSTED_ORIGINS: csv(z.url(), { min: 1 }),
     PARTICIPANT_TOKEN_SECRET: requiredString,
     DEVICE_COOKIE_SECRET: requiredString,
     RECEIPT_TOKEN_SECRET: requiredString,
@@ -203,6 +204,7 @@ export const consoleEnvSchema = z
     ...common,
     ...publicUrls,
     ...consolePublicEnvSchema.shape,
+    CLIENT_IP_HEADER: clientIpHeader,
     ...tracing,
   })
   .superRefine(refineSecrets(['TRACE_SAMPLING_SECRET']));
@@ -227,6 +229,14 @@ export const seedEnvSchema = z
     DATABASE_URL_ADMIN: url,
     BETTER_AUTH_SECRET: requiredString,
     SUPER_ADMIN_EMAILS: csv(z.email()),
+    // Storage is optional: without it the seed leaves out the dish photos (P2-T02.c).
+    S3_ENDPOINT: optionalUrl,
+    S3_REGION: storage.S3_REGION,
+    S3_ACCESS_KEY_ID: optionalString,
+    S3_SECRET_ACCESS_KEY: optionalString,
+    S3_BUCKET_PUBLIC: optionalString,
+    S3_BUCKET_PRIVATE: optionalString,
+    S3_FORCE_PATH_STYLE: storage.S3_FORCE_PATH_STYLE,
   })
   .superRefine(refineSecrets(['BETTER_AUTH_SECRET']));
 

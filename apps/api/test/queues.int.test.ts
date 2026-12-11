@@ -4,8 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { detectIntegrationRuntime, startValkey, type StartedService } from '@radd/config/testing';
 
 import { createApp } from '../src/app.factory';
-import { testEnv } from './support/env';
 import { QueueProducer } from '../src/queues/queue-producer';
+import { testEnv } from './support/env';
 
 const runtime = await detectIntegrationRuntime(['valkey']);
 

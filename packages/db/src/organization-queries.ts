@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt } from 'drizzle-orm';
+import { and, asc, count, eq, gt, sql } from 'drizzle-orm';
 
 import { type DbExecutor } from './client.js';
 import { member, organization, user } from './schema/auth.js';
@@ -74,6 +74,8 @@ export interface OrganizationMember {
   email: string;
   role: MemberRoleValue;
   displayName: string | null;
+  hasPin: boolean;
+  pinDisabled: boolean;
   createdAt: Date;
 }
 
@@ -94,6 +96,9 @@ export async function listOrganizationMembers(
       email: user.email,
       role: member.role,
       displayName: member.displayName,
+      // Whether a PIN is set and disabled, never the hash itself.
+      hasPin: sql<boolean>`${member.pinHash} is not null`,
+      pinDisabled: sql<boolean>`${member.pinDisabledAt} is not null`,
       createdAt: member.createdAt,
     })
     .from(member)

@@ -1,10 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
+import { AuthenticatedOnly, CurrentSession } from '../authz/access.decorators';
 import { type AuthSession } from './auth-session';
 import { type Me, MeDto } from './me.dto';
 import { MeService } from './me.service';
-import { AuthenticatedOnly, CurrentSession } from '../authz/access.decorators';
 
 @ApiTags('auth')
 @Controller('me')

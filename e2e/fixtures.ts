@@ -3,14 +3,26 @@ import { test as base, expect, type APIRequestContext, type Page } from '@playwr
 
 /** WCAG 2.2 AA (PRD §7): no serious or critical axe violation on any screen (UX §9). */
 async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
+  // Measure what stays on screen: a colour caught halfway through a 150 ms fade (a radio just
+  // checked) fails contrast although neither end does. A spinner never finishes, so it is left.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => null)),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   const blocking = results.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-    .map(
-      (violation) => `${violation.id}: ${violation.help} (${String(violation.nodes.length)} nodes)`,
-    );
+    .map((violation) => {
+      // Name the elements, so a failure says where to look.
+      const where = violation.nodes.map((node) => node.target.join(' ')).join(', ');
+      return `${violation.id}: ${violation.help} (${String(violation.nodes.length)} nodes: ${where})`;
+    });
   expect(blocking, blocking.join('\n')).toEqual([]);
 }
 

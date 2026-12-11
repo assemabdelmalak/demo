@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { MEMBER_ROLES } from '../enums.js';
 import { displayNameSchema } from './organizations.js';
 
 // Shared staff devices and quick-switch PINs (ADR-026, API §2 and §4 "Team").
@@ -85,3 +86,22 @@ export const pinSwitchResultSchema = z.object({
   expiresAt: z.iso.datetime(),
 });
 export type PinSwitchResult = z.infer<typeof pinSwitchResultSchema>;
+
+/**
+ * `GET /v1/staff-devices/{id}/members` (ADR-044): who can switch onto this shared tablet. Only
+ * staff and kitchen members with a PIN, by the name staff screens show; no email, no user ID.
+ */
+export const deviceMemberSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  role: z.enum(MEMBER_ROLES),
+  /** Disabled after too many failures: the switch page says to ask a manager. */
+  pinDisabled: z.boolean(),
+});
+export type DeviceMemberView = z.infer<typeof deviceMemberSchema>;
+
+export const deviceMembersSchema = z.object({
+  device: z.object({ id: z.uuid(), name: z.string(), restaurantId: z.uuid() }),
+  members: z.array(deviceMemberSchema),
+});
+export type DeviceMembersView = z.infer<typeof deviceMembersSchema>;

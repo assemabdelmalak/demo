@@ -4,13 +4,13 @@ import { type Job, type Queue, UnrecoverableError } from 'bullmq';
 
 import { QUEUES } from '@radd/shared';
 
+import { ReportingWorkerHost } from '../processors/reporting-worker-host';
 import {
   type DispatchResult,
   OUTBOX_DISPATCH_OPTIONS,
   type OutboxDispatchOptions,
   OutboxDispatcher,
 } from './outbox-dispatcher';
-import { ReportingWorkerHost } from '../processors/reporting-worker-host';
 
 /** The scheduler's ID in Valkey; every worker process upserts the same one. */
 export const OUTBOX_DISPATCH_SCHEDULER = 'outbox.dispatch';

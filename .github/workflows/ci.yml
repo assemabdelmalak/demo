@@ -135,6 +135,20 @@ jobs:
         env:
           E2E_API_URL: http://localhost:4000
         run: pnpm test:e2e:smoke
+      # Pictures of every console page for the owner's review of a phase's pull request
+      # (e2e/console.demo.spec.ts); pull requests only, so a plain push does not pay for them.
+      - name: Demo screens (pull requests)
+        if: github.event_name == 'pull_request'
+        env:
+          E2E_API_URL: http://localhost:4000
+        run: pnpm exec playwright test --grep @demo-screens --project phone-console --project phone-console-ar
+      - name: Upload the demo screens
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-screens
+          path: test-results/demo-screens/
+          retention-days: 14
       - name: Upload report and logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

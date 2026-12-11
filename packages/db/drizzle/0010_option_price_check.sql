@@ -1,0 +1,1 @@
+ALTER TABLE "modifier_options" ADD CONSTRAINT "modifier_options_price_delta_check" CHECK ("modifier_options"."price_delta_minor" >= 0);

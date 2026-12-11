@@ -3,10 +3,13 @@ import { createZodDto } from 'nestjs-zod';
 import {
   createInvitationSchema,
   createOrganizationSchema,
+  invitationParamsSchema,
   invitationSchema,
   listMembersQuerySchema,
+  memberChangeSchema,
   memberListSchema,
   organizationSchema,
+  updateMemberSchema,
   updateOrganizationSchema,
 } from '@radd/shared';
 
@@ -18,3 +21,6 @@ export class ListMembersQueryDto extends createZodDto(listMembersQuerySchema) {}
 export class MemberListDto extends createZodDto(memberListSchema) {}
 export class CreateInvitationDto extends createZodDto(createInvitationSchema) {}
 export class InvitationDto extends createZodDto(invitationSchema) {}
+export class InvitationParamsDto extends createZodDto(invitationParamsSchema) {}
+export class UpdateMemberDto extends createZodDto(updateMemberSchema) {}
+export class MemberChangeDto extends createZodDto(memberChangeSchema) {}

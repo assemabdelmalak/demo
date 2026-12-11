@@ -4,6 +4,7 @@ import { Redis } from 'ioredis';
 
 import { RedisEmitterPublisher, type RealtimePublisher } from '@radd/shared/realtime-publisher';
 
+import { WORKER_ENV, type WorkerEnv } from '../config/env.module';
 import { OutboxDispatchProcessor } from './outbox-dispatch.processor';
 import {
   DEFAULT_OUTBOX_DISPATCH,
@@ -12,7 +13,6 @@ import {
   OutboxDispatcher,
   WORKER_REALTIME,
 } from './outbox-dispatcher';
-import { WORKER_ENV, type WorkerEnv } from '../config/env.module';
 
 const WORKER_REALTIME_VALKEY = Symbol('WORKER_REALTIME_VALKEY');
 

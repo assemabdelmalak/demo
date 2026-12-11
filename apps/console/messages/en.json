@@ -16,7 +16,8 @@
     },
     "name": {
       "en": "English",
-      "ar": "العربية"
+      "ar": "العربية",
+      "fr": "Français"
     }
   },
   "notFound": {
@@ -185,7 +186,207 @@
       "too_small": "Enter a backup code.",
       "too_big": "That's longer than a backup code."
     },
-    "generic": "Check this field."
+    "generic": "Check this field.",
+    "restaurantName": {
+      "too_small": "Enter your restaurant's name.",
+      "too_big": "Use 100 characters or fewer.",
+      "custom": "Enter the restaurant's name in at least one language."
+    },
+    "slug": {
+      "invalid_format": "Use 3 to 48 lower-case letters (a–z), digits or hyphens.",
+      "taken": "This menu link is taken. Try another."
+    },
+    "description": {
+      "too_big": "Use 500 characters or fewer."
+    },
+    "address": {
+      "too_big": "Use 200 characters or fewer."
+    },
+    "city": {
+      "too_big": "Use 100 characters or fewer."
+    },
+    "phone": {
+      "invalid_format": "Use 6 to 15 digits. Spaces, brackets, dashes and a leading + are fine.",
+      "custom": "Use 6 to 15 digits. Spaces, brackets, dashes and a leading + are fine."
+    },
+    "whatsappNumber": {
+      "invalid_format": "Use the international format: + then the country code, then the number."
+    },
+    "instagramHandle": {
+      "invalid_format": "Use letters, digits, dots and underscores, with no spaces."
+    },
+    "timezone": {
+      "custom": "Choose a timezone from the list."
+    },
+    "openingHours": {
+      "custom": "This overlaps another opening time.",
+      "invalid_format": "Use a time like 09:30.",
+      "too_big": "Use at most 28 opening times."
+    },
+    "openingHoursClose": {
+      "custom": "The closing time must differ from the opening time.",
+      "invalid_format": "Use a time like 23:30."
+    },
+    "enabledLocales": {
+      "custom": "Turn on the main language, or choose another main language.",
+      "too_small": "Turn on at least one language."
+    },
+    "percent": {
+      "invalid_type": "Enter a percentage like 11 or 11.5.",
+      "too_small": "Use 0 or more.",
+      "too_big": "Use 30% or less."
+    },
+    "serviceChargeLabel": {
+      "too_big": "Use 40 characters or fewer."
+    },
+    "lbpRate": {
+      "invalid_type": "Enter a whole number, like 89,500.",
+      "too_small": "Enter a rate of at least 1.",
+      "too_big": "That rate looks too high. Check the number of zeros."
+    },
+    "primaryColor": {
+      "invalid_format": "Use a colour code like #4e6b2f."
+    },
+    "categoryName": {
+      "too_small": "Enter the category's name.",
+      "too_big": "Use 80 characters or fewer.",
+      "custom": "Enter the name in your menu's main language."
+    },
+    "stationName": {
+      "too_small": "Enter the station's name.",
+      "too_big": "Use 40 characters or fewer.",
+      "custom": "Enter the station's name in at least one language."
+    },
+    "schedule": {
+      "too_small": "Add at least one time, or choose “Whenever you're open”.",
+      "too_big": "Use at most 14 times."
+    },
+    "scheduleDays": {
+      "too_small": "Choose at least one day.",
+      "custom": "Choose each day only once."
+    },
+    "scheduleTime": {
+      "invalid_format": "Use a time like 09:30."
+    },
+    "scheduleEnd": {
+      "invalid_format": "Use a time like 16:00.",
+      "custom": "The end time must differ from the start time."
+    },
+    "dishName": {
+      "too_small": "Enter the dish's name.",
+      "too_big": "Use 120 characters or fewer.",
+      "custom": "Enter the name in your menu's main language."
+    },
+    "dishDescription": {
+      "too_big": "Use 1,000 characters or fewer."
+    },
+    "dishCategory": {
+      "invalid_format": "Choose a category.",
+      "invalid_type": "Choose a category."
+    },
+    "price": {
+      "empty": "Enter a price.",
+      "invalid": "Enter a price like 6.50.",
+      "invalid_type": "Enter a price like 6.50.",
+      "too_precise": "Use no more decimals than your currency has.",
+      "negative": "A price can't be below 0.",
+      "too_large": "That price looks too high. Check the number of zeros.",
+      "too_big": "That price looks too high. Check the number of zeros.",
+      "price_required": "Enter a price above 0, or tag the dish Free.",
+      "free_priced": "A dish tagged Free has a price of 0."
+    },
+    "sizes": {
+      "too_small": "Add at least one size, or choose One price.",
+      "too_big": "Use at most 20 sizes.",
+      "default_count": "Choose one default size.",
+      "custom": "This dish changed meanwhile. Close it and open it again."
+    },
+    "sizeName": {
+      "too_small": "Enter the size's name.",
+      "too_big": "Use 60 characters or fewer.",
+      "custom": "Enter the size's name in your menu's main language.",
+      "duplicate_name": "Each size needs a different name."
+    },
+    "calories": {
+      "invalid_type": "Enter a whole number, like 350.",
+      "too_small": "Use 0 or more.",
+      "too_big": "Use 10,000 or less."
+    },
+    "prepMinutes": {
+      "invalid_type": "Enter a whole number of minutes, like 15.",
+      "too_small": "Use 0 or more.",
+      "too_big": "Use 600 minutes or less."
+    },
+    "groupName": {
+      "too_small": "Enter the group's name.",
+      "too_big": "Use 60 characters or fewer.",
+      "custom": "Enter the name in your menu's main language."
+    },
+    "optionName": {
+      "too_small": "Enter the option's name.",
+      "too_big": "Use 60 characters or fewer.",
+      "custom": "Enter the option's name in your menu's main language.",
+      "duplicate_name": "Each option needs a different name."
+    },
+    "selectCount": {
+      "invalid": "Enter a whole number, such as 1.",
+      "invalid_type": "Enter a whole number, such as 1.",
+      "too_small": "Diners must be able to pick at least 1.",
+      "too_big": "Use 30 or fewer.",
+      "min_above_max": "The fewest can't be more than the most."
+    },
+    "options": {
+      "too_few_options": "Add more options: at least 1, and at least as many as the fewest choices.",
+      "too_many_defaults": "More options are chosen at first than diners may pick. Untick some.",
+      "too_big": "Use at most 30 options.",
+      "custom": "This group changed meanwhile. Close it and open it again."
+    },
+    "ingredients": {
+      "too_big": "List at most 50 ingredients.",
+      "custom": "This dish changed meanwhile. Close it and open it again."
+    },
+    "ingredientName": {
+      "too_small": "Enter the ingredient's name.",
+      "too_big": "Use 80 characters or fewer.",
+      "custom": "Enter the ingredient's name in your menu's main language.",
+      "duplicate_name": "Each ingredient needs a different name."
+    },
+    "modifierGroups": {
+      "too_big": "Add at most 20 groups to one dish.",
+      "custom": "This dish changed meanwhile. Close it and open it again."
+    },
+    "areaName": {
+      "too_small": "Enter the area's name.",
+      "too_big": "Use 40 characters or fewer.",
+      "custom": "Enter the area's name in at least one language."
+    },
+    "tableLabel": {
+      "too_small": "Enter the table's label.",
+      "too_big": "Use 20 characters or fewer.",
+      "invalid_format": "Keep the label on one line.",
+      "taken": "Another table already has this label. Choose another."
+    },
+    "tableSeats": {
+      "invalid_type": "Enter a whole number, like 4.",
+      "too_small": "Use 1 or more.",
+      "too_big": "Use 99 or fewer."
+    },
+    "tableArea": {
+      "invalid_format": "Choose an area from the list."
+    },
+    "displayName": {
+      "too_big": "Use 60 characters or fewer.",
+      "invalid_format": "Use one line, without special characters."
+    },
+    "pin": {
+      "invalid_format": "Enter 4 to 6 digits.",
+      "custom": "This PIN is too easy to guess. Avoid repeats and runs like 1234."
+    },
+    "deviceName": {
+      "too_small": "Give the tablet a name.",
+      "too_big": "Use 60 characters or fewer.",
+      "invalid_format": "Use one line, without special characters."
+    }
   },
   "errors": {
     "invalidCredentials": "That email and password don't match. Check them and try again, or sign in with an email code.",
@@ -211,7 +412,15 @@
     "notRecipient": "This invitation was sent to a different email address. Sign in with that address to answer it.",
     "alreadyMember": "You're already a member of this organisation.",
     "signedOut": "You've been signed out. Sign in again to continue.",
-    "generic": "Something went wrong. Try again, and if it keeps happening, contact support."
+    "generic": "Something went wrong. Try again, and if it keeps happening, contact support.",
+    "slugTaken": "That menu link is already taken. Choose another.",
+    "slugLocked": "The menu link has already been changed once. Contact support if you need to change it again.",
+    "validationFailed": "Some details weren't accepted. Check the highlighted fields and try again.",
+    "forbidden": "You don't have permission to do this. Ask the organisation's owner.",
+    "notFound": "This restaurant no longer exists, or you no longer have access to it.",
+    "categoryNotEmpty": "This category still has dishes. Choose where they go, then try again.",
+    "orderOutOfDate": "The list changed while you were moving a category. We loaded the latest order; try again.",
+    "tableHasLiveSession": "Diners are seated at this table. Wait until their bill is closed, then try again."
   },
   "shell": {
     "skipToContent": "Skip to content",
@@ -223,7 +432,10 @@
     "twoFactor": "Two-step verification",
     "signOut": "Sign out",
     "signOutFailed": "We couldn't sign you out. Check your connection and try again.",
-    "admin": "Super admin"
+    "admin": "Super admin",
+    "restaurant": "Restaurant",
+    "switchRestaurant": "Switch restaurant",
+    "switchPerson": "Switch person"
   },
   "nav": {
     "menu": "Menu",
@@ -240,5 +452,1043 @@
   },
   "placeholder": {
     "body": "This page arrives in a later phase. There's nothing to set up here yet."
+  },
+  "toast": {
+    "region": "Notifications",
+    "close": "Dismiss"
+  },
+  "currency": {
+    "USD": "US dollar (USD)",
+    "LBP": "Lebanese pound (LBP)"
+  },
+  "createRestaurant": {
+    "title": "Create your restaurant",
+    "intro": "Start with the basics. You can change them later in Settings.",
+    "name": "Restaurant name",
+    "nameHint": "As diners will see it. You can add other languages in Settings.",
+    "slug": "Menu link",
+    "slugHint": "Radd Menu makes this link for you; you don't need a website. Use 3 to 48 lower-case letters (<ltr>a–z</ltr>), digits or hyphens.",
+    "defaultLocale": "Main language",
+    "defaultLocaleHint": "Diners see the menu in this language first.",
+    "baseCurrency": "Menu prices are in",
+    "baseCurrencyHint": "You can also show prices in the other currency, at your exchange rate.",
+    "submit": "Create restaurant",
+    "signOut": "Sign out"
+  },
+  "slugCheck": {
+    "checking": "Checking whether this link is free…",
+    "available": "This link is free.",
+    "taken": "This link is taken. Try another.",
+    "failed": "We couldn't check this link now. It will be checked when you save.",
+    "current": "This is your current link."
+  },
+  "menuLink": {
+    "preview": "Your menu will be at <ltr>{link}</ltr>"
+  },
+  "settings": {
+    "intro": "How your restaurant looks and works for diners.",
+    "publishNote": "Diners see these changes after you publish your menu. The exchange rate is the exception: a new rate reaches them right away.",
+    "sectionsNav": "On this page",
+    "save": "Save",
+    "saved": "Saved. Publish your menu to show this to diners.",
+    "sectionNote": "Publish to show this to diners.",
+    "profile": {
+      "title": "Profile",
+      "description": "What diners read about your restaurant.",
+      "name": "Name in {language}",
+      "nameHint": "Fill in at least one language.",
+      "slug": "Menu link",
+      "slugOnce": "You can change it once. Links you've shared, such as on Instagram, will stop working. Table QR codes keep working.",
+      "slugLocked": "The menu link has been changed once and is now fixed. Contact support if you need a new one.",
+      "descriptionLabel": "Description in {language}",
+      "address": "Address in {language}",
+      "city": "City",
+      "phone": "Phone",
+      "phoneHint": "As printed on your menu.",
+      "whatsapp": "WhatsApp number",
+      "whatsappHint": "With the country code, like <ltr>+961 70 123 456</ltr>.",
+      "instagram": "Instagram",
+      "instagramHint": "Your handle, with or without the <ltr>@</ltr>.",
+      "timezone": "Timezone",
+      "timezoneHint": "Opening hours and reports use it.",
+      "slugConfirm": {
+        "title": "Change the menu link?",
+        "body": "You can change it only once. The old link, <ltr>{old}</ltr>, will stop working, so update it wherever you've shared it, such as Instagram. Table QR codes keep working.",
+        "confirm": "Change link",
+        "cancel": "Cancel"
+      }
+    },
+    "images": {
+      "title": "Logo and cover photo",
+      "description": "Diners see them at the top of your menu.",
+      "logo": "Logo",
+      "logoHint": "A square image works best, at least 320 pixels wide.",
+      "logoEmpty": "No logo yet",
+      "logoAlt": "Your restaurant's logo",
+      "cover": "Cover photo",
+      "coverHint": "A wide photo, at least 1280 pixels across. The menu shows it in a 16:9 frame.",
+      "coverEmpty": "No cover photo yet",
+      "coverAlt": "Your restaurant's cover photo",
+      "removed": "Removed. Publish your menu to show this to diners."
+    },
+    "hours": {
+      "title": "Opening hours",
+      "hint": "A closing time before the opening time means you close after midnight.",
+      "empty": "No opening hours yet.",
+      "day": "Day",
+      "open": "Opens",
+      "close": "Closes",
+      "add": "Add opening time",
+      "remove": "Remove opening time {number}",
+      "row": "Opening time {number}"
+    },
+    "days": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "languages": {
+      "title": "Languages",
+      "description": "The languages of your diner menu.",
+      "default": "Main language",
+      "defaultHint": "Diners see the menu in this language first.",
+      "enabled": "Menu languages",
+      "enabledHint": "Diners can switch between these. Add your menu's text in each one."
+    },
+    "charges": {
+      "title": "Currency and charges",
+      "description": "Prices, VAT and the service charge.",
+      "baseCurrency": "Menu prices are in",
+      "showSecondary": "Also show prices in the other currency",
+      "showSecondaryHint": "Converted at your exchange rate.",
+      "rounding": "Round Lebanese pound amounts to",
+      "roundingNone": "Don't round",
+      "roundingStep": "{step} LBP",
+      "roundingMode": "How to round",
+      "roundingNearest": "To the nearest",
+      "roundingUp": "Always up",
+      "tax": "VAT (%)",
+      "taxHint": "A percentage, like 11. Use 0 if you don't charge VAT.",
+      "taxInclusive": "Menu prices already include VAT",
+      "taxOnService": "Charge VAT on the service charge too",
+      "service": "Service charge (%)",
+      "serviceHint": "A percentage. Use 0 for none.",
+      "serviceLabel": "Name on the bill in {language}",
+      "serviceLabelHint": "Such as “Service” or “Cover”. Leave empty to use “Service”."
+    },
+    "rate": {
+      "title": "Exchange rate",
+      "description": "Lebanese pounds for 1 US dollar. A new rate reaches diners right away; it doesn't wait for a publish.",
+      "current": "Current rate: 1 USD = {rate} LBP",
+      "new": "New rate (LBP for 1 USD)",
+      "newHint": "A whole number, like 89,500.",
+      "save": "Set rate",
+      "saved": "Rate set. Diners see it now.",
+      "history": "Rate history",
+      "when": "Set on",
+      "rate": "Rate (LBP)",
+      "empty": "No rate has been set yet.",
+      "more": "Show older rates",
+      "loadFailed": "We couldn't load the rate history. Reload the page to try again.",
+      "note": "Diners see a new rate right away."
+    },
+    "ordering": {
+      "title": "Ordering",
+      "description": "How diners order at the table. A change applies to tables opened after it.",
+      "mode": "How diners order",
+      "modes": {
+        "browse_only": "Menu only",
+        "staff_entry": "Staff enter orders",
+        "diner_with_approval": "Diners order, staff accept",
+        "diner_direct": "Diners order directly"
+      },
+      "modeHints": {
+        "browse_only": "Diners browse the menu and staff take orders.",
+        "staff_entry": "Staff enter each order, and every diner sees their own tab on their phone.",
+        "diner_with_approval": "Orders reach the kitchen once a staff member accepts them. Right for most restaurants.",
+        "diner_direct": "Orders go straight to the kitchen. For cafés and trusted venues."
+      },
+      "group": "Group ordering",
+      "groupHint": "People at one table order together, and each sees their own share of the bill.",
+      "lockJoiners": "Ask before others join a table",
+      "lockJoinersHint": "The first person at a table lets each new guest in. This stops someone ordering from outside with a photo of the QR code."
+    },
+    "theme": {
+      "title": "Theme",
+      "description": "The colours of your diner menu.",
+      "preset": "Style",
+      "presets": {
+        "zaatar": "Zaatar",
+        "corniche": "Corniche",
+        "sumac": "Sumac",
+        "rooftop": "Rooftop (dark)",
+        "plain": "Plain"
+      },
+      "primary": "Main colour",
+      "primaryHint": "Used for buttons and highlights. A colour code like <ltr>#4e6b2f</ltr>.",
+      "pick": "Pick a colour",
+      "reset": "Use the style's colour",
+      "contrastSurface": "This colour is hard to see against the menu's background ({ratio}:1; at least 3:1 is needed). Diners may miss buttons in it.",
+      "contrastText": "Text on this colour is hard to read ({ratio}:1; at least 4.5:1 is needed). Choose a darker or lighter shade.",
+      "preview": "Preview",
+      "previewCategory": "Mezze",
+      "previewDish": "Hummus",
+      "previewDescription": "Chickpeas, tahini, lemon and olive oil.",
+      "previewTag": "Vegetarian",
+      "previewPrice": "$6.50",
+      "previewAdd": "Add"
+    },
+    "sections": {
+      "profile": "Profile",
+      "images": "Logo and cover",
+      "hours": "Opening hours",
+      "languages": "Languages",
+      "charges": "Currency and charges",
+      "rate": "Exchange rate",
+      "ordering": "Ordering",
+      "theme": "Theme"
+    }
+  },
+  "contentLanguage": {
+    "en": "English",
+    "ar": "Arabic",
+    "fr": "French"
+  },
+  "upload": {
+    "choose": "Choose a photo",
+    "replace": "Replace photo",
+    "camera": "Take a photo",
+    "remove": "Remove",
+    "dropHint": "You can also drop a JPEG, PNG or WebP photo on the frame, up to {limit} MB.",
+    "dropActive": "Drop the photo here",
+    "uploading": "Uploading… {percent}%",
+    "processing": "Preparing your photo…",
+    "progressLabel": "Upload progress",
+    "retry": "Try again",
+    "checkAgain": "Check again",
+    "dismiss": "Dismiss",
+    "problem": {
+      "typeNotAllowed": "This type of file can't be used. Choose a JPEG, PNG or WebP photo.",
+      "heic": "HEIC photos can't be used. Choose the photo again from your photo library, which sends it as a JPEG, or save it as a JPEG first.",
+      "tooLarge": "This photo is larger than {limit} MB. Choose a smaller one.",
+      "empty": "This file is empty. Choose another one.",
+      "changed": "The photo changed while it was uploading. Try again.",
+      "notImage": "This file isn't really a JPEG, PNG or WebP photo. Choose another one.",
+      "unreadable": "This photo can't be opened. It may be damaged or incomplete. Choose another one.",
+      "tooManyPixels": "This photo has too many pixels to prepare. Choose a smaller one.",
+      "retry": "The upload didn't finish. Try again.",
+      "slow": "Your photo is taking longer than usual to prepare. Check again in a minute.",
+      "network": "You seem to be offline. Check your connection and try again.",
+      "signedOut": "You've been signed out. Sign in again, then try again.",
+      "forbidden": "Only owners and managers can upload photos.",
+      "generic": "Something went wrong with the upload. Try again."
+    }
+  },
+  "menu": {
+    "intro": "Organise your menu into categories and dishes, in the order diners see them, and choose the kitchen station that prepares each one.",
+    "nameRequired": "Required. Diners see it when there is no name in their language.",
+    "categories": {
+      "title": "Categories",
+      "hint": "Drag a category by its handle, or use its menu, to change the order diners see.",
+      "empty": "No categories yet. Add your first, such as Mezze or Grills.",
+      "add": "Add category",
+      "listLabel": "Categories in menu order",
+      "sortable": "sortable category",
+      "instructions": "To move a category, press Space or Enter to lift it, use the up and down arrow keys to move it, then press Space or Enter to drop it. Press Escape to cancel.",
+      "drag": "Move {name}",
+      "actions": "Actions for {name}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "edit": "Edit",
+      "delete": "Delete",
+      "dishes": "{count, plural, =0 {No dishes} one {# dish} other {# dishes}}",
+      "hidden": "Hidden from diners",
+      "station": "Station: {name}",
+      "missingName": "No {language} name",
+      "everyDay": "Every day",
+      "moved": "{name} moved to position {position} of {total}.",
+      "deleted": "{name} deleted.",
+      "announce": {
+        "start": "Picked up {name}. It is in position {position} of {total}.",
+        "over": "{name} moved to position {position} of {total}.",
+        "outside": "{name} is outside the list.",
+        "end": "{name} dropped in position {position} of {total}.",
+        "cancel": "Moving {name} was cancelled."
+      }
+    },
+    "category": {
+      "newTitle": "Add a category",
+      "editTitle": "Edit category",
+      "sheetHint": "Name it in each language you show diners. You can hide it, or offer it only at set times.",
+      "close": "Close",
+      "name": "Name in {language}",
+      "visible": "Show to diners",
+      "visibleHint": "Turn off to keep it on your list without showing it on the menu.",
+      "when": "When it's offered",
+      "always": "Whenever you're open",
+      "limited": "Only at set times",
+      "station": "Kitchen station",
+      "stationHint": "The kitchen screen sends this category's dishes to this station.",
+      "noStations": "Add kitchen stations under Kitchen stations to choose one here.",
+      "noStation": "No station",
+      "save": "Save",
+      "create": "Add category",
+      "cancel": "Cancel",
+      "delete": "Delete category",
+      "saved": "Category saved. Publish your menu to show this to diners.",
+      "created": "Category added. Publish your menu to show it to diners.",
+      "gone": "This category no longer exists. Someone may have deleted it."
+    },
+    "schedule": {
+      "hint": "An end time before the start time means it runs past midnight.",
+      "window": "Times {number}",
+      "days": "Days",
+      "from": "From",
+      "to": "Until",
+      "remove": "Remove times {number}",
+      "add": "Add more times"
+    },
+    "deleteCategory": {
+      "title": "Delete {name}?",
+      "hasDishes": "It has {count, plural, one {# dish} other {# dishes}}. Choose the category they move to; they go at its end.",
+      "empty": "Diners won't see it after you publish your menu.",
+      "noTarget": "Add another category first, so its dishes have somewhere to go.",
+      "moveTo": "Move its dishes to",
+      "chooseTarget": "Choose a category for its dishes.",
+      "choose": "Choose a category",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "moveAndDelete": "Move dishes and delete"
+    },
+    "stations": {
+      "title": "Kitchen stations",
+      "hint": "Where the kitchen screen sends each category's dishes, such as Grill, Cold kitchen or Bar.",
+      "empty": "No kitchen stations yet. Add one for each part of your kitchen that prepares dishes.",
+      "usage": "{categories, plural, =0 {No categories} one {# category} other {# categories}}",
+      "usageDishes": "{dishes, plural, one {# dish set on its own} other {# dishes set on their own}}",
+      "rename": "Rename {name}",
+      "delete": "Delete {name}",
+      "add": "Add station",
+      "close": "Close",
+      "editTitle": "Rename station",
+      "newTitle": "Add a kitchen station",
+      "dialogHint": "Kitchen staff see this name on their screen.",
+      "name": "Name in {language}",
+      "save": "Save",
+      "create": "Add station",
+      "cancel": "Cancel",
+      "saved": "Station renamed.",
+      "created": "Station added.",
+      "deleted": "Station deleted.",
+      "gone": "This station no longer exists. Someone may have deleted it.",
+      "deleteTitle": "Delete {name}?",
+      "deleteUsed": "It is used by: {usage}. They will no longer go to a station.",
+      "deleteUnused": "Nothing uses it yet.",
+      "confirmDelete": "Delete station"
+    },
+    "options": {
+      "title": "Options",
+      "hint": "Choices diners make on a dish, such as a sauce, a side or extra cheese. Make a group once, then add it to any dish from that dish's Options tab.",
+      "empty": "No groups of options yet. Add one for each choice diners make, such as Choose your sauce.",
+      "add": "Add a group",
+      "edit": "Edit {name}",
+      "delete": "Delete {name}",
+      "rule": {
+        "optionalOne": "Optional: pick 1",
+        "optionalUpTo": "Optional: up to {max}",
+        "exactly": "Required: pick {min}",
+        "between": "Required: pick {min} to {max}"
+      },
+      "optionCount": "{count, plural, =0 {No options} one {# option} other {# options}}",
+      "dishCount": "{count, plural, =0 {on no dishes} one {on # dish} other {on # dishes}}",
+      "unconfirmed": "{count, plural, one {Allergens of # option not confirmed} other {Allergens of # options not confirmed}}",
+      "deleteTitle": "Delete {name}?",
+      "deleteUsed": "{count, plural, one {It comes off # dish, whose allergens will then need confirming again.} other {It comes off # dishes, whose allergens will then need confirming again.}}",
+      "deleteUnused": "No dish uses it yet.",
+      "deleted": "{name} deleted.",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete group"
+    },
+    "group": {
+      "newTitle": "Add a group of options",
+      "editTitle": "Edit group of options",
+      "close": "Close",
+      "sheetHint": "Your changes reach every dish with this group. Diners see them after you publish your menu.",
+      "name": "Name in {language}",
+      "minSelect": "Fewest choices",
+      "minSelectHint": "0 lets diners skip it.",
+      "maxSelect": "Most choices",
+      "rule": {
+        "optionalOne": "Diners may skip this, or pick 1 option.",
+        "optionalUpTo": "Diners may skip this, or pick up to {max} options.",
+        "exactly": "{min, plural, one {Diners must pick # option.} other {Diners must pick # options.}}",
+        "between": "Diners must pick {min} to {max} options."
+      },
+      "options": "Options",
+      "optionsHint": "In the order diners see them.",
+      "option": "Option {number}",
+      "optionName": "Name in {language}",
+      "extraPrice": "Extra price ({currency})",
+      "extraPriceHint": "Added to the dish's price. Leave it empty or 0 for no extra.",
+      "isDefault": "Chosen at first",
+      "isAvailable": "Available",
+      "isAvailableHint": "Turn off when it runs out. Diners can't choose it until you turn it back on.",
+      "addsAllergens": "Allergens this option adds",
+      "addsAllergensHint": "Only what this option brings that the dish doesn't already have, such as milk in extra cheese.",
+      "impactConfirmed": "Allergens confirmed.",
+      "impactNotConfirmed": "Allergens not confirmed yet. Until you confirm them, diners are told to ask staff.",
+      "impactSaveFirst": "Save the group, then confirm this option's allergens.",
+      "confirmImpact": "Confirm the allergens of {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "removeOption": "Remove option {number}",
+      "addOption": "Add an option",
+      "save": "Save",
+      "create": "Add group",
+      "cancel": "Cancel",
+      "delete": "Delete group",
+      "saved": "Group saved. Publish your menu to show this to diners.",
+      "created": "Group added. Add it to dishes from their Options tab.",
+      "gone": "This group no longer exists. Someone may have deleted it.",
+      "confirmTitle": "Confirm the allergens of {name}?",
+      "confirmAdds": "This option adds: {allergens}.",
+      "confirmAddsNone": "This option adds no allergens.",
+      "confirmStatement": "I have checked the recipe, and this is right.",
+      "confirm": "Confirm",
+      "impactConfirmedToast": "Allergens of {name} confirmed.",
+      "impactStale": "This option changed meanwhile. Check it again before confirming."
+    },
+    "dishes": {
+      "title": "Dishes",
+      "hint": "Choose a category to see its dishes in the order diners see them. Drag a dish by its handle, or use its menu, to move it within its category.",
+      "noCategories": "Add a category first: every dish belongs to one.",
+      "chooseCategory": "Category to show",
+      "select": "Select dishes",
+      "doneSelecting": "Done selecting",
+      "count": "{count, plural, =0 {no dishes} one {# dish} other {# dishes}}",
+      "selectAll": "Select all in {category}",
+      "emptyCategory": "No dishes in this category yet.",
+      "listLabel": "Dishes in {category}",
+      "add": "Add dish",
+      "addTo": "Add dish to {category}",
+      "sortable": "sortable dish",
+      "instructions": "To move a dish, press Space or Enter to lift it, use the up and down arrow keys to move it, then press Space or Enter to drop it. Press Escape to cancel.",
+      "drag": "Move {name}",
+      "selectDish": "Select {name}",
+      "actions": "Actions for {name}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "quickEdit": "Quick edit",
+      "edit": "Edit",
+      "editAllergens": "Allergens",
+      "delete": "Delete",
+      "sizes": "{count, plural, one {# size} other {# sizes}}",
+      "hidden": "Hidden from diners",
+      "needsReview": "Allergens need review",
+      "needsReconfirmation": "Allergens need re-confirmation",
+      "missingName": "No {language} name",
+      "free": "Free",
+      "editPrice": "Change the price of {name}, now {price}",
+      "editSizes": "Change the sizes and prices of {name}, now {price}",
+      "available": "Available",
+      "soldOut": "Sold out",
+      "availableSwitch": "{name} available",
+      "nowAvailable": "{name} is available again.",
+      "nowSoldOut": "{name} is marked sold out.",
+      "quickName": "Name in {language}",
+      "quickPrice": "Price ({currency})",
+      "quickSave": "Save",
+      "quickCancel": "Cancel",
+      "quickSaved": "Dish saved. Publish your menu to show this to diners.",
+      "moved": "{name} moved to position {position} of {total}.",
+      "deleted": "{name} deleted.",
+      "announce": {
+        "start": "Picked up {name}. It is in position {position} of {total}.",
+        "over": "{name} moved to position {position} of {total}.",
+        "outside": "{name} is outside the list.",
+        "end": "{name} dropped in position {position} of {total}.",
+        "cancel": "Moving {name} was cancelled."
+      }
+    },
+    "bulk": {
+      "label": "Selected dishes",
+      "selected": "{count, plural, one {# dish selected} other {# dishes selected}}",
+      "hide": "Hide",
+      "show": "Show",
+      "soldOut": "Mark sold out",
+      "available": "Mark available",
+      "move": "Move to…",
+      "clear": "Clear selection",
+      "moveTitle": "{count, plural, one {Move # dish} other {Move # dishes}}",
+      "moveHint": "They go at the end of the category you choose, in their menu order.",
+      "moveTo": "Category",
+      "choose": "Choose a category",
+      "chooseCategory": "Choose the category they move to.",
+      "cancel": "Cancel",
+      "confirmMove": "Move",
+      "done": {
+        "hide": "{count, plural, one {# dish hidden} other {# dishes hidden}}. Publish your menu to show this to diners.",
+        "show": "{count, plural, one {# dish shown} other {# dishes shown}}. Publish your menu to show this to diners.",
+        "86": "{count, plural, one {# dish marked sold out} other {# dishes marked sold out}}.",
+        "un86": "{count, plural, one {# dish marked available} other {# dishes marked available}}.",
+        "move": "{count, plural, one {# dish moved} other {# dishes moved}}. Publish your menu to show this to diners."
+      }
+    },
+    "deleteDish": {
+      "title": "Delete {name}?",
+      "description": "Diners won't see it after you publish your menu. Orders that already include it keep it.",
+      "cancel": "Cancel",
+      "delete": "Delete dish"
+    },
+    "dish": {
+      "newTitle": "Add a dish",
+      "editTitle": "Edit dish",
+      "close": "Close",
+      "sheetHint": "Diners see your changes after you publish your menu.",
+      "tabs": {
+        "basics": "Basics",
+        "prices": "Prices",
+        "ingredients": "Ingredients",
+        "allergens": "Allergens",
+        "options": "Options",
+        "visibility": "Visibility",
+        "translations": "Translations"
+      },
+      "tabHasErrors": "(has something to fix)",
+      "photo": "Photo",
+      "photoHint": "A wide photo of the dish, at least 1200 pixels across, looks best.",
+      "photoEmpty": "No photo yet",
+      "photoAlt": "Photo of {name}",
+      "name": "Name in {language}",
+      "description": "Description in {language}",
+      "descriptionHint": "What's in it and how it's made. Diners' allergen answers rely on your confirmed allergens, not on this text.",
+      "category": "Category",
+      "tags": "Tags",
+      "tagsHint": "A dish tagged Free has a price of 0, like tap water or bread.",
+      "tag": {
+        "new": "New",
+        "chef_pick": "Chef's pick",
+        "popular": "Popular",
+        "signature": "Signature",
+        "seasonal": "Seasonal",
+        "free": "Free"
+      },
+      "diets": "Diet",
+      "dietsHint": "Diners can filter the menu by these.",
+      "diet": {
+        "vegetarian": "Vegetarian",
+        "vegan": "Vegan",
+        "pescatarian": "Pescatarian",
+        "halal": "Halal",
+        "alcohol": "Contains alcohol",
+        "contains_pork": "Contains pork"
+      },
+      "spice": "How spicy",
+      "spiceLevel": {
+        "none": "Not said",
+        "0": "Not spicy",
+        "1": "Mild",
+        "2": "Medium",
+        "3": "Hot"
+      },
+      "calories": "Calories (kcal)",
+      "prepMinutes": "Preparation time (minutes)",
+      "optional": "Optional.",
+      "station": "Kitchen station",
+      "stationHint": "Leave it on its category's station unless this dish is prepared elsewhere.",
+      "noStations": "Add kitchen stations under Kitchen stations to choose one here.",
+      "sameStation": "Same as its category",
+      "pricing": "Price",
+      "onePrice": "One price",
+      "sizesOption": "Sizes or portions, each with its own price",
+      "sizesHint": "Diners choose one. The default is the one chosen for them at first.",
+      "size": "Size {number}",
+      "sizeName": "Size name in {language}",
+      "price": "Price ({currency})",
+      "priceHint": {
+        "USD": "As on your menu, such as 6.50.",
+        "LBP": "As on your menu, such as 580,000."
+      },
+      "freeHint": "Tagged Free: leave it empty or 0.",
+      "defaultSize": "Default size",
+      "removeSize": "Remove size {number}",
+      "addSize": "Add a size",
+      "ingredientsHint": "In the order diners see them. Diners can ask to leave out a removable one, such as no onions.",
+      "noIngredients": "No ingredients listed.",
+      "ingredient": "Ingredient {number}",
+      "ingredientName": "Name in {language}",
+      "isKey": "Main ingredient",
+      "isRemovable": "Diners can ask to leave it out",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "removeIngredient": "Remove ingredient {number}",
+      "addIngredient": "Add an ingredient",
+      "optionsHint": "The groups of options diners choose from on this dish, in the order they see them. Make and edit groups under Options on the menu page.",
+      "noGroups": "No groups of options yet. Make them under Options on the menu page, then add them to this dish here.",
+      "groupsOn": "On this dish",
+      "groupsNone": "None yet.",
+      "groupsAdd": "Add a group",
+      "takeOff": "Take {name} off this dish",
+      "putOn": "Add {name} to this dish",
+      "add": "Add",
+      "visible": "Show to diners",
+      "visibleHint": "Turn off to keep it on your list without showing it on the menu. To mark it sold out for now, use its switch in the dish list.",
+      "when": "When it's offered",
+      "always": "Whenever its category is offered",
+      "limited": "Only at set times",
+      "translationsHint": "Diners who read another language see these. Where a name is missing, they see the {language} one.",
+      "allergenHint": "Changing a description asks you to confirm the dish's allergens again, as they may have changed.",
+      "noOtherLanguages": "Your menu shows one language. Turn on more under Settings, Languages, to translate this dish.",
+      "source": "In {language}",
+      "sourceEmpty": "No name yet",
+      "sourceNoDescription": "No description",
+      "allergenWarning": "You changed {changes}. When you save, this dish's allergens will need confirming again.",
+      "allergenChange": {
+        "description": "the description",
+        "ingredients": "the ingredients",
+        "options": "the options"
+      },
+      "save": "Save",
+      "create": "Add dish",
+      "cancel": "Cancel",
+      "delete": "Delete dish",
+      "saved": "Dish saved. Publish your menu to show this to diners.",
+      "created": "Dish added. Publish your menu to show it to diners.",
+      "gone": "This dish no longer exists. Someone may have deleted it."
+    }
+  },
+  "publish": {
+    "region": "Publishing",
+    "state": {
+      "never": "Not published yet. Diners can't see your menu until you publish it.",
+      "changes": "Version {version} is live. You have changes diners don't see yet.",
+      "upToDate": "Version {version} is live. Diners see your latest menu."
+    },
+    "suspended": "This restaurant is suspended, so diners can't see its menu. You can still publish; diners see the menu again once the restaurant is reactivated.",
+    "checkFailed": "We couldn't check what diners see. Reload the page to try again.",
+    "publish": "Publish",
+    "nothingToPublish": "Nothing to publish",
+    "preview": "Preview",
+    "history": "Versions and links",
+    "dialog": {
+      "title": "Publish your menu?",
+      "titleFirst": "Publish your menu for the first time?",
+      "intro": "Diners see this menu as soon as you publish it.",
+      "introFirst": "Publishing opens your menu to diners: they see it as soon as you publish.",
+      "summary": "{items, plural, one {# dish} other {# dishes}} in {categories, plural, one {# category} other {# categories}}.",
+      "unconfirmed": "{count, plural, one {# visible dish has unconfirmed allergens} other {# visible dishes have unconfirmed allergens}}. Diners will see “Not confirmed — ask staff” for these.",
+      "missingTranslations": "{count, plural, one {# dish or category has} other {# dishes or categories have}} no name in one of your menu's languages. Diners see the name in another language.",
+      "changesTitle": "What changes for diners",
+      "added": "Added",
+      "removed": "Removed",
+      "prices": "New prices",
+      "more": "and {count} more",
+      "priceChange": "{name}: {from} → {to}",
+      "variantName": "{dish} ({size})",
+      "otherChanges": "No dishes are added or removed and no prices change. Your other changes, such as wording, photos and allergens, are published too.",
+      "otherChangesToo": "Other changes, such as wording, photos and allergens, are published too.",
+      "empty": "Your menu has no dish diners can see yet. Add a dish to a visible category, then publish.",
+      "cancel": "Cancel",
+      "confirm": "Publish now",
+      "working": "Publishing…",
+      "published": "Version {version} published. Diners see it now.",
+      "menuEmpty": "Your menu has no dish diners can see. Show a dish in a visible category, then publish again.",
+      "nothingToPublish": "Diners already see this menu, so there was nothing to publish. Someone may have published the same changes a moment ago."
+    },
+    "previewDialog": {
+      "title": "Your preview link is ready",
+      "description": "It shows your menu as it would look if you published it now, without publishing anything. Anyone with the link can open it until {time}.",
+      "open": "Open preview",
+      "copy": "Copy link",
+      "copied": "Preview link copied.",
+      "copyFailed": "We couldn't copy the link. Open the preview instead.",
+      "close": "Close",
+      "linkLabel": "Preview link",
+      "limit": "You have 20 preview links open. Cancel one in Versions and links, then try again."
+    },
+    "sheet": {
+      "title": "Versions and links",
+      "description": "Every version you published, and the preview links still open.",
+      "versionsTitle": "Published versions",
+      "versionsEmpty": "Nothing published yet.",
+      "version": "Version {version}",
+      "live": "Live",
+      "publishedOn": "Published {date}",
+      "by": "by {name}",
+      "byFormer": "by a former member",
+      "dishes": "{count, plural, one {# dish} other {# dishes}}",
+      "more": "Show older versions",
+      "loadFailed": "We couldn't load this list. Close it and try again.",
+      "linksTitle": "Open preview links",
+      "linksHint": "A link ends one hour after it is made. Cancel a link to stop it working at once.",
+      "linksEmpty": "No preview links are open.",
+      "linkMade": "Made {date} {by}",
+      "linkEnds": "Ends at {time}",
+      "cancelLink": "Cancel link",
+      "cancelLinkLabel": "Cancel link made {date}",
+      "cancelled": "Preview link cancelled. It no longer opens.",
+      "close": "Close"
+    }
+  },
+  "allergens": {
+    "status": {
+      "contains": "Contains",
+      "may_contain": "May contain traces",
+      "free": "Not present",
+      "unknown": "Not known"
+    },
+    "notChosen": "No status yet",
+    "intro": "Choose what this dish contains. Each choice is saved at once. Diners see none of it until you confirm all 14 and publish your menu.",
+    "unknownHint": "Not known is a real answer: diners are told to ask staff.",
+    "newDish": "Save the dish first, then choose its allergens.",
+    "loading": "Loading allergens…",
+    "loadFailed": "Couldn't load this dish's allergens.",
+    "retry": "Try again",
+    "outdated": "This dish changed since this page loaded. Reload to see it as it is now before you confirm.",
+    "reload": "Reload",
+    "saving": "Saving…",
+    "saved": "All changes saved.",
+    "saveFailed": "Couldn't save an allergen change. The screen now shows what is saved.",
+    "state": {
+      "confirmed": "Confirmed",
+      "needs_reconfirmation": "Needs re-confirmation",
+      "ready": "Ready to confirm",
+      "incomplete": "Not confirmed"
+    },
+    "stateBody": {
+      "confirmed": "Confirmed on {date}. Diners see these statuses once you publish your menu.",
+      "needs_reconfirmation": "Something these allergens depend on changed after they were confirmed on {date}. Until you confirm them again, diners are told to ask staff.",
+      "ready": "All 14 have a status. Confirm them to show them to diners. Until then, diners are told to ask staff.",
+      "incomplete": "{count} of 14 have a status. Choose one for each, then confirm them. Until then, diners are told to ask staff."
+    },
+    "suggestion": "{source}: {status}",
+    "suggestionWithReason": "{source}: {status} ({reason})",
+    "suggestionSource": {
+      "ai": "AI suggests",
+      "import_text": "From your imported menu",
+      "owner": "Suggested"
+    },
+    "useSuggestion": "Use this suggestion for {allergen}",
+    "note": "Note: {note}",
+    "addNote": "Add a note",
+    "editNote": "Edit note",
+    "noteFor": "Note for {allergen}",
+    "noteIn": "Note in {language}",
+    "noteHint": "Shown to diners word for word, as the restaurant's own note, such as \"Fried in the same oil as the fish\". Up to 300 characters each. Empty every language to remove it.",
+    "saveNote": "Save note",
+    "cancelNote": "Cancel",
+    "confirm": "Confirm allergens",
+    "confirmFor": "Confirm the allergens of {name}",
+    "chooseAll": "Choose a status for all 14 to confirm them.",
+    "saveFirst": "Save your changes to {changes} first: a confirmation covers the dish as saved.",
+    "confirmTitle": "Confirm the allergens of {name}?",
+    "confirmIntro": "You confirm these statuses for all 14 allergens:",
+    "confirmGroup": "{status}: {allergens}",
+    "confirmStatement": "I confirm this reflects the current recipe and preparation of this dish.",
+    "confirmAction": "Confirm",
+    "cancel": "Cancel",
+    "confirmedToast": "Allergens of {name} confirmed. Publish your menu to show them to diners.",
+    "changedToast": "This dish changed since you opened it. Check its allergens again, then confirm.",
+    "incompleteToast": "Some allergens have no status yet: they are marked \"No status yet\". Choose one for each, then confirm.",
+    "allergenChange": {
+      "description": "the description",
+      "ingredients": "the ingredients",
+      "options": "the options"
+    },
+    "matrix": {
+      "intro": "Every dish with its 14 allergens. Tap a cell to change it; each change is saved at once. Confirm each dish on its own row: diners see a dish's allergens only once it is confirmed and your menu is published.",
+      "counts": "{confirmed} of {dishes} confirmed",
+      "countsUnknown": "{count, plural, =0 {none with Not known} one {# with Not known} other {# with Not known}}",
+      "filter": "Show",
+      "filters": {
+        "all": "All dishes",
+        "needs_confirmation": "Needs confirmation",
+        "confirmed": "Confirmed",
+        "has_unknown": "Has Not known"
+      },
+      "legend": "Key",
+      "dish": "Dish",
+      "state": "Confirmation",
+      "gridLabel": "Allergens of every dish",
+      "instructions": "Use the arrow keys to move between cells. Press Enter or Space to change a cell.",
+      "cell": "{dish}, {allergen}: {status}",
+      "selectDish": "Select {dish}",
+      "selectAll": "Select all shown",
+      "selected": "{count, plural, one {# dish selected} other {# dishes selected}}",
+      "bulkAllergen": "Allergen",
+      "bulkStatus": "Status",
+      "bulkApply": "Set for selected",
+      "bulkDone": "{allergen} set to {status} on {count, plural, one {# dish} other {# dishes}}.",
+      "clearSelection": "Clear selection",
+      "rowConfirmed": "Confirmed",
+      "rowNeedsReconfirmation": "Needs re-confirmation",
+      "rowChosen": "{count} of 14",
+      "confirmRow": "Confirm",
+      "empty": "No dishes yet. Add dishes on the menu page.",
+      "emptyFilter": "No dishes match this filter."
+    }
+  },
+  "unsaved": {
+    "title": "Discard your changes?",
+    "description": "You have changes that aren't saved. If you go on, they are lost.",
+    "keep": "Keep editing",
+    "discard": "Discard changes"
+  },
+  "tables": {
+    "intro": "Add your dining areas and tables, then print a QR code for each table. Diners scan it to open your menu at that table.",
+    "addTable": "Add table",
+    "addArea": "Add area",
+    "printQr": "Print QR codes",
+    "print": {
+      "close": "Close",
+      "title": "Print QR codes",
+      "hint": "Download a PDF of table tents to print. Each tent has the table's label and its QR code, in Arabic and English.",
+      "layout": "Paper",
+      "layouts": {
+        "a6": "One tent per page (A6)",
+        "a4x4": "Four tents per A4 page"
+      },
+      "layoutHints": {
+        "a6": "For a print shop or a printer that takes A6 card.",
+        "a4x4": "For an office printer. Cut along the dashed lines."
+      },
+      "tables": "Tables to print",
+      "selectAll": "Select all",
+      "selectNone": "Clear",
+      "noArea": "No area",
+      "emptyArea": "No tables",
+      "summary": "{count, plural, =0 {No tables chosen} one {# table} other {# tables}} · {pages, plural, =0 {no pages} one {# page} other {# pages}}",
+      "nothingChosen": "Choose at least one table to print.",
+      "tooMany": "Print at most {max} tables at a time.",
+      "preview": "First page",
+      "previewEmpty": "Choose a table to see the first page.",
+      "previewLabel": "Preview of the first page, starting with table {label}",
+      "logoNote": "The printed tents also show your logo. If you added it in the last few minutes, it may only appear from your next print.",
+      "noLogoNote": "Add your logo in Settings to print it on the tents.",
+      "download": "Download PDF",
+      "preparing": "Preparing…",
+      "downloaded": "PDF downloaded. Open it to print.",
+      "off": "Switched off"
+    },
+    "empty": "No tables yet. Add your first table, then print its QR code.",
+    "noArea": "No area",
+    "tableCount": "{count, plural, =0 {No tables} one {# table} other {# tables}}",
+    "areaActions": "Actions for {name}",
+    "renameArea": "Rename area",
+    "deleteArea": "Delete area",
+    "emptyArea": "No tables in this area yet.",
+    "addTableTo": "Add table to {name}",
+    "tableName": "table {label}",
+    "edit": "Edit {name}",
+    "actions": "Actions for {name}",
+    "editItem": "Edit",
+    "downloadSvg": "Download QR code (SVG)",
+    "regenerateItem": "New QR code",
+    "regenerate": {
+      "title": "Give table {label} a new QR code?",
+      "warning": "Old printed codes will stop working. Print the new code and replace the one on the table.",
+      "inUse": "Diners seated at this table now keep their session.",
+      "cancel": "Cancel",
+      "confirm": "Make a new code",
+      "done": "Table {label} has a new QR code. Print it to replace the old one.",
+      "gone": "This table no longer exists. Someone may have deleted it."
+    },
+    "delete": "Delete",
+    "qrLabel": "QR code for {name}",
+    "seats": "{count, plural, one {# seat} other {# seats}}",
+    "off": "Switched off",
+    "inUse": "Diners seated",
+    "area": {
+      "close": "Close",
+      "newTitle": "Add an area",
+      "editTitle": "Rename area",
+      "hint": "A part of your dining room, such as Indoor, Terrace or Bar. Staff see this name.",
+      "name": "Name in {language}",
+      "save": "Save",
+      "create": "Add area",
+      "cancel": "Cancel",
+      "saved": "Area renamed.",
+      "created": "Area added.",
+      "gone": "This area no longer exists. Someone may have deleted it.",
+      "deleteTitle": "Delete {name}?",
+      "deleteUsed": "{count, plural, one {Its table stays, without an area.} other {Its # tables stay, without an area.}}",
+      "deleteEmpty": "It has no tables.",
+      "confirmDelete": "Delete area",
+      "deleted": "Area deleted."
+    },
+    "sheet": {
+      "close": "Close",
+      "newTitle": "Add a table",
+      "editTitle": "Edit table",
+      "hint": "Diners and staff see the table's label. It is printed large on the table's QR code.",
+      "label": "Label",
+      "labelHint": "What your team calls the table, such as 12, T3 or Bar 2.",
+      "seats": "Seats",
+      "seatsHint": "Optional. Helps staff seat groups.",
+      "area": "Area",
+      "noAreas": "Add areas to group your tables, such as Indoor and Terrace.",
+      "noArea": "No area",
+      "active": "Takes diners",
+      "activeHint": "Switch off a table you are not using. Its QR code then tells diners it is no longer active.",
+      "activeLocked": "Diners are seated at this table, so it stays on until their bill is closed.",
+      "address": "Where its QR code leads",
+      "save": "Save",
+      "create": "Add table",
+      "cancel": "Cancel",
+      "delete": "Delete table",
+      "saved": "Table {label} saved.",
+      "created": "Table {label} added. Print its QR code when you are ready.",
+      "gone": "This table no longer exists. Someone may have deleted it."
+    },
+    "deleteTable": {
+      "title": "Delete table {label}?",
+      "description": "Its printed QR code stops working.",
+      "inUse": "Diners are seated at this table. You can delete it once their bill is closed.",
+      "cancel": "Cancel",
+      "confirm": "Delete table",
+      "deleted": "Table {label} deleted."
+    }
+  },
+  "team": {
+    "intro": "Who works here, what each person can do, and the shared tablets your staff switch onto with a PIN.",
+    "members": {
+      "title": "Members",
+      "count": "{count, plural, one {# person} other {# people}}",
+      "invite": "Invite someone",
+      "you": "(you)",
+      "shownAs": "Shown on staff screens as <bdi>{name}</bdi>",
+      "pin": {
+        "none": "No PIN yet",
+        "set": "PIN set",
+        "disabled": "PIN turned off after too many wrong tries"
+      },
+      "actions": "Actions for {name}",
+      "edit": "Change role or name",
+      "setPin": "Set a PIN",
+      "changePin": "Change PIN",
+      "removePin": "Remove PIN",
+      "remove": "Remove from team"
+    },
+    "invite": {
+      "close": "Close",
+      "title": "Invite someone",
+      "hint": "We email them a link. They create an account with this address, or sign in, and join your team. The link works for 7 days.",
+      "email": "Email address",
+      "role": "Role",
+      "roleHintAll": "Managers run the restaurant with you, except billing and inviting managers. Staff work the floor. Kitchen sees the kitchen screen only.",
+      "roleHintFloor": "Staff work the floor. Kitchen sees the kitchen screen only. Only the owner can invite managers.",
+      "submit": "Send invitation",
+      "cancel": "Cancel",
+      "sent": "Invitation sent to {email}."
+    },
+    "invitations": {
+      "title": "Invitations waiting",
+      "hint": "People you invited who haven't joined yet.",
+      "loading": "Loading invitations…",
+      "failed": "We couldn't load the invitations.",
+      "retry": "Try again",
+      "empty": "No invitations are waiting.",
+      "expires": "Link works until {date}",
+      "actions": "Actions for the invitation to {email}",
+      "sendAgain": "Send again",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this invitation?",
+      "withdrawBody": "The link sent to <email>{address}</email> will stop working. You can invite them again later.",
+      "confirmWithdraw": "Withdraw invitation",
+      "cancel": "Cancel",
+      "withdrawn": "Invitation withdrawn."
+    },
+    "edit": {
+      "close": "Close",
+      "title": "Change {name}",
+      "role": "Role",
+      "roleHint": "A new role takes effect at once. Anyone switched in on a shared tablet is switched out, and a member made manager loses their PIN.",
+      "displayName": "Name on staff screens",
+      "displayNameHint": "Leave it empty to show {name}.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "{name} updated.",
+      "gone": "This person is no longer on the team."
+    },
+    "remove": {
+      "title": "Remove {name} from the team?",
+      "body": "They are signed out of this organisation at once, on every device, and can no longer open it. Their account stays theirs.",
+      "confirm": "Remove from team",
+      "cancel": "Cancel",
+      "removed": "{name} was removed from the team."
+    },
+    "pin": {
+      "close": "Close",
+      "setTitle": "Set a PIN for {name}",
+      "changeTitle": "Change the PIN for {name}",
+      "body": "They type it on a shared tablet to switch in. Tell it to them in person; it is not shown again.",
+      "label": "New PIN",
+      "hint": "4 to 6 digits. Not one digit repeated, a run like 1234, or a repeated pair like 1212.",
+      "save": "Save PIN",
+      "cancel": "Cancel",
+      "saved": "PIN saved for {name}.",
+      "removeTitle": "Remove the PIN for {name}?",
+      "removeBody": "They can no longer switch onto a shared tablet until you set a new one.",
+      "confirmRemove": "Remove PIN",
+      "removed": "PIN removed for {name}."
+    },
+    "devices": {
+      "title": "Shared tablets",
+      "hint": "A tablet on the floor or in the kitchen that several people use. Each switches in with their own PIN.",
+      "registerThis": "Use this browser as a tablet",
+      "thisIs": "This browser is the tablet <bdi>{name}</bdi>.",
+      "openSwitch": "Open the switch screen",
+      "empty": "No tablets yet. Open this page on the tablet itself and register it there.",
+      "thisBrowser": "(this browser)",
+      "lastUsed": "Last switched in {date}",
+      "neverUsed": "Nobody has switched in yet",
+      "revokedOn": "Removed {date}",
+      "revoke": "Remove",
+      "revokeLabel": "Remove the tablet {name}",
+      "close": "Close",
+      "registerTitle": "Use this browser as a shared tablet",
+      "registerBody": "Do this on the tablet itself. Staff and kitchen members with a PIN can then switch in here without a password.",
+      "name": "Tablet name",
+      "nameHint": "For example: Bar tablet, or Kitchen screen.",
+      "register": "Register tablet",
+      "cancel": "Cancel",
+      "registered": "{name} is ready. Open the switch screen to start.",
+      "revokeTitle": "Remove {name}?",
+      "revokeBody": "Whoever is switched in on it is signed out, and nobody can switch in on it again. To use it later, register it again.",
+      "confirmRevoke": "Remove tablet",
+      "revoked": "{name} was removed."
+    }
+  },
+  "switch": {
+    "title": "Who's working?",
+    "loading": "Loading…",
+    "notSetUp": "This browser isn't set up as a shared tablet. A manager can set it up from the Team page, on this device.",
+    "notRecognised": "This browser isn't recognised as a shared tablet any more. A manager can register it again from the Team page.",
+    "revoked": "A manager removed this tablet. Ask them to register it again from the Team page.",
+    "slowDown": "Too many tries on this tablet. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "slowDownLater": "Too many tries on this tablet. Wait a few minutes, then try again.",
+    "unavailable": "PIN switching isn't working right now. Try again in a minute, or sign in with your password.",
+    "network": "We couldn't reach Radd Menu. Check the connection and try again.",
+    "other": "Something went wrong. Try again, and if it keeps happening, sign in with your password.",
+    "retry": "Try again",
+    "whoIs": "Tap your name to switch in on {device}.",
+    "nobody": "Nobody here has a PIN yet. A manager can set one on the Team page.",
+    "pinOff": "PIN turned off",
+    "hello": "Hello, {name}",
+    "enterPin": "Enter your PIN.",
+    "pin": "PIN",
+    "pinShape": "Enter 4 to 6 digits.",
+    "clear": "Clear",
+    "submit": "Switch in",
+    "switching": "Switching…",
+    "back": "Not you? Choose another name",
+    "wrongPin": "That PIN isn't right. Try again.",
+    "locked": "Too many wrong PINs. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "lockedLater": "Too many wrong PINs. Wait a few minutes, then try again.",
+    "pinDisabled": "This PIN was turned off after too many wrong tries. Ask a manager to set a new one."
   }
 }

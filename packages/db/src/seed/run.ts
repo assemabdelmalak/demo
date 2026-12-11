@@ -1,8 +1,9 @@
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto';
 import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 
-import { createDb, type DbExecutor } from '../client.js';
+import { createDb, type Db, type DbExecutor } from '../client.js';
 import { derivePinPepper, hashPassword, hashPin, verifyPassword, verifyPin } from '../crypto.js';
+import { publishMenuVersion, withSnapshotTransaction } from '../menu-snapshot-queries.js';
 import * as schema from '../schema/index.js';
 import { withAdmin, withTenant } from '../tenant.js';
 import {
@@ -14,7 +15,14 @@ import {
   SEED_SUPER_ADMIN,
   type SeedUser,
 } from './data.js';
-import { base32Encode, seedTotpSecret } from './ids.js';
+import { base32Encode, SEED_EPOCH, seedId, seedTotpSecret } from './ids.js';
+import {
+  loadSeedPhotos,
+  type SeedPhoto,
+  seedPhotoRow,
+  type SeedStorage,
+  uploadSeedPhotos,
+} from './photos.js';
 import {
   accountId,
   buildSessionRows,
@@ -40,6 +48,11 @@ export interface SeedOptions {
   withSession?: boolean;
   /** Start of the subscription year; today by default. */
   now?: Date;
+  /**
+   * Where the dish photos go (P2-T02.c). Without it they are left out: no asset rows, and the
+   * dishes have no image.
+   */
+  storage?: SeedStorage;
 }
 
 export interface SeedReport {
@@ -48,6 +61,10 @@ export interface SeedReport {
   superAdmin: { email: string; password: string; totpSecret: string; otpauthUri: string } | null;
   /** Demo sessions not written because another live session holds their table. */
   skippedSessions: { table: number; reason: string }[];
+  /** The dishes given a photo (none without storage), and the storage objects written now. */
+  photos: { dishes: string[]; objectsWritten: number };
+  /** The published menu version, and whether this run published it. */
+  menu: { version: number; publishedNow: boolean };
 }
 
 export class SeedConflictError extends Error {
@@ -294,9 +311,14 @@ async function writeTenantRows(
   tx: DbExecutor,
   secret: string,
   counts: SeedReport['counts'],
+  photos: { rows: ReturnType<typeof seedPhotoRow>[]; dishes: string[] },
 ): Promise<void> {
-  const rows = buildTenantRows(secret);
+  const rows = buildTenantRows(secret, { photoDishes: photos.dishes });
   const s = schema;
+  // Before the dishes that show them. Their content never changes, so a rerun writes nothing.
+  if (photos.rows.length > 0) {
+    counts.assets = await upsertRows(tx, s.assets, photos.rows, { target: s.assets.id });
+  }
   counts.restaurants = await upsertRows(tx, s.restaurants, rows.restaurants, {
     target: s.restaurants.id,
   });
@@ -437,6 +459,40 @@ async function writeSessionRows(
 }
 
 /**
+ * Publishes the seeded menu with the publish service's own code (ADR-041), which also makes the
+ * restaurant live. Only when nothing is published or the draft differs from the published
+ * version, so a second run writes nothing: v1 gets a fixed ID and time, so two fresh databases
+ * hold the same row; a later version (after someone changed what the seed does not put back)
+ * gets a fixed ID from its number and the run's time.
+ */
+async function publishSeedMenu(
+  db: Db,
+  now: Date,
+  counts: SeedReport['counts'],
+): Promise<SeedReport['menu']> {
+  const result = await withSnapshotTransaction(db, SEED_IDS.organization, () =>
+    publishMenuVersion({
+      restaurantId: SEED_IDS.restaurant,
+      publishedByUserId: SEED_IDS.users.owner,
+      stamp: (version) => ({
+        id: seedId('menu-version', String(version)),
+        publishedAt: version === 1 ? SEED_EPOCH : now,
+      }),
+    }),
+  );
+  if (result.outcome === 'not_found' || result.outcome === 'empty') {
+    throw new Error(`the seeded menu could not be published (${result.outcome})`);
+  }
+  const publishedNow = result.outcome === 'published';
+  counts.menu_versions = {
+    inserted: publishedNow ? 1 : 0,
+    updated: 0,
+    unchanged: publishedNow ? 0 : 1,
+  };
+  return { version: result.version.version, publishedNow };
+}
+
+/**
  * Seeds the demo restaurant "Beit Tayta" (SEED_DATA). Idempotent: every row has a deterministic
  * ID and is written only when it differs, so a second run changes nothing. Tenant rows are
  * written as `app_runtime` inside `withTenant`, so Row Level Security checks each one; only the
@@ -456,17 +512,35 @@ export async function runSeed(options: SeedOptions): Promise<SeedReport> {
       : [...SEED_MEMBERS];
     await withAdmin(admin.db, (tx) => assertNoForeignRows(tx, people));
 
+    // Photos go to storage first: a row never points at an object that is not there.
+    let photos: SeedPhoto[] = [];
+    let objectsWritten = 0;
+    if (options.storage) {
+      photos = await loadSeedPhotos();
+      objectsWritten = await uploadSeedPhotos(options.storage, SEED_IDS.organization, photos);
+    }
+    const privateBucket = options.storage?.privateBucket ?? '';
+    const photoRows = photos.map((photo) =>
+      seedPhotoRow(SEED_IDS.organization, photo, privateBucket),
+    );
+    const photoDishes = photos.map((photo) => photo.dish);
+
     let superAdmin: SeedReport['superAdmin'] = null;
     let skippedSessions: SeedReport['skippedSessions'] = [];
     await withTenant(runtime.db, SEED_IDS.organization, async (tx) => {
       superAdmin = await writeAuthRows(tx, options, counts);
-      await writeTenantRows(tx, options.authSecret, counts);
+      await writeTenantRows(tx, options.authSecret, counts, {
+        rows: photoRows,
+        dishes: photoDishes,
+      });
       if (options.withSession) skippedSessions = await writeSessionRows(tx, counts);
     });
 
+    const now = options.now ?? new Date();
+    const menu = await publishSeedMenu(runtime.db, now, counts);
+
     // Plans are set by the platform, never by the API's role (ADR-021): pro for one year,
     // renewed only if the current period is over or the row was changed.
-    const now = options.now ?? new Date();
     const end = new Date(now);
     end.setUTCFullYear(end.getUTCFullYear() + 1);
     await withAdmin(admin.db, async (tx) => {
@@ -506,7 +580,13 @@ export async function runSeed(options: SeedOptions): Promise<SeedReport> {
       };
     });
 
-    return { counts, superAdmin, skippedSessions };
+    return {
+      counts,
+      superAdmin,
+      skippedSessions,
+      photos: { dishes: photoDishes, objectsWritten },
+      menu,
+    };
   } finally {
     await Promise.all([runtime.close(), admin.close()]);
   }

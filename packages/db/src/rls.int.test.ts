@@ -14,6 +14,8 @@ import {
   withTenant,
 } from './tenant.js';
 import {
+  createCategory,
+  createMenuItem,
   createOrganization,
   createRestaurant,
   createTenantFixture,
@@ -373,6 +375,86 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       expect(columns).toEqual(['id']);
     });
 
+    it("names a live restaurant's switched-off dishes and options to diners, and nothing more (ADR-042)", async () => {
+      const [live] = await admin.db
+        .select({ organizationId: schema.restaurants.organizationId })
+        .from(schema.restaurants)
+        .where(eq(schema.restaurants.id, liveRestaurantId));
+      if (!live) throw new Error('no live restaurant');
+      const scope = { organizationId: live.organizationId, restaurantId: liveRestaurantId };
+      const category = await createCategory(admin.db, scope);
+      const dish = (values: Partial<typeof schema.menuItems.$inferInsert>) =>
+        createMenuItem(admin.db, { ...scope, categoryId: category.id }, values);
+      const soldOut = await dish({ isAvailable: false });
+      await dish({ isAvailable: true });
+      await dish({ isAvailable: false, deletedAt: new Date() });
+      const [group] = await admin.db
+        .insert(schema.modifierGroups)
+        .values({ ...scope, name: { en: 'Add protein' } })
+        .returning();
+      if (!group) throw new Error('no group');
+      const options = await admin.db
+        .insert(schema.modifierOptions)
+        .values([
+          { ...scope, groupId: group.id, name: { en: 'Halloumi' }, isAvailable: false },
+          { ...scope, groupId: group.id, name: { en: 'Chicken' } },
+        ])
+        .returning();
+      const halloumi = options[0];
+      if (!halloumi) throw new Error('no option');
+      // A draft restaurant of the same organisation: nothing of it is named, sold out or not.
+      const draft = await createRestaurant(admin.db, live.organizationId);
+      const draftScope = { organizationId: live.organizationId, restaurantId: draft.id };
+      const draftCategory = await createCategory(admin.db, draftScope);
+      await createMenuItem(
+        admin.db,
+        { ...draftScope, categoryId: draftCategory.id },
+        { isAvailable: false },
+      );
+
+      const unavailable = async (db: Db, restaurantId: string) =>
+        withPublic(
+          db,
+          async (tx) =>
+            (
+              await tx.execute<{ kind: string; id: string }>(
+                sql`select kind, id from public_unavailable_menu_ids(${restaurantId}) order by kind`,
+              )
+            ).rows,
+        );
+      expect(await unavailable(app.db, liveRestaurantId)).toEqual([
+        { kind: 'item', id: soldOut.id },
+        { kind: 'option', id: halloumi.id },
+      ]);
+      expect(await unavailable(app.db, draft.id)).toEqual([]);
+      // Outside withPublic() it answers nothing, like the public view.
+      const outside = await app.db.execute(
+        sql`select * from public_unavailable_menu_ids(${liveRestaurantId})`,
+      );
+      expect(outside.rows).toEqual([]);
+      // A deleted group's options are gone with it.
+      await admin.db
+        .update(schema.modifierGroups)
+        .set({ deletedAt: new Date() })
+        .where(eq(schema.modifierGroups.id, group.id));
+      expect(await unavailable(app.db, liveRestaurantId)).toEqual([
+        { kind: 'item', id: soldOut.id },
+      ]);
+
+      expect(await pgCode(unavailable(worker.db, liveRestaurantId))).toBe(INSUFFICIENT_PRIVILEGE);
+      const { rows: grants } = await catalog.query<{ role: string; allowed: boolean }>(`
+        select r.rolname::text as role,
+               has_function_privilege(r.oid, 'public_unavailable_menu_ids(uuid)', 'EXECUTE') as allowed
+          from pg_roles r
+         where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+         order by 1`);
+      expect(grants).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: true },
+        { role: 'app_worker', allowed: false },
+      ]);
+    });
+
     it("resolves a restaurant's organisation before a tenant is known, and nothing else", async () => {
       const lookup = async (id: string) => {
         const { rows } = await app.db.execute<{ org: string | null }>(
@@ -416,6 +498,60 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       const { rows: grants } = await catalog.query<{ role: string; allowed: boolean }>(`
         select r.rolname::text as role,
                has_function_privilege(r.oid, 'staff_device_by_token_hash(text)', 'EXECUTE') as allowed
+          from pg_roles r
+         where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+         order by 1`);
+      expect(grants).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: true },
+        { role: 'app_worker', allowed: false },
+      ]);
+    });
+
+    it('tells the API whether a slug is free in any organisation, and nothing more (ADR-037)', async () => {
+      const [restaurant] = await admin.db
+        .select({ slug: schema.restaurants.slug })
+        .from(schema.restaurants)
+        .where(eq(schema.restaurants.id, orgA.restaurantId));
+      if (!restaurant) throw new Error('no fixture restaurant');
+      const available = async (db: Db, slug: string) => {
+        const { rows } = await db.execute<{ available: boolean }>(
+          sql`select restaurant_slug_available(${slug}::citext) as available`,
+        );
+        return rows[0]?.available;
+      };
+
+      // Organisation B cannot see A's restaurant, yet learns that its slug is taken.
+      const seenByB = await probe(app.db, orgB, async (tx) => ({
+        restaurants: await count(tx, 'restaurants'),
+        available: (
+          await tx.execute<{ available: boolean }>(
+            sql`select restaurant_slug_available(${restaurant.slug}::citext) as available`,
+          )
+        ).rows[0]?.available,
+      }));
+      expect(seenByB).toEqual({ restaurants: 0, available: false });
+      // Slugs compare without case, like the unique index.
+      expect(await available(app.db, restaurant.slug.toUpperCase())).toBe(false);
+      expect(await available(app.db, `free-${String(Date.now())}`)).toBe(true);
+
+      // A deleted restaurant keeps its slug.
+      const setDeleted = (deletedAt: Date | null) =>
+        admin.db
+          .update(schema.restaurants)
+          .set({ deletedAt })
+          .where(eq(schema.restaurants.id, orgA.restaurantId));
+      await setDeleted(new Date());
+      try {
+        expect(await available(app.db, restaurant.slug)).toBe(false);
+      } finally {
+        await setDeleted(null);
+      }
+
+      expect(await pgCode(available(worker.db, restaurant.slug))).toBe(INSUFFICIENT_PRIVILEGE);
+      const { rows: grants } = await catalog.query<{ role: string; allowed: boolean }>(`
+        select r.rolname::text as role,
+               has_function_privilege(r.oid, 'restaurant_slug_available(citext)', 'EXECUTE') as allowed
           from pg_roles r
          where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
          order by 1`);
@@ -621,7 +757,9 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         'claim_outbox_events',
         'is_published_menu_version',
         'mark_outbox_events_dispatched',
+        'public_unavailable_menu_ids',
         'restaurant_org',
+        'restaurant_slug_available',
         'staff_device_by_token_hash',
       ]);
       expect(rows.filter((row) => !row.pinned || row.public)).toEqual([]);

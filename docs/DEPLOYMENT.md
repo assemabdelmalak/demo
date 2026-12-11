@@ -57,17 +57,19 @@
 - **WAF:** managed ruleset on. Rate-limit rule of 600 req/min per IP on `/v1/public/*` (restaurants share Wi-Fi IPs) and 60 req/min per IP on `/v1/auth/*`.
 - **R2:**
   - `radd-assets` (public via `cdn.<domain>`)
-  - `radd-private` (imports, exports)
+  - `radd-private` (upload originals under `uploads/`, imports, exports)
   - `radd-backups` (Coolify target, lifecycle 30 days)
   - Create scoped API tokens per bucket.
+  - **CORS on `radd-private`** (ADR-040): the console uploads straight to it with a presigned PUT. Allow origin `https://app.<domain>` (that environment's `CONSOLE_PUBLIC_URL`), method `PUT`, header `Content-Type`, max age 3600. Nothing else: downloads go through the CDN or the API. Locally SeaweedFS gets the same through `-s3.allowedOrigins` in `infra/docker-compose.dev.yml`.
+  - Check once with a real upload that R2 refuses a PUT whose size or type differs from the presigned one (SeaweedFS does; the API reads the object back either way).
 - **Zero Trust (Access):** protect the Coolify dashboard at `coolify.<domain>`.
 
 ## 4. Environment variables
 
 See `.env.example`. Set them per environment in Coolify. Secrets are never stored in Git.
 
-- Staging and production must set `CLIENT_IP_HEADER=cf-connecting-ip` on the API. Without it every diner appears to come from the proxy's address and shares one rate-limit bucket (ADR-016).
-- **Auth (ADR-023, ADR-026, ADR-027).** `BETTER_AUTH_URL` is the API's public `https://api.<domain>/v1/auth`; over HTTPS every auth cookie is Secure and the shared-tablet cookie is `__Host-radd_device`. `AUTH_COOKIE_DOMAIN` is the parent domain (`<domain>`), so the console on `app.` and the API share the session. The cookie prefix comes from `APP_ENV` (`radd` in production, `radd-staging` on staging), so a staging deploy never accepts a production session, even under the same parent domain. `TRUSTED_ORIGINS` lists the console and diner origins of that environment only. `SUPER_ADMIN_EMAILS` is the allowlist for `/v1/admin/*`; each listed account must also turn on two-factor.
+- Staging and production must set `CLIENT_IP_HEADER=cf-connecting-ip` on the API. Without it every diner appears to come from the proxy's address and shares one rate-limit bucket (ADR-016). Set it on the console too: the console relays a shared tablet's device calls to the API and passes this one header on (ADR-026, P2-T11.c). It reaches the API intact only when the console calls the API without another Cloudflare hop (an internal address); otherwise those calls count against the console's own address.
+- **Auth (ADR-023, ADR-026, ADR-027).** `BETTER_AUTH_URL` is the API's public `https://api.<domain>/v1/auth`; over HTTPS every auth cookie is Secure and the shared-tablet cookie is `__Host-radd_device`. `AUTH_COOKIE_DOMAIN` is the parent domain (`<domain>`), so the console on `app.` and the API share the session. The cookie prefix comes from `APP_ENV` (`radd` in production, `radd-staging` on staging), so a staging deploy never accepts a production session, even under the same parent domain. `CONSOLE_PUBLIC_URL` and `DINER_PUBLIC_URL` must be that environment's own origins: they decide CORS, the `Origin` rule for cookie-carrying writes and Better Auth's trusted origin (ADR-045). `SUPER_ADMIN_EMAILS` is the allowlist for `/v1/admin/*`; each listed account must also turn on two-factor.
 - **Rotating `BETTER_AUTH_SECRET`** signs everyone out, makes every staff PIN fail (the PIN pepper derives from it) and invalidates two-factor secrets. Plan it: staff PINs must be set again, and on a seeded environment run `pnpm db:seed` again (ADR-033).
 - Every `*_SECRET` must be a random value of at least 32 characters (`openssl rand -base64 48`); the apps refuse to start in staging or production with the `change-me` placeholders. `TRACE_SAMPLING_SECRET` must be the same value in the API, diner and console of one environment, so they agree on which requests are traced (ADR-019).
 

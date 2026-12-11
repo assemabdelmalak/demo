@@ -1,4 +1,6 @@
-import { ApplicationConfig } from '@nestjs/core';
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { ApplicationConfig, MetadataScanner, ModulesContainer } from '@nestjs/core';
 import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -11,24 +13,25 @@ import {
 import { createDb, type DbHandle, RestaurantsRepository, withTenant } from '@radd/db';
 import { createTestDatabase, type TestDatabase } from '@radd/db/testing';
 import { MemoryMailer } from '@radd/mail';
-import { type MemberRole, REQUEST_ID_HEADER, uuidv7 } from '@radd/shared';
+import { ALLERGEN_CODES, type MemberRole, REQUEST_ID_HEADER, uuidv7 } from '@radd/shared';
+import { MemoryObjectStorage } from '@radd/storage';
 
 import { createApp } from '../src/app.factory';
-import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
-import { testEnv } from './support/env';
-import { TestRoutesModule } from './support/test-routes.module';
 import { AuthzGuard } from '../src/authz/authz.guard';
 import { TenantTransactionInterceptor } from '../src/authz/tenant-transaction.interceptor';
 import { IdempotencyInterceptor } from '../src/idempotency/idempotency.interceptor';
 import { deviceCookieSpec, hashDeviceToken, newDeviceToken } from '../src/staff/device-cookie';
 import { ActorThrottlerGuard } from '../src/throttling/actor-throttler.guard';
+import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
+import { testEnv } from './support/env';
+import { TestRoutesModule } from './support/test-routes.module';
 
 const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 
 const CONSOLE = 'http://localhost:3001';
 const PASSWORD = 'correct horse battery';
-/** The test env's API is plain HTTP, so the device cookie is `radd_device` (ADR-026). */
-const DEVICE_COOKIE_NAME = deviceCookieSpec(testEnv().BETTER_AUTH_URL).name;
+/** The test env's console is plain HTTP, so the device cookie is `radd_device` (ADR-026). */
+const DEVICE_COOKIE_NAME = deviceCookieSpec(testEnv().CONSOLE_PUBLIC_URL).name;
 
 interface Account {
   email: string;
@@ -66,6 +69,34 @@ const nextSlug = () => {
   return `authz-${String(Date.now()).slice(-6)}-${String(slugCounter)}`;
 };
 
+/** `METHOD /v1/path/:param` for every Nest route the app serves, as the matrix names them. */
+function routesOf(app: NestFastifyApplication): string[] {
+  const scanner = new MetadataScanner();
+  const routes: string[] = [];
+  const join = (...parts: string[]) =>
+    `/${parts
+      .flatMap((part) => part.split('/'))
+      .filter(Boolean)
+      .join('/')}`;
+  for (const module of app.get(ModulesContainer).values()) {
+    for (const wrapper of module.controllers.values()) {
+      const controller = wrapper.metatype as (new (...args: never[]) => object) | null;
+      if (!controller) continue;
+      const base = String(Reflect.getMetadata(PATH_METADATA, controller) ?? '');
+      const prototype = controller.prototype as Record<string, unknown>;
+      for (const methodName of scanner.getAllMethodNames(prototype)) {
+        const handler = prototype[methodName];
+        if (typeof handler !== 'function') continue;
+        const path: unknown = Reflect.getMetadata(PATH_METADATA, handler);
+        const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
+        if (typeof path !== 'string' || typeof method !== 'number') continue;
+        routes.push(`${RequestMethod[method]} ${join('v1', base, path)}`);
+      }
+    }
+  }
+  return routes;
+}
+
 describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => {
   let postgres: StartedService;
   let valkey: StartedService;
@@ -75,6 +106,7 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
   let runtimeDb: DbHandle;
   let app: NestFastifyApplication;
   const mailer = new MemoryMailer();
+  const storage = new MemoryObjectStorage();
 
   const query = async <T>(text: string, values: unknown[] = []): Promise<T[]> =>
     (await sql.pool.query(text, values)).rows as T[];
@@ -232,7 +264,12 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         REDIS_URL: valkey.url,
         CONSOLE_PUBLIC_URL: CONSOLE,
       }),
-      { mailer, auth: { rateLimit: false, codeRequestLimit: false }, imports: [TestRoutesModule] },
+      {
+        mailer,
+        storage,
+        auth: { rateLimit: false, codeRequestLimit: false },
+        imports: [TestRoutesModule],
+      },
     );
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
@@ -261,6 +298,174 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           key(),
         )
       ).json<{ id: string }>();
+      const photo = { kind: 'image', mime: 'image/png', bytes: 4, filename: 'dish.png' };
+      const upload = await t.owner.client.post('/v1/assets/presign', photo, key());
+      expect(upload.statusCode, upload.body).toBe(201);
+      const { assetId } = upload.json<{ assetId: string }>();
+      const [assetRow] = await query<{ bucket: string; key: string }>(
+        'select bucket, storage_key as key from assets where id = $1',
+        [assetId],
+      );
+      if (!assetRow) throw new Error('no asset row');
+      storage.upload(assetRow.bucket, assetRow.key, new Uint8Array([1, 2, 3, 4]), 'image/png');
+      // Menu rows (P2-T03). A delete answered once is a 404 the next time, so each caller of a
+      // delete row gets its own category or station.
+      const menuBase = `/v1/restaurants/${restaurantA.id}`;
+      const newCategory = async (name: string) => {
+        const res = await t.owner.client.post(
+          `${menuBase}/categories`,
+          { name: { en: name } },
+          key(),
+        );
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      const newStation = async (name: string) => {
+        const res = await t.owner.client.post(
+          `${menuBase}/kitchen-stations`,
+          { name: { en: name } },
+          key(),
+        );
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      const categoryId = await newCategory('Mezze');
+      const stationId = await newStation('Grill');
+      const orderCategoryId = await newCategory('Grills');
+      const doomedCategories: string[] = [];
+      const doomedStations: string[] = [];
+      for (const caller of CALLERS) {
+        doomedCategories.push(await newCategory(`Gone ${caller}`));
+        doomedStations.push(await newStation(`Gone ${caller}`));
+      }
+      // Fixed now: the order row runs before any row that adds or removes a category.
+      const categoryOrder = [...doomedCategories, orderCategoryId, categoryId].reverse();
+      // Tables and areas (P2-T10): one table and area that rows change, and one of each per
+      // caller for the delete rows.
+      const newArea = async (name: string) => {
+        const res = await t.owner.client.post(`${menuBase}/areas`, { name: { en: name } }, key());
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      let tableCounter = 0;
+      const nextLabel = () => {
+        tableCounter += 1;
+        return `A${String(tableCounter)}`;
+      };
+      const newTable = async () => {
+        const res = await t.owner.client.post(`${menuBase}/tables`, { label: nextLabel() }, key());
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      const areaId = await newArea('Indoor');
+      const tableId = await newTable();
+      const doomedAreas: string[] = [];
+      const doomedTables: string[] = [];
+      for (let i = 0; i < CALLERS.length; i += 1) {
+        doomedAreas.push(await newArea(`Gone ${String(i)}`));
+        doomedTables.push(await newTable());
+      }
+      const takeOne = (ids: string[]) => {
+        const id = ids.shift();
+        if (!id) throw new Error('ran out of rows to delete');
+        return id;
+      };
+      // Dish rows (P2-T04). The order row has a category of its own that no other row changes.
+      const newDish = async (inCategory: string, name: string) => {
+        const res = await t.owner.client.post(
+          `${menuBase}/items`,
+          { categoryId: inCategory, name: { en: name }, basePriceMinor: 650 },
+          key(),
+        );
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      const dishId = await newDish(categoryId, 'Hummus');
+      const orderDishId = await newDish(orderCategoryId, 'Kafta');
+      const doomedDishes: string[] = [];
+      for (const caller of CALLERS) doomedDishes.push(await newDish(categoryId, `Gone ${caller}`));
+      // Allergen rows (P2-T07). The confirm row has a dish of its own, all 14 set, that no other
+      // row changes: the owner confirms it and the manager's confirm finds it confirmed.
+      const allergenDishId = await newDish(categoryId, 'Fattoush');
+      const allergenStatuses = Object.fromEntries(ALLERGEN_CODES.map((code) => [code, 'free']));
+      const allergenSet = await t.owner.client.put(
+        `${menuBase}/items/${allergenDishId}/allergens`,
+        { statuses: allergenStatuses },
+        key(),
+      );
+      expect(allergenSet.statusCode, allergenSet.body).toBe(200);
+      const { basisHash } = allergenSet.json<{ basisHash: string }>();
+      const optionGroup = await t.owner.client.post(
+        `${menuBase}/modifier-groups`,
+        {
+          name: { en: 'Add protein' },
+          options: [
+            {
+              name: { en: 'Halloumi' },
+              priceDeltaMinor: 250,
+              isDefault: false,
+              isAvailable: true,
+              addsAllergens: ['milk'],
+            },
+          ],
+        },
+        key(),
+      );
+      expect(optionGroup.statusCode, optionGroup.body).toBe(201);
+      const { id: optionGroupId, options: groupOptions } = optionGroup.json<{
+        id: string;
+        options: { id: string }[];
+      }>();
+      const [halloumi] = groupOptions;
+      if (!halloumi) throw new Error('no option');
+      // Groups of options (P2-T05/T06): each caller of the delete row gets a group of its own.
+      const doomedGroups: string[] = [];
+      for (const caller of CALLERS) {
+        const res = await t.owner.client.post(
+          `${menuBase}/modifier-groups`,
+          {
+            name: { en: `Gone ${caller}` },
+            options: [
+              {
+                name: { en: 'Extra' },
+                priceDeltaMinor: 0,
+                isDefault: false,
+                isAvailable: true,
+                addsAllergens: [],
+              },
+            ],
+          },
+          key(),
+        );
+        expect(res.statusCode, res.body).toBe(201);
+        doomedGroups.push(res.json<{ id: string }>().id);
+      }
+
+      // Team rows (P2-T11). Each caller of a delete row gets a member or invitation of its own;
+      // the members are bare accounts written straight to the database.
+      const doomedMembers: string[] = [];
+      const doomedInvitations: string[] = [];
+      for (const caller of CALLERS) {
+        const userId = uuidv7();
+        await query('insert into "user" (id, name, email) values ($1, $2, $3)', [
+          userId,
+          `Gone ${caller}`,
+          uniqueEmail(`matrix-gone-${caller}`),
+        ]);
+        const memberId = uuidv7();
+        await query(
+          'insert into member (id, user_id, organization_id, role) values ($1, $2, $3, $4)',
+          [memberId, userId, t.org.id, 'staff'],
+        );
+        doomedMembers.push(memberId);
+        const invite = await t.owner.client.post(
+          '/v1/invitations',
+          { email: uniqueEmail(`matrix-withdraw-${caller}`), role: 'staff' },
+          key(),
+        );
+        expect(invite.statusCode, invite.body).toBe(201);
+        doomedInvitations.push(invite.json<{ id: string }>().id);
+      }
 
       // prettier-ignore
       const ROWS: readonly Row[] = [
@@ -284,7 +489,17 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [201, 201, 403, 403, 403, 404, 401] },
         { name: 'GET /v1/restaurants', method: 'GET', url: () => '/v1/restaurants',
           expected: [200, 200, 200, 200, 403, 404, 401] },
+        { name: 'GET /v1/restaurants/slug-availability', method: 'GET', url: () => `/v1/restaurants/slug-availability?slug=${nextSlug()}`,
+          expected: [200, 200, 403, 403, 403, 404, 401] },
         { name: 'GET /v1/restaurants/:rid', method: 'GET', url: () => `/v1/restaurants/${restaurantA.id}`,
+          expected: [200, 200, 200, 200, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid', method: 'PATCH', url: () => `/v1/restaurants/${restaurantA.id}`,
+          body: () => ({ city: 'Matrix' }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/exchange-rate', method: 'PUT', url: () => `/v1/restaurants/${restaurantA.id}/exchange-rate`,
+          body: () => ({ lbpRate: 90_000 }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/exchange-rates', method: 'GET', url: () => `/v1/restaurants/${restaurantA.id}/exchange-rates`,
           expected: [200, 200, 200, 200, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/staff-devices', method: 'GET', url: () => `/v1/restaurants/${restaurantA.id}/staff-devices`,
           expected: [200, 200, 403, 403, 404, 404, 401] },
@@ -299,13 +514,172 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [204, 204, 403, 403, 403, 404, 401] },
         { name: 'DELETE /v1/members/:id/pin', method: 'DELETE', url: () => `/v1/members/${staffMember.id}/pin`,
           expected: [204, 204, 403, 403, 403, 404, 401] },
+        // A second call sets the same name and changes nothing: still 200.
+        { name: 'PATCH /v1/members/:id', method: 'PATCH', url: () => `/v1/members/${staffMember.id}`,
+          body: () => ({ displayName: 'Matrix Staff' }),
+          expected: [200, 200, 403, 403, 403, 404, 401] },
+        { name: 'DELETE /v1/members/:id', method: 'DELETE', url: () => `/v1/members/${takeOne(doomedMembers)}`,
+          expected: [204, 204, 403, 403, 403, 404, 401] },
+        { name: 'DELETE /v1/invitations/:id', method: 'DELETE', url: () => `/v1/invitations/${takeOne(doomedInvitations)}`,
+          expected: [204, 204, 403, 403, 403, 404, 401] },
+        // Public, but nobody here holds the device cookie: the same refusal for everyone.
+        { name: 'GET /v1/staff-devices/:id/members', method: 'GET', url: () => `/v1/staff-devices/${device.id}/members`,
+          expected: [403, 403, 403, 403, 403, 403, 403] },
         // Public, but nobody here holds the device cookie: the same refusal for everyone.
         { name: 'POST /v1/staff-devices/:id/switch', method: 'POST', url: () => `/v1/staff-devices/${device.id}/switch`,
           body: () => ({ memberId: staffMember.id, pin: '2580' }),
           expected: [403, 403, 403, 403, 403, 403, 403] },
+        { name: 'POST /v1/assets/presign', method: 'POST', url: () => '/v1/assets/presign',
+          body: () => photo,
+          expected: [201, 201, 403, 403, 403, 404, 401] },
+        // Completing twice queues the same job, so one upload serves every caller.
+        { name: 'POST /v1/assets/:id/complete', method: 'POST', url: () => `/v1/assets/${assetId}/complete`,
+          expected: [200, 200, 403, 403, 403, 404, 401] },
+        { name: 'GET /v1/assets/:id', method: 'GET', url: () => `/v1/assets/${assetId}`,
+          expected: [200, 200, 403, 403, 403, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/menu', method: 'GET', url: () => `${menuBase}/menu`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/categories/order', method: 'PUT', url: () => `${menuBase}/categories/order`,
+          body: () => ({ ids: categoryOrder }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/categories', method: 'POST', url: () => `${menuBase}/categories`,
+          body: () => ({ name: { en: 'Grills' } }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/categories/:id', method: 'PATCH', url: () => `${menuBase}/categories/${categoryId}`,
+          body: () => ({ isVisible: false }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/categories/:id', method: 'DELETE', url: () => `${menuBase}/categories/${takeOne(doomedCategories)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/items', method: 'POST', url: () => `${menuBase}/items`,
+          body: () => ({ categoryId, name: { en: 'Moutabal' }, basePriceMinor: 600 }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/items/:id', method: 'GET', url: () => `${menuBase}/items/${dishId}`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/items/:id', method: 'PATCH', url: () => `${menuBase}/items/${dishId}`,
+          body: () => ({ basePriceMinor: 700 }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/items/:id', method: 'DELETE', url: () => `${menuBase}/items/${takeOne(doomedDishes)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/items/:id/variants', method: 'PUT', url: () => `${menuBase}/items/${dishId}/variants`,
+          body: () => ({ variants: [{ name: { en: 'Large' }, priceMinor: 900, isDefault: true }] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        // The 86 switch is the one dish write staff may make.
+        { name: 'PATCH /v1/restaurants/:rid/items/:id/availability', method: 'PATCH', url: () => `${menuBase}/items/${dishId}/availability`,
+          body: () => ({ isAvailable: false }),
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/items/bulk', method: 'POST', url: () => `${menuBase}/items/bulk`,
+          body: () => ({ ids: [dishId], action: 'hide' }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/categories/:id/items/order', method: 'PUT', url: () => `${menuBase}/categories/${orderCategoryId}/items/order`,
+          body: () => ({ ids: [orderDishId] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/kitchen-stations', method: 'GET', url: () => `${menuBase}/kitchen-stations`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/kitchen-stations', method: 'POST', url: () => `${menuBase}/kitchen-stations`,
+          body: () => ({ name: { en: 'Bar' } }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/kitchen-stations/:id', method: 'PATCH', url: () => `${menuBase}/kitchen-stations/${stationId}`,
+          body: () => ({ name: { en: 'Charcoal grill' } }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/kitchen-stations/:id', method: 'DELETE', url: () => `${menuBase}/kitchen-stations/${takeOne(doomedStations)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        // Tables and QR codes (P2-T10): owners and managers only (`tables.manage`).
+        { name: 'GET /v1/restaurants/:rid/tables', method: 'GET', url: () => `${menuBase}/tables`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/tables', method: 'POST', url: () => `${menuBase}/tables`,
+          body: () => ({ label: nextLabel(), seats: 4, areaId }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/tables/:id', method: 'PATCH', url: () => `${menuBase}/tables/${tableId}`,
+          body: () => ({ seats: (Number(nextLabel().slice(1)) % 90) + 1 }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/tables/:id', method: 'DELETE', url: () => `${menuBase}/tables/${takeOne(doomedTables)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/tables/:id/regenerate-qr', method: 'POST', url: () => `${menuBase}/tables/${tableId}/regenerate-qr`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/tables/:id/qr.svg', method: 'GET', url: () => `${menuBase}/tables/${tableId}/qr.svg`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/tables/qr.pdf', method: 'GET', url: () => `${menuBase}/tables/qr.pdf?tableIds=${tableId}`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/areas', method: 'POST', url: () => `${menuBase}/areas`,
+          body: () => ({ name: { en: `Area ${nextLabel()}` } }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/areas/:id', method: 'PATCH', url: () => `${menuBase}/areas/${areaId}`,
+          body: () => ({ name: { en: `Indoor ${nextLabel()}` } }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/areas/:id', method: 'DELETE', url: () => `${menuBase}/areas/${takeOne(doomedAreas)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        // Ingredients and groups of options (P2-T05/T06): staff read the groups, as they read
+        // the menu; only owners and managers change them.
+        { name: 'PUT /v1/restaurants/:rid/items/:id/ingredients', method: 'PUT', url: () => `${menuBase}/items/${dishId}/ingredients`,
+          body: () => ({ ingredients: [] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/items/:id/modifier-groups', method: 'PUT', url: () => `${menuBase}/items/${dishId}/modifier-groups`,
+          body: () => ({ groupIds: [optionGroupId] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/modifier-groups', method: 'GET', url: () => `${menuBase}/modifier-groups`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/modifier-groups', method: 'POST', url: () => `${menuBase}/modifier-groups`,
+          body: () => ({ name: { en: 'Sauces' }, options: [{ name: { en: 'Garlic' }, priceDeltaMinor: 0, isDefault: false, isAvailable: true, addsAllergens: [] }] }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/modifier-groups/:id', method: 'PATCH', url: () => `${menuBase}/modifier-groups/${optionGroupId}`,
+          body: () => ({ name: { en: 'Add a protein' } }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/modifier-groups/:id', method: 'DELETE', url: () => `${menuBase}/modifier-groups/${takeOne(doomedGroups)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        // Allergens (P2-T07): owners and managers only; staff and kitchen neither read the
+        // drafts nor edit nor confirm.
+        { name: 'GET /v1/restaurants/:rid/items/:id/allergens', method: 'GET', url: () => `${menuBase}/items/${allergenDishId}/allergens`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/items/:id/allergens/confirm', method: 'POST', url: () => `${menuBase}/items/${allergenDishId}/allergens/confirm`,
+          body: () => ({ acknowledgement: true, basisHash }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/items/:id/allergens', method: 'PUT', url: () => `${menuBase}/items/${dishId}/allergens`,
+          body: () => ({ statuses: { milk: 'contains' } }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/allergens/matrix', method: 'GET', url: () => `${menuBase}/allergens/matrix?filter=has_unknown`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/allergens/bulk-set', method: 'POST', url: () => `${menuBase}/allergens/bulk-set`,
+          body: () => ({ itemIds: [dishId], allergen: 'sesame', status: 'contains' }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/allergens/suggest', method: 'POST', url: () => `${menuBase}/allergens/suggest`,
+          body: () => ({ itemIds: [dishId] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/modifier-options/:id/confirm-allergens', method: 'POST', url: () => `${menuBase}/modifier-options/${halloumi.id}/confirm-allergens`,
+          body: () => ({ addsAllergens: ['milk'] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        // Live availability (P2-T09): the option switch is staff's too, like the dish switch.
+        { name: 'PATCH /v1/restaurants/:rid/modifier-options/:id/availability', method: 'PATCH', url: () => `${menuBase}/modifier-options/${halloumi.id}/availability`,
+          body: () => ({ isAvailable: false }),
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        // Preview and publish (P2-T08): publishing is the owner's and the manager's; staff read
+        // what is published. The menu still has visible dishes here.
+        { name: 'GET /v1/restaurants/:rid/menu/draft', method: 'GET', url: () => `${menuBase}/menu/draft`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/menu/previews', method: 'POST', url: () => `${menuBase}/menu/previews`,
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/menu/previews', method: 'GET', url: () => `${menuBase}/menu/previews`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        // A link that does not exist is already cancelled: 204 for those allowed to cancel.
+        { name: 'DELETE /v1/restaurants/:rid/menu/previews/:id', method: 'DELETE', url: () => `${menuBase}/menu/previews/${uuidv7()}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
+        // The owner publishes; the manager, allowed too, then finds nothing new to publish.
+        { name: 'POST /v1/restaurants/:rid/menu/publish', method: 'POST', url: () => `${menuBase}/menu/publish`,
+          expected: [200, 409, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/menu/versions', method: 'GET', url: () => `${menuBase}/menu/versions`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        // Public: the same answer for everyone, signed in or not.
+        { name: 'GET /v1/public/menus/:restaurantId/versions/:version', method: 'GET', url: () => `/v1/public/menus/${restaurantA.id}/versions/999999`,
+          expected: [404, 404, 404, 404, 404, 404, 404] },
+        { name: 'GET /v1/public/menu-previews/:token', method: 'GET', url: () => `/v1/public/menu-previews/${'x'.repeat(43)}`,
+          expected: [404, 404, 404, 404, 404, 404, 404] },
+        // Restaurant A was published above (by the owner's row), so it answers for everyone.
+        { name: 'GET /v1/public/restaurants/:restaurantId/availability', method: 'GET', url: () => `/v1/public/restaurants/${restaurantA.id}/availability`,
+          expected: [200, 200, 200, 200, 200, 200, 200] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },
         { name: 'GET /v1/health/live', method: 'GET', url: () => '/v1/health/live',
+          expected: [200, 200, 200, 200, 200, 200, 200] },
+        { name: 'GET /v1/health/ready', method: 'GET', url: () => '/v1/health/ready',
           expected: [200, 200, 200, 200, 200, 200, 200] },
         // Last: creating an organisation makes it the caller's active one.
         { name: 'POST /v1/organizations', method: 'POST', url: () => '/v1/organizations',
@@ -329,6 +703,16 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         }
       }
       expect(failures).toEqual([]);
+
+      // Every route the app serves has a row (CLAUDE §3.4), so a new one cannot slip past this
+      // table (security review of Phase 2). The test-only routes and the super-admin routes,
+      // which no member can reach, are covered by their own tests.
+      const covered = new Set(ROWS.map((row) => row.name.split(' (')[0]));
+      const uncovered = routesOf(app).filter(
+        (route) =>
+          !covered.has(route) && !route.includes('/__test') && !route.includes('/v1/admin/'),
+      );
+      expect(uncovered).toEqual([]);
     });
 
     it('uses the documented problem codes for each refusal', async () => {
@@ -492,7 +876,10 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         key(),
       );
       expect(res.statusCode).toBe(409);
-      expect(res.json()).toMatchObject({ code: 'CONFLICT', detail: 'This slug is already taken' });
+      expect(res.json()).toMatchObject({
+        code: 'SLUG_TAKEN',
+        detail: 'This slug is already taken',
+      });
       expect(res.body).not.toContain(a.org.id);
       expect(res.body).not.toContain('slug-a');
     });

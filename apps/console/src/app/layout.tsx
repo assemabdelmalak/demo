@@ -8,7 +8,7 @@ import { type ReactNode } from 'react';
 import { ApiProvider } from '@radd/api-client/react';
 import { loadPublicEnv } from '@radd/config/env';
 import { dirFor, type UiLocale } from '@radd/shared/i18n';
-import { DirectionProvider } from '@radd/ui';
+import { DirectionProvider, Toaster } from '@radd/ui';
 
 import { PublicEnvScript } from '@/components/public-env-script';
 import { parseConsoleTheme, THEME_COOKIE } from '@/lib/theme';
@@ -63,6 +63,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = (await getLocale()) as UiLocale;
   const theme = parseConsoleTheme((await cookies()).get(THEME_COOKIE)?.value);
   const env = loadPublicEnv('console');
+  const t = await getTranslations('toast');
   return (
     <html
       lang={locale}
@@ -74,7 +75,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <PublicEnvScript env={env} />
         <NextIntlClientProvider>
           <ApiProvider baseUrl={env.NEXT_PUBLIC_API_URL}>
-            <DirectionProvider dir={dirFor(locale)}>{children}</DirectionProvider>
+            <DirectionProvider dir={dirFor(locale)}>
+              {/* One toast region for the whole console (ADR-035); screens call useToast(). */}
+              <Toaster label={t('region')} closeLabel={t('close')}>
+                {children}
+              </Toaster>
+            </DirectionProvider>
           </ApiProvider>
         </NextIntlClientProvider>
       </body>

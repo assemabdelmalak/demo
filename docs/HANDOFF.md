@@ -1,9 +1,5 @@
 # HANDOFF — the one file to read first
 
-> **Out of date: Phase 2 is under way.** Read the current copy on `phase/02-restaurant-menu`
-> (`git fetch origin && git show origin/phase/02-restaurant-menu:docs/HANDOFF.md`) and follow
-> that instead. This note goes when the Phase 2 PR merges.
-
 This is the central record of the project: what is done, what is next, how to set up, the rules,
 the risks and what only the owner can do. Any session, on any day, starts here and can continue
 where the last one stopped with no chat history.
@@ -53,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **⬜ next: the plan, in plan mode** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b, P2-T11.a and P2-T11.b done 2026-12-10, P2-T11.c, the security review, the docs pass and the acceptance audit done 2026-12-11; [PR #3](https://github.com/assemabdelmalak/demo/pull/3) waits for the owner's review (Demo checkpoint P2)** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -62,6 +58,38 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
 | P10 | Hardening and launch | ⬜ |
+
+### Phase 2 tasks
+
+The owner approved the plan in `docs/plans/phase-02-plan.md` on 2026-12-06; its design decisions
+(ADR-035 to ADR-045) are binding. Each ADR is written into `docs/DECISIONS.md` by the task that
+builds it. One sub-task per session; T05 and T06 share a session.
+
+| Task | State | Notes |
+|---|---|---|
+| Phase 2 plan | ✅ approved 2026-12-06 | `docs/plans/phase-02-plan.md` |
+| P2-T01.a Groundwork: console components, `/r/[rid]` routing, Origin rule, advisories | ✅ CI green ([CI 127](https://github.com/assemabdelmalak/demo/actions/runs/47865237198), [Docker 86](https://github.com/assemabdelmalak/demo/actions/runs/47865237528)) | Done 2026-12-07, see §12; ADR-035, ADR-036, ADR-045, ADR-046 |
+| P2-T01.b Restaurant settings API | ✅ CI green ([CI 132](https://github.com/assemabdelmalak/demo/actions/runs/48118791958), [Docker 90](https://github.com/assemabdelmalak/demo/actions/runs/48118791844)) | Done 2026-12-08, see §12; ADR-037; migration `0007` |
+| P2-T01.c Onboarding "Create your restaurant" and settings screens | ✅ CI green ([CI 135](https://github.com/assemabdelmalak/demo/actions/runs/48162032536), [Docker 93](https://github.com/assemabdelmalak/demo/actions/runs/48162032560)) | Done 2026-12-08, see §12; ADR-047 |
+| P2-T02.a Storage package and assets API | ✅ CI green ([CI 139](https://github.com/assemabdelmalak/demo/actions/runs/48214261622), [Docker 97](https://github.com/assemabdelmalak/demo/actions/runs/48214261612)) | Done 2026-12-09, see §12; ADR-040. The slug is now called "Menu link" (ADR-048) |
+| P2-T02.b Image processing in the worker | ✅ CI green ([CI 142](https://github.com/assemabdelmalak/demo/actions/runs/48287651289), [Docker 100](https://github.com/assemabdelmalak/demo/actions/runs/48287651266)) | Done 2026-12-09, see §12; ADR-040 (processing section); migration `0008` |
+| P2-T02.c Upload component and seed photos | ✅ CI green ([CI 145](https://github.com/assemabdelmalak/demo/actions/runs/48296381156), [Docker 103](https://github.com/assemabdelmalak/demo/actions/runs/48296380986)) | Done 2026-12-09, see §12; ADR-040 (T02.c section) |
+| P2-T03 Categories and kitchen stations | ✅ CI green ([CI 152](https://github.com/assemabdelmalak/demo/actions/runs/48313892265), [Docker 109](https://github.com/assemabdelmalak/demo/actions/runs/48313892193)) | Done 2026-12-09, see §12; ADR-038 (T03 section); stations got their own section (review) |
+| P2-T04.a Money, menu rules, items API | ✅ CI green ([CI 155](https://github.com/assemabdelmalak/demo/actions/runs/48360449234), [Docker 112](https://github.com/assemabdelmalak/demo/actions/runs/48360449171), [Lighthouse 36](https://github.com/assemabdelmalak/demo/actions/runs/48360449342)) | Done 2026-12-09, see §12; ADR-038 (T04 section), ADR-039; migration `0009` |
+| P2-T04.b Item list and item drawer | ✅ CI green ([CI 159](https://github.com/assemabdelmalak/demo/actions/runs/48377573066), [Docker 116](https://github.com/assemabdelmalak/demo/actions/runs/48377573072), [Lighthouse 38](https://github.com/assemabdelmalak/demo/actions/runs/48375768785)) | Done 2026-12-09, see §12; ADR-038 (T04.b section); the owner may still pick the other dish layout (PROGRESS) |
+| P2-T05 + P2-T06 Modifier groups, options, ingredients | ✅ CI green ([CI 165](https://github.com/assemabdelmalak/demo/actions/runs/48429243647), [Docker 122](https://github.com/assemabdelmalak/demo/actions/runs/48429243670), [Lighthouse 41](https://github.com/assemabdelmalak/demo/actions/runs/48429243777)) | Done 2026-12-09, see §12; ADR-038 (T05 and T06 section); migration `0010` |
+| P2-T07.a Allergen API and seed | ✅ CI green ([CI 171](https://github.com/assemabdelmalak/demo/actions/runs/48438287487), [Docker 128](https://github.com/assemabdelmalak/demo/actions/runs/48438287449), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.a section); no migration |
+| P2-T07.b Allergen tab, confirm modal, matrix | ✅ CI green ([CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288)) | Done 2026-12-10, see §12; ADR-039 (P2-T07.b section); migration `0011` |
+| P2-T08.a Snapshot builder, publish, public versions and preview, seed publishes v1 | ✅ CI green ([CI 191](https://github.com/assemabdelmalak/demo/actions/runs/48574935394), [Docker 148](https://github.com/assemabdelmalak/demo/actions/runs/48574935753)) | Done 2026-12-10, see §12; ADR-041 |
+| P2-T08.b Publish bar and dialog, versions, diner preview page | ✅ CI green ([CI 197](https://github.com/assemabdelmalak/demo/actions/runs/48634190661), [Docker 153](https://github.com/assemabdelmalak/demo/actions/runs/48634190639)) | Done 2026-12-10, see §12; ADR-041 (P2-T08.b section) |
+| P2-T09 Live availability | ✅ CI green ([CI 200](https://github.com/assemabdelmalak/demo/actions/runs/48639691541), [Docker 156](https://github.com/assemabdelmalak/demo/actions/runs/48639692019)) | Done 2026-12-10, see §12; ADR-042; migration `0012` |
+| P2-T10.a Tables, areas, QR SVG and PDF | ✅ CI green ([CI 206](https://github.com/assemabdelmalak/demo/actions/runs/48648229448), [Docker 162](https://github.com/assemabdelmalak/demo/actions/runs/48648229422)) | Done 2026-12-10, see §12; ADR-043; no migration |
+| P2-T10.b Tables screens and print dialog | ✅ CI green ([CI 210](https://github.com/assemabdelmalak/demo/actions/runs/48657278045), [Docker 166](https://github.com/assemabdelmalak/demo/actions/runs/48657277875)) | Done 2026-12-10, see §12; ADR-043 (P2-T10.b section); no migration |
+| P2-T11.a Team API: role change, removal, withdraw an invitation, a tablet's members | ✅ CI green ([CI 213](https://github.com/assemabdelmalak/demo/actions/runs/48661886148), [Docker 169](https://github.com/assemabdelmalak/demo/actions/runs/48661886433)) | Done 2026-12-10, see §12; ADR-044; no migration |
+| P2-T11.b Team screens, devices and the `/switch` page | ✅ CI green ([CI 220](https://github.com/assemabdelmalak/demo/actions/runs/48674175959), [Docker 176](https://github.com/assemabdelmalak/demo/actions/runs/48674175977)) | Done 2026-12-10, see §12; ADR-044 (screens section); no migration |
+| P2-T11.c Staff view after a PIN switch (the console must see the tablet's cookie) | ✅ CI green ([CI 224](https://github.com/assemabdelmalak/demo/actions/runs/48678438673), [Docker 180](https://github.com/assemabdelmalak/demo/actions/runs/48678438116)) | Done 2026-12-11, see §12; ADR-026 amendment (option 1); no migration |
+| Security review of Phase 2 | ✅ CI green ([CI 231](https://github.com/assemabdelmalak/demo/actions/runs/48682835916), [Docker 187](https://github.com/assemabdelmalak/demo/actions/runs/48682835907)) | Done 2026-12-11, see §12; report `docs/SECURITY_REVIEW_P2.md`; no migration |
+| Docs pass, acceptance audit, Phase 2 PR, Demo checkpoint P2 | ✅ CI green ([CI 236](https://github.com/assemabdelmalak/demo/actions/runs/48687817950), Docker green; CodeQL fix: [CI 239](https://github.com/assemabdelmalak/demo/actions/runs/48689679236), [Docker 195](https://github.com/assemabdelmalak/demo/actions/runs/48689679174) and [CodeQL 44](https://github.com/assemabdelmalak/demo/actions/runs/48689679265) green, no alerts) | Done 2026-12-11, see §12; audit `docs/ACCEPTANCE_P2.md`; [PR #3](https://github.com/assemabdelmalak/demo/pull/3) waits for the owner |
 
 ### Phase 1 tasks
 
@@ -81,31 +109,31 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-11-26, Phase 1 docs pass, head of the phase branch):** lint,
-typecheck, format and build pass. Unit tests: 851 (shared 524, api 110, config 62, console 50,
-ui 46, db 32, mail 10, worker 9, diner 6, api-client 2). Integration: api 124, db 52, worker 14,
-config 2 of 4 (the other 2 assert PostgreSQL 17 and pgvector and fail on the local PostgreSQL 16
-by design; green in CI). Playwright: 57 passed (en + ar, full stack, seeded twice). The seed's
-second run wrote 0 rows. CI and Docker green on the docs head (all four images under 250 MB).
+**Last verified numbers (2026-12-11, Phase 2 docs pass and PR):** lint, typecheck, format and
+build pass. Unit tests: 1492 (shared 805, console 297, api 125, ui 86, config 64, worker 48, db 37,
+diner 15, mail 10, storage 3, api-client 2). Integration: api 259, db 95, worker 28, storage 8,
+config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI
+only (the container could not download a browser). No new dependency, so the Docker images are
+unchanged in size. CI and Docker green on the code head.
 
 ---
 
 ## 3. Next up (in this order, one per session)
 
-Each has a detailed prompt in `docs/sessions/`; the universal prompt in §0 also works.
+Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
+are in `docs/plans/phase-02-plan.md`.
 
-1. **Phase 2 plan: start in plan mode** — `docs/sessions/06-phase-2-plan.md`. Create the Phase 2
-   branch (§4), summarise the phase goal and Demo checkpoint P2, list P2-T01…T11 with the files to
-   touch and the sub-task splits, list open questions with recommended defaults, write
-   `docs/plans/phase-02-plan.md` and wait for approval (CLAUDE §2.2). No code.
-2. **P2-T01 Restaurant settings** — the first Phase 2 task once the plan is approved; it settles
-   the shadcn/ui question first (ADR-020). Then one task per session, in plan order.
+1. **Owner: review and merge [PR #3](https://github.com/assemabdelmalak/demo/pull/3) (Demo
+   checkpoint P2).** Not a session task. Try the steps in `OWNER_CHECKLIST.md` §8 (or look at the
+   `demo-screens` pictures on the PR's CI run), then merge the PR or ask for changes. A session
+   that finds this item still open does nothing else and says so.
+2. **Phase 3 plan** (after the merge), one session in plan mode: write
+   `docs/plans/phase-03-plan.md` for the diner menu PWA from `docs/IMPLEMENTATION_PLAN.md` P3,
+   with its open questions for the owner, and stop for approval. Create `phase/03-diner-menu`
+   from `origin/master` once Phase 2 is merged.
 
-After Phase 1 the queue is the plan itself, task by task (titles from `IMPLEMENTATION_PLAN.md`):
+Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
-- **P2** settings · assets pipeline · categories · items editor · modifier groups · ingredients ·
-  allergen workflow · preview and publish · live availability · tables and QR printing · team
-  management (device and PIN screens go here).
 - **P3** routing and data · menu layout and theming · money formatting · dish sheet · search and
   filters · PWA and offline · analytics client · performance and accessibility pass.
 - **P4** device identity · join flow · realtime gateway · session state · draft items · shared
@@ -130,9 +158,9 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/02-restaurant-menu` for Phase 2. The Phase 2 plan
-  session creates it from `origin/master` (Phase 1 is merged there) and pushes it. Its PR goes to
-  `master` at the end of Phase 2. `phase/01-data-auth-tenancy` is finished: do not push to it.
+- **Phase branch (the shared truth):** `phase/02-restaurant-menu` for Phase 2, created from
+  `origin/master` on 2026-12-06. Its PR goes to `master` at the end of Phase 2.
+  `phase/01-data-auth-tenancy` is finished: do not push to it.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
 - **At the start of a session,** find the newest work. The session log (§12) names the branch
@@ -148,9 +176,15 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. PR #2 merged Phase 1 into `master` on 2026-12-06.
-  `phase/02-restaurant-menu` does not exist yet: the Phase 2 plan session creates it from
-  `origin/master`.
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to the Phase 2
+  docs pass (session branch `claude/p2-docs-pass-pr`, identical to it), and it is the head of
+  [PR #3](https://github.com/assemabdelmalak/demo/pull/3) to `master`. Push nothing more to it
+  unless the owner asks for changes on the PR.
+- **`master`'s copy of this file is out of date until PR #3 merges** (it still says "Phase 2
+  plan next" under a note that says so). A new session starts on `master`, so it must fetch and
+  read this file on `origin/phase/02-restaurant-menu` before choosing its task. The note was
+  removed on the phase branch in the merge of `master` (`053270c`), so it disappears when the PR
+  merges.
 
 ---
 
@@ -159,15 +193,18 @@ demo checkpoint (CLAUDE §2.5).
 ```bash
 git fetch origin && git checkout -B <your-branch> origin/<newest branch from §4>
 source infra/scripts/agent-env.sh        # Node 24, pnpm, Playwright's Chromium, TEST_* URLs
-infra/scripts/agent-services.sh          # local PostgreSQL 16 + Redis, dev database, .env
+infra/scripts/agent-services.sh          # local PostgreSQL 16, Redis, SeaweedFS (S3), dev database, .env
 pnpm install && pnpm db:migrate
 git status --short                       # anything uncommitted is unfinished work: read it first
 pnpm db:seed                             # optional: the demo restaurant (add --with-session for tables 5 and 9)
 ```
 
 - The cloud container has **no Docker**. `agent-services.sh` replaces `pnpm dev:infra`. Run it
-  again whenever Postgres or Redis is down (the container stops them when idle). It also appends
-  any variable `.env.example` gained to an existing `.env` (e.g. `DATABASE_URL_WORKER`).
+  again whenever Postgres, Redis or SeaweedFS is down (the container stops them when idle).
+  SeaweedFS serves S3 on `:9000` with the `radd-assets` and `radd-private` buckets; its binary is
+  taken once from the pinned image through the Docker registry and cached under
+  `~/.cache/radd-agent`. The script also appends any variable `.env.example` gained to an
+  existing `.env` (e.g. `DATABASE_URL_WORKER`).
 - A new shell loses the environment: `source infra/scripts/agent-env.sh` again.
 - On a normal developer machine with Docker, ignore both scripts and follow the README.
 
@@ -193,6 +230,11 @@ E2E_NO_WEBSERVER=1 E2E_API_URL=http://localhost:4000 pnpm test:e2e
 # stop every server you started before you finish
 ```
 
+`pkill -f next-server` stops the console **and** the diner (both run as `next-server`): after
+restarting one, start the other too, or every diner test fails. Find the console's top bar with
+`page.getByRole('banner')`; a bare `locator('header')` also matches the headers inside sheets and
+dialogs.
+
 **CI is the reference** (PostgreSQL 17, Valkey 8, Mailpit, Docker images under 250 MB). CI runs
 on every push, any branch. After pushing, check the runs with the GitHub tools; a task that
 depends on Docker is ✅ only when CI is green. Fix a red run before starting anything else.
@@ -211,7 +253,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0005` are applied). Never `drizzle-kit push`.
+  migration (`0000`–`0012` are applied; the next is `0013`). A generated migration may get
+  hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
+  `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
   live in `packages/db`. Inside a Drizzle `sql` template, columns render **without their table**:
   qualify by hand in correlated subqueries.
@@ -219,7 +263,13 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   (`recordIn` for the admin pool, `recordPlatform` for entries with no organisation); never pass
   secrets in `before`/`after` (a redaction list is only the backstop). **Realtime changes** go
   through `OutboxService.add(tx, ...)` in the same transaction, with rooms from `realtimeRooms`
-  (`@radd/shared`); never emit to Socket.IO directly. ADR-028, ADR-031.
+  (`@radd/shared`); never emit to Socket.IO directly. Each event type registers its payload
+  schema in `REALTIME_EVENT_PAYLOADS` (`packages/shared/src/realtime.ts`) and the producer
+  parses with it. ADR-028, ADR-031.
+- **A new `SECURITY DEFINER` function** goes in a new migration with a pinned `search_path`,
+  `REVOKE … FROM PUBLIC` and a grant to the one role that needs it, and is added to the catalogue
+  test and given its own grant test in `packages/db/src/rls.int.test.ts` (the list there is
+  exact).
 - **The worker reads `DATABASE_URL_WORKER`** (`app_worker`), not `DATABASE_URL`. A worker test
   without a database passes `outbox: false` to `WorkerModule.register`.
 - **Every API route declares a policy** (`@RequirePermission`, `@AuthenticatedOnly`, `@Public`,
@@ -231,7 +281,10 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   Check the installed types under `apps/api/node_modules/better-auth/dist` before using an API.
 - **Dependencies:** exact versions, at least 3 days old. After adding one to the API or worker,
   check the production install: `pnpm --filter @radd/api deploy --prod --legacy --ignore-scripts <dir> && du -sm <dir>`
-  (193 MB raw after P1-T06; the image prunes maps and types). `.pnpmfile.cjs` strips optional
+  (API 203 MB raw after P2-T02.a, of which the AWS SDK is about 37 MB; worker 152 MB raw after
+  P2-T02.b, of which sharp is about 22 MB and the AWS SDK about 36 MB; the images prune maps and
+  types). sharp's binaries come per platform: the lockfile must keep the `linuxmusl-x64` ones
+  for the Alpine images (the Docker job's health check loads sharp). `.pnpmfile.cjs` strips optional
   peers that drag dev tools in (Better Auth's frameworks, valibot's TypeScript).
 - **The seed** (`pnpm db:seed [--with-session]`, ADR-033) is the demo restaurant of
   `docs/SEED_DATA.md`; later safety tests and evals rely on its allergen statuses. Change
@@ -240,7 +293,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   `@radd/db/seed`. Rows are written only when they differ, so a second run must print "0 rows
   created, 0 updated" (CI checks it). A new tenant table the demo needs gets its rows in
   `rows.ts`, written through `upsertRows` inside the seed's `withTenant`. P2-T08 must make the
-  seed publish and set the restaurant live; P2-T02 must add the photos.
+  seed publish and set the restaurant live.
 - **CodeQL** runs only on pull requests, `master` and nightly, so a phase branch is first scanned
   when its PR opens. Sessions cannot read code-scanning alerts through the API: open the CodeQL
   run's `analyze` job log, step "List results in the log", for rule, file, line and message.
@@ -248,9 +301,30 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   password sign-in for 15 minutes, and one address gets at most 5 code emails an hour. A test that
   fails a password more than 9 times for one address, or asks one address for more than 5 codes,
   boots with `auth: { signInLockout: false }` or `codeRequestLimit: false`.
+- **Object storage** goes through `ObjectStorage` from `@radd/storage` (`OBJECT_STORAGE` in the
+  API), never the AWS SDK directly. Tests use `MemoryObjectStorage` (`createApp(env, { storage })`)
+  or a real SeaweedFS from `startSeaweedfs()` with a bucket of their own. Originals stay in the
+  private bucket; only the worker's processed variants go to the public one (ADR-040). An
+  asset is finished only by the worker, through `AssetsRepository.markReady` / `markFailed`,
+  which touch a `pending` row only (so a repeated job changes nothing).
 - **Docs stay truthful:** a deviation from a spec is fixed in that spec and explained in
   `docs/DECISIONS.md` in the same PR.
 - **Arabic and English:** every console string in both catalogues; check RTL, 360 px, keyboard.
+- **Console forms** validate with the shared zod schemas through `inputResolver`
+  (`apps/console/src/lib/form-resolver.ts`); a field's message is
+  `validation.<field>.<zod issue code>` in both catalogues (`useFieldMessage`), and API field
+  errors map back with `serverFieldErrors`. Numbers show Western digits in both languages
+  (`formatNumber`, `formatDateTime`); number inputs also accept Arabic-Indic digits
+  (`apps/console/src/lib/numbers.ts`). Saves use `useIdempotentMutation`. Read form values with
+  `useWatch`, not `watch()` (the React Compiler lint). ADR-047.
+- **Menu editing** (ADR-038): the rules live once in `packages/shared/src/menu/` and both the
+  API and the console use them; times use the one schedule schema (`menu/schedule.ts`). A save
+  that changes nothing writes and audits nothing. A list order is replaced whole and refused
+  with `409 ORDER_OUT_OF_DATE` when it is not exactly the live rows. Every drag in the console
+  also has Move up and Move down in the row's menu (WCAG 2.5.7). In a browser test, a keyboard
+  drag with dnd-kit must wait for the handle's `aria-pressed="true"` before pressing an arrow
+  (its key listener attaches a moment after Space), and the first arrow may only scroll the page
+  (see `e2e/console.menu.spec.ts`).
 - **The owner is not a developer.** Reports: plain language, what works and what does not first,
   no file dumps.
 
@@ -260,30 +334,50 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 |---|---|
 | Project rules | `CLAUDE.md` |
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
+| Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-034, all written) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
 | Permissions and the guard | `packages/shared/src/permissions.ts`, `apps/api/src/authz/*` |
 | Staff devices, PINs, PIN switch | `apps/api/src/staff/*`, `packages/db/src/staff-queries.ts`, `packages/db/src/repositories/staff-devices.ts` |
+| Team management (role change, removal, withdraw an invitation, a tablet's members) | `apps/api/src/organizations/members.{controller,service}.ts`, `withdraw` in `invitations.{controller,service}.ts`, `members` in `apps/api/src/staff/pin-switch.service.ts` and `staff-devices.controller.ts`; `packages/db/src/team-queries.ts`; DTOs `updateMemberSchema`, `memberChangeSchema` (`dto/organizations.ts`), `deviceMembersSchema` (`dto/staff.ts`); tests `apps/api/test/team.int.test.ts`, `packages/shared/src/dto/team.test.ts` |
+| Team screens and the tablet's PIN switch (console) | `apps/console/src/app/(owner)/r/[rid]/team/page.tsx`, `apps/console/src/components/team/*` (`team-editor.tsx`, `member-dialogs.tsx`, `device-dialogs.tsx`, `pin-switch.tsx`, `use-team-api.ts`, `use-remembered-device.ts`), `apps/console/src/app/(auth)/switch/page.tsx`; rules and forms in `apps/console/src/lib/team.ts` (tests `team.test.ts`); browser test `e2e/console.team.spec.ts` |
 | Super admin (`/v1/admin/orgs`, Bull Board) | `apps/api/src/admin/*`, `packages/db/src/admin-queries.ts` |
-| Organisations, invitations, restaurants | `apps/api/src/organizations/*`, `apps/api/src/restaurants/*` |
+| Organisations, invitations, restaurants | `apps/api/src/organizations/*`, `apps/api/src/restaurants/*`; settings rules in `packages/shared/src/dto/restaurants.ts`, `opening-hours.ts`, `theme.ts`; `packages/db/src/repositories/restaurants.ts` |
 | Audit log | `apps/api/src/audit/*` (`AuditService`, IP hash and redaction in `audit-state.ts`), `packages/db/src/audit-queries.ts` |
 | Outbox and realtime | `apps/api/src/outbox/*`, `packages/db/src/outbox-queries.ts`, `packages/shared/src/realtime.ts` (rooms, envelope), `packages/shared/src/realtime-publisher.ts` (Redis emitter), worker `apps/worker/src/outbox/*`, migration `packages/db/drizzle/0006_outbox_dispatch.sql` |
 | Mail | `packages/mail`; worker processor `apps/worker/src/processors/notify-email.processor.ts` |
+| Uploads (assets) | `packages/storage` (port, S3 and memory adapters); `apps/api/src/assets/*`, `apps/api/src/storage/storage.module.ts`; rules in `packages/shared/src/dto/assets.ts`; `packages/db/src/repositories/assets.ts`; tests `apps/api/test/assets.int.test.ts`, `packages/storage/src/s3.int.test.ts` |
+| Upload screen and pictures (console) | `apps/console/src/components/uploads/` (`image-upload.tsx`, `use-upload.ts`, `asset-picture.tsx`), `apps/console/src/lib/uploads.ts` (browser checks, upload and wait, problem messages), `apps/console/src/lib/images.ts`; logo and cover in `apps/console/src/components/settings/images-section.tsx`; attaching in `apps/api/src/assets/asset-images.service.ts`; tests `e2e/console.uploads.spec.ts`, `apps/api/test/restaurants.int.test.ts` |
+| Seed photos | `infra/seed-assets/` (generated by `pnpm --filter @radd/worker seed-photos`, code in `apps/worker/src/images/seed-photos.ts`), copied by `packages/db/src/seed/photos.ts` |
+| Image processing (worker) | `apps/worker/src/processors/image-process.processor.ts`, `apps/worker/src/images/` (`process-image.ts`: sharp settings, widths, thumbhash; `file-signature.ts`: byte checks), `apps/worker/src/storage/storage.module.ts`; tests `apps/worker/test/image-process.int.test.ts`, `packages/db/src/assets.int.test.ts` |
+| Allergen workflow (API) | rules `allAllergensSet`, `allergenConfirmationStands` in `packages/shared/src/allergens.ts`; DTOs `packages/shared/src/dto/allergens.ts`; `MenuAllergensRepository` and `reconcileAllergenConfirmation` in `packages/db/src/repositories/menu-allergens.ts`; `apps/api/src/menu/menu-allergens.{controller,service}.ts`, suggestion stub `allergen-suggestions.ts`; tests `apps/api/test/menu-allergens.int.test.ts`, `packages/db/src/repositories/menu-allergens.int.test.ts` |
+| Allergen screens (console) | drawer tab `apps/console/src/components/allergens/dish-allergens.tsx`, matrix `allergen-matrix.tsx` and page `apps/console/src/app/(owner)/r/[rid]/allergens/page.tsx`, shared dialog `confirm-allergens-dialog.tsx`, saving `use-allergen-saver.ts`, API hooks `use-allergens-api.ts`; screen logic `apps/console/src/lib/allergens.ts` (states, cycle, grid moves, refusal messages) and `basisChanges`/`basisDiffers` in `apps/console/src/lib/menu-items.ts`; icons `packages/ui/src/components/allergen-icons.tsx`; tests `apps/console/src/lib/allergens.test.ts`, `e2e/console.allergens.spec.ts` |
+| Publishing and preview (console) | bar `apps/console/src/components/publish/publish-bar.tsx` (on the menu and allergens pages), `publish-dialog.tsx`, `preview-dialog.tsx`, `publishing-sheet.tsx` (versions and open links), API hooks and the draft-changed middleware `use-publish-api.ts`; logic `apps/console/src/lib/publish.ts`, loader `publish.server.ts`; tests `apps/console/src/lib/publish.test.ts`, `e2e/console.publish.spec.ts` |
+| Live availability (86, public answer, event) | `apps/api/src/availability/live-availability.ts` (Valkey copy and generation, event), the switches in `apps/api/src/menu/menu-items.service.ts` and `modifier-groups.service.ts`, the public route in `apps/api/src/public/public-menu.controller.ts`; `packages/shared/src/menu/availability.ts` (contract, resolver), `isWithinSchedule` in `menu/schedule.ts`, the event in `realtime.ts`; `packages/db/src/public-availability-queries.ts`, migration `0012_public_availability.sql`; tests `apps/api/test/availability.int.test.ts` |
+| Tables, areas and QR codes (API, PDF) | tokens and URLs `packages/shared/src/tables.ts` (`generateQrToken` in `node.ts`), DTOs `packages/shared/src/dto/tables.ts`; `packages/db/src/repositories/dining.ts`; `apps/api/src/tables/*` (`qr-svg.ts`, `qr-pdf.ts`, fonts in `apps/api/assets/fonts/`); the logo's PNG copy `apps/worker/src/processors/logo-png.processor.ts`, `apps/worker/src/images/logo-png.ts`; tests `apps/api/test/tables.int.test.ts`, `apps/worker/test/image-process.int.test.ts` |
+| Tables screens (console) | `apps/console/src/app/(owner)/r/[rid]/tables/page.tsx`; `apps/console/src/components/tables/*` (grid `tables-editor.tsx`, `table-sheet.tsx`, `area-dialogs.tsx`, `table-dialogs.tsx`, `print-dialog.tsx`, `use-tables-api.ts`); rules `apps/console/src/lib/tables.ts` (+ `tables.server.ts`, `tables.test.ts`); the tent's fixed words `TENT_TEXT` in `packages/shared/src/tables.ts`; E2E `e2e/console.tables.spec.ts` |
+| Menu preview page (diner) | `apps/diner/src/app/preview/[token]/page.tsx`, logic `apps/diner/src/lib/preview.ts`, headers `PREVIEW_HEADERS` in `apps/diner/next.config.ts`; tests `apps/diner/src/lib/preview.test.ts`, `src/next-config.test.ts` |
+| Menu editor: categories and kitchen stations | rules and schedule `packages/shared/src/menu/`, DTOs `packages/shared/src/dto/menu.ts`; `packages/db/src/repositories/menu-categories.ts`, `kitchen-stations.ts`; `apps/api/src/menu/*`; console page `apps/console/src/app/(owner)/r/[rid]/menu/page.tsx`, components `apps/console/src/components/menu/`, form logic `apps/console/src/lib/menu-categories.ts`; tests `apps/api/test/menu.int.test.ts`, `e2e/console.menu.spec.ts` |
+| Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
 | Browser tests | `e2e/*.spec.ts` (shared console helpers in `e2e/console-helpers.ts`; seeded roles in `console.roles.spec.ts`), `playwright.config.ts` |
 | Phase 1 security review (findings, requests, real outputs) | `docs/SECURITY_REVIEW_P1.md` |
 | Phase 1 demo screens (en, ar) | `docs/demo/phase-01/` |
-| Per-session prompts | `docs/sessions/` (06 is the Phase 2 plan) |
-| Agent setup without Docker | `infra/scripts/agent-env.sh`, `infra/scripts/agent-services.sh`, `infra/scripts/mail-catcher.mjs` |
+| Phase 2 acceptance audit (every plan line checked) | `docs/ACCEPTANCE_P2.md` |
+| Phase 2 demo screens | made by CI on every pull request: `e2e/console.demo.spec.ts` (`@demo-screens`), artifact `demo-screens` on the PR's CI run, 14 days |
+| Per-session prompts | `docs/sessions/` (01–06, done; from P2-T01 on the universal prompt in §0 is enough) |
+| Agent setup without Docker | `infra/scripts/agent-env.sh`, `infra/scripts/agent-services.sh` (PostgreSQL, Redis, SeaweedFS), `infra/scripts/mail-catcher.mjs` |
 
 ## 9. Docs debt (clear it in the task that touches the area)
 
-- None. The Phase 1 docs pass (2026-11-26) wrote ADR-023 to ADR-027, ADR-029, ADR-030 and
+- ~~The authorisation matrix had no rows for the P2-T05 and T06 routes~~ (added in the security
+  review of Phase 2, which also made the matrix fail when any route lacks a row).
+- The Phase 1 docs pass (2026-11-26) wrote ADR-023 to ADR-027, ADR-029, ADR-030 and
   ADR-032, the missing PROGRESS rows, and the API.md, ARCHITECTURE, DATA_MODEL, DEPLOYMENT,
   IMPLEMENTATION_PLAN, CLAUDE §5 and OWNER_CHECKLIST corrections. Add here anything a session
   leaves undone.
@@ -300,8 +394,6 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 - No browser coverage yet for turning two-factor off. (The staff and kitchen shells are covered
   since P1-T08 by `e2e/console.roles.spec.ts`.)
 - **New in P1-T06:**
-  - The console has no screens yet for devices, PINs or the PIN switch (P2-T11 team management);
-    the API is complete and tested.
   - A super admin whose TOTP check is older than 12 hours must sign out and in again; there is no
     "confirm with your code" step-up page in the console yet.
   - Bull Board's page loads its font from Google Fonts, so an admin's browser contacts Google
@@ -347,10 +439,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **L1:** `/v1/auth/list-sessions` returns the user's other sessions with raw tokens (a full
     session only since F1); disable it or strip `token` before a sessions screen exists.
   - **L2:** `user.image` accepts any string, `javascript:` URLs included; validate before a
-    screen shows it.
-  - **L3:** our own `/v1/*` writes do not check `Origin`; CSRF protection rests on SameSite=Lax
-    and every write needing JSON or `Idempotency-Key` (preflight). Add an Origin check on
-    cookie-authenticated writes, since `m.` and `cdn.` share the cookie's site.
+    screen shows it. The Phase 2 team list shows initials only (ADR-044).
+  - **L3 is fixed** (P2-T01.a, ADR-045): cookie-carrying writes need an allowed `Origin` by
+    path, and Better Auth and CORS no longer trust the diner origin.
   - **L4/L5:** rate limits trust `CLIENT_IP_HEADER` (hold the Cloudflare-only firewall rule;
     Tunnel or Authenticated Origin Pulls in P10) and give each IPv6 /64 its own bucket.
   - **L6:** the seed refuses `APP_ENV=production` but does not look at the target database; a local
@@ -366,21 +457,393 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - `docs/demo/phase-NN/` holds review screenshots in the repository (about 0.7 MB per phase).
 
 - **New on 2026-12-06:**
-  - `pnpm audit` still lists 18 moderate and 1 low advisories (esbuild, glob, js-yaml, minimatch,
-    next); the CI gate stops at high, so they do not fail CI. Renovate is not installed, so
-    nothing updates dependencies automatically: new advisories turn the `audit` job red without
-    warning (as on 2026-12-06). Review the moderates early in Phase 2.
+  - Renovate is not installed, so nothing updates dependencies automatically: new advisories
+    turn the `audit` job red without warning (as on 2026-12-06).
   - Override `'engine.io-client>ws': 8.23.1` in `pnpm-workspace.yaml`: drop it once
     engine.io-client allows `ws` >= 8.23.
+
+- **New in P2-T01.a:**
+  - `pnpm audit` lists 5 moderate advisories with no fixed release reachable, all in test or
+    build tools and never in an image: `esbuild` 0.18.20 inside `drizzle-kit` 0.31.11 (the
+    latest; the advisory is about esbuild's dev server, which drizzle-kit never starts), and
+    `glob` 10.5.0 with `minimatch` 9.0.9 inside `testcontainers` 12.2.2 (the latest; it still
+    uses `archiver` 7). The CI gate stops at high. Recheck when either package updates.
+  - The Sentry SDKs moved from 11.8 to 11.23 to clear a build-time advisory. No DSN is set
+    yet, so error reporting to a real Sentry project is untested until the owner creates one (§11).
+  - Pages under `/r/[rid]` that load data must call `requireRestaurant(rid)` themselves: Next.js
+    renders a layout and its page in parallel, so the layout's check does not guard the page's
+    own fetches (ADR-036). The API still answers 404 for another organisation's restaurant.
+  - The restaurant list is read as one page of 100; an organisation with more would need a
+    paged switcher. Staff and kitchen shells are not scoped to a restaurant yet.
+  - Anything that calls the API with a cookie must send `Origin` (ADR-045): the diner's
+    server-side client in P3, scripts using `curl`, and the P4 `/staff` socket handshake, which
+    must check it too (P4-T03).
+  - One local `pnpm test` run stopped after 6 of 16 tasks without showing a failure; the next
+    three runs and CI passed. Watch for a flaky unit test.
+
+- **New in P2-T01.b:**
+  - A restaurant that needs a second slug change needs support, and no tool for it exists yet
+    (a super-admin action, later; ADR-037).
+  - `restaurant.settings_changed` reaches Valkey, but nothing listens until the diner client
+    (P3) and the gateway (P4). Settings other than the exchange rate send no event at all: they
+    reach diners at the next publish (P2-T08).
+  - The OpenAPI patterns for the WhatsApp number and Instagram handle describe the stored form;
+    the API also accepts spaces, brackets and a leading `@`, which it removes. A client that
+    validated against the OpenAPI pattern would be stricter than the API.
+  - Any owner or manager can ask whether a slug exists in any organisation (one boolean, no
+    owner; slugs of live restaurants are public anyway). It is limited only by the per-actor
+    rate limit.
+
+- **New in P2-T01.c:**
+  - ~~The settings page has no "unsaved changes" warning~~ (done in P2-T04.b; Back is still not
+    caught, see the P2-T04.b list).
+  - `require_staff_approval` is not shown in the console and keeps its stored value; Phase 4
+    (GROUP_ORDERING) must decide whether it adds anything to the ordering mode (ADR-047).
+  - Radix's hidden form inputs are kept on the page in Arabic by a global rule in
+    `packages/ui/src/styles/tokens.css` that targets their markup (a button with a radio,
+    checkbox or switch role followed by an `aria-hidden` input). A Radix upgrade that changes
+    that markup brings the sideways scroll back; the 360 px Arabic journey
+    (`e2e/console.settings.spec.ts`) would catch it.
+  - CI 133 (a docs-only commit) failed once in `apps/worker/test/worker.int.test.ts`: an ioredis
+    client logged connection errors after the test's Valkey stopped, and Vitest reported the log
+    during teardown. CI 132 and 135 passed on the same test. If it recurs, find the client that
+    outlives `afterAll` (one of the workers the drain test starts) and close it.
+
+- **New in P2-T02.a:**
+  - Abandoned uploads (a presign never completed, or a refused upload never retried) leave
+    `pending` asset rows and `uploads/` objects in the private bucket. Nothing deletes them yet;
+    add a cleanup to `db.maintenance` (older than a day, still pending).
+  - `POST /v1/assets/{id}/complete` calls storage (a HEAD, sometimes a DELETE) while its request
+    holds a database transaction, for up to the S3 timeouts (3 s connect, 30 s request). Fine at
+    current volume; move the storage calls out of the transaction if uploads become frequent.
+  - Whether R2 refuses a PUT of another size or type than presigned is untested (SeaweedFS does).
+    The API reads the object back either way; check once on the real R2 (DEPLOYMENT §3).
+  - (The CSV type and the expired-link replay are handled by the console since P2-T02.c: it
+    declares a CSV's type from its extension and uses new keys for every upload attempt.)
+- **New in P2-T02.b:**
+  - Originals stay in the private bucket with their metadata, phone location included, until an
+    asset can be deleted (nothing deletes assets yet). Only re-encoded pixels are public.
+  - Image work is CPU-heavy: a 12 MP photo takes about 1.2 s and `image.process` runs 4 at a
+    time, which can slow other jobs on a small server during a big upload. Watch it when real
+    restaurants upload whole menus; lower the concurrency or give images their own worker.
+  - A job that fails three times (storage or database down) marks the asset `failed` with
+    `processing_failed`; the owner must upload again. A job lost entirely (Valkey data lost)
+    leaves its asset `pending` with nothing to finish it; the `db.maintenance` cleanup above
+    should also requeue or fail assets pending for over an hour.
+  - Motion photos (a short video after the JPEG) are accepted; the video stays in the private
+    original and is never published (ADR-040).
+  - Image sizes are getting close to the 250 MB limit: the worker is 219 MB with sharp (was
+    197 MB) and the API 234 MB. A new dependency in either needs its size checked first (§7).
+- **New in P2-T02.c:**
+  - Replacing or removing a logo or cover leaves the old file and its six sizes in storage,
+    unused. Nothing deletes assets yet; the asset-deletion work must also refuse (or detach) an
+    image still attached to a restaurant or dish. Until then a deleted image simply reads as
+    `null`.
+  - The console stops waiting after about 90 seconds and shows "still preparing" with "Check
+    again". If the worker is down the asset stays `pending` (the `db.maintenance` item above).
+  - The seed photos are drawn by code and committed. Regenerating them with another sharp or
+    libvips version changes their bytes, so the next seed run copies them again and updates
+    their two rows once; that is expected, not a bug.
+  - The browser tests' accessibility check now waits for finite animations to end before it
+    measures colours (a colour caught mid-fade failed once). A long animation would slow every
+    check; keep UI transitions short.
+
+- **New in P2-T03:**
+  - Deleting a kitchen station removes it for good and clears it from every category and dish
+    (ADR-038). Harmless now, but when P4 sends orders to the kitchen, a ticket must keep the
+    station's ID and name as they were, or this must become a soft delete, so a deleted station
+    never breaks an open ticket.
+  - ~~Still no "unsaved changes" warning~~ (done in P2-T04.b for the category sheet, the dish
+    drawer and settings).
+  - ~~The demo restaurant enables French~~: French is off for the demo since 2026-12-09
+    (owner); it is still supported for any restaurant.
+  - Category changes reach diners only at the next publish (P2-T08); the menu page says so.
+  - The keyboard-drag browser test depends on dnd-kit's timing (§7). A dnd-kit upgrade that
+    changes it would show up as that test failing in Arabic first.
+
+- **New in P2-T04.a:**
+  - `reconcileAllergenConfirmation` protects only the writes that call it. T05 to T07, import
+    (P6) and translation jobs must call it on every change to a description, ingredient, attached
+    group, option impact, status or note. The snapshot rule of ADR-039 is the backstop: since
+    P2-T08.a every publish re-checks each dish's fingerprint and publishes a stale
+    confirmation as 14 × `unknown`.
+  - A new kind of data that a confirmation vouches for needs a line in the canonical form
+    (`allergenBasisCanonical`), a `format` bump (which asks for every confirmation again) and a
+    row in `menu-allergens.int.test.ts`.
+  - The API's `400` gives a field path and an English message, not the rule's `code`; the
+    console must run the shared rules itself to show translated messages (T04.b).
+  - Saving a dish's sizes, moving dishes and numbering positions take a lock on the restaurant
+    row, so two owners saving at the same moment wait for each other (milliseconds). Fine at
+    our scale; watch it if a restaurant has many editors.
+  - The draft menu returns every dish with its photo links in one response: a few hundred
+    kilobytes for a menu of several hundred dishes. Trim or page it if a pilot menu is huge.
+  - The 86 switch writes the database and the audit only. Diners see it after T08 (publish) and
+    T09 (live availability).
+  - After the container restarts, the local services stop: integration tests then fail by the
+    hundred with `ECONNREFUSED 127.0.0.1:6398`. Run `infra/scripts/agent-services.sh` again (§5).
+
+- **New in P2-T04.b:**
+  - The "unsaved changes" guard does not catch the browser's Back and Forward buttons (the
+    Next.js App Router has no way to hold them) or a navigation started by code. Sheets, links
+    inside the console, reloads and closing the tab are covered (ADR-038).
+  - A dish photo uploads as soon as it is picked but is attached only on Save; a photo picked and
+    then discarded stays in storage unattached, like a replaced logo (the asset clean-up above).
+  - Quick edit in the dish list changes the name in one language (the console's, if the
+    restaurant shows it, else the default); other languages are edited in the drawer.
+  - ~~Every seeded dish shows "No French name"~~: French is off for the demo (owner,
+    2026-12-09).
+  - Buttons now take their hover colour from `--primary-hover`, which `themeCssVariables` computes
+    for any owner colour. A new place that sets `--primary` (a new theme or preset) must set
+    `--primary-hover` too, or hover falls back to the Zaatar green; `theme.test.ts` checks the
+    values written in the stylesheets.
+  - The 360 px Arabic dish journey takes about 6 s alone but up to a minute when four browser
+    tests run at once on a slow machine (its timeout is 4 minutes). If it times out in CI, look
+    at the machine's load before suspecting the code.
+  - The editor holds the whole draft (every dish) in the page; fine for a menu of a few hundred
+    dishes, as the draft risk above says.
+
+- **New in P2-T05 and P2-T06:**
+  - An option can be marked unavailable (the switch arrives in P2-T09), which can leave a
+    required group with fewer available options than diners must pick. Saving cannot see it;
+    publishing (P2-T08) should warn (ADR-038 consequences).
+  - Ingredients removed from a dish are deleted, not soft-deleted: nothing names them yet. When
+    P4 lets diners say "no onions", an order line must keep the ingredient's name as it was, or
+    this must become a soft delete.
+  - Rows inside the drawers move with up and down buttons, not dragging (ADR-038). Fine for
+    short lists; revisit if owners build groups with many options.
+  - In the console, Escape first closes a message that has just appeared (such as "Allergens of
+    … confirmed"), then the drawer, because the newest layer closes first. A second Escape, the
+    × or Cancel closes the drawer.
+  - The draft menu now also carries every group with its options: the same size caveat as the
+    dishes (P2-T04.a above).
+
+- **New in P2-T07.a:**
+  - Every allergen edit and confirmation takes the restaurant's menu lock, so two people editing
+    allergens of different dishes in one restaurant wait for each other for a few milliseconds
+    (ADR-039). Fine for one restaurant's owners; watch it if a matrix bulk set over hundreds of
+    dishes feels slow.
+  - `POST …/allergens/suggest` answers at once and suggests nothing until P6-T05 brings AI
+    suggestions; P6-T05 decides whether they run as a background job (ADR-039 deviation).
+  - Staff and kitchen accounts cannot read working allergen statuses (they need
+    `allergens.edit`); they will see allergen facts only on the published menu (PROGRESS
+    "Needs owner").
+  - ~~The authorisation matrix still lacks rows for the P2-T05 and T06 routes~~ (added in the
+    security review of Phase 2).
+  - `apps/worker/test/worker.int.test.ts` ("does not retry a job whose payload is invalid") failed
+    once locally while every integration suite ran at once (`captureException` called twice);
+    it passed three runs alone and in CI 170. Likely a late report from the retry test before it
+    under load. If it recurs in CI, make that test wait for the earlier job's report before
+    clearing the mock.
+
+- **New in P2-T07.b:**
+  - Allergen statuses save as they are tapped, with no Save button (ADR-039, §11 item 11); a
+    stray tap is saved too. It never confirms anything, and a never-chosen matrix cell becomes
+    "Contains" first, never "Not present".
+  - The matrix loads every dish at once and draws 14 buttons per dish, with no paging or
+    virtual scrolling: fine for a menu of a few hundred dishes, slow beyond. Dishes are in menu
+    order without category headings.
+  - Two people changing the same allergen of the same dish at once: the later save wins, and
+    each screen shows the server's answer once its own saves have answered. A confirmation
+    can never cover a status its confirmer did not see (the fingerprint check of T07.a).
+  - Every allergen save moves the dish's `content_version`, so the console cannot use it to
+    spot someone else's edit; the drawer compares the recipe itself when Confirm is pressed
+    (`basisDiffers`). A new kind of basis data needs a line there as well as in the canonical
+    form (ADR-039 consequences).
+  - The browser test covers one dish; the matrix with many dishes, bulk set across batches of
+    500 and the "someone else changed it" path are covered by unit tests only.
+  - A session's unpushed commits are lost when it stops: the first T07.b session hit its usage
+    limit after pushing the code but before its last fix and the docs; this session redid
+    both from its transcript. Push after every commit, not only at the end.
+
+- **New in P2-T08.b:**
+  - The bar learns about edits from the console's own requests (a middleware marks it stale
+    after any write to the restaurant's menu routes). An edit made in another tab or by another
+    person shows when the page regains focus or the Publish dialog opens, not at once; the API
+    refuses a publish that has become empty or unchanged, so nothing wrong can be published.
+  - A new write route under `/v1/restaurants/{rid}/` that does not change the menu (like the
+    exchange rate) must be added to the exceptions in `changesDraft` (`apps/console/src/lib/publish.ts`),
+    or it merely refreshes the bar for nothing.
+  - Opening the Preview dialog always makes a new link (it is cheap and ends in an hour), so
+    opening it 20 times within an hour reaches the limit; the message says to cancel one.
+  - The diner preview is a plain list in the reader's language with the kitchen footer once at
+    the top; the real layout (P3-T02) must keep the AS §4 rules the list follows. There is no
+    Call staff button yet (P4).
+  - The Playwright browser could not be downloaded in this container (blocked), so the new
+    browser test ran only in CI. The next session should try `pnpm exec playwright install
+    chromium` again if `agent-env.sh` finds no browser.
+- **New in P2-T08.a:**
+  - Every publish logs a warning ("diner revalidation refused" or "failed") until the diner's
+    `/api/revalidate` route exists (P3). Nothing breaks: the publish has committed by then,
+    the call gives up after 2 s, and the diner app reads no published menu yet.
+  - The pointer key `menu:{rid}:pointer` is cleared after each publish but nothing reads it yet
+    (the diner's resolver comes in P3). The CDN purge of ADR-033 is not built either (P3).
+  - A publish with nothing changed is refused (`409 NOTHING_TO_PUBLISH`, the owner's decision).
+    "Nothing changed" compares what diners would get (the snapshot's hash), so a change that
+    was undone leaves nothing to publish; a re-confirmation counts, as the snapshot carries
+    each dish's confirmation date.
+  - An older version answers `410 GONE` with the current number, and the diner (P3) must
+    follow it to the current version rather than show an error. Already an owner item
+    (`docs/PROGRESS.md` "Needs owner").
+  - The preview token is a credential: anyone with the link sees the draft for an hour, until
+    an owner or manager cancels it (the owner's decision). Its path is masked in logs; the page
+    will send no referrer. The list of open links lives only in Valkey: if Valkey is emptied,
+    the links stop working too, so nothing is left that cannot be cancelled.
+  - A publish holds the restaurant row's lock while it reads the whole draft, so a second
+    publish, and the menu edits that take the same lock (ADR-038), wait for it. That takes
+    milliseconds for a menu of a few hundred dishes; measure it in the P3 load tests.
+  - Unavailable options in a required group are not warned about yet. The plan's P2-T09 text
+    does not include it (ADR-038 hoped for it in P2-T08), so it is still open: see the P2-T09
+    list.
+
+- **New in P2-T09:**
+  - Nothing listens to `menu.availability_changed` yet: the gateway is P4-T03 and the diner
+    page P3. "An 86 shows on a diner page within 2 s" can only be checked then.
+  - A required group whose available options are fewer than diners must pick is not warned
+    about anywhere (publish or the 86 switch); with options switched off, diners could be
+    unable to order the dish. Decide in P3 or P4 (the dish sheet) whether the diner hides
+    such a dish or the console warns.
+  - The public availability route reads Postgres on every miss of its 15 s Valkey copy and
+    has no rate limit of its own beyond the global one; measure in the P3 load tests.
+  - If Valkey loses `avail:{rid}:gen` while a copy survives, a copy could match a restarted
+    counter for up to 15 s.
+  - The test listens on the Socket.IO adapter's channel instead of a real Socket.IO server
+    (adding `socket.io` to the API is P4-T03's install). P4-T03 should add a test through the
+    real gateway.
+
+- **New in P2-T10.b:**
+  - The print dialog's preview is drawn in the browser from the same words and layout as the PDF
+    (`TENT_TEXT` is shared), but not by the PDF library, so spacing can differ a little from the
+    printed tent; the PDF is the reference.
+  - A logo attached in the last few minutes may print only from the next print (P2-T10.a); the
+    print dialog now says so instead of asking for the PDF in advance.
+  - Table labels are not limited to Arabic and Latin letters, so a label in another script still
+    prints as empty boxes on the tent (P2-T10.a list below).
+  - The table cards draw their QR codes in the browser (`uqr`, same settings as the SVG route);
+    only "Download QR code (SVG)" asks the API. A change to the code's settings must be made in
+    both places.
+  - The made-up QR token in `apps/console/src/lib/tables.test.ts` is allowlisted in
+    `.gitleaks.toml` (gitleaks saw it as a key).
+
+- **New in P2-T10.a:**
+  - The Phase 4 join must lock the table row (`select … for update` on `dining_tables`) before it
+    opens a session; deleting or deactivating a table takes that lock to refuse a live session,
+    and without it the two can cross.
+  - A logo attached before this task gets its PNG copy at the first print, so its first tents
+    print without the logo. P2-T10.b's print preview could ask for the PDF once in advance, or
+    say "the logo appears on the next print".
+  - The tent's short address comes from `DINER_PUBLIC_URL`; real tents wait for the product name
+    and domain (§11 item 4). Printed codes stop working if that address changes.
+  - The PDF's fonts are Fontsource's static subsets of Readex Pro (Arabic and Latin). A table
+    label or restaurant name in another script (Cyrillic, CJK, emoji) prints as empty boxes;
+    labels could be limited to Arabic and Latin in P2-T10.b if that matters.
+  - Up to 200 tents are drawn in the request, about 1.3 s; P10's load test should include a print.
+  - The API image is 241 MB of 250. Its Dockerfile deletes files of the PDF library it never
+    loads; a new API dependency needs its size checked first (§7).
+  - The QR token alphabet is allowlisted in `.gitleaks.toml` (gitleaks saw a 58-character
+    constant as a key).
+
+- **New in P2-T11.a:**
+  - An owner can be neither changed nor removed (only an ownership transfer will, not built
+    yet). An organisation whose owner leaves the business needs a super admin today.
+  - `GET /v1/staff-devices/{id}/members` is public (with the device cookie) and has no rate
+    limit of its own beyond the global one. Reviewed in the security review of Phase 2: the
+    global limit now counts per tablet (M1 there), which is enough for a list of names.
+  - The phone run of the allergens browser journey (`e2e/console.allergens.spec.ts:75`) failed
+    once in CI 213 and passed on its retry, with no console change in this task. If it recurs,
+    look at its waits before the matrix step.
+  - Removing a member deletes their sessions whose active organisation is this one. A session
+    that had switched to another organisation keeps working there, as intended; if they switch
+    back, the guard answers `403 NOT_A_MEMBER`.
+- **New in P2-T11.b:**
+  - ~~After the right PIN the tablet lands on the sign-in page, not the staff view~~ (fixed in
+    P2-T11.c). The console renders pages on its server, which never gets the tablet's cookie,
+    and the API rightly refuses a PIN session without it. Nothing is lost: tablets are not used
+    for real before Phase 4.
+  - A tablet remembers which device it is in `localStorage` (its cookie is HttpOnly on the API
+    host, so no page can read it). Clearing the browser's site data forgets the ID while the
+    cookie may stay; a manager then registers the tablet again and removes the old entry.
+  - The Playwright browser could not be downloaded in this container again, so the team journey
+    ran only in CI.
+  - Staff who sign in with their own password see no "Switch person" item; it shows only in a
+    PIN session, where it opens `/switch`.
+  - The en/ar message files for this task were committed together with the browser test
+    (`2c88af9`) because the commit message checker refused the separate commit's wording.
+- **New in P2-T11.c:**
+  - **Client IP behind the console's relay.** The tablet's register, members and switch calls now
+    reach the API through the console, so the API sees the console as the caller. The console
+    passes on `CLIENT_IP_HEADER` (set it on the console too), but behind Cloudflare that header
+    survives only if the console calls the API without another Cloudflare hop (an internal
+    address; today `API_PUBLIC_URL` is used). Until then the members list and the switch of a
+    tablet nobody is signed in to share the console's 300-a-minute bucket, so one busy caller could
+    slow every tablet's switch screen. The switch's own limits (per device, per PIN) are unchanged.
+    The console's server-side rendering already sends anonymous `/v1/me` calls from its own
+    address the same way (sign-in pages). **Resolved in the security review of Phase 2** (M1):
+    a signed-out tablet is now counted as itself, and the console no longer calls `/v1/me` for a
+    visitor without a session cookie. An internal API address (P10) is still better for the
+    client IP of everything else (L4 there).
+  - **P4 must send a tablet's browser calls through the console too.** The device cookie is now
+    only on the console's host. Anything a PIN session's browser calls on the API host directly
+    (the live floor, the kitchen display, the `/staff` socket) arrives without it, and the API
+    ignores the PIN session there. Use the same relay or route those calls through the console.
+  - A tablet registered before P2-T11.c keeps a cookie on the API host only: register it again.
+  - Over plain HTTP (local) the device cookie is now on `Path=/`, and plain-HTTP cookies ignore the
+    port, so the diner and the API on `localhost` receive it too. Staging and production keep it
+    on the console's host (`__Host-`).
+  - The Playwright browser could not be downloaded here again; the tablet journey ran only in CI.
+    The switch was checked by hand against the built API and console with `curl` (staff view
+    opens after the PIN; the same sign-in without the device cookie is sent to sign-in; a
+    cross-origin switch through the relay answers 403; a bad device ID answers 404).
+
+- **New in the security review of Phase 2** (details in `docs/SECURITY_REVIEW_P2.md`):
+  - L4: the console relay trusts the client-IP header it receives, as the API does (Phase 1 L4);
+    the firewall rule or Cloudflare Tunnel and an internal API address close it in P10.
+  - L5: the QR PDF is drawn inside the API process (about 1.3 s of CPU for 200 tents), limited
+    only by the 300-a-minute per-user limit. Give it a small limit of its own, or draw it in the
+    worker, once P10's load test measures it.
+  - L6: script injection on the console could try PINs through the relay with the tablet's
+    cookie, bounded by the PIN limits. Keep user text out of `dangerouslySetInnerHTML`.
+  - L7: when P3 builds the diner's `/api/revalidate`, it must refuse a missing secret, compare it
+    in constant time and accept only POST.
+  - L8: the public availability route's Postgres reads (already in the P2-T09 list) belong in
+    the P3 load test.
+  - The matrix test now fails when a route has no row. A new route needs its row in the same
+    commit; only `/__test` routes and `/v1/admin/*` (tested in `admin.int.test.ts`) are left out.
+  - The Playwright browser could not be downloaded here again; browser tests ran only in CI.
 
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Phase 2 plan:** approve or change it when the Phase 2 plan session presents it. Before P2-T01
-  the plan needs the shadcn/ui answer (allow `ui.shadcn.com` for the agent, or keep hand-made
-  components, ADR-020).
+- **Review and merge [PR #3](https://github.com/assemabdelmalak/demo/pull/3) (Phase 2):** the
+  steps to try are in `OWNER_CHECKLIST.md` §8; the screen pictures are the `demo-screens` file
+  on the PR's CI run. Merging is yours; the next session writes the Phase 3 plan.
+
+- **When you deploy staging or production:** set `CLIENT_IP_HEADER=cf-connecting-ip` on the
+  console as well as the API (new in P2-T11.c, DEPLOYMENT §4).
+
+- **Phase 2 decisions (approved plan, "Open questions"):** work goes ahead on these defaults; say
+  if you want a different choice, ideally before the task named.
+  1. Console components: hand-made in shadcn's style; you do nothing (P2-T01.a).
+  2. New restaurants default to "diners order, staff approve" (applied in P2-T01.b).
+  3. LBP prices for new restaurants rounded to the nearest 5,000 (applied in P2-T01.b).
+  4. Product name and domain: needed before tents are printed for real tables. The tents can be
+     printed now (P2-T10.a), so print only test tents until the address is final.
+  5. Old menu versions answer "gone" with the new number, never served again (P2-T08).
+  6. A "free" tag allows a price of 0 (P2-T04).
+  7. Seed photos: two placeholders drawn by code are in (P2-T02.c, hummus and knefeh); send two
+     real dish photos if you want them instead.
+  8. Kitchen stations are managed in their own section on the menu page, not inside the
+     category's station picker as the plan said (ADR-038, P2-T03). Say if you want them back in
+     the picker.
+  9. A dish's allergens can be confirmed before the allergens its options add are confirmed;
+     each option is confirmed on its own and diners see an unconfirmed one as "not confirmed"
+     (ADR-039, P2-T07.a). Say if a dish should wait for its options.
+  10. Only owners and managers can see allergen statuses that are not yet published; staff
+      and kitchen see them on the published menu (ADR-039, P2-T07.a).
+  11. Allergen choices save as soon as they are tapped, in the dish drawer and in the matrix;
+      there is no Save button for them. Confirming stays a separate step with its checkbox
+      (ADR-039, P2-T07.b). Say if you want a Save button on the Allergens tab.
 - **Seed decisions (ADR-033), say if you want them changed:** the side (fries, salad) and sugar
   options are seeded with their allergen impact **not confirmed** (SEED_DATA confirms only the
   protein and bread options), so diners will see "allergen impact not confirmed" on them; the local
@@ -389,14 +852,685 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   `docs/sessions/` already include it).
 - Repository visibility (public vs private), the licence text, branch protection on `master`,
   GHCR package visibility, the Renovate app.
-- Sentry projects, a native-speaker review of the Arabic copy, Node 26 timing, and the shadcn
-  registry host (before Phase 2).
-- From Phase 2 on: product name and domain, pricing, default ordering mode, LBP rounding, pilot
-  restaurants (`OWNER_CHECKLIST.md` §1).
+- Sentry projects, a native-speaker review of the Arabic copy (Phase 2 adds many console
+  strings), Node 26 timing.
+- Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-11 — Phase 2 docs pass, acceptance audit, PR #3 · branch `claude/p2-docs-pass-pr`
+- **Result:** [PR #3](https://github.com/assemabdelmalak/demo/pull/3) from
+  `phase/02-restaurant-menu` to `master` is open for the owner; not merged.
+- **Acceptance audit** (`docs/ACCEPTANCE_P2.md`, `4de9fd0`): 70 plan lines checked against the
+  code: 60 met, 7 met differently with a recorded decision (HEIC, stations section, options saved
+  with their group, stricter allergen invalidation, publish in the request, preview token, old
+  version 410), 3 later (machine-translation badge → P6-T04, the diner's 2-second check → P3/P4,
+  the 40 cm scan → owner).
+- **Docs** (`cae36e1`): API.md (Phase 2 error codes, rate-limit rows), ARCHITECTURE (console as
+  built, `/switch` relay, packages), DATA_MODEL (helper functions of migrations 0007 and 0012,
+  410 for old versions), ALLERGEN_SAFETY §3 as built, IMPLEMENTATION_PLAN as-built notes,
+  UX_SPEC §7 as built, ADR-038 status, OWNER_CHECKLIST §1 and the §8 Phase 2 script.
+- **Demo screens** (`f3bf978`): `e2e/console.demo.spec.ts` takes six console pictures in English
+  and Arabic on every pull request; CI keeps them as the `demo-screens` file. They could not be
+  copied into `docs/demo/phase-02/` from here (the download host is not reachable from the
+  container); a later session with access can add them.
+- **Merge of `master`** (`053270c`): `master`'s "out of date" note removed as §4 asked.
+- **CodeQL** (first scan of Phase 2 code) raised one high alert: the `/\/+$/` regex in
+  `tableUrl` (`js/polynomial-redos`). Fixed with a linear loop and a test of 50 000 slashes
+  (`d9018db`). The same regex on configuration values elsewhere was not flagged.
+- **Tests:** unit 1492 (+1, shared); integration api 259, db 95, worker 28, storage 8, config 2
+  of 4 (the usual PostgreSQL 17 pair); Playwright in CI only (84 smoke + 2 demo-screens).
+- **CI:** [CI 236](https://github.com/assemabdelmalak/demo/actions/runs/48687817950) on the PR
+  (all jobs green, CodeQL red before the fix); after the fix [CI 239](https://github.com/assemabdelmalak/demo/actions/runs/48689679236), [Docker 195](https://github.com/assemabdelmalak/demo/actions/runs/48689679174) and [CodeQL 44](https://github.com/assemabdelmalak/demo/actions/runs/48689679265) green, no alerts. The phase branch was
+  fast-forwarded to the commit that records these links.
+
+### 2026-12-11 — Security review of Phase 2 · branch `claude/p2-security-review`
+- **Result:** no High finding; nothing let one restaurant or organisation see or change
+  another's data. Two Medium and three Low findings, all fixed with tests that failed before;
+  five Low items listed for later (§10). Report: `docs/SECURITY_REVIEW_P2.md`.
+- **Fixed:** M1, every tablet nobody is signed in to shared the console's 300-a-minute bucket
+  behind the relay, so one busy caller froze every tablet's switch screen: a registered device
+  cookie now makes the tablet its own rate-limit actor (`c81fcc6`), and the console no longer
+  calls `/v1/me` without a session cookie (`28486c4`). M2, a switch without the device cookie ran
+  argon2id and spent the tablet's 30 tries a minute, so anyone knowing a device ID could block its
+  PIN pad: it is now refused before hashing or counting (`c81fcc6`). L1, the relay read a chunked
+  body whole before its 4 KB check (`530d374`, `a5de980`). L2, the revalidation call would carry
+  its secret through a redirect (`ec37aaa`). L3, matrix rows for the P2-T05/T06 routes and
+  `health/ready`, and the matrix now fails when a route has no row (`9874559`, clears §9).
+- **Docs:** `c6771d4` (the report; ADR-026 amendment and API.md on the per-device limit).
+- **Tests:** unit 1491 (+7: console 5, api 2); integration api 259 (+2), db 95, worker 28,
+  storage 8, config 2 of 4 (the usual PostgreSQL 17 pair); Playwright in CI only.
+- **CI:** [CI 231](https://github.com/assemabdelmalak/demo/actions/runs/48682835916), [Docker 187](https://github.com/assemabdelmalak/demo/actions/runs/48682835907). The phase branch was fast-forwarded to the commit that records these links.
+
+### 2026-12-11 — P2-T11.c the tablet opens the staff view after the PIN · branch `claude/p2-t11c-tablet-staff-view`
+- **What now works:** after the right PIN a shared tablet opens the staff (or kitchen) view as
+  the person who switched in, and "Switch person" in the account menu goes back to the PIN screen.
+  The Phase 1 rule holds: a copied sign-in cookie without the tablet's own cookie is still
+  refused (the integration test is unchanged), and the API still checks every call's `Origin`.
+- **How (owner's option 1, ADR-026 amendment):** the tablet's three device calls (register, who
+  may switch, switch) go to the console's own address, which passes them to the API and hands the
+  answer back with its cookies, so the browser keeps the tablet's cookie on the console's host.
+  The console's server now forwards that cookie with the session cookie when it renders pages.
+  The relay passes on only a short list of headers (the browser's own `Origin` among them), takes
+  UUIDs only and bodies up to 4 KB. The cookie is on `Path=/` (it was `/v1` over plain HTTP), and
+  whether it is Secure follows the console's address. The console reads `CLIENT_IP_HEADER` too.
+- **Built:** `d8dddad` (API cookie path and spec), `453fa03` (console env, client export),
+  `739bdb7` (relay, routes, switch page and register button use it, cookie forwarding),
+  `f1bdf35` (browser journey restored: staff view, account menu, "Switch person", back to
+  `/switch`, the cookie on the console's host), `49e1622` (ADR-026 amendment, API, DEPLOYMENT,
+  IMPLEMENTATION_PLAN). No migration, no new dependency, no API route change.
+- **Tests:** unit 1484 (+12: console relay 11, cookie forwarding 1); integration api 257, db 95,
+  worker 28, storage 8, config 2 of 4 (the usual PostgreSQL 17 pair); Playwright in CI only (the
+  browser could not be downloaded here), plus a hand check with `curl` against the built apps
+  (§10).
+- **CI:** [CI 224](https://github.com/assemabdelmalak/demo/actions/runs/48678438673), [Docker 180](https://github.com/assemabdelmalak/demo/actions/runs/48678438116). The phase branch was fast-forwarded to the commit that records these links.
+
+### 2026-12-10 — P2-T11.b team screens and the PIN switch · branch `claude/p2-team-screens`
+- **What now works:** the Team page in the console. Owners and managers see everyone on the
+  team (initials, name, email, role, the name on staff screens and whether a PIN is set or
+  turned off), invite someone by email with a role, send an invitation again or withdraw it,
+  change a member's role or staff-screen name, remove a member (after a warning that it signs
+  them out), and set, change or remove a staff or kitchen member's PIN (a PIN that is easy to
+  guess is explained at the field). Each row shows only what the person looking may do: managers
+  never see actions on owners, managers or themselves. A browser can be registered as a shared
+  tablet, listed and removed. The new `/switch` page on a tablet shows who has a PIN, then a PIN
+  pad; the right PIN switches that person in (the API accepts it), a wrong one, a lock, a
+  removed tablet and "too many tries" each get their own message. Staff switched in on a tablet
+  have "Switch person" in the account menu. **Not yet:** after the switch the tablet lands on the
+  sign-in page instead of the staff view (the console's server never sees the tablet's cookie);
+  P2-T11.c fixes it (§3, §10, owner's choice in §11). English and Arabic, 360 px phones, keyboard.
+- **Built:** the team rules, forms and remembered tablet with 20 unit tests (`eacf645`), the Team
+  page (`81af3d1`), the switch page and the menu item (`f704658`), the texts in both languages and
+  the browser journey (`2c88af9`, fixed in `2474877`). ADR-044 screens section written.
+- **Choices:** invitations waiting are read in the browser from Better Auth; "Send again" re-invites;
+  the tablet keeps its device ID (not a secret) in `localStorage` because its cookie is HttpOnly
+  on the API host; the switch makes a full page load so the server renders the new person's view
+  (ADR-044, screens section). No API change, no migration, no new dependency.
+- **Tests:** unit 1472 (+20 console); integration unchanged (api 257, db 95, worker 28, storage 8,
+  config 2 of 4); Playwright 84 in CI (+2: invite, PIN and tablet switch on the phone in
+  English and Arabic, ending at the successful switch). The browser could not be downloaded
+  here, so the journey ran only in CI. Its first run failed on the test itself (role names under
+  the wrong key, `2474877`); its second showed the role list's keyboard step was unreliable and
+  the staff-view gap above (`085f94f` ends the journey at the switch).
+- **CI:** [CI 220](https://github.com/assemabdelmalak/demo/actions/runs/48674175959), [Docker 176](https://github.com/assemabdelmalak/demo/actions/runs/48674175977). The phase branch was fast-forwarded to the commit that records these links.
+
+### 2026-12-10 — P2-T11.a team API · branch `claude/p2-t11-team`
+- **Split:** P2-T11 was split as §3 allowed: the API here (P2-T11.a), the screens and the
+  `/switch` page next (P2-T11.b).
+- **What now works (API only):** owners and managers can change a member's role and the name
+  shown on staff screens, remove a member (they are signed out of this organisation at once, on
+  every device, PIN sessions included), and withdraw a pending invitation so its link stops
+  working. Managers manage staff and kitchen only; owners also managers; nobody changes an owner
+  or themselves. A shared tablet can list the staff and kitchen members who have a PIN, only with
+  its own device cookie. The members list now says who has a PIN and whose PIN is disabled.
+- **Built:** schemas (`4913b6b`), team queries on Better Auth's tables (`d953065`), the routes,
+  services and tests (`b667b64`), the regenerated client (`bee0a76`). ADR-044 written (API part).
+- **Choices:** our own routes write the member and invitation rows directly in the request
+  transaction with an audit entry (Better Auth's own routes stay disabled); a role change ends
+  the member's PIN sessions and a member made manager loses their PIN; withdrawing an invitation
+  that is unknown or no longer pending answers 404. No migration, no new dependency.
+- **Tests:** unit 1452 (+4 shared); integration api 257 (+9 in `team.int.test.ts`: role rules and
+  owner protection, names and unchanged saves, PIN sessions ended on a role change, removal and
+  sessions ended, sessions in another organisation kept, invitation withdrawn and its link
+  refused, manager invitations owner-only, the device members route with and without the right
+  cookie and after revocation, PIN state in the list); the authorisation matrix has four new rows
+  and the public-route list one new entry; db 95, worker 28, storage 8, config 2 of 4. Playwright
+  82 in CI (unchanged; no screen changed). One of them, the allergens journey on the phone
+  (`e2e/console.allergens.spec.ts:75`), failed once and passed on its retry; nothing it touches
+  changed here, so it is recorded as flaky in §10.
+- **CI:** [CI 213](https://github.com/assemabdelmalak/demo/actions/runs/48661886148), [Docker 169](https://github.com/assemabdelmalak/demo/actions/runs/48661886433). The phase branch was fast-forwarded to the commit that records these links.
+
+### 2026-12-10 — P2-T10.b tables screens and print dialog · branch `claude/p2-t10b-tables-screens`
+- **What now works:** the Tables page in the console. Owners and managers see their areas, each
+  with its tables as cards (label, seats, QR code, switched off, diners seated); they add, rename
+  and delete areas, add and edit tables in a side sheet (label, seats, area, takes diners), give a
+  table a new QR code after the warning "Old printed codes will stop working", download one
+  table's code as an SVG, and print: a dialog to choose one tent per A6 page or four per A4 page,
+  pick tables by area, see a preview of the first page and download the PDF. Arabic and English,
+  360 px phones, keyboard and screen reader checked by the browser tests.
+- **Built:** the tent's fixed words shared by the API and the console (`ac4b0e1`); the floor,
+  form and print rules with 16 unit tests (`b15c725`); the screens, the wording in both languages
+  and the E2E "create a table and download the PDF" (`1fb9329`); the gitleaks allowlist (`3c10711`).
+- **Choices:** the cards and the preview draw QR codes in the browser instead of asking the API
+  for each SVG; the print request always names its tables; an area or table someone else deleted
+  meanwhile closes the dialog with a message and reloads (ADR-043, P2-T10.b section). No API change.
+- **Tests:** unit 1448 (+16 console); integration unchanged (api 248, db 95, worker 28, storage 8,
+  config 2 of 4); Playwright 82 in CI (+3: the tables journey on phone in English and Arabic, and
+  on tablet).
+- **CI:** [CI 210](https://github.com/assemabdelmalak/demo/actions/runs/48657278045), [Docker 166](https://github.com/assemabdelmalak/demo/actions/runs/48657277875). The phase branch was fast-forwarded to the commit that records these links.
+
+### 2026-12-10 — P2-T10.a tables, areas, QR SVG and PDF · branch `claude/p2-t10a-tables-qr`
+- **What now works:** owners and managers can add areas and tables (label, seats, area,
+  active), rename, move and delete them, and give a table a new code, which retires the old
+  one at once. A table with an open session cannot be deleted or switched off. Each table has a
+  QR code as an SVG picture, and the whole floor (or chosen tables) prints as a PDF of table
+  tents: one A6 tent per page, or four on an A4 page with cut lines, in Arabic and English, with
+  the restaurant's logo once its PNG copy exists. The codes were checked to scan.
+- **Built:** shared tokens, schemas and errors (`4a7b233`); the dining repository (`cf772ae`);
+  the routes and the SVG (`69fab2e`); `@react-pdf/renderer` and the fonts (`91d3e72`); the PDF
+  (`c1a800a`); the `image.logo_png` queue (`77ac407`), the worker's PNG copy (`a6e82f1`) and the
+  logo on the tents (`252697c`); the gitleaks allowlist (`9c632d0`); ADR-043.
+- **Choices:** the Arabic check of `@react-pdf/renderer` passed (shadda and hamza as HarfBuzz
+  shapes them), so `pdf-lib` was not needed; the owner approved the library. The logo's PNG is
+  made by its own job, because the PDF is drawn in the API. Routes keep `/restaurants/{rid}` in
+  front, and `GET …/tables` lists the floor (ADR-043). No migration.
+- **Tests:** unit 1432 (+11 shared, +3 worker); integration api 248 (+12), worker 28 (+2), db 95,
+  storage 8, config 2 of 4. No screen changed, so no browser tests ran.
+- **CI:** [CI 206](https://github.com/assemabdelmalak/demo/actions/runs/48648229448), [Docker 162](https://github.com/assemabdelmalak/demo/actions/runs/48648229422). The phase branch was fast-forwarded to the commit that records these links.
+
+### 2026-12-10 — P2-T09 live availability · branch `claude/p2-t09-live-availability`
+- **What now works:** staff, managers and owners can mark a dish or an extra (an option such as
+  "add halloumi") as sold out and back, alone, in bulk or while editing, and it applies at once
+  without publishing. Each switch is recorded in the audit log and announces itself to the
+  diner and staff rooms (`menu.availability_changed`). The kitchen role cannot. A public
+  address, `GET /v1/public/restaurants/{id}/availability`, tells diners which published dishes
+  and extras are sold out, which categories and dishes are outside their hours right now (on
+  the restaurant's own clock, past midnight included) and the current dollar rate. It is kept
+  in Valkey and rebuilt from the database whenever it is lost or out of date, so a Valkey
+  problem never shows a sold-out dish as available. A dish not yet published is never named.
+- **Built:** shared schedule check, contract and event (`3aff759`); migration `0012` with the
+  public function and the option switch (`cbc64be`); the API (`8bccb8f`); ADR-042.
+- **Choices:** a copy stamped with a generation number that every change retires after its
+  commit, instead of a set updated in the request (ADR-042); `version` and `closedItemIds`
+  added to the answer; the event also goes to the staff room, at most 100 IDs each. No new
+  package was installed: the event test listens on the Socket.IO adapter's channel.
+- **Tests:** unit 1418 (+11 shared); integration api 236 (+9), db 95 (+1), worker 26,
+  storage 8, config 2 of 4. No screen changed, so no browser tests ran.
+- **CI:** [CI 200](https://github.com/assemabdelmalak/demo/actions/runs/48639691541), [Docker 156](https://github.com/assemabdelmalak/demo/actions/runs/48639692019). The phase branch was fast-forwarded to the commit that records these links.
+
+### 2026-12-10 — P2-T08.b publish and preview screens · branch `claude/p2-t08b-publish-preview`
+- **What now works:** above the menu editor and the allergen matrix, a bar says whether diners
+  see the latest menu ("Version 2 is live. You have changes diners don't see yet."). Publish
+  opens a summary: how many dishes and categories, the warning when some dishes' allergens are
+  not confirmed (diners see "Not confirmed — ask staff"; publishing still allowed), names missing
+  in a menu language, and what changes for diners (dishes added or removed, new prices). With
+  nothing new, the button reads "Nothing to publish" and does nothing (the owner's decision); an
+  empty menu cannot be published and says why. Preview makes a link that shows the menu as it
+  would look if published now, with Copy and Open. "Versions and links" lists every published
+  version (the live one marked) and the open preview links, each with Cancel. The diner's
+  `/preview/{link}` page shows the draft as a plain list under a "Preview, not published"
+  banner, with prices, sizes and allergens the way ALLERGEN_SAFETY §4 words them; a cancelled
+  or expired link shows "This preview has ended". The page is never indexed or passed on as a
+  referrer. English and Arabic, 360 px.
+- **Built:** console publish bar, dialog, preview dialog, versions and links sheet, hooks and
+  logic (`90f0c49`); the diner preview page and its headers (`4e16e1b`); the E2E journey on
+  the two phone projects and the tablet (`3dd2b38`, then `b11e179` and `93d30dd`: the first CI
+  runs showed the toast's text twice, once in its live region, and that Playwright will not
+  click an `aria-disabled` button without `force`); ADR-041's T08.b section.
+- **Choices:** the bar is refreshed by an openapi-fetch middleware after any menu write instead
+  of polling; Publish greyed out is `aria-disabled` so it stays focusable; the preview opens
+  from a link in the dialog (no popup blocker). Details in ADR-041.
+- **Tests:** unit 1407 (+15 console, +9 diner); integration api 227, db 94, worker 26,
+  storage 8, config 2 of 4 (unchanged, no API change); Playwright 79 in CI (+3: publish and
+  preview on phone en, phone ar and tablet). The browser download is blocked in this container,
+  so Playwright ran in CI only.
+- **CI:** [CI 197](https://github.com/assemabdelmalak/demo/actions/runs/48634190661), [Docker 153](https://github.com/assemabdelmalak/demo/actions/runs/48634190639). The phase branch was fast-forwarded to the commit that records these links.
+
+### 2026-12-10 — P2-T08.a publish, versions and preview (API) · branch `ccr-2262e4c9-vhmjgj`
+- **What now works:** an owner or manager can publish the menu (`POST …/menu/publish`): the
+  API reads the whole draft in one consistent view, builds the snapshot diners will get, stores
+  it as the next version, points the restaurant at it and makes the restaurant live (a
+  suspended one stays suspended). A menu with no visible dish is refused ("Add a visible dish
+  before publishing the menu"). `GET …/menu/draft` says what a publish would contain (counts,
+  added and removed dishes, price changes) and whether anything changed since the last one;
+  `GET …/menu/versions` lists the versions. `POST …/menu/previews` makes a link to the draft
+  that works for an hour. Anyone can read the current version at
+  `/v1/public/menus/{restaurant}/versions/{n}` (cached for good, with an ETag); an older one
+  answers "gone" with the current number. Seeding now publishes Beit Tayta's menu as v1, so
+  the demo restaurant is live; seeding twice still writes nothing.
+- **Allergens in the snapshot:** only statuses that pass `allergenConfirmationStands` (the same
+  test the console uses) are published; any other dish publishes all 14 as `unknown` with no
+  notes, and its option impacts empty. No suggestion, no hidden dish or category and no
+  unprocessed image reaches it. A test checks the seeded v1 against SEED_DATA's confirmed dishes.
+- **Built:** the snapshot, AI context, diff and counts in `packages/shared/menu` (`b2488d9`); the
+  publish query with its REPEATABLE READ transaction, the lock and one retry
+  (`65feeb9`); the DTOs, the `menu.published` event and the log masking of preview links
+  (`310c803`); the draft summary (`f88e6a9`); the API routes, preview store and diner
+  revalidation (`6c83037`); the seed's v1 (`269390d`); ADR-041 written up in DECISIONS, and
+  DATA_MODEL, ARCHITECTURE §6.5 and §7, API.md, SEED_DATA and the plan brought in line.
+- **Choices (ADR-041):** publish runs in the request, not the worker (a few hundred dishes take
+  well under a second, and the owner sees the outcome at once); the snapshot's hash leaves out
+  the version and time, so the seed and the console can tell "nothing changed"; old versions
+  answer 410 with the current number rather than serving stale prices.
+- **Checked by breaking it:** with the retry turned off, the test of two simultaneous publishes
+  fails with PostgreSQL's "could not serialize access"; with it on, the second waits for the
+  first and then finds nothing left to publish (checked again after the owner's decisions).
+- **The owner's decisions after the first report** (`91597e1`, ADR-041): "if there is nothing
+  to publish do not allow to publish" → `409 NOTHING_TO_PUBLISH`, nothing written, sent or
+  revalidated (the first version of this task published a new version every time); "the
+  preview link can always be cancelled" → each restaurant's open links are listed
+  (`GET …/menu/previews`, no tokens) and any can be cancelled at once
+  (`DELETE …/menu/previews/{id}`), at most 20 open; creating and cancelling are audited.
+  Tests after them: integration api 227 (+2: list and cancel with another organisation refused
+  and expired links pruned; the 20-link limit), db 94 (the unchanged and undone cases replace
+  "skips only when asked"); unit 1383 unchanged.
+- **Tests:** unit 1383 (shared 778, console 229, api 123, ui 86, config 64, worker 45, db 37,
+  mail 10, diner 6, storage 3, api-client 2); integration api 225, db 94, worker 26, storage 8,
+  config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI); Playwright
+  76 (unchanged: the publish and preview screens and their E2E come in T08.b; the seeded
+  restaurant now being live broke none of them); seeding twice writes nothing.
+- **CI:** [CI 187](https://github.com/assemabdelmalak/demo/actions/runs/48562946737), [Docker 144](https://github.com/assemabdelmalak/demo/actions/runs/48562946637) for the first version; [CI 191](https://github.com/assemabdelmalak/demo/actions/runs/48574935394), [Docker 148](https://github.com/assemabdelmalak/demo/actions/runs/48574935753) after the owner's decisions. The phase branch
+  was fast-forwarded to the commit that records these links.
+- **Session:** https://claude.ai/code/session_01YNpMivE6hx972ySDb5nknZ
+
+### 2026-12-10 — P2-T07.b the allergen screens · branches `ccr-5f7d81e2-hsvv71`, then `ccr-2262e4c9-vhmjgj`
+- **What now works:** the dish drawer has an Allergens tab: the 14 allergens with their icons,
+  four choices each (Contains, May contain traces, Not present, Not known) with none shown as
+  chosen until the owner picks one, any suggestion as a button to accept, and a note per
+  language. Each choice saves at once. Confirm opens a summary with the acknowledgement
+  checkbox; it waits until all 14 are chosen and while the drawer holds an unsaved change to
+  the description, ingredients or options. After an ingredient change the dish says "Needs
+  re-confirmation", in the drawer and in the dish list ("Allergens need re-confirmation"; a
+  dish never confirmed still says "need review"); the dish's menu has an "Allergens" action.
+  The new Allergens page is the matrix: counts ("24 of 28 confirmed"), filters, a key, and a
+  grid of every dish against the 14 with the dish names kept in view, tap or Enter to change a
+  cell, the arrow keys to move (mirrored in Arabic), a column set for selected dishes, and a
+  Confirm on each row. Both screens work at 360 px in English and Arabic.
+- **Two sessions:** the first (session_01YNpMitHsNapTWZWQ95pvCe, the T07.a session continuing)
+  built and pushed the code to `ccr-5f7d81e2-hsvv71` (head `a139cdf`, CI and Docker green), then
+  hit its usage limit before pushing its last fix and the docs. This session took that branch,
+  redid the fix (`934aa68`, now unit-tested) and the docs from its transcript, reran the gates
+  and the browser tests, and fast-forwarded the phase branch.
+- **Built:** `allergens_last_confirmed_at` (migration 0011, `0526c71`), the 14 allergen and 4
+  status icons in `packages/ui` with dark-mode colours (`de085b2`), the drawer tab and the
+  confirm dialog (`35626de`), the dish list badge and action (`15ccb0f`), the matrix
+  (`05a46f3`), the recipe check before confirming (`9d28091`), the browser test (`a139cdf`),
+  the "incomplete" message (`934aa68`), ADR-039's T07.b section, DATA_MODEL and API.md.
+- **Choices (ADR-039, T07.b):** statuses save as tapped (owner to review, §11 item 11); a
+  never-chosen matrix cell becomes "Contains" first; "Needs re-confirmation" comes from the new
+  column, not a guess; bulk set never confirms; filters run in the browser over the whole
+  matrix; a confirmation refused as incomplete reloads the dish, which marks the allergens
+  still without a status, instead of listing them in the message (the screens never offer
+  Confirm then, so it is the API's backstop).
+- **Found and fixed on the way:** every status save moves the dish's `content_version`, so the
+  first version of the drawer's "someone else changed this dish" check fired on the owner's own
+  choices and kept Confirm disabled; the browser test caught it. The drawer now compares the
+  recipe itself when Confirm is pressed.
+- **Tests:** unit 1355 (shared 751, console 229, api 123, ui 86, config 63, worker 45, db 37, mail 10, diner 6, storage 3, api-client 2); integration api 218, db 85, worker 26, storage 8, config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI); Playwright 76 (+2:
+  `e2e/console.allergens.spec.ts`, en and ar at 360 px, with axe and the sideways-scroll check
+  on each screen); seeding twice writes nothing.
+- **CI:** [CI 176](https://github.com/assemabdelmalak/demo/actions/runs/48502819321), [Docker 133](https://github.com/assemabdelmalak/demo/actions/runs/48502819288). The phase branch was fast-forwarded to the commit that records these links.
+- **After the report:** the owner approved a note at the top of `master`'s copy of this file
+  pointing at this branch (`e4b4368`, pushed to `master`); the Phase 2 PR removes it (§4).
+- **Sessions:** https://claude.ai/code/session_01YNpMitHsNapTWZWQ95pvCe (code),
+  https://claude.ai/code/session_01YNpMivE6hx972ySDb5nknZ (fix, checks, docs)
+
+### 2026-12-10 — P2-T07.a the allergen API · branch `ccr-5f7d81e2-hsvv71`
+- **What now works (API only; the screens are P2-T07.b):** an owner or manager can read a
+  dish's 14 allergens with the fingerprint of what they see, set any of them (only the ones
+  sent change; each records when it was chosen), add a note per language, set one allergen for
+  many dishes at once from the matrix, and confirm a dish. Confirming needs all 14 chosen
+  (`409 ALLERGENS_INCOMPLETE` names the missing ones) and the fingerprint the screen loaded
+  (`409 ALLERGENS_CHANGED` if anything changed since). The matrix lists every dish in menu
+  order with filters (needs confirmation, confirmed, has "unknown") and counts. Any change to a
+  status or note clears a standing confirmation, and every change is in the audit log with
+  before and after. Staff and kitchen can neither read, edit nor confirm.
+- **Built:** shared schemas and the confirmation rule (`e88d061`), the repository (`2894bd2`),
+  the API and the regenerated client (`f34ae98`), the tests (`782ad44`), ADR-039 and API.md
+  (`6ed50ee`).
+- **Choices (ADR-039):** a dish can be confirmed while its options are not (each option is
+  confirmed on its own; the seed needs it); reading working statuses needs `allergens.edit`;
+  every allergen write takes the menu lock; `confirmed` in every answer is the same rule the
+  publish step will use. **Deviation:** no per-dish suggest route; the list route takes one ID,
+  and it answers at once with a stub that suggests nothing until P6-T05.
+- **Found and fixed on the way:** two nullable suggestion fields would have been typed as lists
+  in the generated client (caught by the existing OpenAPI shape test).
+- **Tests:** unit 1304 (shared 751, +25); integration api 218 (+21:
+  `menu-allergens.int.test.ts`; `authz.int.test.ts` gains 7 rows), db 85, worker 26, storage 8;
+  seeding twice writes nothing, and the 24 confirmed demo dishes still stand under the new
+  rule. Playwright not rerun (no screen changed).
+- **CI:** [CI 171](https://github.com/assemabdelmalak/demo/actions/runs/48438287487), [Docker 128](https://github.com/assemabdelmalak/demo/actions/runs/48438287449), [Lighthouse 43](https://github.com/assemabdelmalak/demo/actions/runs/48437670903): CI and Docker on `aa6ea67`
+  (the code plus the handoff; CI 170 on `6ed50ee` was cancelled by that push), Lighthouse on
+  `6ed50ee`. The phase branch was fast-forwarded to the commit that records these links.
+- **Session:** https://claude.ai/code/session_01YNpMitHsNapTWZWQ95pvCe
+
+### 2026-12-09 — P2-T05 + P2-T06 groups of options and ingredients · branch `claude/cool-goodall-wrp3w2`
+- **Owner answers first:** the dish list shows one category at a time (layout B, `eeb5029`),
+  and French is off for the demo restaurant (`f5b9e59`); both recorded in `0490fa7`, CI green,
+  phase branch fast-forwarded.
+- **What now works:** the Menu page has an Options section listing each group of options
+  ("Add protein · Optional: pick 1 · 2 options · on 2 dishes") and warning when an option's
+  allergens are not confirmed. A drawer adds or edits a group: its name, the fewest and most
+  choices (with a sentence saying what diners may do), and each option with its extra price,
+  "chosen at first", "available" and the allergens it adds. Each option's allergens are
+  confirmed on their own, with the acknowledgement "I have checked the recipe, and this is
+  right." The dish drawer has two new tabs: **Ingredients** (names per language, main
+  ingredient, "diners can ask to leave it out", move up and down) and **Options** (put groups
+  on the dish, in order, or take them off). **Allergen safety:** any change that a confirmation
+  vouched for (ingredients, groups on the dish, the allergens an option adds, deleting a group)
+  clears the dish's confirmation on save, and the drawer warns before saving, naming what
+  changed.
+- **Built:** shared rules (`811489c`, `842d8c4`), the API and migration `0010` (`572c1cd`),
+  the whole-group schema (`fadfe49`), the console (`20e5621`), the browser test (`23e4639`),
+  the docs (`5132fbb`).
+- **Choices (ADR-038):** extra prices never below 0; options saved with their group, not
+  through separate option routes (a deviation from API.md, recorded); confirming an option's
+  allergens sends the list the owner saw (`409 ALLERGENS_OUT_OF_DATE` if it changed);
+  changing an option's allergens needs `allergens.edit`; up and down buttons instead of
+  dragging inside drawers; the drawer's six tabs wrap onto two rows on a phone (PROGRESS
+  "Needs owner").
+- **Found and fixed on the way:** after confirming an option, keyboard focus fell to the page
+  (the button that opened the dialog is replaced): it now lands on the "Allergens confirmed"
+  line; disabled move buttons looked enabled (now dimmed); in English the last two drawer tabs
+  were hidden off the edge at 360 px with nothing showing they were there.
+- **Tests:** unit 1279 (console 196, +15; shared 726, +9); integration api 197 (+10), db 85,
+  worker 26, storage 8; Playwright 74 (+6: `e2e/console.options.spec.ts`, en and ar at 360 px
+  and 1024 px, axe on each screen).
+- **CI:** [CI 165](https://github.com/assemabdelmalak/demo/actions/runs/48429243647), [Docker 122](https://github.com/assemabdelmalak/demo/actions/runs/48429243670), [Lighthouse 41](https://github.com/assemabdelmalak/demo/actions/runs/48429243777) on `5132fbb`; the
+  handoff commit after it (with a padding fix on the confirm button) is green too, and the
+  phase branch was fast-forwarded to it.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-09 — P2-T04.b the dish list and the dish drawer · branch `claude/cool-goodall-wrp3w2`
+- **What now works:** the Menu page lists every dish under its category with its photo, name,
+  price and badges (sizes, hidden, set times, "Allergens need review", "No French name"), and an
+  Available / Sold out switch. Owners drag dishes into order (or use the keyboard, or Move up and
+  Move down), change a name or price in place, select several dishes to hide, show, sell out,
+  bring back or move to another category, and delete a dish. "Add dish" and a tap on a dish open
+  a drawer with four tabs: Basics (photo, name, description, category, tags such as Free and
+  New, diets, spice, calories, preparation time, station), Prices (one price, or sizes such as
+  small and large with a default), Visibility (show or hide, set times) and Translations (each
+  other language beside the main one). Prices can be typed in Arabic or Western digits. A save
+  that is refused opens the tab with the first problem and puts the cursor in that field.
+  **Allergen safety:** editing the description of a dish whose allergens are confirmed warns,
+  before saving, that its allergens will need confirming again; after the save the dish shows
+  "Allergens need review". Closing the drawer, the category sheet or leaving a settings page
+  with unsaved edits now asks "Discard your changes?" first.
+- **Built:** `PATCH …/items/{id}` takes sizes too, so a dish saves in one request (`d794675`);
+  button hover keeps text readable (`5b223a5`); the unsaved-changes guard (`a189984`, race fixed
+  in `9f1f653`); the dish form rules and list helpers (`3ef4427`); the dish list, drawer and bulk
+  actions (`de7d573`, row tightened in `ed92fd2`); the browser test (`6fe6d08`); ADR-038 T04.b
+  section and PROGRESS (`999abb1`).
+- **Choices (ADR-038):** dishes in their own section, grouped by category, each group with its
+  own "Add dish" (the owner was sent a one-category-at-a-time alternative to compare; PROGRESS
+  "Needs owner"); the photo is attached on Save, not on upload; quick edit changes one
+  language; bulk IDs go in menu order so moved dishes keep their order; hover darkens instead of
+  fading (axe caught 4.3:1 on the hovered Save button in the Arabic run).
+- **Found and fixed on the way:** hovering a green button dropped its text below AA contrast;
+  an Escape pressed straight after typing could close the drawer without asking (seen once in
+  the English test, then 18 of 18 runs passed); at 360 px the price, label and switch stacked
+  on three lines.
+- **Tests:** unit 1255 (console 181, +32; ui 68, +3; shared 717, +1); integration api 187 (+1),
+  db 85, worker 26, storage 8; Playwright 68 (+4: `e2e/console.dishes.spec.ts`, en and ar at
+  360 px, axe on the list and the drawer).
+- **CI:** [CI 159](https://github.com/assemabdelmalak/demo/actions/runs/48377573066), [Docker 116](https://github.com/assemabdelmalak/demo/actions/runs/48377573072) green on `9f1f653`; [Lighthouse 38](https://github.com/assemabdelmalak/demo/actions/runs/48375768785) green on `999abb1` (the last push that touched
+  `packages/ui`). The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-09 — P2-T04.a money, dish rules and the dishes API · branch `claude/cool-goodall-wrp3w2`
+- **What now works (behind the scenes; the screens come in T04.b):** the system can store and
+  check dishes. A dish has a name in each language, a description, a price or a list of sizes
+  (small, large…), a photo, tags (new, signature, free…), diets, spice level, calories,
+  preparation time, a kitchen station and times when it is offered. Prices are whole cents or
+  whole pounds, never fractions of them; typed prices in Arabic or Western digits, with «٫» or
+  a dot, are read exactly or refused. A dish needs a name in the restaurant's main language and a
+  price above 0, unless it is tagged "free", when it must cost exactly 0. Sizes need different
+  names and exactly one default. Owners and managers can add, edit, delete, reorder, hide, show,
+  mark sold out ("86") and move dishes, one or many at once; staff can mark a dish sold out and
+  back. Every price and availability change is recorded with before and after. A new dish
+  starts with all 14 allergens "not set, not confirmed". **Allergen safety:** changing a dish's
+  description in any language now cancels its allergen confirmation and flags it "needs
+  review"; changing its name, price, photo, sizes, order, category or availability does not
+  (ALLERGEN_SAFETY §3.5 and §3.6). One shared function decides this for every later screen.
+- **Built:** money parsing and formatting with property tests (`1ab123c`); migration `0009`
+  (`free` tag, `status_set_at` with two database checks, `allergens_basis_hash`), the allergen
+  names in en, ar and fr, the fingerprint, and the seed writing both (`98efe6e`); the dish price
+  and size rules and request schemas (`0c268bd`); the dish, size and allergen repositories with
+  `reconcileAllergenConfirmation` (`2dd086d`); the API: dish routes, sizes, bulk, the 86 switch,
+  the draft's dishes and currency, OpenAPI (`452c6fd`); ADR-038 T04 section, ADR-039, API.md and
+  DATA_MODEL (`9f4836d`).
+- **Choices (ADR-038, ADR-039):** "free" means every price is exactly 0 (stricter than the plan:
+  a Free badge on a charged dish would mislead); dish routes keep `/restaurants/{rid}` in
+  front, like the rest of the menu (review); reordering within a category does not count as a
+  change to the dish's content; the draft lists dishes as one flat list; the seed's set times and
+  fingerprints were pulled forward from T07.a because the new database check needs them.
+- **Tests:** unit 1219 (shared 716, +125: money 82 with property tests and ≥ 95 % coverage
+  enforced, dish rules, allergen names and canonical form, dish DTOs; db 37, +1: the seed's set
+  times and fingerprints); integration api 186 (+10 in `menu-items.int.test.ts`: create and
+  replay with 14 unset allergens, 16 refused inputs, audit and `content_version`, description
+  clears the confirmation while 9 §3.6 changes keep it, sizes replaced by ID, reorder and
+  `ORDER_OUT_OF_DATE`, bulk, soft delete, another organisation's IDs, idempotency keys; plus 8
+  authz rows), db 85 (+25: every §3.5 and §3.6 change against the seeded dishes, the new
+  checks), worker 26, storage 8; Playwright 64 (no screens changed).
+- **CI:** [CI 155](https://github.com/assemabdelmalak/demo/actions/runs/48360449234), [Docker 112](https://github.com/assemabdelmalak/demo/actions/runs/48360449171), [Lighthouse 36](https://github.com/assemabdelmalak/demo/actions/runs/48360449342) green on `9f4836d`. The phase branch was fast-forwarded to this
+  branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-09 — P2-T03 categories and kitchen stations · branch `claude/cool-goodall-wrp3w2`
+- **Owner answer first:** the logo and cover stay in their own section after Profile (layout A,
+  as built). Nothing changed.
+- **What now works:** the console has a Menu page. An owner or manager can add a category with
+  a name in each of the restaurant's languages, hide it from diners, offer it only at set times
+  (days plus from and until, past midnight allowed, up to 14 time slots) and send it to a kitchen
+  station. Categories are put in order by dragging a row's handle (mouse, or a finger after a
+  short hold), with the keyboard, or with Move up and Move down in each row's menu; the order is
+  saved at once and put back if saving fails. Deleting a category that has dishes asks which
+  category takes them. Kitchen stations (Grill, Bar…) are added, renamed and deleted in their own
+  section below; deleting one says which categories use it. If two people edit at once, a
+  reorder of an out-of-date list, a deleted category or a deleted station is caught and
+  explained, never silently overwritten. Rows show the dish count, hidden, the times, the
+  station, and which languages still lack a name. Everything works in English and Arabic (right
+  to left, screen-reader announcements in the page's language) on a 360 px phone.
+- **Built:** the schedule schema, menu rules and category and station DTOs in `@radd/shared`
+  (`eb810fb`); the category and station repositories, with ordered positions under a lock and
+  the move of dishes on delete (`7b3cbf9`); the API `menu` module: `GET …/menu`, categories CRUD,
+  `PUT …/categories/order`, kitchen stations CRUD, audit and idempotency, OpenAPI, authz rows
+  (`9793b59`); the console menu page with dnd-kit 6.3.1 (`0c0bfd1`); the menu browser test and
+  the top-bar locator fix (`6392c8a`, `56fa8d9`); ADR-038, API.md and DATA_MODEL (`869a7e2`).
+- **Choices (ADR-038):** an order that is not exactly the live categories is refused with
+  `409 ORDER_OUT_OF_DATE` and the console reloads; a category with dishes is refused with
+  `409 CATEGORY_NOT_EMPTY` unless `moveItemsTo` is given; a station needs a name in any one
+  language (diners never see it) and its delete is a hard delete that clears it from categories
+  and dishes; a save that changes nothing is not audited. **Deviation for the owner to review:**
+  stations have their own section instead of add, rename and delete inside the category's
+  station picker (cramped at 360 px, dialogs inside dialogs, and dishes need the same stations).
+- **Tests:** unit 1093 (shared 591, +22: schedule, rules and menu DTOs; console 149, +15: the
+  category and station form logic, move helpers, error helpers); integration api 176 (+9 in
+  `menu.int.test.ts`: create and replay, audit, default-language name, schedule checks, a no-op
+  save, order persists and `ORDER_OUT_OF_DATE`, delete refused and move to another category,
+  stations and their delete, another restaurant's station, another organisation's IDs answer
+  404, the idempotency key required; plus 9 new rows in the authz matrix), db 60, worker 26,
+  storage 8; Playwright 64 (+2: the menu journey in en and ar on a phone: empty states, add a
+  station and three categories, set times, reorder by mouse, keyboard and Move up, reload,
+  delete, axe on the page, sheet and dialog, no sideways scroll).
+- **CI:** [CI 151](https://github.com/assemabdelmalak/demo/actions/runs/48308355201), [Docker 108](https://github.com/assemabdelmalak/demo/actions/runs/48308355225), [Lighthouse 34](https://github.com/assemabdelmalak/demo/actions/runs/48308355043) green on the API commit `9793b59`; [CI 152](https://github.com/assemabdelmalak/demo/actions/runs/48313892265), [Docker 109](https://github.com/assemabdelmalak/demo/actions/runs/48313892193) green on `869a7e2`. The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-09 — P2-T02.c upload screen, logo and cover, seed photos · branch `claude/cool-goodall-wrp3w2`
+- **What now works:** in Settings, a new "Logo and cover" section lets an owner or manager add a
+  logo and a cover photo by choosing a file, dragging it in, or (on a phone) taking a photo. The
+  console refuses a wrong file at once in plain words (an iPhone HEIC, a file over 10 MB), shows
+  a preview and a progress bar, waits while the photo is prepared, then saves it straight away
+  and shows the prepared picture; "Remove" takes it off. A failure says why, with "Try again"
+  (or "Check again" when preparing takes over 90 seconds). The demo seed now gives hummus and
+  knefeh a photo (drawn by code, so no licence question); the other 26 dishes have none.
+- **Built:** the API attaches a logo or cover through the restaurant `PATCH` (only a processed
+  image of the same organisation; `ASSET_NOT_READY` or `VALIDATION_FAILED` otherwise) and returns
+  `logo` and `cover` as picture views (`20b5ca3`); the upload component, picture component and
+  settings section, `thumbhash` 0.1.1 in the console (`54dbac5`); the preview is released only
+  once replaced (`19715b8`); the uploads E2E and an accessibility check that waits for colour
+  fades (`6cff16b`); the seed photo generator and `infra/seed-assets/` (`31fc041`); the seed
+  copies them and points the two dishes at them, storage optional (`1096490`); ADR-040 "T02.c",
+  API.md and SEED_DATA (docs commit).
+- **Choices (ADR-040):** logo and cover save as soon as they are ready (no Save button); they
+  live in their own section after Profile rather than inside it; every upload attempt uses new
+  idempotency keys; a CSV's type comes from its extension.
+- **Tests:** unit 1056 (console 134, +20: browser checks, upload and wait, problem messages,
+  picture sizes; db 36, +4 seed photos; worker 45, +2 generator; config 63, +1; shared 569,
+  +1); integration api 167 (+2: attach, show and remove; refuse other organisation's, deleted,
+  pending, failed and non-image files), db 60 (+3: photos in storage and rows, rerun copies
+  nothing, a missing file is copied again; no storage leaves them out); Playwright 62 (+3: HEIC
+  refused, logo and cover uploaded and shown after a reload, logo removed, axe and no sideways
+  scroll, in en and ar on a phone and on a tablet). Seeding twice locally: 0 rows and 0 files
+  the second time.
+- **CI:** [CI 145](https://github.com/assemabdelmalak/demo/actions/runs/48296381156), [Docker 103](https://github.com/assemabdelmalak/demo/actions/runs/48296380986) green on `1096490`; CI 146 and 147 green on the docs commit `4ba544b`. The phase branch was fast-forwarded to this branch.
+- **Owner answers after the report (2026-12-09):** saving the logo and cover as soon as they
+  are uploaded is confirmed. Placement: after side-by-side screenshots, the owner kept them in
+  their own section after Profile.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-09 — P2-T02.b image processing in the worker · branch `claude/cool-goodall-wrp3w2`
+- **Owner answer first:** a menu link for an Arabic restaurant name is typed by the owner; the
+  console does not transliterate (recorded as settled in PROGRESS "Needs owner").
+- **What now works (no screen yet; that is P2-T02.c):** once a photo is uploaded, the worker
+  checks that the file really is what it claims to be, turns it upright, removes everything
+  that is not the picture itself (camera details, phone location), and saves six small copies
+  for menus (three widths, each in AVIF and WebP), never wider than the photo, plus a tiny blurred
+  preview code (thumbhash). A 12 MP phone photo becomes a 640 px AVIF of about 32 KB in about 1.2
+  seconds. PDFs, spreadsheets and CSV files get the same "is it really this type" check and are
+  then ready. A file that fails says why (missing, wrong size, wrong type, too large, unreadable,
+  or gave up after retries), and a repeated job changes nothing.
+- **Built:** failure reasons and variant widths in `@radd/shared` (`0fbec47`); migration `0008`
+  `assets.failure_reason` with two checks, `markReady` / `markFailed` for the worker
+  (`5b05b10`); `failureReason` in `GET /v1/assets/{id}` and OpenAPI (`7537a82`); the
+  `image.process` processor, byte checks, sharp pipeline and thumbhash, the worker's
+  `StorageModule`; sharp 0.35.6 and thumbhash 0.1.1 (`497c6ea`); ADR-040 "Processing" and the
+  ARCHITECTURE §11, DATA_MODEL §4 and API.md updates (`328e0f0`).
+- **Deviations (ADR-040):** data after an image is allowed (Android motion photos), AVIF quality
+  55 instead of 60–70 (same look, smaller), and the logo PNG moved to P2-T10, where the tent PDF
+  needs it.
+- **Tests:** unit 1028 (worker 43, +34 byte checks and image pipeline: upright turn, widths,
+  alpha logo, WebP, motion photo, wrong type, cut-off and garbage files, a 20000 × 20000 header;
+  shared 568, +3); integration worker 26 (+12 in `image-process.int.test.ts` against a real
+  SeaweedFS: a 12 MP photo with location gives six variants with no metadata and a 640 px AVIF
+  under 150 KB, a repeat changes nothing, PDF and CSV, six failure reasons, another
+  organisation's asset untouched, an outage through every retry, recovery after a short outage),
+  db 57 (+4: finish once, record the reason, other organisation, checks), api 165, storage 8;
+  Playwright 59 (no screen changed). Worker production install 152 MB raw; worker image
+  219 MB (was 197 MB; the limit is 250 MB).
+- **CI:** [CI 142](https://github.com/assemabdelmalak/demo/actions/runs/48287651289), [Docker 100](https://github.com/assemabdelmalak/demo/actions/runs/48287651266) green on `328e0f0`. The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-09 — "Menu link" wording and P2-T02.a uploads API · branch `claude/cool-goodall-wrp3w2`
+- **Owner question first:** "Why do I need a web address if the restaurant has none?" The field
+  was the end of the menu link Radd Menu hosts, not a website. At the owner's request it is now
+  called **"Menu link"** everywhere in the console, with the whole link shown under the field as
+  it is typed and a note that no website is needed (`aac562a`, ADR-048 `4b1bb79`; CI 138 and
+  Docker 96 green).
+- **What now works (API only; the upload screen is P2-T02.c):** an owner or manager asks for an
+  upload link for a photo (JPEG, PNG or WebP up to 10 MB), a PDF (20 MB) or a spreadsheet or CSV
+  (5 MB); the browser sends the file straight to storage with that link, which accepts only that
+  exact file type and size for 10 minutes; the API then checks what arrived, throws away a file
+  that does not match, and queues it for processing. HEIC photos are refused with a clear
+  message. Staff, kitchen and other organisations cannot see or upload files.
+- **Built:** SeaweedFS for agent sessions and Testcontainers (`d2617af`); `packages/storage`
+  with the `ObjectStorage` port, S3 and in-memory adapters (`d8f5035`); upload rules, asset DTOs,
+  `UPLOAD_REJECTED` and `ASSET_NOT_READY`, the `image.process` payload (`6158da4`);
+  `AssetsRepository` (`5602e7f`); `POST /v1/assets/presign`, `POST /v1/assets/{id}/complete`,
+  `GET /v1/assets/{id}`, the replaceable `StorageModule`, OpenAPI regenerated (`0a74e36`); ADR-040
+  and the API, ARCHITECTURE, DEPLOYMENT (R2 CORS), IMPLEMENTATION_PLAN (HEIC) and CLAUDE §5
+  updates (`9f4f63a`).
+- **Quick check (plan §P2‑T02):** SeaweedFS 4.48 refuses a presigned PUT that is longer, shorter
+  or of another type than signed, and an expired link (403). R2 is not tested yet (§10).
+- **Tests:** unit 991 (console 114, +3 menu link; shared 565, +9 upload rules; storage 3 new);
+  integration api 165 (+23 in `assets.int.test.ts` against a real SeaweedFS: the full upload,
+  completing twice, six refusals, the size limits, seven malformed bodies, replay, missing keys,
+  not uploaded, the bucket refusing a wrong upload, size and type mismatches deleted, another
+  organisation's file hidden; 3 new rows in the access matrix), storage 8 new, db 53, worker 14;
+  Playwright 59 (the menu-link preview checked in both languages). API production install 203 MB
+  raw.
+- **CI:** [CI 139](https://github.com/assemabdelmalak/demo/actions/runs/48214261622), [Docker 97](https://github.com/assemabdelmalak/demo/actions/runs/48214261612) green on `9f4f63a`. The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-08 — P2-T01.c "Create your restaurant" and the settings screens · branch `claude/cool-goodall-wrp3w2`
+- **What now works:** a new owner creates their first restaurant (name, web address with a
+  live "free or taken" check, main language, price currency) and lands on its settings page.
+  There, seven sections each save on their own: profile (names, descriptions and addresses in
+  each menu language, city, phone, WhatsApp, Instagram, timezone; the web address changes once,
+  after a warning), opening hours, menu languages, currency and charges (VAT and service in
+  percent, Lebanese pound rounding), the exchange rate with its history, how diners order, and
+  the theme with a live preview and contrast warnings. Mistakes show on the field before
+  anything is sent. Everything works in English and Arabic on a 360 px phone; numbers use
+  Western digits, and Arabic-Indic digits typed in are understood.
+- **Built:** the OpenAPI types for nullable text fixed (`c39eecd`); Radix's hidden form inputs no
+  longer make Arabic pages scroll sideways (`aa65ef2`); form logic on the shared schemas with
+  tests (`c3d1971`); the create form and settings screens, both catalogues,
+  `@tanstack/react-query` 5.104.5 (`cfa4e98`); the browser journey (`ec55c5e`); ADR-047
+  (`c882624`).
+- **Tests:** unit 976 (console 111, +32: numbers and percent to basis points, slugs, every
+  section's form mapping and resolver, API error mapping; shared +1: no DTO writes a list of
+  types into OpenAPI); integration api 142, db 53, worker 14 (unchanged); Playwright 59 (+2:
+  `e2e/console.settings.spec.ts` on new `phone-console` and `phone-console-ar` projects at
+  360 px: sign up, create a restaurant with the taken-address check, a refused WhatsApp number
+  and percentage, every section saved, axe on the create page, the settings page and the
+  contrast warning, no sideways scroll, the address changed once, a reload showing it all).
+- **Docs:** ADR-047; HANDOFF §7 (console forms) and §8.
+- **CI:** [CI 135](https://github.com/assemabdelmalak/demo/actions/runs/48162032536), [Docker 93](https://github.com/assemabdelmalak/demo/actions/runs/48162032560) green on `c882624`. CI 133 on the previous docs-only commit failed once in the worker integration test (§10). The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-08 — P2-T01.b Restaurant settings API · branch `claude/cool-goodall-wrp3w2`
+- **What now works (API only; the screens are P2-T01.c):** an owner or manager can change every
+  restaurant setting: profile (name, description, address, city, phone, WhatsApp, Instagram,
+  timezone, opening hours), languages, currency and charges, ordering and theme. Bad values are
+  refused with the field named. The web address (slug) can change once; a taken one is refused
+  without saying whose it is, and anyone creating a restaurant can check first. The exchange
+  rate has its own endpoint that keeps a history and tells diners' screens at once (the first
+  realtime event). Every change is in the audit log with before and after. New restaurants
+  start with "diners order, staff approve".
+- **Built:** shared schemas and rules, `RestaurantTheme` moved to shared, `SLUG_TAKEN` and
+  `SLUG_LOCKED`, the event's payload schema (`14d1d27`); migration `0007`
+  (`slug_changed_at`, the ordering default, `restaurant_slug_available()` for the API role
+  only) and the repository methods (`fade1df`); the four routes, audit, outbox event,
+  OpenAPI (`70e3f65`). Create now answers a taken slug with `SLUG_TAKEN` instead of the
+  generic `CONFLICT`; the authz test's expected code changed with it (status, detail and the
+  no-leak checks unchanged).
+- **Tests:** unit 943 (shared +31: every rule, overlapping and past-midnight hours, phone
+  formats, the payload); integration api 142 (+9 in `restaurants.int.test.ts`: defaults, each
+  validation, audit of only what changed, replay, the slug once and across organisations,
+  availability, the rate with history, audit and outbox event, another organisation's
+  restaurant untouched; the matrix gains 4 rows), db 53 (+1: the definer function's grants and
+  behaviour across organisations, and the exact definer list); Playwright 57 unchanged.
+- **Docs:** ADR-037; API.md §4 and events, DATA_MODEL `restaurants`, ARCHITECTURE §9, HANDOFF
+  §7 (definer functions, event payloads, migrations through `0007`).
+- **CI:** [CI 132](https://github.com/assemabdelmalak/demo/actions/runs/48118791958), [Docker 90](https://github.com/assemabdelmalak/demo/actions/runs/48118791844) green on `e67062e` (the code plus its docs; CI 131 on the code head had every job green but e2e-smoke, which the docs push cancelled through the workflow's `cancel-in-progress`). The phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-06 to 2026-12-07 — P2-T01.a Groundwork for the first screens · branch `claude/cool-goodall-wrp3w2`
+- **What now works:** owner and manager pages live under each restaurant's address
+  (`/r/{restaurant}/menu`, …). Signing in opens the restaurant used last; an organisation with
+  several gets a switcher (same section, other restaurant) at the top of the navigation, on phones
+  in the menu sheet; one with none sees "No restaurant yet" until P2-T01.c. Another
+  organisation's restaurant is a 404. The header names the restaurant, then the organisation and
+  role. Cookie-carrying writes need an allowed `Origin` (security review L3 fixed): the diner
+  site can no longer act or read as a signed-in owner, at our routes or Better Auth's.
+- **Built:** ADR-045 Origin hook and CORS by path, `TRUSTED_ORIGINS` removed, the console's
+  server client sends its own origin (`7bc8d25`); ADR-035 primitives (Dialog, AlertDialog,
+  Select, Switch, Checkbox, Textarea, SegmentedControl, Popover, Tooltip, Table, Toaster),
+  `lucide-react`, `components.json` deleted (`3ac150f`, `c29f8ed`); ADR-046
+  `useIdempotentMutation`, the onboarding form uses it (`f86a180`); ADR-036 routing, switcher,
+  last-restaurant cookie in `proxy.ts`, "No restaurant yet" (`42b70ae`).
+- **Advisories:** 19 → 5. Next.js 16.4.6, @nestjs/swagger 11.4.8 (js-yaml), Sentry 11.23.0
+  (`7a41bd6`); ESLint 10.16.0, typescript-eslint 8.74.0, eslint-plugin-import-x 4.18.1
+  (`f28e23f`: its import-order fix moved 110 import lines by `eslint --fix` only; a new rule is
+  off for the Nest apps). zod's deprecated `message` option replaced (`29d30a2`). The 5 left
+  have no fixed release (§10).
+- **Found on the way:** the Origin commit broke the console's session tests (their env mock
+  lacked `CONSOLE_PUBLIC_URL`; CI 123 red); fixed in `331e5b7` with only the mock changed.
+- **Tests:** unit 912 (api +13 Origin rule, console +29 routing, cookie, helper, restaurant
+  loading, ui +19 primitives); integration api 133 (+9: CORS and Origin by path, Better Auth
+  refusing the diner origin at both layers, the PIN switch from the console only); Playwright 57
+  (the account journey now covers "No restaurant yet", a foreign restaurant's 404 and switching
+  between two restaurants; the role tests follow the new links with the same assertions).
+- **Docs:** ADR-035, ADR-036, ADR-045, ADR-046 (ADR-020 superseded, ADR-023 in part); API.md
+  §1 and §2, DEPLOYMENT, SECURITY, ARCHITECTURE, the review report (L3 fixed), the plan's helper
+  wording.
+- **CI:** [CI 127](https://github.com/assemabdelmalak/demo/actions/runs/47865237198), [Docker 86](https://github.com/assemabdelmalak/demo/actions/runs/47865237528) on the code head; the phase branch was fast-forwarded to this branch.
+- **Session:** https://claude.ai/code/session_01YNpMiryJss34A894QWm6PX
+
+### 2026-12-06 — Phase 2 plan · branch `claude/laughing-gates-2ujoid`
+- Created `phase/02-restaurant-menu` from `origin/master` (`a96b00f`) and pushed it. Planned Phase 2
+  in plan mode: two read-only explorations of the code, network checks (the shadcn registry and
+  GitHub downloads are still blocked; npm and the Docker Hub registry API work), then an
+  independent design review that changed the allergen confirmation rule (one basis hash,
+  confirm echoes it), the seed's second run (publish owns the restaurant's status), the Origin
+  rule (Better Auth and CORS stop trusting the diner origin), the preview (kept in Valkey, no new
+  secret), HEIC (refused) and the task order.
+- **The owner approved the plan** the same day. It is in `docs/plans/phase-02-plan.md`
+  (`c07fbe9`): ADR-035 to ADR-045, 11 tasks split into 18 sessions plus the security review and
+  the docs pass, 7 owner decisions answered with defaults (§11). No code changed.
+- **Session:** https://claude.ai/code/session_01YNpMivCk6kznniteZctQox
 
 ### 2026-12-06 — Phase 1 signed off and merged · branch `ccr-a326ee4c-joutzo`
 - The owner approved the Demo checkpoint P1 and asked to merge. This file and PROGRESS were updated

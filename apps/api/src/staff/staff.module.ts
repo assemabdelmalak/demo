@@ -3,6 +3,8 @@ import { type Redis } from 'ioredis';
 
 import { StaffDevicesRepository } from '@radd/db';
 
+import { API_ENV, type ApiEnv } from '../config/env.module';
+import { VALKEY } from '../valkey/valkey.module';
 import { deviceCookieSpec } from './device-cookie';
 import { MemberPinController } from './member-pin.controller';
 import { MemberPinService } from './member-pin.service';
@@ -11,8 +13,6 @@ import { DEFAULT_PIN_LOCKOUT, PinLockout, type PinLockoutOptions } from './pin-l
 import { DEVICE_COOKIE, PinSwitchService } from './pin-switch.service';
 import { StaffDevicesController } from './staff-devices.controller';
 import { StaffDevicesService } from './staff-devices.service';
-import { API_ENV, type ApiEnv } from '../config/env.module';
-import { VALKEY } from '../valkey/valkey.module';
 
 export interface StaffModuleOptions {
   /** Shorter lockout windows for tests; production uses `DEFAULT_PIN_LOCKOUT`. */
@@ -36,7 +36,7 @@ export class StaffModule {
         {
           provide: DEVICE_COOKIE,
           inject: [API_ENV],
-          useFactory: (env: ApiEnv) => deviceCookieSpec(env.BETTER_AUTH_URL),
+          useFactory: (env: ApiEnv) => deviceCookieSpec(env.CONSOLE_PUBLIC_URL),
         },
         {
           provide: PinHasher,

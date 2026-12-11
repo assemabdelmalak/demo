@@ -1,15 +1,15 @@
-import { Body, Controller, Post, Req } from '@nestjs/common';
-import { ApiCreatedResponse, ApiHeader, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, HttpCode, Param, Post, Req } from '@nestjs/common';
+import { ApiCreatedResponse, ApiHeader, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import { type FastifyRequest } from 'fastify';
 
 import { type InvitationView, type MemberActor } from '@radd/shared';
 
-import { InvitationsService } from './invitations.service';
-import { CreateInvitationDto, InvitationDto } from './organizations.dto';
-import { authHeaders, requestLocale } from './request-context';
 import { LOCALE_HEADER } from '../auth/auth.utils';
 import { CurrentActor, RequirePermission } from '../authz/access.decorators';
 import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
+import { InvitationsService } from './invitations.service';
+import { CreateInvitationDto, InvitationDto, InvitationParamsDto } from './organizations.dto';
+import { authHeaders, requestLocale } from './request-context';
 
 @ApiTags('organizations')
 @Controller('invitations')
@@ -33,5 +33,21 @@ export class InvitationsController {
     @Body() body: CreateInvitationDto,
   ): Promise<InvitationView> {
     return this.service.create(actor, body, authHeaders(request), requestLocale(request));
+  }
+
+  /**
+   * Withdraws a pending invitation, so its link stops working (ADR-044). The same rule as
+   * inviting: only the owner withdraws a manager's invitation. `404` once it is no longer
+   * pending (accepted, rejected or withdrawn), as for an unknown ID.
+   */
+  @Delete(':id')
+  @RequirePermission('team.invite.staff')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async withdraw(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: InvitationParamsDto,
+  ): Promise<void> {
+    await this.service.withdraw(actor, params.id);
   }
 }

@@ -1,8 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { cancelInvitation, currentTenantScope, findPendingInvitation } from '@radd/db';
 import {
   assertCan,
   type CreateInvitationInput,
+  DomainError,
+  INVITABLE_ROLES,
+  type InvitableRole,
   type InvitationView,
   invitationSchema,
   inviteActionFor,
@@ -10,13 +14,13 @@ import {
   type UiLocale,
 } from '@radd/shared';
 
-import { assertOrganizationWritable } from './organization.rules';
-import { OrganizationsService } from './organizations.service';
 import { AuditService } from '../audit/audit.service';
 import { toDomainError } from '../auth/auth-errors';
 import { type Auth } from '../auth/auth.config';
 import { AUTH } from '../auth/auth.module';
 import { runWithRequestLocale } from '../auth/request-locale';
+import { assertOrganizationWritable } from './organization.rules';
+import { OrganizationsService } from './organizations.service';
 
 /**
  * Invitations into the current organisation. Better Auth stores the invitation, cancels an
@@ -74,4 +78,36 @@ export class InvitationsService {
     });
     return view;
   }
+
+  /** Withdraws a pending invitation of the current organisation (Better Auth's cancel is disabled). */
+  async withdraw(actor: MemberActor, invitationId: string): Promise<void> {
+    const scope = currentTenantScope();
+    if (!scope) throw new Error('withdrawing an invitation needs the request transaction');
+    const organization = await this.organizations.current(actor);
+    const pending = await findPendingInvitation(scope.tx, organization.id, invitationId);
+    if (!pending) throw noPendingInvitation();
+    assertCan(actor, inviteActionFor(invitableRole(pending.role)));
+    assertOrganizationWritable(organization);
+    if (!(await cancelInvitation(scope.tx, organization.id, pending.id))) {
+      throw noPendingInvitation();
+    }
+    await this.audit.record({
+      action: 'invitation.cancel',
+      entityType: 'invitation',
+      entityId: pending.id,
+      before: { status: 'pending', role: pending.role },
+      after: { status: 'canceled' },
+    });
+  }
+}
+
+/** Unknown, another organisation's, or already accepted, rejected or withdrawn: all alike. */
+const noPendingInvitation = () =>
+  new DomainError('NOT_FOUND', { detail: 'No pending invitation with this ID' });
+
+/** An invitation's role as one we issue; anything else is treated as the strictest (manager). */
+function invitableRole(role: string | null): InvitableRole {
+  return (INVITABLE_ROLES as readonly string[]).includes(role ?? '')
+    ? (role as InvitableRole)
+    : 'manager';
 }

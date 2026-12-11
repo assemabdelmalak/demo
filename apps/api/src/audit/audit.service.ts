@@ -3,10 +3,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { currentTenantScope, type DbExecutor, type DbHandle, insertAuditLog } from '@radd/db';
 import { type ActorType } from '@radd/shared';
 
-import { auditIpHash, sanitizeAuditState } from './audit-state';
 import { RequestContext, type RequestContextState } from '../authz/request-context';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { DB } from '../db/db.module';
+import { auditIpHash, sanitizeAuditState } from './audit-state';
 
 /** What a mutation hands over: the entity and its state before and after (DATA_MODEL §10). */
 export interface AuditEntry {

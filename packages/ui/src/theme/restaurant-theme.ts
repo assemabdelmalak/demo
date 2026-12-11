@@ -1,11 +1,16 @@
-import { DEFAULT_PRESET, PRESET_IDS, PRESETS, type PresetId, type ThemeColors } from './presets.js';
-import { contrastRatio, isHexColor, readableOn } from '../lib/contrast.js';
+import { type RestaurantTheme } from '@radd/shared';
 
-/** `restaurants.theme` (DATA_MODEL §3); fields beyond these arrive with the theme editor (P2-T01). */
-export interface RestaurantTheme {
-  preset?: string;
-  primaryColor?: string;
-}
+import { contrastRatio, hoverShade, isHexColor, readableOn } from '../lib/contrast.js';
+import { DEFAULT_PRESET, PRESET_IDS, PRESETS, type PresetId, type ThemeColors } from './presets.js';
+
+export type { RestaurantTheme };
+
+/**
+ * A theme as it may arrive. `restaurantThemeSchema` (`@radd/shared`) validates what owners save,
+ * but a stored, cached or older value is resolved defensively: an unknown preset or a malformed
+ * colour falls back to the default.
+ */
+export type ThemeInput = { [K in keyof RestaurantTheme]?: string } | null | undefined;
 
 export interface ResolvedTheme extends ThemeColors {
   preset: PresetId;
@@ -19,7 +24,7 @@ function isPresetId(value: unknown): value is PresetId {
 }
 
 /** Preset colours, with the owner's primary override and a contrast-safe `onPrimary`. */
-export function resolveTheme(theme: RestaurantTheme | null | undefined): ResolvedTheme {
+export function resolveTheme(theme: ThemeInput): ResolvedTheme {
   const preset = isPresetId(theme?.preset) ? theme.preset : DEFAULT_PRESET;
   const base = PRESETS[preset];
   const primary = isHexColor(theme?.primaryColor) ? theme.primaryColor.toLowerCase() : base.primary;
@@ -40,6 +45,7 @@ export function themeCssVariables(theme: ResolvedTheme): Record<`--${string}`, s
     '--muted': theme.muted,
     '--primary': theme.primary,
     '--on-primary': theme.onPrimary,
+    '--primary-hover': hoverShade(theme.primary, readableOn(theme.primary)),
     '--accent': theme.accent,
     '--line': theme.line,
   };

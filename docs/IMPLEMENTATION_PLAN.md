@@ -282,7 +282,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 **Do:**
 - Admin guard: allowlisted email + 2FA verified within the session.
 - `/v1/admin/*` skeleton. Bull Board at `/v1/admin/queues`.
-- `staff_devices` registration: a manager registers a device and receives a one-time token, stored as an HttpOnly device cookie. The cookie is host-only on the **API host** (the API must receive it; the console origin never sees it) and the token never appears in a response body (ADR-026).
+- `staff_devices` registration: a manager registers a device and receives a one-time token, stored as an HttpOnly device cookie. The cookie is host-only and the token never appears in a response body (ADR-026). It was first kept on the API host; since P2-T11.c the console relays the device calls so the cookie lives on the console's host, where its server can pass it to the API (ADR-026 amendment).
 - PIN switch endpoint (argon2id hash, 5 attempts → 5-minute lockout).
 
 **Accept:**
@@ -307,7 +307,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - `pnpm db:seed` implementing SEED fully: org, users, restaurant, settings, areas, tables, stations, modifier groups, items, ingredients, allergen rows with confirmations as specified, FAQ.
 - Deterministic IDs. Idempotent.
 - `--with-session` flag.
-- Publishing v1 is done by calling the publish service once P2-T08 exists; until then the seed prints "publish pending".
+- Publishing v1 is done by calling the publish service once P2-T08 exists; until then the seed prints "publish pending". (Done in P2-T08.a, ADR-041: the seed publishes v1 itself.)
 
 **Accept:** running the seed twice gives the same state, with no duplicates.
 
@@ -341,6 +341,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 **Do:**
 - `ObjectStorage` interface with an S3 implementation (`@aws-sdk/client-s3` + presigner) for SeaweedFS (local) and R2. Configure the client with `requestChecksumCalculation: 'WHEN_REQUIRED'` so presigned PUTs work on both (ADR-013).
 - `POST /assets/presign`: enforce type and size limits (images ≤ 10 MB jpeg/png/webp/heic; pdf ≤ 20 MB; xlsx/csv ≤ 5 MB).
+  - *Deviation (ADR-040):* HEIC is refused with its own message, because sharp's prebuilt binaries cannot decode it; iPhone browsers send JPEG when a page asks for images.
 - `complete` endpoint → `image.process` job:
   - sharp: auto-orient, strip metadata;
   - variants 320/640/1280 in AVIF + WebP;
@@ -392,6 +393,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 **Do:**
 - CRUD for groups (min/max) and options (price delta, default, availability, `adds_allergens` with a separate "Confirm allergen impact" action).
 - Attach groups to items (ordered).
+  - *As built (ADR-038):* options are edited with their group in one save (`PATCH …/modifier-groups/{id}` with `options`), not through separate option routes.
 - Changing an option's `adds_allergens` clears that option's confirmation **and** invalidates the allergens of attached items (AS §3.5).
 
 **Accept:** min/max validation (max ≥ 1, max ≥ min, at most one default when max = 1).
@@ -434,24 +436,25 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
   - invalidates Valkey;
   - calls the diner revalidate webhook (secret);
   - emits `menu.published`.
-- **Preview:** `GET …/preview-snapshot` renders in the diner app at `/preview/{token}` (signed, 1 h).
+- **Preview:** `GET …/preview-snapshot` renders in the diner app at `/preview/{token}` (signed, 1 h). As built (ADR-041): `POST …/menu/previews` keeps the draft snapshot in Valkey for 1 h under a random token, read through `GET /v1/public/menu-previews/{token}`; no signing secret; any open link can be listed and cancelled (`GET`/`DELETE …/menu/previews`, owner's decision 2026-12-10). `GET …/menu/draft` gives the dialog its stats and diff; a publish with nothing changed is refused (`409 NOTHING_TO_PUBLISH`, owner's decision 2026-12-10).
 - **Console:** a "Publish" button with a stats summary and warnings (AS §3.9).
 
 **Accept:**
 - Seed publish creates v1.
 - Editing a price and publishing creates v2.
-- The old version URL still serves v1 (immutable).
+- The old version URL still serves v1 (immutable). Changed by ADR-041: an older version answers `410 GONE` with the current number (`no-store`), so a corrected allergen fact is never served again from our servers; the current version's URL is immutable.
 
 **Test:** unit (snapshot builder rules; AI context excludes allergen statuses). Integration (publish flow).
 
 ### P2-T09 Live availability
 
 **Do:**
-- `PATCH /items/{id}/availability` updates the DB and the Valkey set `avail:{rid}:unavailable` and emits `menu.availability_changed` to `restaurant:{rid}:public`. No republish is needed.
+- `PATCH /items/{id}/availability` updates the DB, retires the Valkey copy `avail:{rid}` (rebuilt from the DB on the next read; ADR-042 replaced the planned set `avail:{rid}:unavailable`) and emits `menu.availability_changed` to `restaurant:{rid}:public`. No republish is needed.
 - `GET /public/restaurants/{id}/availability` endpoint.
 - Option availability works the same way.
 
 **Accept:** the toggle reflects on a diner page within 2 s.
+  - *Deferred (ADR-042):* no diner page (P3) or Socket.IO gateway (P4-T03) exists yet; the integration test reads the event from the Socket.IO adapter's own Valkey channel. The 2 s check is made once both exist.
 
 **Test:** integration (socket event received).
 
@@ -461,6 +464,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - CRUD for areas and tables. `qr_token` = 12-char base58 from crypto random, retried on collision.
 - Regenerate token with a confirm dialog warning that "Old printed codes will stop working".
 - `GET /tables/{id}/qr.svg` (qrcode lib, error correction M, quiet zone).
+  - *As built (ADR-043):* drawn with `uqr`, already in the repository, instead of adding `qrcode`; the table routes keep `/restaurants/{rid}` in front.
 - `qr.pdf` via @react-pdf/renderer:
   - A6 tent: logo, restaurant name, table label (large), QR, short URL `m.<domain>/t/{token}`, bilingual line «امسح الرمز لتصفّح القائمة والطلب» / "Scan to see the menu & order", "Powered by Radd" (small);
   - A4 4-up layout.
@@ -475,6 +479,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - Members list, invite by email with a role, change role, remove.
 - Set a staff PIN.
 - Staff devices list with register and revoke.
+  - *As built (ADR-044, ADR-026 amendment):* also withdraw an invitation and remove a PIN; the console's `/switch` page (no sign-in) lists a registered tablet's members who have a PIN and shows the PIN pad; the tablet's device calls go through the console's own address so the tablet opens the staff view after the PIN (P2-T11.c).
 
 **Accept:** an invited staff member signs up via the link and lands in the staff view.
 

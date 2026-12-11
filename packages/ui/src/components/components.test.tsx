@@ -1,14 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { cn } from '../lib/cn.js';
+import { AA_TEXT, contrastRatio, readableOn } from '../lib/contrast.js';
+import { PARTICIPANT_PALETTE } from '../theme/presets.js';
 import { Avatar, initials } from './avatar.js';
 import { Button, buttonVariants } from './button.js';
 import { Chip } from './chip.js';
 import { Price } from './price.js';
 import { Skeleton } from './skeleton.js';
-import { cn } from '../lib/cn.js';
-import { AA_TEXT, contrastRatio, readableOn } from '../lib/contrast.js';
-import { PARTICIPANT_PALETTE } from '../theme/presets.js';
 
 describe('Price', () => {
   it('isolates both amounts with <bdi> so digits stay in order inside RTL text', () => {

@@ -2,8 +2,8 @@
 
 import { type ClipboardEvent, type ComponentProps } from 'react';
 
-import { inputClasses } from './input.js';
 import { cn } from '../lib/cn.js';
+import { inputClasses } from './input.js';
 
 /** Arabic-Indic (U+0660–0669) and Extended Arabic-Indic (U+06F0–06F9) digits → Latin. */
 function toLatinDigit(char: string): string {

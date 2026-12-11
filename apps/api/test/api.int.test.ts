@@ -6,9 +6,9 @@ import { detectIntegrationRuntime, startValkey, type StartedService } from '@rad
 import { isUuidV7, uuidv7 } from '@radd/shared';
 
 import { createApp } from '../src/app.factory';
+import { IdempotencyStore } from '../src/idempotency/idempotency.store';
 import { testEnv } from './support/env';
 import { calls, TestRoutesModule } from './support/test-routes.module';
-import { IdempotencyStore } from '../src/idempotency/idempotency.store';
 
 const runtime = await detectIntegrationRuntime(['valkey']);
 
@@ -341,23 +341,126 @@ describe.skipIf(!runtime.ready)('API skeleton', () => {
       expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
     });
 
-    it('allows credentialed CORS only for trusted origins', async () => {
-      const preflight = (origin: string) =>
-        app.inject({
-          method: 'OPTIONS',
-          url: '/v1/__test/orders',
-          headers: {
-            origin,
-            'access-control-request-method': 'POST',
-            'access-control-request-headers': 'content-type,idempotency-key',
-          },
-        });
-      const trusted = await preflight('http://localhost:3000');
-      expect(trusted.headers['access-control-allow-origin']).toBe('http://localhost:3000');
-      expect(trusted.headers['access-control-allow-credentials']).toBe('true');
+    // ADR-045: credentialed CORS by path. The console may call everything; the diner only
+    // `/v1/public/*`, so its pages cannot read console data with an owner's cookie.
+    const CONSOLE = 'http://localhost:3001';
+    const DINER = 'http://localhost:3000';
+    const preflight = (origin: string, url: string) =>
+      app.inject({
+        method: 'OPTIONS',
+        url,
+        headers: {
+          origin,
+          'access-control-request-method': 'POST',
+          'access-control-request-headers': 'content-type,idempotency-key',
+        },
+      });
 
-      const untrusted = await preflight('https://evil.example');
-      expect(untrusted.headers['access-control-allow-origin']).toBeUndefined();
+    it('allows credentialed CORS from the console on every route', async () => {
+      for (const url of ['/v1/__test/orders', '/v1/public/__test/echo']) {
+        const res = await preflight(CONSOLE, url);
+        expect(res.headers['access-control-allow-origin'], url).toBe(CONSOLE);
+        expect(res.headers['access-control-allow-credentials'], url).toBe('true');
+      }
+    });
+
+    it('allows the diner origin on public routes only', async () => {
+      const allowed = await preflight(DINER, '/v1/public/__test/echo');
+      expect(allowed.headers['access-control-allow-origin']).toBe(DINER);
+      expect(allowed.headers['access-control-allow-credentials']).toBe('true');
+
+      for (const url of ['/v1/__test/orders', '/v1/me', '/v1/auth/sign-in/email']) {
+        const refused = await preflight(DINER, url);
+        expect(refused.headers['access-control-allow-origin'], url).toBeUndefined();
+      }
+      // A plain read from the diner origin gets no CORS header either, so the browser hides it.
+      const read = await app.inject({
+        method: 'GET',
+        url: '/v1/__test/ping',
+        headers: { origin: DINER },
+      });
+      expect(read.headers['access-control-allow-origin']).toBeUndefined();
+      const publicRead = await app.inject({
+        method: 'GET',
+        url: '/v1/public/__test/echo',
+        headers: { origin: DINER },
+      });
+      expect(publicRead.headers['access-control-allow-origin']).toBe(DINER);
+    });
+
+    it('allows no other origin anywhere', async () => {
+      for (const url of ['/v1/__test/orders', '/v1/public/__test/echo']) {
+        const res = await preflight('https://evil.example', url);
+        expect(res.headers['access-control-allow-origin'], url).toBeUndefined();
+      }
+    });
+  });
+
+  describe('Origin rule for cookie-carrying writes (ADR-045)', () => {
+    const CONSOLE = 'http://localhost:3001';
+    const DINER = 'http://localhost:3000';
+    // Any cookie counts (the rule cannot know which ones a future route reads); this one is not a
+    // session cookie, so the auth bridge leaves it alone and no database is needed.
+    const COOKIE = 'example=1';
+    const write = (url: string, headers: Record<string, string>) =>
+      app.inject({
+        method: 'POST',
+        url,
+        payload: ORDER,
+        remoteAddress: '10.7.0.1',
+        headers: { 'idempotency-key': uuidv7(), ...headers },
+      });
+
+    it('refuses a cookie-carrying write from another origin, or with none', async () => {
+      for (const origin of [undefined, 'null', DINER, 'https://evil.example']) {
+        const res = await write('/v1/__test/orders', {
+          cookie: COOKIE,
+          ...(origin ? { origin } : {}),
+        });
+        expect(res.statusCode, String(origin)).toBe(403);
+        expect(res.headers['content-type']).toContain('application/problem+json');
+        expect(res.json()).toMatchObject({
+          code: 'FORBIDDEN',
+          requestId: res.headers['x-request-id'],
+        });
+      }
+    });
+
+    it('lets the console write, and anyone write without a cookie', async () => {
+      const before = calls.orders;
+      expect(
+        (await write('/v1/__test/orders', { cookie: COOKIE, origin: CONSOLE })).statusCode,
+      ).toBe(201);
+      expect((await write('/v1/__test/orders', {})).statusCode).toBe(201);
+      expect(calls.orders).toBe(before + 2);
+    });
+
+    it('lets the diner write to public routes with its cookie', async () => {
+      const diner = await write('/v1/public/__test/echo', { cookie: COOKIE, origin: DINER });
+      expect(diner.statusCode).toBe(201);
+      expect(diner.json()).toEqual(ORDER);
+      const evil = await write('/v1/public/__test/echo', {
+        cookie: COOKIE,
+        origin: 'https://evil.example',
+      });
+      expect(evil.statusCode).toBe(403);
+      const none = await write('/v1/public/__test/echo', { cookie: COOKIE });
+      expect(none.statusCode).toBe(403);
+    });
+
+    it('stops a refused write before the handler runs', async () => {
+      const before = calls.orders;
+      await write('/v1/__test/orders', { cookie: COOKIE, origin: DINER });
+      expect(calls.orders).toBe(before);
+    });
+
+    it('leaves reads alone', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/v1/__test/ping',
+        headers: { cookie: COOKIE, origin: DINER },
+      });
+      expect(res.statusCode).toBe(200);
     });
   });
 

@@ -14,6 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+import { createdAt, id, money, tstz } from '../columns.js';
 import { organization, user } from './auth.js';
 import {
   actorTypeEnum,
@@ -23,7 +24,6 @@ import {
   subscriptionStatusEnum,
 } from './enums.js';
 import { organizationId } from './tenant.js';
-import { createdAt, id, money, tstz } from '../columns.js';
 
 export const subscriptions = pgTable('subscriptions', {
   organizationId: uuid('organization_id')

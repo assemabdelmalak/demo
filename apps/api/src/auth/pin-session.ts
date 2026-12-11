@@ -5,8 +5,8 @@ import {
   type StaffDeviceIdentity,
 } from '@radd/db';
 
-import { type AuthSession } from './auth-session';
 import { type DeviceCookieSpec, hashDeviceToken, readDeviceToken } from '../staff/device-cookie';
+import { type AuthSession } from './auth-session';
 
 /**
  * A PIN session ends 12 hours after it was opened, whatever Better Auth's sliding refresh would
@@ -81,5 +81,13 @@ export class PinSessionGate {
     const verdict = pinSessionVerdict(session, device, token !== undefined);
     if (!verdict.ok && verdict.end) await deleteSessionById(this.handle.db, session.sessionId);
     return verdict;
+  }
+
+  /** The registered, unrevoked device whose cookie the request carries, if any. */
+  async device(cookieHeader: string | undefined): Promise<StaffDeviceIdentity | undefined> {
+    const token = readDeviceToken(cookieHeader, this.cookie.name);
+    if (!token) return undefined;
+    const device = await findStaffDeviceByTokenHash(this.handle.db, hashDeviceToken(token));
+    return device && !device.revokedAt ? device : undefined;
   }
 }

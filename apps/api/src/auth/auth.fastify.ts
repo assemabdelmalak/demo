@@ -2,6 +2,9 @@ import { type LoggerService } from '@nestjs/common';
 import { fromNodeHeaders } from 'better-auth/node';
 import { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 
+import { problemTypeBase, toProblem } from '../common/problem';
+import { sendProblem } from '../common/problem.filter';
+import { type ApiEnv } from '../config/env.module';
 import {
   ADDRESS_CODE_LIMIT,
   requestAddress,
@@ -13,9 +16,6 @@ import { type AuthSession } from './auth-session';
 import { type Auth } from './auth.config';
 import { authUrlParts, CLIENT_IP_HEADER, toAuthClientIp } from './auth.utils';
 import { PIN_SESSION_AUTH_PATHS, type PinSessionGate } from './pin-session';
-import { problemTypeBase, toProblem } from '../common/problem';
-import { sendProblem } from '../common/problem.filter';
-import { type ApiEnv } from '../config/env.module';
 
 /** Endpoints that email a code. Better Auth allows 3 a minute per IP and path; this caps the total. */
 export const CODE_REQUEST_PATHS: ReadonlySet<string> = new Set([
@@ -269,4 +269,24 @@ export async function registerAuth(
       logger.warn({ err: error, requestId: request.id }, 'could not resolve the session');
     }
   });
+
+  // A shared tablet nobody is signed in to is rate-limited as itself, not by its address
+  // (CLAUDE §3.7). Its device calls reach us through the console's relay (ADR-026 amendment), so
+  // by address every tablet would share the console's one bucket, and one busy caller could
+  // stall every tablet's switch screen (security review of Phase 2). Only on the device routes,
+  // and only for a registered, unrevoked device: a made-up cookie still counts by address.
+  fastify.addHook('onRequest', async (request) => {
+    if (request.principal?.userId || !request.headers.cookie) return;
+    if (!request.url.startsWith(DEVICE_ROUTES_PREFIX)) return;
+    try {
+      const device = await pinSessions.device(request.headers.cookie);
+      if (device) request.principal = { ...request.principal, deviceId: device.id };
+    } catch (error) {
+      // Counted by address instead; the route itself still checks the cookie.
+      logger.warn({ err: error, requestId: request.id }, 'could not resolve the device');
+    }
+  });
 }
+
+/** The routes a shared tablet calls before anyone is signed in on it (members, switch). */
+export const DEVICE_ROUTES_PREFIX = '/v1/staff-devices/';

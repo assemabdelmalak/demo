@@ -7,6 +7,8 @@ import {
   failureMessage,
   parseRetryAfter,
   runApi,
+  runApiEmpty,
+  isCode,
   runAuth,
   toApiFailure,
   toAuthFailure,
@@ -60,6 +62,55 @@ describe('toApiFailure', () => {
       ),
     ).toEqual({ kind: 'rate-limited', retryAfterSeconds: 30 });
     expect(toApiFailure(undefined, undefined)).toEqual({ kind: 'network' });
+  });
+
+  it('keeps the finer reason a code carries, such as an upload refusal', () => {
+    expect(
+      toApiFailure(
+        { code: 'UPLOAD_REJECTED', reason: 'heic_not_supported', detail: 'HEIC photos…' },
+        new Response(null, { status: 422 }),
+      ),
+    ).toEqual({ kind: 'code', code: 'UPLOAD_REJECTED', status: 422, reason: 'heic_not_supported' });
+    expect(
+      toApiFailure({ code: 'UPLOAD_REJECTED', reason: 7 }, new Response(null, { status: 422 })),
+    ).toEqual({ kind: 'code', code: 'UPLOAD_REJECTED', status: 422 });
+  });
+
+  it('keeps the fields a validation failure names, never its text', () => {
+    const problem = {
+      code: 'VALIDATION_FAILED',
+      errors: [
+        { path: 'openingHours.2.close', message: 'Opening and closing times must differ' },
+        { path: 'phone', message: 'Use 6 to 15 digits' },
+        { path: 'phone', message: 'again' },
+        { path: '(root)', message: 'Change at least one setting' },
+        { message: 'no path' },
+      ],
+    };
+    expect(toApiFailure(problem, new Response(null, { status: 400 }))).toEqual({
+      kind: 'code',
+      code: 'VALIDATION_FAILED',
+      status: 400,
+      fields: ['openingHours.2.close', 'phone'],
+    });
+    expect(
+      toApiFailure(
+        { code: 'VALIDATION_FAILED', errors: 'nope' },
+        new Response(null, { status: 400 }),
+      ),
+    ).toEqual({ kind: 'code', code: 'VALIDATION_FAILED', status: 400 });
+  });
+
+  it('has a message for the restaurant settings codes', () => {
+    for (const [code, key] of [
+      ['SLUG_TAKEN', 'slugTaken'],
+      ['SLUG_LOCKED', 'slugLocked'],
+      ['VALIDATION_FAILED', 'validationFailed'],
+      ['FORBIDDEN', 'forbidden'],
+      ['NOT_FOUND', 'notFound'],
+    ] as const) {
+      expect(failureMessage({ kind: 'code', code, status: 409 }).key).toBe(key);
+    }
   });
 });
 
@@ -168,6 +219,27 @@ describe('runAuth and runApi', () => {
     expect(await runApi(() => Promise.reject(new TypeError('offline')))).toEqual({
       ok: false,
       failure: { kind: 'network' },
+    });
+  });
+
+  it('reads a 204 as a success with no data, and keeps refusals', async () => {
+    expect(
+      await runApiEmpty(() => Promise.resolve({ response: new Response(null, { status: 204 }) })),
+    ).toEqual({ ok: true, data: null });
+    const refused = await runApiEmpty(() =>
+      Promise.resolve({
+        error: { code: 'CATEGORY_NOT_EMPTY' },
+        response: new Response(null, { status: 409 }),
+      }),
+    );
+    expect(refused).toEqual({
+      ok: false,
+      failure: { kind: 'code', code: 'CATEGORY_NOT_EMPTY', status: 409 },
+    });
+    expect(!refused.ok && isCode(refused.failure, 'CATEGORY_NOT_EMPTY')).toBe(true);
+    expect(!refused.ok && isCode(refused.failure, 'NOT_FOUND')).toBe(false);
+    expect(failureMessage({ kind: 'code', code: 'ORDER_OUT_OF_DATE', status: 409 })).toEqual({
+      key: 'orderOutOfDate',
     });
   });
 });

@@ -1,4 +1,10 @@
-import { ALLERGEN_CODES, type AllergenCode, type AllergenStatus } from '@radd/shared';
+import {
+  ALLERGEN_CODES,
+  type AllergenBasisInput,
+  type AllergenCode,
+  type AllergenStatus,
+} from '@radd/shared';
+import { allergenBasisHash } from '@radd/shared/node';
 
 import {
   type GroupKey,
@@ -17,6 +23,7 @@ import {
   type SeedSession,
 } from './data.js';
 import { SEED_EPOCH, seedId, seedQrToken } from './ids.js';
+import { seedPhotoAssetId } from './photos.js';
 
 import type * as schema from '../schema/index.js';
 
@@ -99,6 +106,39 @@ export function allergenStatuses(dish: SeedDish): Record<AllergenCode, AllergenS
   ) as Record<AllergenCode, AllergenStatus>;
 }
 
+/**
+ * What a seeded dish's allergen confirmation vouches for, built from the seed data exactly as
+ * `reconcileAllergenConfirmation` reads it back from the database (ADR-039), so an unchanged save
+ * of a seeded dish keeps its confirmation.
+ */
+export function seedAllergenBasis(dish: SeedDish): AllergenBasisInput {
+  const statuses = allergenStatuses(dish);
+  return {
+    description: null,
+    ingredients: dish.ingredients.map((ingredient) => ({
+      name: ingredientName(ingredient.name),
+      isKey: true,
+      isRemovable: ingredient.removable ?? false,
+    })),
+    modifierGroups: dish.groups.map((key) => {
+      const group = SEED_GROUPS.find((candidate) => candidate.key === key);
+      if (!group) throw new Error(`seed data names an unknown group: ${key}`);
+      return {
+        id: seedIds.group(key),
+        options: group.options.map((option) => ({
+          id: optionId(key, option.key),
+          addsAllergens: [...option.addsAllergens],
+        })),
+      };
+    }),
+    allergens: ALLERGEN_CODES.map((allergen) => ({
+      allergen,
+      status: statuses[allergen],
+      notes: dish.allergenNotes?.[allergen] ?? null,
+    })),
+  };
+}
+
 export interface TenantRows {
   restaurants: Insert<typeof schema.restaurants>[];
   exchangeRateHistory: Insert<typeof schema.exchangeRateHistory>[];
@@ -116,8 +156,15 @@ export interface TenantRows {
   menuItemModifierGroups: Insert<typeof schema.menuItemModifierGroups>[];
 }
 
-/** `secret` keys the QR tokens (see `seedQrToken`). */
-export function buildTenantRows(secret: string): TenantRows {
+/**
+ * `secret` keys the QR tokens (see `seedQrToken`). `photoDishes` are the dishes whose photo the
+ * seed has put in storage (`photos.ts`); the others show no image, as SEED_DATA asks.
+ */
+export function buildTenantRows(
+  secret: string,
+  { photoDishes = [] }: { photoDishes?: readonly string[] } = {},
+): TenantRows {
+  for (const dish of photoDishes) dishOf(dish);
   const owner = SEED_IDS.users.owner;
 
   const restaurants: TenantRows['restaurants'] = [
@@ -148,9 +195,8 @@ export function buildTenantRows(secret: string): TenantRows {
       aiAssistantEnabled: SEED_RESTAURANT.aiAssistantEnabled,
       aiSettings: structuredClone(SEED_RESTAURANT.aiSettings),
       openingHours: SEED_RESTAURANT.openingHours.map((hours) => ({ ...hours })),
-      // Diners see nothing until a menu is published (P2-T08); ADR-033.
-      status: 'draft',
-      publishedMenuVersionId: null,
+      // No `status` or published pointer: publishing owns both (ADR-041), so a re-seed never
+      // takes a published restaurant back to draft.
       deletedAt: null,
     },
   ];
@@ -259,7 +305,7 @@ export function buildTenantRows(secret: string): TenantRows {
       description: null,
       position,
       basePriceMinor: dish.priceMinor,
-      imageAssetId: null,
+      imageAssetId: photoDishes.includes(dish.key) ? seedPhotoAssetId(dish.key) : null,
       isAvailable: true,
       isVisible: true,
       availabilitySchedule: null,
@@ -271,8 +317,10 @@ export function buildTenantRows(secret: string): TenantRows {
       kitchenStationId: null,
       translationMeta: {},
       allergensConfirmedAt: dish.confirmed ? SEED_CONFIRMED_AT : null,
+      allergensLastConfirmedAt: dish.confirmed ? SEED_CONFIRMED_AT : null,
       allergensConfirmedBy: dish.confirmed ? owner : null,
       allergensNeedReview: !dish.confirmed,
+      allergensBasisHash: dish.confirmed ? allergenBasisHash(seedAllergenBasis(dish)) : null,
       sourceImportJobId: null,
       contentVersion: 1,
       deletedAt: null,
@@ -311,6 +359,8 @@ export function buildTenantRows(secret: string): TenantRows {
       allergen,
       ...tenant,
       status: statuses[allergen],
+      // SEED_DATA's listed statuses were chosen by the owner, and a confirmed dish's rest too.
+      statusSetAt: dish.confirmed || allergen in dish.allergens ? SEED_CONFIRMED_AT : null,
       confirmedAt: dish.confirmed ? SEED_CONFIRMED_AT : null,
       confirmedByUserId: dish.confirmed ? owner : null,
       suggestedStatus: null,
