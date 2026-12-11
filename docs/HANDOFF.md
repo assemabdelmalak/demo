@@ -49,8 +49,8 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b, P2-T11.a and P2-T11.b done 2026-12-10, P2-T11.c, the security review, the docs pass and the acceptance audit done 2026-12-11; [PR #3](https://github.com/assemabdelmalak/demo/pull/3) waits for the owner's review (Demo checkpoint P2)** |
-| P3 | Diner menu PWA | ⬜ |
+| P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
+| **P3** | **Diner menu PWA** | **🟨 plan written 2026-12-11 ([`docs/plans/phase-03-plan.md`](plans/phase-03-plan.md)); waits for the owner's approval** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -120,22 +120,22 @@ unchanged in size. CI and Docker green on the code head.
 
 ## 3. Next up (in this order, one per session)
 
-Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
-are in `docs/plans/phase-02-plan.md`.
+Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
+are in `docs/plans/phase-03-plan.md` once the owner approves it.
 
-1. **Owner: review and merge [PR #3](https://github.com/assemabdelmalak/demo/pull/3) (Demo
-   checkpoint P2).** Not a session task. Try the steps in `OWNER_CHECKLIST.md` §8 (or look at the
-   `demo-screens` pictures on the PR's CI run), then merge the PR or ask for changes. A session
-   that finds this item still open does nothing else and says so.
-2. **Phase 3 plan** (after the merge), one session in plan mode: write
-   `docs/plans/phase-03-plan.md` for the diner menu PWA from `docs/IMPLEMENTATION_PLAN.md` P3,
-   with its open questions for the owner, and stop for approval. Create `phase/03-diner-menu`
-   from `origin/master` once Phase 2 is merged.
+1. **Owner: approve the Phase 3 plan.** Not a session task. The plan is
+   `docs/plans/phase-03-plan.md`, in its own pull request to `master`; the owner reads it,
+   answers its open questions (or keeps the defaults) and merges it. A session that finds the
+   plan not yet merged into `master` does nothing else and says so.
+2. **P3-T01.a Public resolve routes and the device cookie** (after the approval). Create
+   `phase/03-diner-menu` from `origin/master` first and push it; details in
+   `docs/plans/phase-03-plan.md` (the task list, then ADR-049).
+3. Then, one per session, in the plan's order: P3-T01.b → P3-T03 → P3-T02.a → P3-T02.b →
+   P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
+   security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
-- **P3** routing and data · menu layout and theming · money formatting · dish sheet · search and
-  filters · PWA and offline · analytics client · performance and accessibility pass.
 - **P4** device identity · join flow · realtime gateway · session state · draft items · shared
   items · table bar · rounds · staff live floor · kitchen display · waiter calls · lifecycle ·
   staff-entry mode · group-ordering E2E suite.
@@ -158,9 +158,10 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/02-restaurant-menu` for Phase 2, created from
-  `origin/master` on 2026-12-06. Its PR goes to `master` at the end of Phase 2.
-  `phase/01-data-auth-tenancy` is finished: do not push to it.
+- **Phase branch (the shared truth):** `phase/03-diner-menu` for Phase 3, created from
+  `origin/master` by the first Phase 3 build session (P3-T01.a), after the plan is approved. Its PR
+  goes to `master` at the end of Phase 3. `phase/01-data-auth-tenancy` and
+  `phase/02-restaurant-menu` are finished and merged: do not push to them.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
 - **At the start of a session,** find the newest work. The session log (§12) names the branch
@@ -176,17 +177,9 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to the Phase 2
-  docs pass (session branch `claude/p2-docs-pass-pr`, identical to it), and it is the head of
-  [PR #3](https://github.com/assemabdelmalak/demo/pull/3) to `master`. Push nothing more to it
-  unless the owner asks for changes on the PR.
-- **`master`'s copy of this file is out of date until PR #3 merges** (it still says "Phase 2
-  plan next" under a note that says so). A new session starts on `master`, so it must fetch and
-  read this file on `origin/phase/02-restaurant-menu` before choosing its task. The note was
-  removed on the phase branch in the merge of `master` (`053270c`), so it disappears when the PR
-  merges.
-
----
+- **Right now:** Phase 2 is merged into `master` (PR #3 and PR #4, 2026-12-12), so `master`'s
+  copy of this file is the current one again. The Phase 3 plan is on branch `claude/p3-plan`, in
+  its own pull request to `master`, waiting for the owner. No phase branch exists for Phase 3 yet.
 
 ## 5. Start of every session (2 minutes)
 
@@ -334,7 +327,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 |---|---|
 | Project rules | `CLAUDE.md` |
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
-| Approved Phase 2 plan and design decisions (current) | `docs/plans/phase-02-plan.md` |
+| Phase 3 plan and design decisions (waiting for approval) | `docs/plans/phase-03-plan.md` |
+| Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
 | Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-048 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
@@ -815,12 +809,13 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Review and merge [PR #3](https://github.com/assemabdelmalak/demo/pull/3) (Phase 2):** the
-  steps to try are in `OWNER_CHECKLIST.md` §8; the screen pictures are the `demo-screens` file
-  on the PR's CI run. Merging is yours; the next session writes the Phase 3 plan.
+- **Approve the Phase 3 plan** (`docs/plans/phase-03-plan.md`, in its own pull request): read
+  it, answer its six open questions or keep the defaults, and merge the pull request. Building
+  starts after that.
 
 - **When you deploy staging or production:** set `CLIENT_IP_HEADER=cf-connecting-ip` on the
-  console as well as the API (new in P2-T11.c, DEPLOYMENT §4).
+  console as well as the API (new in P2-T11.c, DEPLOYMENT §4), and on the diner once Phase 3
+  builds its server-side reads (ADR-049 in the Phase 3 plan).
 
 - **Phase 2 decisions (approved plan, "Open questions"):** work goes ahead on these defaults; say
   if you want a different choice, ideally before the task named.
@@ -859,6 +854,21 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-11 — Phase 3 plan · branch `claude/p3-plan`
+- **Result:** `docs/plans/phase-03-plan.md` written in plan mode and put in a pull request to
+  `master` for the owner; not merged, nothing built. Phase 2 (PR #3) and the owner's layout
+  addition (PR #4) had been merged into `master` on 2026-12-12.
+- **The plan:** 16 sessions (17 if the menu page splits): P3-T01.a/.b, P3-T03 (moved before
+  T02), P3-T02.a/.b, P3-T04.a/.b, P3-T09 (new: live availability on the diner), P3-T05.a/.b,
+  P3-T06, P3-T07.a/.b, P3-T08, security review, docs pass and PR. Eight design decisions,
+  ADR-049 to ADR-056 (written into `docs/DECISIONS.md` by the tasks that build them).
+- **Open questions for the owner:** the 2-second 86 (default: a small public part of the live
+  connection now), buttons of later phases left out, a dish whose required choice is sold out
+  shown as unavailable, the new dependencies, the product name and address (not needed yet), a
+  draft privacy page.
+- **Not done:** an independent review of the draft and network checks (P3-T01.a checks the
+  dependencies first). Docs only: no code, tests or migrations changed.
 
 ### 2026-12-11 — Phase 2 docs pass, acceptance audit, PR #3 · branch `claude/p2-docs-pass-pr`
 - **Result:** [PR #3](https://github.com/assemabdelmalak/demo/pull/3) from

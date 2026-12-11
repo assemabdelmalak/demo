@@ -7,7 +7,7 @@ Claude Code keeps this file up to date after **every** task.
 
 ## Current phase
 
-Phase 2 — Restaurant setup and menu management (console): **plan approved on 2026-12-06** ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a, P2-T02.b, P2-T02.c, P2-T03, P2-T04.a, P2-T04.b and P2-T05 + P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a and P2-T10.b, P2-T11.a (team API) and P2-T11.b (team screens and the `/switch` page) done 2026-12-10, P2-T11.c (the staff view after a PIN switch on a tablet), the security review of Phase 2, the docs pass and the acceptance audit done 2026-12-11; **[PR #3](https://github.com/assemabdelmalak/demo/pull/3) waits for the owner's review and merge (Demo checkpoint P2)**, from branch `phase/02-restaurant-menu` (created from `master`). Phase 1 is merged ([PR #2](https://github.com/assemabdelmalak/demo/pull/2), owner sign-off 2026-12-06). **Start every session at `docs/HANDOFF.md`**: status, next task, session log. Phase 0 is merged ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)); `master` is green and the first four images are in GHCR.
+Phase 3 — Diner menu PWA: **plan written on 2026-12-11** ([`docs/plans/phase-03-plan.md`](plans/phase-03-plan.md)), **waiting for the owner's approval** in its own pull request to `master`; nothing built yet. Phase 2 is merged ([PR #3](https://github.com/assemabdelmalak/demo/pull/3), owner sign-off 2026-12-12), with the owner's Phase 3 layout addition ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)). Phase 1 ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)) and Phase 0 ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)) are merged. **Start every session at `docs/HANDOFF.md`**: status, next task, session log.
 
 **Environment note.** The agent's container has no Docker daemon. Anything that needs Docker (`pnpm dev:infra`, `pnpm test:int`, e2e-smoke, image builds) is verified in GitHub Actions. A task that depends on Docker is marked ✅ only after its CI job is green; until then it stays 🟨 "awaiting CI".
 
@@ -15,7 +15,16 @@ Phase 2 — Restaurant setup and menu management (console): **plan approved on 2
 
 ## Needs owner
 
-- [ ] **Review and merge [PR #3](https://github.com/assemabdelmalak/demo/pull/3) (Phase 2, Demo checkpoint P2):** try the steps in `OWNER_CHECKLIST.md` §8 or look at the `demo-screens` pictures on the PR's CI run, then merge or ask for changes. The Phase 3 plan starts after the merge.
+- [ ] **Approve the Phase 3 plan** (`docs/plans/phase-03-plan.md`, its own pull request to `master`): answer its open questions or keep the defaults, then merge. Building starts after that.
+- [x] **Review and merge [PR #3](https://github.com/assemabdelmalak/demo/pull/3) (Phase 2, Demo checkpoint P2):** merged 2026-12-12, with [PR #4](https://github.com/assemabdelmalak/demo/pull/4) (the "one category at a time" layout for Phase 3).
+
+**Phase 3 decisions** (the plan's "Open questions"; defaults apply unless you say otherwise)
+
+- [ ] **86 on diners' phones within 2 s:** build the small public part of the live connection in Phase 3 (default), or let phones check every 15 s and move the 2-second check to Phase 4.
+- [ ] **Buttons that need later phases** (ordering, Call staff, Ask about this dish): left out until their phase (default), or shown greyed out.
+- [ ] **A dish whose required choice is all sold out:** shown as "Not available today" (default).
+- [ ] **New dependencies:** Serwist (offline), thumbhash in the diner, Socket.IO and its Redis adapter in the API (with the first default).
+- [ ] **Privacy page:** a short plain-language draft for you to read (default); legal texts in P9.
 
 **Phase 2 decisions** (the approved plan's "Open questions"; work goes ahead on these defaults, say if you want a different choice before the task named)
 
