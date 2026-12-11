@@ -99,6 +99,12 @@ describe('route access policies (ADR-024)', () => {
       'PublicMenuController.liveAvailability',
       'PublicMenuController.preview',
       'PublicMenuController.version',
+      // The diner's lookups and device cookie (ADR-049): a live restaurant's published profile by
+      // its link, an active table by its printed code (through `public_table_by_qr_token`), and
+      // a signed anonymous device ID that only keys the rate limiter.
+      'PublicResolveController.device',
+      'PublicResolveController.restaurant',
+      'PublicResolveController.table',
       // The members a shared tablet may switch to (ADR-044): only with that device's own cookie,
       // refused like a failed switch otherwise; staff and kitchen with a PIN, no email or user ID.
       'StaffDevicesController.members',

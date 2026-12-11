@@ -3107,6 +3107,130 @@
         ]
       }
     },
+    "/v1/public/tables/{qrToken}": {
+      "get": {
+        "operationId": "PublicResolveController_table",
+        "parameters": [
+          {
+            "name": "qrToken",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTableDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`TABLE_NOT_FOUND`, or `NOT_FOUND` for a restaurant that is not live"
+          },
+          "410": {
+            "description": "`TABLE_INACTIVE`"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/public/restaurants/{slug}": {
+      "get": {
+        "operationId": "PublicResolveController_restaurant",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicRestaurantDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No live restaurant has this link"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/public/devices": {
+      "post": {
+        "operationId": "PublicResolveController_device",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DinerDeviceDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/v1/restaurants/{rid}/tables": {
       "get": {
         "operationId": "TablesController_floor",
@@ -14297,6 +14421,497 @@
         "required": [
           "expiresAt",
           "snapshot"
+        ]
+      },
+      "PublicTableDto": {
+        "type": "object",
+        "properties": {
+          "restaurant": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "logo": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "thumbhash": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "A tiny placeholder of the image, base64"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "variants": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "format": {
+                              "type": "string",
+                              "enum": [
+                                "avif",
+                                "webp"
+                              ]
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "format",
+                            "width",
+                            "key"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "width",
+                      "height",
+                      "thumbhash",
+                      "variants"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "theme": {
+                "type": "object",
+                "properties": {
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "zaatar",
+                      "corniche",
+                      "sumac",
+                      "rooftop",
+                      "plain"
+                    ]
+                  },
+                  "primaryColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "required": [
+                  "preset"
+                ],
+                "additionalProperties": false
+              },
+              "timezone": {
+                "type": "string"
+              },
+              "locales": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                }
+              },
+              "defaultLocale": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ar",
+                  "fr"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "name",
+              "logo",
+              "theme",
+              "timezone",
+              "locales",
+              "defaultLocale"
+            ]
+          },
+          "menuVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "openStatus": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "isOpen": {
+                    "type": "boolean"
+                  },
+                  "closesAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Local HH:MM it closes, while open; null when open round the clock"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "opensAt": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 6
+                          },
+                          "time": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "time"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "isOpen",
+                  "closesAt",
+                  "opensAt"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "table": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "label": {
+                "type": "string"
+              },
+              "area": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "en",
+                        "ar",
+                        "fr"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "area"
+            ]
+          }
+        },
+        "required": [
+          "restaurant",
+          "menuVersion",
+          "openStatus",
+          "table"
+        ]
+      },
+      "PublicRestaurantDto": {
+        "type": "object",
+        "properties": {
+          "restaurant": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "logo": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "thumbhash": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "description": "A tiny placeholder of the image, base64"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "variants": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "format": {
+                              "type": "string",
+                              "enum": [
+                                "avif",
+                                "webp"
+                              ]
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "format",
+                            "width",
+                            "key"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "width",
+                      "height",
+                      "thumbhash",
+                      "variants"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "theme": {
+                "type": "object",
+                "properties": {
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "zaatar",
+                      "corniche",
+                      "sumac",
+                      "rooftop",
+                      "plain"
+                    ]
+                  },
+                  "primaryColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "required": [
+                  "preset"
+                ],
+                "additionalProperties": false
+              },
+              "timezone": {
+                "type": "string"
+              },
+              "locales": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                }
+              },
+              "defaultLocale": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ar",
+                  "fr"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "name",
+              "logo",
+              "theme",
+              "timezone",
+              "locales",
+              "defaultLocale"
+            ]
+          },
+          "menuVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "openStatus": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "isOpen": {
+                    "type": "boolean"
+                  },
+                  "closesAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "Local HH:MM it closes, while open; null when open round the clock"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "opensAt": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 6
+                          },
+                          "time": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "time"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "isOpen",
+                  "closesAt",
+                  "opensAt"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "restaurant",
+          "menuVersion",
+          "openStatus"
+        ]
+      },
+      "DinerDeviceDto": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "deviceId"
         ]
       },
       "DiningFloorDto": {

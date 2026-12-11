@@ -692,6 +692,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/tables/{qrToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicResolveController_table"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/restaurants/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicResolveController_restaurant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicResolveController_device"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/tables": {
         parameters: {
             query?: never;
@@ -2786,6 +2834,96 @@ export interface components {
                     };
                 }[];
             };
+        };
+        PublicTableDto: {
+            restaurant: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: {
+                    [key: string]: string;
+                };
+                logo: {
+                    width: number;
+                    height: number;
+                    thumbhash: string | null;
+                    variants: {
+                        /** @enum {string} */
+                        format: "avif" | "webp";
+                        width: number;
+                        key: string;
+                    }[];
+                } | null;
+                theme: {
+                    /** @enum {string} */
+                    preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
+                    primaryColor?: string;
+                };
+                timezone: string;
+                locales: ("en" | "ar" | "fr")[];
+                /** @enum {string} */
+                defaultLocale: "en" | "ar" | "fr";
+            };
+            menuVersion: number;
+            openStatus: {
+                isOpen: boolean;
+                closesAt: string | null;
+                opensAt: {
+                    day: number;
+                    time: string;
+                } | null;
+            } | null;
+            table: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+                area: {
+                    [key: string]: string;
+                } | null;
+            };
+        };
+        PublicRestaurantDto: {
+            restaurant: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: {
+                    [key: string]: string;
+                };
+                logo: {
+                    width: number;
+                    height: number;
+                    thumbhash: string | null;
+                    variants: {
+                        /** @enum {string} */
+                        format: "avif" | "webp";
+                        width: number;
+                        key: string;
+                    }[];
+                } | null;
+                theme: {
+                    /** @enum {string} */
+                    preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
+                    primaryColor?: string;
+                };
+                timezone: string;
+                locales: ("en" | "ar" | "fr")[];
+                /** @enum {string} */
+                defaultLocale: "en" | "ar" | "fr";
+            };
+            menuVersion: number;
+            openStatus: {
+                isOpen: boolean;
+                closesAt: string | null;
+                opensAt: {
+                    day: number;
+                    time: string;
+                } | null;
+            } | null;
+        };
+        DinerDeviceDto: {
+            /** Format: uuid */
+            deviceId: string;
         };
         DiningFloorDto: {
             areas: {
@@ -4957,6 +5095,115 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicResolveController_table: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qrToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTableDto"];
+                };
+            };
+            /** @description `TABLE_NOT_FOUND`, or `NOT_FOUND` for a restaurant that is not live */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_INACTIVE` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicResolveController_restaurant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicRestaurantDto"];
+                };
+            };
+            /** @description No live restaurant has this link */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicResolveController_device: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DinerDeviceDto"];
+                };
             };
             /** @description Error (RFC 9457 problem details) */
             default: {

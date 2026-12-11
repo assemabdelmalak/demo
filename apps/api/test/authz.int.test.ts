@@ -675,6 +675,14 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         // Restaurant A was published above (by the owner's row), so it answers for everyone.
         { name: 'GET /v1/public/restaurants/:restaurantId/availability', method: 'GET', url: () => `/v1/public/restaurants/${restaurantA.id}/availability`,
           expected: [200, 200, 200, 200, 200, 200, 200] },
+        // The diner's lookups (ADR-049): an unknown link or code is the same 404 for everyone.
+        { name: 'GET /v1/public/restaurants/:slug', method: 'GET', url: () => '/v1/public/restaurants/no-such-restaurant',
+          expected: [404, 404, 404, 404, 404, 404, 404] },
+        { name: 'GET /v1/public/tables/:qrToken', method: 'GET', url: () => '/v1/public/tables/AAAAAAAAAAAA',
+          expected: [404, 404, 404, 404, 404, 404, 404] },
+        // Any browser may get a device cookie; a signed-in session changes nothing.
+        { name: 'POST /v1/public/devices', method: 'POST', url: () => '/v1/public/devices',
+          expected: [200, 200, 200, 200, 200, 200, 200] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },
         { name: 'GET /v1/health/live', method: 'GET', url: () => '/v1/health/live',
