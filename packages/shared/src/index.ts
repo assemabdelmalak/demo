@@ -4,6 +4,7 @@ export * from './queues.js';
 export * from './i18n.js';
 export * from './localized-text.js';
 export * from './opening-hours.js';
+export * from './open-status.js';
 export * from './theme.js';
 export * from './menu/index.js';
 export * from './money/index.js';

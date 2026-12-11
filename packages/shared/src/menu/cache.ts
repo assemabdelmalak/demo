@@ -3,8 +3,13 @@
  * them on publish, and the readers that fill them (P3: the diner's pointer and menu pages).
  */
 export const menuCache = {
-  /** Valkey key of a restaurant's current version number, cached for 15 s. */
+  /**
+   * Valkey key of a restaurant's current version with its public profile (`menuPointerSchema`),
+   * cached for 15 s by the public resolve routes (ADR-049) and deleted by every publish.
+   */
   pointerKey: (restaurantId: string) => `menu:${restaurantId}:pointer`,
+  /** Seconds the pointer lives; bounds how long a missed delete can show an older version. */
+  pointerTtlSeconds: 15,
   /** Next.js cache tag of everything the diner renders from a restaurant's menu. */
   tag: (restaurantId: string) => `menu:${restaurantId}`,
 } as const;
