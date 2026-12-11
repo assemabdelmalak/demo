@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b, P2-T11.a and P2-T11.b done 2026-12-10, P2-T11.c and the security review done 2026-12-11; next: the docs pass, acceptance audit and the Phase 2 PR** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b, P2-T11.a and P2-T11.b done 2026-12-10, P2-T11.c, the security review, the docs pass and the acceptance audit done 2026-12-11; [PR #3](https://github.com/assemabdelmalak/demo/pull/3) waits for the owner's review (Demo checkpoint P2)** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -89,7 +89,7 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T11.b Team screens, devices and the `/switch` page | ✅ CI green ([CI 220](https://github.com/assemabdelmalak/demo/actions/runs/48674175959), [Docker 176](https://github.com/assemabdelmalak/demo/actions/runs/48674175977)) | Done 2026-12-10, see §12; ADR-044 (screens section); no migration |
 | P2-T11.c Staff view after a PIN switch (the console must see the tablet's cookie) | ✅ CI green ([CI 224](https://github.com/assemabdelmalak/demo/actions/runs/48678438673), [Docker 180](https://github.com/assemabdelmalak/demo/actions/runs/48678438116)) | Done 2026-12-11, see §12; ADR-026 amendment (option 1); no migration |
 | Security review of Phase 2 | ✅ CI green ([CI 231](https://github.com/assemabdelmalak/demo/actions/runs/48682835916), [Docker 187](https://github.com/assemabdelmalak/demo/actions/runs/48682835907)) | Done 2026-12-11, see §12; report `docs/SECURITY_REVIEW_P2.md`; no migration |
-| Docs pass, acceptance audit, Phase 2 PR, Demo checkpoint P2 | ⬜ next | |
+| Docs pass, acceptance audit, Phase 2 PR, Demo checkpoint P2 | ✅ CI green ([CI 236](https://github.com/assemabdelmalak/demo/actions/runs/48687817950), Docker green; CodeQL fix: [CI 239](https://github.com/assemabdelmalak/demo/actions/runs/48689679236), [Docker 195](https://github.com/assemabdelmalak/demo/actions/runs/48689679174) and [CodeQL 44](https://github.com/assemabdelmalak/demo/actions/runs/48689679265) green, no alerts) | Done 2026-12-11, see §12; audit `docs/ACCEPTANCE_P2.md`; [PR #3](https://github.com/assemabdelmalak/demo/pull/3) waits for the owner |
 
 ### Phase 1 tasks
 
@@ -109,8 +109,8 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-11, security review of Phase 2):** lint, typecheck, format and
-build pass. Unit tests: 1491 (shared 804, console 297, api 125, ui 86, config 64, worker 48, db 37,
+**Last verified numbers (2026-12-11, Phase 2 docs pass and PR):** lint, typecheck, format and
+build pass. Unit tests: 1492 (shared 805, console 297, api 125, ui 86, config 64, worker 48, db 37,
 diner 15, mail 10, storage 3, api-client 2). Integration: api 259, db 95, worker 28, storage 8,
 config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI
 only (the container could not download a browser). No new dependency, so the Docker images are
@@ -123,12 +123,14 @@ unchanged in size. CI and Docker green on the code head.
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **Docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2)**, one session: check
-   every Phase 2 acceptance line of `docs/plans/phase-02-plan.md` against what was built, bring
-   API.md, ARCHITECTURE, DATA_MODEL, DEPLOYMENT, IMPLEMENTATION_PLAN and OWNER_CHECKLIST §8 up to
-   date, remove `master`'s note as §4 says, and open the PR from `phase/02-restaurant-menu` to
-   `master` for the owner. The security review's open items (L4 to L8,
-   `docs/SECURITY_REVIEW_P2.md`) stay in §10; none blocks the PR.
+1. **Owner: review and merge [PR #3](https://github.com/assemabdelmalak/demo/pull/3) (Demo
+   checkpoint P2).** Not a session task. Try the steps in `OWNER_CHECKLIST.md` §8 (or look at the
+   `demo-screens` pictures on the PR's CI run), then merge the PR or ask for changes. A session
+   that finds this item still open does nothing else and says so.
+2. **Phase 3 plan** (after the merge), one session in plan mode: write
+   `docs/plans/phase-03-plan.md` for the diner menu PWA from `docs/IMPLEMENTATION_PLAN.md` P3,
+   with its open questions for the owner, and stop for approval. Create `phase/03-diner-menu`
+   from `origin/master` once Phase 2 is merged.
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
@@ -174,16 +176,15 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to the security
-  review of Phase 2 (session branch `claude/p2-security-review`, identical to it). Start the docs
-  pass from `origin/phase/02-restaurant-menu`.
-- **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
-  "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
-  on `origin/phase/02-restaurant-menu` (or a newer session branch) before choosing its task.
-  Since 2026-12-10 (owner's approval) `master`'s copy opens with a note saying so (`e4b4368`).
-  **The Phase 2 PR session must remove that note:** merge `origin/master` into the phase
-  branch, delete the note's three lines from the top of this file, and commit, or the merge
-  would keep it.
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to the Phase 2
+  docs pass (session branch `claude/p2-docs-pass-pr`, identical to it), and it is the head of
+  [PR #3](https://github.com/assemabdelmalak/demo/pull/3) to `master`. Push nothing more to it
+  unless the owner asks for changes on the PR.
+- **`master`'s copy of this file is out of date until PR #3 merges** (it still says "Phase 2
+  plan next" under a note that says so). A new session starts on `master`, so it must fetch and
+  read this file on `origin/phase/02-restaurant-menu` before choosing its task. The note was
+  removed on the phase branch in the merge of `master` (`053270c`), so it disappears when the PR
+  merges.
 
 ---
 
@@ -367,6 +368,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Browser tests | `e2e/*.spec.ts` (shared console helpers in `e2e/console-helpers.ts`; seeded roles in `console.roles.spec.ts`), `playwright.config.ts` |
 | Phase 1 security review (findings, requests, real outputs) | `docs/SECURITY_REVIEW_P1.md` |
 | Phase 1 demo screens (en, ar) | `docs/demo/phase-01/` |
+| Phase 2 acceptance audit (every plan line checked) | `docs/ACCEPTANCE_P2.md` |
+| Phase 2 demo screens | made by CI on every pull request: `e2e/console.demo.spec.ts` (`@demo-screens`), artifact `demo-screens` on the PR's CI run, 14 days |
 | Per-session prompts | `docs/sessions/` (01–06, done; from P2-T01 on the universal prompt in §0 is enough) |
 | Agent setup without Docker | `infra/scripts/agent-env.sh`, `infra/scripts/agent-services.sh` (PostgreSQL, Redis, SeaweedFS), `infra/scripts/mail-catcher.mjs` |
 
@@ -812,6 +815,10 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
+- **Review and merge [PR #3](https://github.com/assemabdelmalak/demo/pull/3) (Phase 2):** the
+  steps to try are in `OWNER_CHECKLIST.md` §8; the screen pictures are the `demo-screens` file
+  on the PR's CI run. Merging is yours; the next session writes the Phase 3 plan.
+
 - **When you deploy staging or production:** set `CLIENT_IP_HEADER=cf-connecting-ip` on the
   console as well as the API (new in P2-T11.c, DEPLOYMENT §4).
 
@@ -852,6 +859,32 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-11 — Phase 2 docs pass, acceptance audit, PR #3 · branch `claude/p2-docs-pass-pr`
+- **Result:** [PR #3](https://github.com/assemabdelmalak/demo/pull/3) from
+  `phase/02-restaurant-menu` to `master` is open for the owner; not merged.
+- **Acceptance audit** (`docs/ACCEPTANCE_P2.md`, `4de9fd0`): 70 plan lines checked against the
+  code: 60 met, 7 met differently with a recorded decision (HEIC, stations section, options saved
+  with their group, stricter allergen invalidation, publish in the request, preview token, old
+  version 410), 3 later (machine-translation badge → P6-T04, the diner's 2-second check → P3/P4,
+  the 40 cm scan → owner).
+- **Docs** (`cae36e1`): API.md (Phase 2 error codes, rate-limit rows), ARCHITECTURE (console as
+  built, `/switch` relay, packages), DATA_MODEL (helper functions of migrations 0007 and 0012,
+  410 for old versions), ALLERGEN_SAFETY §3 as built, IMPLEMENTATION_PLAN as-built notes,
+  UX_SPEC §7 as built, ADR-038 status, OWNER_CHECKLIST §1 and the §8 Phase 2 script.
+- **Demo screens** (`f3bf978`): `e2e/console.demo.spec.ts` takes six console pictures in English
+  and Arabic on every pull request; CI keeps them as the `demo-screens` file. They could not be
+  copied into `docs/demo/phase-02/` from here (the download host is not reachable from the
+  container); a later session with access can add them.
+- **Merge of `master`** (`053270c`): `master`'s "out of date" note removed as §4 asked.
+- **CodeQL** (first scan of Phase 2 code) raised one high alert: the `/\/+$/` regex in
+  `tableUrl` (`js/polynomial-redos`). Fixed with a linear loop and a test of 50 000 slashes
+  (`d9018db`). The same regex on configuration values elsewhere was not flagged.
+- **Tests:** unit 1492 (+1, shared); integration api 259, db 95, worker 28, storage 8, config 2
+  of 4 (the usual PostgreSQL 17 pair); Playwright in CI only (84 smoke + 2 demo-screens).
+- **CI:** [CI 236](https://github.com/assemabdelmalak/demo/actions/runs/48687817950) on the PR
+  (all jobs green, CodeQL red before the fix); after the fix [CI 239](https://github.com/assemabdelmalak/demo/actions/runs/48689679236), [Docker 195](https://github.com/assemabdelmalak/demo/actions/runs/48689679174) and [CodeQL 44](https://github.com/assemabdelmalak/demo/actions/runs/48689679265) green, no alerts. The phase branch was
+  fast-forwarded to the commit that records these links.
 
 ### 2026-12-11 — Security review of Phase 2 · branch `claude/p2-security-review`
 - **Result:** no High finding; nothing let one restaurant or organisation see or change
