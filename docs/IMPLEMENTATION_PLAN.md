@@ -508,7 +508,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - header, status line (open/closed computed in the restaurant timezone, including past-midnight hours);
 - language switch;
 - sticky category tabs with scroll-spy (IntersectionObserver);
-- the restaurant's menu layout (owner, 2026-12-11): **one list** (default; every category on one scrolling page, the tabs jump to a category, scroll-spy) or **one category at a time** (the tabs choose which category is shown; the first one opens). A restaurant setting chosen in the console's settings, published in the snapshot, used by the diner menu and the console's Preview; without JavaScript each tab is a link that loads that category; search still covers the whole menu. Whether the diner can also switch layouts is an open question for the Phase 3 plan;
+- the restaurant's menu layout (owner, 2026-12-11): **one list** (default; every category on one scrolling page, the tabs jump to a category, scroll-spy) or **one category at a time** (the tabs choose which category is shown; the first one opens). A restaurant setting chosen in the console's settings, published in the snapshot, used by the diner menu and the console's Preview; without JavaScript each tab is a link that loads that category; search still covers the whole menu. the owner's choice only, with no layout switch for diners (owner, 2026-12-11);
 - dish rows;
 - the unavailable state;
 - footer with rate disclosure and links.
