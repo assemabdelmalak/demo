@@ -126,7 +126,9 @@ Route groups:
 
 Layouts are role-gated and work on phone and tablet. Built with shadcn/ui (hand-adapted for now, ADR-020).
 
-As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-in (password or code, then two-factor), password reset, two-factor settings, invitation acceptance and onboarding step 0. `(owner)` serves owners and managers, under `/r/{restaurant}/…` since P2-T01.a (ADR-036): `/` opens the restaurant used last, and an organisation without one sees "No restaurant yet". The console's server checks the role on every shell and sends a member to their own shell; super admins see `(admin)`. Shared tablets switch staff by PIN through the API (ADR-026); their screens arrive in P2-T11.
+As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-in (password or code, then two-factor), password reset, two-factor settings, invitation acceptance and onboarding step 0. `(owner)` serves owners and managers, under `/r/{restaurant}/…` since P2-T01.a (ADR-036): `/` opens the restaurant used last, and an organisation without one sees "No restaurant yet". The console's server checks the role on every shell and sends a member to their own shell; super admins see `(admin)`. Shared tablets switch staff by PIN (ADR-026): the team page registers a browser as a tablet, and its `/switch` page (no sign-in) lists the members who have a PIN and shows the PIN pad (P2-T11.b, ADR-044). The tablet's three device calls go to the console's own address, which relays them to the API, so the device cookie lives on the console's host and the console's server forwards it with the session cookie when it renders pages (P2-T11.c, ADR-026 amendment).
+
+As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the first step of the UX §7 wizard; the rest needs import, P6) and, under `/r/{restaurant}/`, Settings, Menu (categories, dishes with the dish drawer, groups of options, kitchen stations, and the publish bar with Preview, Publish and the versions), Allergens (the matrix), Tables (areas, tables, new codes, the print dialog) and Team (members, invitations, PINs, tablets). Insights stays a placeholder until P8.
 
 ### apps/api (NestJS + Fastify)
 
@@ -155,7 +157,7 @@ As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-
 |---|---|---|
 | `image.process` | sharp variants, thumbhash, EXIF strip | 4 |
 | `image.logo_png` | PNG copy of a restaurant logo for the printed table tents (ADR-043) | 2 |
-| `menu.publish` | build snapshot + AI context, cache warm, revalidate diner | 2 |
+| `menu.publish` | declared but unused: publishing runs in the request (§6.5, ADR-041); may carry cache warm-up later | 2 |
 | `import.extract` | per-page extraction via Claude | 3 (rate-limited per org) |
 | `import.finalize` | merge, translate, suggest allergens, validate | 2 |
 | `ai.translate` | on-demand translation batches | 2 |
@@ -173,6 +175,8 @@ As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-
 ### packages
 
 - `db` — schema, migrations, RLS SQL, `withTenant()`, repositories base, seed.
+- `storage` — the `ObjectStorage` port, an S3 adapter (R2, SeaweedFS locally) and an in-memory adapter for tests (ADR-040).
+- `mail` — the `Mailer` interface, the SMTP adapter and the plain auth email templates (ADR-029).
 - `shared`:
   - enums
   - zod DTOs
@@ -182,6 +186,8 @@ As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-
   - `plans`
   - `search` (Arabic normalisation, Arabizi map)
   - `allergens` (codes + AR/EN/FR names)
+  - `menu` (editing rules, schedules, availability, and the pure snapshot, AI-context, diff and stats builders used by publish and the seed; ADR-038, ADR-041)
+  - `tables` (QR tokens, table URLs and the tent's fixed words; ADR-043)
   - `diets`
 - `ai`:
   - `LlmClient`, Anthropic adapter, cost table

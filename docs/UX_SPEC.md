@@ -215,6 +215,14 @@ Allergen states always pair colour with an icon and text.
 | Insights | KPI row, dish funnel table, questions & gaps list ("Fix now"), dietary demand bars, peak-hour heatmap, weekly report card |
 | Settings / Team / Billing | Standard forms; billing shows plan, usage meters, "Renew via WhatsApp" |
 
+**As built in Phase 2** (screens at 360 px and tablet width, English and Arabic):
+- **Onboarding:** only step 1, "Create your restaurant" (name, menu link, default language, base currency). The rest of the wizard needs import and comes with P6-T03 (ADR-036).
+- **Settings:** one page of sections that save on their own: Profile (with logo and cover), Languages, Currency & charges with the exchange rate and its history, Ordering, Theme (preset, colour with a contrast warning, a mini diner preview) (ADR-047).
+- **Menu editor:** one category at a time, picked from chips (the owner's choice, 2026-12-09); the dish drawer has the tabs Basics · Prices · Ingredients · Allergens · Options · Visibility · Translations, which wrap to two rows on a phone; groups of options and kitchen stations have their own sections on the menu page; every drag also has Move up and Move down (ADR-038). A publish bar on the menu and allergens pages shows the published version and unpublished changes, with Preview, Publish (stats, the allergen warning, the diff) and the versions (ADR-041).
+- **Allergen matrix:** as above; allergen choices save when tapped, and confirming stays a separate step with its checkbox (ADR-039).
+- **Tables & QR:** areas and tables, a new code with a warning that printed codes stop working, and the print dialog (A6 tent or four on A4, which tables, a preview) (ADR-043).
+- **Team:** members with initials (never profile pictures), roles, PINs, invitations (send again, withdraw) and shared tablets; a tablet's `/switch` page shows who can switch in and a PIN pad (ADR-044).
+
 ## 8. Microcopy (core strings; full catalogs in `messages/*.json`)
 
 | Key | en | ar |

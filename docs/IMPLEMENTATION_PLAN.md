@@ -393,6 +393,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 **Do:**
 - CRUD for groups (min/max) and options (price delta, default, availability, `adds_allergens` with a separate "Confirm allergen impact" action).
 - Attach groups to items (ordered).
+  - *As built (ADR-038):* options are edited with their group in one save (`PATCH …/modifier-groups/{id}` with `options`), not through separate option routes.
 - Changing an option's `adds_allergens` clears that option's confirmation **and** invalidates the allergens of attached items (AS §3.5).
 
 **Accept:** min/max validation (max ≥ 1, max ≥ min, at most one default when max = 1).
@@ -453,6 +454,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - Option availability works the same way.
 
 **Accept:** the toggle reflects on a diner page within 2 s.
+  - *Deferred (ADR-042):* no diner page (P3) or Socket.IO gateway (P4-T03) exists yet; the integration test reads the event from the Socket.IO adapter's own Valkey channel. The 2 s check is made once both exist.
 
 **Test:** integration (socket event received).
 
@@ -462,6 +464,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - CRUD for areas and tables. `qr_token` = 12-char base58 from crypto random, retried on collision.
 - Regenerate token with a confirm dialog warning that "Old printed codes will stop working".
 - `GET /tables/{id}/qr.svg` (qrcode lib, error correction M, quiet zone).
+  - *As built (ADR-043):* drawn with `uqr`, already in the repository, instead of adding `qrcode`; the table routes keep `/restaurants/{rid}` in front.
 - `qr.pdf` via @react-pdf/renderer:
   - A6 tent: logo, restaurant name, table label (large), QR, short URL `m.<domain>/t/{token}`, bilingual line «امسح الرمز لتصفّح القائمة والطلب» / "Scan to see the menu & order", "Powered by Radd" (small);
   - A4 4-up layout.
@@ -476,6 +479,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - Members list, invite by email with a role, change role, remove.
 - Set a staff PIN.
 - Staff devices list with register and revoke.
+  - *As built (ADR-044, ADR-026 amendment):* also withdraw an invitation and remove a PIN; the console's `/switch` page (no sign-in) lists a registered tablet's members who have a PIN and shows the PIN pad; the tablet's device calls go through the console's own address so the tablet opens the staff view after the PIN (P2-T11.c).
 
 **Accept:** an invited staff member signs up via the link and lands in the staff view.
 

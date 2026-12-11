@@ -149,6 +149,8 @@ created_at, updated_at, deleted_at
 INDEX (organization_id)
 ```
 
+Slugs are unique across organisations, which RLS hides from a tenant, so the availability check calls `restaurant_slug_available(slug)` (migration `0007`): a `SECURITY DEFINER` function that answers one boolean, never whose slug it is, executable by `app_runtime` only (ADR-037).
+
 ### `exchange_rate_history`
 
 ```
@@ -344,7 +346,9 @@ UNIQUE (restaurant_id, version)
 
 RLS allows public read of the row referenced by a live restaurant's `published_menu_version_id`, inside `withPublic()` only (`app.public = 'on'`, ADR-022). There is no separate database role for public reads. Published versions are immutable: the application roles may insert and read them, never update or delete.
 
-As built (P2-T08.a, ADR-041): `snapshot_hash` is the sha256 of the canonical JSON of the snapshot **without** `version` and `publishedAt`, so two versions with the same content have the same hash, and "unpublished changes" means the draft's hash differs from the published one's. Publishing owns `restaurants.status` and `published_menu_version_id`: the first publish sets a draft restaurant `live`; a suspended one stays suspended.
+As built (P2-T08.a, ADR-041): `snapshot_hash` is the sha256 of the canonical JSON of the snapshot **without** `version` and `publishedAt`, so two versions with the same content have the same hash, and "unpublished changes" means the draft's hash differs from the published one's. Only the current version is readable publicly; an older version's public URL answers `410 GONE` with the current number, so a corrected allergen fact is never served again from our servers (API §3). Publishing owns `restaurants.status` and `published_menu_version_id`: the first publish sets a draft restaurant `live`; a suspended one stays suspended.
+
+Diners cannot read `menu_items` or `modifier_options`, so the public availability route (ADR-042) calls `public_unavailable_menu_ids(restaurant_id)` (migration `0012`): a `SECURITY DEFINER` function that returns only the IDs of a live restaurant's dishes and options switched off ("86"), answers only inside `withPublic()`, and is executable by `app_runtime` only.
 
 ---
 

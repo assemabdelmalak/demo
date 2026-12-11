@@ -74,6 +74,14 @@ These live in `packages/shared/allergens.ts` with icons. The icons must be reada
    - Bulk-setting a column for selected dishes is allowed; **confirmation is still per dish**, with one click per row.
 9. **Publish warning.** "12 visible dishes have unconfirmed allergens. Diners will see 'Not confirmed — ask staff' for these." Publishing is still allowed.
 
+**As built in Phase 2 (ADR-039; stricter than the list above, never looser):**
+- **What a confirmation vouches for** is fingerprinted (`allergenBasisHash`, stored in `menu_items.allergens_basis_hash`): the description in every language, the ingredients in order with their flags, the attached groups, each attached option's `adds_allergens`, and the 14 statuses and notes. Any change to one of these clears the confirmation and sets `allergens_need_review`, so status and note edits and deleting an attached group or option invalidate too. Saving something unchanged never does. Every write path calls one helper (`reconcileAllergenConfirmation`), and the snapshot builder checks the fingerprint again at publish, so a path that forgets the helper still cannot publish a stale confirmation.
+- **No confirming what you did not see.** The Confirm request carries the fingerprint the screen showed; if the dish changed meanwhile, `409 ALLERGENS_CHANGED`. An option's confirmation carries the list the owner saw (`409 ALLERGENS_OUT_OF_DATE`).
+- **"Explicitly set" is stored** (`menu_item_allergens.status_set_at`, with database checks); Confirm needs all 14 set (`409 ALLERGENS_INCOMPLETE`). A partial update changes only the allergens it names.
+- **Published as confirmed only when** the dish has `confirmed_at`, is not flagged for review, has 14 confirmed rows and its fingerprint still matches; otherwise every status is published `unknown` and the owner's notes are left out. An option whose impact is not confirmed is published with no allergens and `addsConfirmed: false`.
+- **Who sees drafts:** only owners and managers read statuses that are not published yet; staff and kitchen see the published menu.
+- **Options are confirmed one by one:** a dish can be confirmed before the impact of its options is; diners see an unconfirmed option as "Allergen impact of this option not confirmed".
+
 ## 4. Diner display rules
 
 - **Dish sheet allergen section:**
