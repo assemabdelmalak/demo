@@ -1,4 +1,6 @@
-import { ApplicationConfig } from '@nestjs/core';
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { ApplicationConfig, MetadataScanner, ModulesContainer } from '@nestjs/core';
 import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -66,6 +68,34 @@ const nextSlug = () => {
   slugCounter += 1;
   return `authz-${String(Date.now()).slice(-6)}-${String(slugCounter)}`;
 };
+
+/** `METHOD /v1/path/:param` for every Nest route the app serves, as the matrix names them. */
+function routesOf(app: NestFastifyApplication): string[] {
+  const scanner = new MetadataScanner();
+  const routes: string[] = [];
+  const join = (...parts: string[]) =>
+    `/${parts
+      .flatMap((part) => part.split('/'))
+      .filter(Boolean)
+      .join('/')}`;
+  for (const module of app.get(ModulesContainer).values()) {
+    for (const wrapper of module.controllers.values()) {
+      const controller = wrapper.metatype as (new (...args: never[]) => object) | null;
+      if (!controller) continue;
+      const base = String(Reflect.getMetadata(PATH_METADATA, controller) ?? '');
+      const prototype = controller.prototype as Record<string, unknown>;
+      for (const methodName of scanner.getAllMethodNames(prototype)) {
+        const handler = prototype[methodName];
+        if (typeof handler !== 'function') continue;
+        const path: unknown = Reflect.getMetadata(PATH_METADATA, handler);
+        const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
+        if (typeof path !== 'string' || typeof method !== 'number') continue;
+        routes.push(`${RequestMethod[method]} ${join('v1', base, path)}`);
+      }
+    }
+  }
+  return routes;
+}
 
 describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => {
   let postgres: StartedService;
@@ -382,8 +412,34 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         key(),
       );
       expect(optionGroup.statusCode, optionGroup.body).toBe(201);
-      const [halloumi] = optionGroup.json<{ options: { id: string }[] }>().options;
+      const { id: optionGroupId, options: groupOptions } = optionGroup.json<{
+        id: string;
+        options: { id: string }[];
+      }>();
+      const [halloumi] = groupOptions;
       if (!halloumi) throw new Error('no option');
+      // Groups of options (P2-T05/T06): each caller of the delete row gets a group of its own.
+      const doomedGroups: string[] = [];
+      for (const caller of CALLERS) {
+        const res = await t.owner.client.post(
+          `${menuBase}/modifier-groups`,
+          {
+            name: { en: `Gone ${caller}` },
+            options: [
+              {
+                name: { en: 'Extra' },
+                priceDeltaMinor: 0,
+                isDefault: false,
+                isAvailable: true,
+                addsAllergens: [],
+              },
+            ],
+          },
+          key(),
+        );
+        expect(res.statusCode, res.body).toBe(201);
+        doomedGroups.push(res.json<{ id: string }>().id);
+      }
 
       // Team rows (P2-T11). Each caller of a delete row gets a member or invitation of its own;
       // the members are bare accounts written straight to the database.
@@ -552,6 +608,24 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'DELETE /v1/restaurants/:rid/areas/:id', method: 'DELETE', url: () => `${menuBase}/areas/${takeOne(doomedAreas)}`,
           expected: [204, 204, 403, 403, 404, 404, 401] },
+        // Ingredients and groups of options (P2-T05/T06): staff read the groups, as they read
+        // the menu; only owners and managers change them.
+        { name: 'PUT /v1/restaurants/:rid/items/:id/ingredients', method: 'PUT', url: () => `${menuBase}/items/${dishId}/ingredients`,
+          body: () => ({ ingredients: [] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/items/:id/modifier-groups', method: 'PUT', url: () => `${menuBase}/items/${dishId}/modifier-groups`,
+          body: () => ({ groupIds: [optionGroupId] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/modifier-groups', method: 'GET', url: () => `${menuBase}/modifier-groups`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/modifier-groups', method: 'POST', url: () => `${menuBase}/modifier-groups`,
+          body: () => ({ name: { en: 'Sauces' }, options: [{ name: { en: 'Garlic' }, priceDeltaMinor: 0, isDefault: false, isAvailable: true, addsAllergens: [] }] }),
+          expected: [201, 201, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/modifier-groups/:id', method: 'PATCH', url: () => `${menuBase}/modifier-groups/${optionGroupId}`,
+          body: () => ({ name: { en: 'Add a protein' } }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/modifier-groups/:id', method: 'DELETE', url: () => `${menuBase}/modifier-groups/${takeOne(doomedGroups)}`,
+          expected: [204, 204, 403, 403, 404, 404, 401] },
         // Allergens (P2-T07): owners and managers only; staff and kitchen neither read the
         // drafts nor edit nor confirm.
         { name: 'GET /v1/restaurants/:rid/items/:id/allergens', method: 'GET', url: () => `${menuBase}/items/${allergenDishId}/allergens`,
@@ -605,6 +679,8 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [403, 403, 403, 403, 403, 403, 401] },
         { name: 'GET /v1/health/live', method: 'GET', url: () => '/v1/health/live',
           expected: [200, 200, 200, 200, 200, 200, 200] },
+        { name: 'GET /v1/health/ready', method: 'GET', url: () => '/v1/health/ready',
+          expected: [200, 200, 200, 200, 200, 200, 200] },
         // Last: creating an organisation makes it the caller's active one.
         { name: 'POST /v1/organizations', method: 'POST', url: () => '/v1/organizations',
           body: () => ({ name: 'Second House' }),
@@ -627,6 +703,16 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         }
       }
       expect(failures).toEqual([]);
+
+      // Every route the app serves has a row (CLAUDE §3.4), so a new one cannot slip past this
+      // table (security review of Phase 2). The test-only routes and the super-admin routes,
+      // which no member can reach, are covered by their own tests.
+      const covered = new Set(ROWS.map((row) => row.name.split(' (')[0]));
+      const uncovered = routesOf(app).filter(
+        (route) =>
+          !covered.has(route) && !route.includes('/__test') && !route.includes('/v1/admin/'),
+      );
+      expect(uncovered).toEqual([]);
     });
 
     it('uses the documented problem codes for each refusal', async () => {
