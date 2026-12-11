@@ -18,13 +18,13 @@ Phase 3 — Diner menu PWA: **plan written on 2026-12-11** ([`docs/plans/phase-0
 - [ ] **Approve the Phase 3 plan** (`docs/plans/phase-03-plan.md`, its own pull request to `master`): answer its open questions or keep the defaults, then merge. Building starts after that.
 - [x] **Review and merge [PR #3](https://github.com/assemabdelmalak/demo/pull/3) (Phase 2, Demo checkpoint P2):** merged 2026-12-12, with [PR #4](https://github.com/assemabdelmalak/demo/pull/4) (the "one category at a time" layout for Phase 3).
 
-**Phase 3 decisions** (the plan's "Open questions"; defaults apply unless you say otherwise)
+**Phase 3 decisions** (the plan's "Open questions"): **the owner accepted all six defaults on 2026-12-11**; merging the plan's pull request approves the plan.
 
-- [ ] **86 on diners' phones within 2 s:** build the small public part of the live connection in Phase 3 (default), or let phones check every 15 s and move the 2-second check to Phase 4.
-- [ ] **Buttons that need later phases** (ordering, Call staff, Ask about this dish): left out until their phase (default), or shown greyed out.
-- [ ] **A dish whose required choice is all sold out:** shown as "Not available today" (default).
-- [ ] **New dependencies:** Serwist (offline), thumbhash in the diner, Socket.IO and its Redis adapter in the API (with the first default).
-- [ ] **Privacy page:** a short plain-language draft for you to read (default); legal texts in P9.
+- [x] **86 on diners' phones within 2 s:** build the small public part of the live connection in Phase 3 (default), or let phones check every 15 s and move the 2-second check to Phase 4.
+- [x] **Buttons that need later phases** (ordering, Call staff, Ask about this dish): left out until their phase (default), or shown greyed out.
+- [x] **A dish whose required choice is all sold out:** shown as "Not available today" (default).
+- [x] **New dependencies:** Serwist (offline), thumbhash in the diner, Socket.IO and its Redis adapter in the API (with the first default).
+- [x] **Privacy page:** a short plain-language draft for you to read (default); legal texts in P9.
 
 **Phase 2 decisions** (the approved plan's "Open questions"; work goes ahead on these defaults, say if you want a different choice before the task named)
 

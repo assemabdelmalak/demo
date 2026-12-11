@@ -376,6 +376,9 @@ when the container cannot download a browser.
 
 ## Open questions (answered with defaults; say if you want a different choice)
 
+**Owner, 2026-12-11:** all six defaults accepted ("Yes, defaults are fine"). The plan is
+approved when this pull request is merged.
+
 **Owner decisions:**
 
 1. **The 86 on diners' phones within 2 s.** Default: build the small public part of the live
