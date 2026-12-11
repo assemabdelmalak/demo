@@ -15,6 +15,7 @@ import {
 } from './tenant.js';
 import {
   createCategory,
+  createDiningTable,
   createMenuItem,
   createOrganization,
   createRestaurant,
@@ -455,6 +456,72 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       ]);
     });
 
+    it('resolves a printed table code for diners, and nothing more (ADR-049)', async () => {
+      const [live] = await admin.db
+        .select({ organizationId: schema.restaurants.organizationId })
+        .from(schema.restaurants)
+        .where(eq(schema.restaurants.id, liveRestaurantId));
+      if (!live) throw new Error('no live restaurant');
+      const scope = { organizationId: live.organizationId, restaurantId: liveRestaurantId };
+      const active = await createDiningTable(admin.db, scope, { label: '12' });
+      const inactive = await createDiningTable(admin.db, scope, { isActive: false });
+      const deleted = await createDiningTable(admin.db, scope, { deletedAt: new Date() });
+      // A draft restaurant's tables: never live, whether the table is on or off.
+      const draft = await createRestaurant(admin.db, live.organizationId);
+      const draftScope = { organizationId: live.organizationId, restaurantId: draft.id };
+      const draftActive = await createDiningTable(admin.db, draftScope);
+      const draftInactive = await createDiningTable(admin.db, draftScope, { isActive: false });
+
+      type Row = {
+        state: string;
+        restaurant_id: string | null;
+        table_id: string | null;
+        label: string | null;
+        area_name: unknown;
+      };
+      const lookup = async (db: Db, token: string) =>
+        withPublic(
+          db,
+          async (tx) =>
+            (await tx.execute<Row>(sql`select * from public_table_by_qr_token(${token})`)).rows,
+        );
+      expect(await lookup(app.db, active.qrToken)).toEqual([
+        {
+          state: 'live',
+          restaurant_id: liveRestaurantId,
+          table_id: active.id,
+          label: '12',
+          area_name: null,
+        },
+      ]);
+      const bare = (state: string) => [
+        { state, restaurant_id: null, table_id: null, label: null, area_name: null },
+      ];
+      expect(await lookup(app.db, inactive.qrToken)).toEqual(bare('inactive'));
+      expect(await lookup(app.db, draftActive.qrToken)).toEqual(bare('unavailable'));
+      expect(await lookup(app.db, draftInactive.qrToken)).toEqual(bare('unavailable'));
+      expect(await lookup(app.db, deleted.qrToken)).toEqual([]);
+      expect(await lookup(app.db, 'AAAAAAAAAAAA')).toEqual([]);
+      // Outside withPublic() it answers nothing, like the public view.
+      const outside = await app.db.execute(
+        sql`select * from public_table_by_qr_token(${active.qrToken})`,
+      );
+      expect(outside.rows).toEqual([]);
+
+      expect(await pgCode(lookup(worker.db, active.qrToken))).toBe(INSUFFICIENT_PRIVILEGE);
+      const { rows: grants } = await catalog.query<{ role: string; allowed: boolean }>(`
+        select r.rolname::text as role,
+               has_function_privilege(r.oid, 'public_table_by_qr_token(text)', 'EXECUTE') as allowed
+          from pg_roles r
+         where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+         order by 1`);
+      expect(grants).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: true },
+        { role: 'app_worker', allowed: false },
+      ]);
+    });
+
     it("resolves a restaurant's organisation before a tenant is known, and nothing else", async () => {
       const lookup = async (id: string) => {
         const { rows } = await app.db.execute<{ org: string | null }>(
@@ -757,6 +824,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         'claim_outbox_events',
         'is_published_menu_version',
         'mark_outbox_events_dispatched',
+        'public_table_by_qr_token',
         'public_unavailable_menu_ids',
         'restaurant_org',
         'restaurant_slug_available',

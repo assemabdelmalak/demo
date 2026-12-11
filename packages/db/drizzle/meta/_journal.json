@@ -92,6 +92,13 @@
       "when": 1796933511174,
       "tag": "0012_public_availability",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797030524146,
+      "tag": "0013_public_table_lookup",
+      "breakpoints": true
     }
   ]
 }
