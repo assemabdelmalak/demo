@@ -49,7 +49,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 |---|---|---|
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
-| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b, P2-T11.a and P2-T11.b done 2026-12-10; next: P2-T11.c (staff view on a tablet), then the security review** |
+| **P2** | **Restaurant setup and menu management (console)** | **🟨 plan approved 2026-12-06 ([`docs/plans/phase-02-plan.md`](plans/phase-02-plan.md)); P2-T01.a done 2026-12-07, P2-T01.b and P2-T01.c done 2026-12-08, P2-T02.a to P2-T06 done 2026-12-09, P2-T07.a, P2-T07.b, P2-T08.a, P2-T08.b, P2-T09, P2-T10.a, P2-T10.b, P2-T11.a and P2-T11.b done 2026-12-10, P2-T11.c done 2026-12-11; next: the security review, then the docs pass and the Phase 2 PR** |
 | P3 | Diner menu PWA | ⬜ |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
@@ -87,8 +87,8 @@ builds it. One sub-task per session; T05 and T06 share a session.
 | P2-T10.b Tables screens and print dialog | ✅ CI green ([CI 210](https://github.com/assemabdelmalak/demo/actions/runs/48657278045), [Docker 166](https://github.com/assemabdelmalak/demo/actions/runs/48657277875)) | Done 2026-12-10, see §12; ADR-043 (P2-T10.b section); no migration |
 | P2-T11.a Team API: role change, removal, withdraw an invitation, a tablet's members | ✅ CI green ([CI 213](https://github.com/assemabdelmalak/demo/actions/runs/48661886148), [Docker 169](https://github.com/assemabdelmalak/demo/actions/runs/48661886433)) | Done 2026-12-10, see §12; ADR-044; no migration |
 | P2-T11.b Team screens, devices and the `/switch` page | ✅ CI green ([CI 220](https://github.com/assemabdelmalak/demo/actions/runs/48674175959), [Docker 176](https://github.com/assemabdelmalak/demo/actions/runs/48674175977)) | Done 2026-12-10, see §12; ADR-044 (screens section); no migration |
-| P2-T11.c Staff view after a PIN switch (the console must see the tablet's cookie) | ⬜ next | Found in P2-T11.b, see §3 and §10; owner's choice in §11 |
-| Security review of Phase 2 | ⬜ | `docs/SECURITY_REVIEW_P2.md` |
+| P2-T11.c Staff view after a PIN switch (the console must see the tablet's cookie) | ✅ CI green ([CI 224](https://github.com/assemabdelmalak/demo/actions/runs/48678438673), [Docker 180](https://github.com/assemabdelmalak/demo/actions/runs/48678438116)) | Done 2026-12-11, see §12; ADR-026 amendment (option 1); no migration |
+| Security review of Phase 2 | ⬜ next | `docs/SECURITY_REVIEW_P2.md` |
 | Docs pass, acceptance audit, Phase 2 PR, Demo checkpoint P2 | ⬜ | |
 
 ### Phase 1 tasks
@@ -123,33 +123,17 @@ limit 250 MB). CI and Docker green on the code head.
 Use the universal prompt in §0; Phase 2 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-02-plan.md`.
 
-1. **P2-T11.c** Staff view after a PIN switch. Found in P2-T11.b: the switch itself works
-   (`POST /v1/staff-devices/{id}/switch` answers 200 and sets the PIN session), but the console
-   then renders `/floor` or `/kitchen` on its server, and its server never receives the tablet's
-   cookie (host-only on the API host, ADR-026), so the API ignores the PIN session there and the
-   tablet lands on the sign-in page. ADR-026 and `apps/api/test/staff.int.test.ts` ("the session
-   cookie alone, in another browser, is not enough") make that refusal a security rule, so do
-   **not** relax it. Default (owner's choice in §11, option 1): let the console's own address
-   carry the tablet's calls, so the tablet cookie is set on the console host too and the console
-   server forwards it to the API: Next rewrites for the device routes
-   (`/v1/restaurants/{rid}/staff-devices` `POST`, `/v1/staff-devices/{id}/members`,
-   `/v1/staff-devices/{id}/switch`), the cookie's path and host rules for both hosts (on plain
-   HTTP it is `Path=/v1` today, so SSR pages would not get it), the client IP the API sees
-   behind the console (the switch's per-IP limits), ADR-045's Origin rule, and an ADR-026
-   amendment. Then finish `e2e/console.team.spec.ts`: after the right PIN it must reach `/floor`
-   as the staff member, open the account menu, see "Switch person" and come back to `/switch`
-   (the lines removed in `085f94f`). If the owner picks option 2 instead (accept the PIN
-   session without the tablet cookie for `GET /v1/me` only), change that integration test and
-   record the weaker rule in ADR-026.
-2. **Security review of Phase 2** (`docs/plans/phase-02-plan.md`; write
+1. **Security review of Phase 2** (`docs/plans/phase-02-plan.md`; write
    `docs/SECURITY_REVIEW_P2.md` as Phase 1's review did). Cover at least: every new route's
    guard and tenancy (the authorisation matrix), the public routes (`/v1/public/*`, the PIN
    switch and `GET /v1/staff-devices/{id}/members`, which has only the global rate limit), the
-   device cookie and the tablet ID kept in `localStorage` (ADR-044 screens section) and whatever
-   P2-T11.c changed, uploads and image processing, the PDF and QR token, the menu publish and its
+   device cookie and the tablet ID kept in `localStorage` (ADR-044 screens section), the console's
+   device relay of P2-T11.c (`apps/console/src/app/v1/`, `lib/device-relay.server.ts`, ADR-026
+   amendment: its header lists, the device cookie now on the console's host and on `Path=/`, the
+   client IP behind it), uploads and image processing, the PDF and QR token, the menu publish and its
    revalidation call, and the items listed in §10. Fix what is small; list the rest with a
    severity.
-3. Then the docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2), one session.
+2. Then the docs pass, acceptance audit and the Phase 2 PR (Demo checkpoint P2), one session.
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
@@ -195,9 +179,9 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T11.b
-  (session branch `claude/p2-team-screens`, identical to it). Start P2-T11.c from
-  `origin/phase/02-restaurant-menu`.
+- **Right now:** nothing pending. `phase/02-restaurant-menu` was fast-forwarded to P2-T11.c
+  (session branch `claude/p2-t11c-tablet-staff-view`, identical to it). Start the security review
+  from `origin/phase/02-restaurant-menu`.
 - **`master`'s copy of this file is out of date until the Phase 2 PR merges** (it still says
   "Phase 2 plan next"). A new session starts on `master`, so it must fetch and read this file
   on `origin/phase/02-restaurant-menu` (or a newer session branch) before choosing its task.
@@ -774,8 +758,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     that had switched to another organisation keeps working there, as intended; if they switch
     back, the guard answers `403 NOT_A_MEMBER`.
 - **New in P2-T11.b:**
-  - **After the right PIN the tablet lands on the sign-in page, not the staff view** (P2-T11.c
-    fixes it, §3). The console renders pages on its server, which never gets the tablet's cookie,
+  - ~~After the right PIN the tablet lands on the sign-in page, not the staff view~~ (fixed in
+    P2-T11.c). The console renders pages on its server, which never gets the tablet's cookie,
     and the API rightly refuses a PIN session without it. Nothing is lost: tablets are not used
     for real before Phase 4.
   - A tablet remembers which device it is in `localStorage` (its cookie is HttpOnly on the API
@@ -787,18 +771,36 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     PIN session, where it opens `/switch`.
   - The en/ar message files for this task were committed together with the browser test
     (`2c88af9`) because the commit message checker refused the separate commit's wording.
+- **New in P2-T11.c:**
+  - **Client IP behind the console's relay.** The tablet's register, members and switch calls now
+    reach the API through the console, so the API sees the console as the caller. The console
+    passes on `CLIENT_IP_HEADER` (set it on the console too), but behind Cloudflare that header
+    survives only if the console calls the API without another Cloudflare hop (an internal
+    address; today `API_PUBLIC_URL` is used). Until then the members list and the switch of a
+    tablet nobody is signed in to share the console's 300-a-minute bucket, so one busy caller could
+    slow every tablet's switch screen. The switch's own limits (per device, per PIN) are unchanged.
+    The console's server-side rendering already sends anonymous `/v1/me` calls from its own
+    address the same way (sign-in pages). Decide in the security review or P10.
+  - **P4 must send a tablet's browser calls through the console too.** The device cookie is now
+    only on the console's host. Anything a PIN session's browser calls on the API host directly
+    (the live floor, the kitchen display, the `/staff` socket) arrives without it, and the API
+    ignores the PIN session there. Use the same relay or route those calls through the console.
+  - A tablet registered before P2-T11.c keeps a cookie on the API host only: register it again.
+  - Over plain HTTP (local) the device cookie is now on `Path=/`, and plain-HTTP cookies ignore the
+    port, so the diner and the API on `localhost` receive it too. Staging and production keep it
+    on the console's host (`__Host-`).
+  - The Playwright browser could not be downloaded here again; the tablet journey ran only in CI.
+    The switch was checked by hand against the built API and console with `curl` (staff view
+    opens after the PIN; the same sign-in without the device cookie is sent to sign-in; a
+    cross-origin switch through the relay answers 403; a bad device ID answers 404).
 
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Shared tablet, staff view after the PIN (P2-T11.c, new 2026-12-10):** (1) default and
-  recommended: send the tablet's few calls through the console's own address so both sides see
-  the tablet's cookie, about one session, keeps the rule that a copied sign-in cookie is useless
-  without the tablet; (2) quicker: let the console read who is switched in without the tablet's
-  cookie (only the name and role; nothing can be done with it), which loosens a rule from the
-  Phase 1 security review. Work goes ahead on (1) unless you say otherwise.
+- **When you deploy staging or production:** set `CLIENT_IP_HEADER=cf-connecting-ip` on the
+  console as well as the API (new in P2-T11.c, DEPLOYMENT §4).
 
 - **Phase 2 decisions (approved plan, "Open questions"):** work goes ahead on these defaults; say
   if you want a different choice, ideally before the task named.
@@ -837,6 +839,29 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-11 — P2-T11.c the tablet opens the staff view after the PIN · branch `claude/p2-t11c-tablet-staff-view`
+- **What now works:** after the right PIN a shared tablet opens the staff (or kitchen) view as
+  the person who switched in, and "Switch person" in the account menu goes back to the PIN screen.
+  The Phase 1 rule holds: a copied sign-in cookie without the tablet's own cookie is still
+  refused (the integration test is unchanged), and the API still checks every call's `Origin`.
+- **How (owner's option 1, ADR-026 amendment):** the tablet's three device calls (register, who
+  may switch, switch) go to the console's own address, which passes them to the API and hands the
+  answer back with its cookies, so the browser keeps the tablet's cookie on the console's host.
+  The console's server now forwards that cookie with the session cookie when it renders pages.
+  The relay passes on only a short list of headers (the browser's own `Origin` among them), takes
+  UUIDs only and bodies up to 4 KB. The cookie is on `Path=/` (it was `/v1` over plain HTTP), and
+  whether it is Secure follows the console's address. The console reads `CLIENT_IP_HEADER` too.
+- **Built:** `d8dddad` (API cookie path and spec), `453fa03` (console env, client export),
+  `739bdb7` (relay, routes, switch page and register button use it, cookie forwarding),
+  `f1bdf35` (browser journey restored: staff view, account menu, "Switch person", back to
+  `/switch`, the cookie on the console's host), `49e1622` (ADR-026 amendment, API, DEPLOYMENT,
+  IMPLEMENTATION_PLAN). No migration, no new dependency, no API route change.
+- **Tests:** unit 1484 (+12: console relay 11, cookie forwarding 1); integration api 257, db 95,
+  worker 28, storage 8, config 2 of 4 (the usual PostgreSQL 17 pair); Playwright in CI only (the
+  browser could not be downloaded here), plus a hand check with `curl` against the built apps
+  (§10).
+- **CI:** [CI 224](https://github.com/assemabdelmalak/demo/actions/runs/48678438673), [Docker 180](https://github.com/assemabdelmalak/demo/actions/runs/48678438116). The phase branch was fast-forwarded to the commit that records these links.
 
 ### 2026-12-10 — P2-T11.b team screens and the PIN switch · branch `claude/p2-team-screens`
 - **What now works:** the Team page in the console. Owners and managers see everyone on the
