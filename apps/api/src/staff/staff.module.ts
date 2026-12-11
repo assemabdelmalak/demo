@@ -36,7 +36,7 @@ export class StaffModule {
         {
           provide: DEVICE_COOKIE,
           inject: [API_ENV],
-          useFactory: (env: ApiEnv) => deviceCookieSpec(env.BETTER_AUTH_URL),
+          useFactory: (env: ApiEnv) => deviceCookieSpec(env.CONSOLE_PUBLIC_URL),
         },
         {
           provide: PinHasher,

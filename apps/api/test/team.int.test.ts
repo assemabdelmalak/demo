@@ -21,7 +21,7 @@ const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 
 const CONSOLE = 'http://localhost:3001';
 const PASSWORD = 'correct horse battery';
-const DEVICE_COOKIE = deviceCookieSpec(testEnv().BETTER_AUTH_URL).name;
+const DEVICE_COOKIE = deviceCookieSpec(testEnv().CONSOLE_PUBLIC_URL).name;
 
 interface Account {
   email: string;

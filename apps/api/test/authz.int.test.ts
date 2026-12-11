@@ -28,8 +28,8 @@ const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 
 const CONSOLE = 'http://localhost:3001';
 const PASSWORD = 'correct horse battery';
-/** The test env's API is plain HTTP, so the device cookie is `radd_device` (ADR-026). */
-const DEVICE_COOKIE_NAME = deviceCookieSpec(testEnv().BETTER_AUTH_URL).name;
+/** The test env's console is plain HTTP, so the device cookie is `radd_device` (ADR-026). */
+const DEVICE_COOKIE_NAME = deviceCookieSpec(testEnv().CONSOLE_PUBLIC_URL).name;
 
 interface Account {
   email: string;

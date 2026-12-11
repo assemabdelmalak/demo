@@ -61,7 +61,7 @@ export class AuthModule implements BeforeApplicationShutdown {
           provide: PinSessionGate,
           inject: [DB, API_ENV],
           useFactory: (handle: DbHandle, env: ApiEnv) =>
-            new PinSessionGate(handle, deviceCookieSpec(env.BETTER_AUTH_URL)),
+            new PinSessionGate(handle, deviceCookieSpec(env.CONSOLE_PUBLIC_URL)),
         },
         {
           provide: AuthMailer,

@@ -30,7 +30,7 @@ const runtime = await detectIntegrationRuntime(['postgres', 'valkey']);
 
 const CONSOLE = 'http://localhost:3001';
 const PASSWORD = 'correct horse battery';
-const DEVICE_COOKIE = deviceCookieSpec(testEnv().BETTER_AUTH_URL).name;
+const DEVICE_COOKIE = deviceCookieSpec(testEnv().CONSOLE_PUBLIC_URL).name;
 /** Short enough to wait out in a test; production locks for 5 minutes (ADR-026). */
 const LOCK_MS = 500;
 const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
@@ -211,8 +211,10 @@ describe.skipIf(!runtime.ready)('staff devices and PIN sessions (ADR-026)', () =
       const cookie = setCookies(res).find((c) => c.name === DEVICE_COOKIE);
       if (!cookie) throw new Error('no device cookie');
       const attributes = cookie.attributes.map((a) => a.toLowerCase());
-      expect(attributes).toEqual(expect.arrayContaining(['httponly', 'path=/v1', 'samesite=lax']));
-      // Host-only: no Domain attribute, so only the API host ever receives it.
+      // On `/` since P2-T11.c, so the console's pages receive it (ADR-026, amended).
+      expect(attributes).toEqual(expect.arrayContaining(['httponly', 'path=/', 'samesite=lax']));
+      // Host-only: no Domain attribute, so only the host that answered (the console, which
+      // relays the tablet's device calls) ever receives it.
       expect(attributes.some((a) => a.startsWith('domain='))).toBe(false);
       expect(res.body).not.toContain(cookie.value);
       const device = res.json<{ id: string; name: string; revokedAt: string | null }>();

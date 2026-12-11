@@ -13,20 +13,25 @@ export interface DeviceCookieSpec {
 }
 
 /**
- * The staff device cookie (ADR-026). Host-only (no `Domain`), so only the API host ever receives
- * it: not the diner site, the console, the CDN or staging.
+ * The staff device cookie (ADR-026, amended in P2-T11.c). Host-only (no `Domain`). The tablet
+ * reaches the device routes through the console's own address, which relays them here, so the
+ * browser keeps the cookie on the console's host: every console page request carries it, and the
+ * console's server passes it on when it renders the tablet's pages. The diner site, the CDN and
+ * staging never receive it.
  *
- * Over HTTPS it is `__Host-radd_device`. Browsers accept a `__Host-` cookie only when it is
- * Secure, host-only and has `Path=/`, so it cannot be narrowed to `/v1`; the prefix is worth more
- * than the path, because it stops a sibling subdomain or a plain-HTTP response from planting or
- * overwriting the cookie. Over plain HTTP (local development) the prefix is impossible, so it is
- * `radd_device` with `Path=/v1`.
+ * Over HTTPS it is `__Host-radd_device` with `Path=/`: browsers accept a `__Host-` cookie only
+ * when it is Secure, host-only and on `/`, and the prefix stops a sibling subdomain or a
+ * plain-HTTP response from planting or overwriting it. Over plain HTTP (local development) the
+ * prefix is impossible, so it is `radd_device`, also on `/` so that pages receive it. Plain-HTTP
+ * cookies ignore the port, so locally every app on `localhost` receives it.
+ *
+ * Whether it is Secure follows the console's address, where the browser keeps it.
  */
-export function deviceCookieSpec(apiUrl: string): DeviceCookieSpec {
-  const secure = new URL(apiUrl).protocol === 'https:';
+export function deviceCookieSpec(consoleUrl: string): DeviceCookieSpec {
+  const secure = new URL(consoleUrl).protocol === 'https:';
   return secure
     ? { name: '__Host-radd_device', path: '/', secure }
-    : { name: 'radd_device', path: '/v1', secure };
+    : { name: 'radd_device', path: '/', secure };
 }
 
 /** `Set-Cookie` value that stores the device token. */
