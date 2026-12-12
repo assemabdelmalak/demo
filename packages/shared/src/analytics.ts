@@ -60,6 +60,13 @@ export const ANALYTICS_LIMITS = {
   batchMax: 50,
   /** Requests per device per minute (API §8). */
   requestsPerDevicePerMinute: 10,
+  /**
+   * Events kept from one address in a minute, whatever devices it holds (security review of
+   * Phase 3, M2): every kept event is remembered for `dedupeSeconds` and becomes a row, so this
+   * bounds what one address can make the store keep. A full dining room on one Wi-Fi sends a
+   * small part of it.
+   */
+  eventsPerAddressPerMinute: 3_000,
   /** A search as typed, before normalising; longer is not a dish name. */
   rawQueryMax: 200,
   /** The stored, normalised search. */

@@ -55,7 +55,12 @@ describe.skipIf(!runtime.ready)('POST /v1/public/events (P3-T07.a, ADR-056)', ()
     return { id, cookie: `rm_dev=${signDinerDevice(id, deviceSecret)}` };
   };
 
-  const post = (cookie: string | undefined, payload: unknown, contentType = 'application/json') =>
+  const post = (
+    cookie: string | undefined,
+    payload: unknown,
+    contentType = 'application/json',
+    ip = randomIp(),
+  ) =>
     app.inject({
       method: 'POST',
       url: '/v1/public/events',
@@ -65,7 +70,7 @@ describe.skipIf(!runtime.ready)('POST /v1/public/events (P3-T07.a, ADR-056)', ()
         ...(cookie ? { cookie } : {}),
       },
       payload: typeof payload === 'string' ? payload : JSON.stringify(payload),
-      remoteAddress: randomIp(),
+      remoteAddress: ip,
     });
 
   const event = (type: string, extra: Record<string, unknown> = {}) => ({
@@ -268,5 +273,47 @@ describe.skipIf(!runtime.ready)('POST /v1/public/events (P3-T07.a, ADR-056)', ()
     expect(
       (await post(newDevice().cookie, { restaurantId, events: [event('menu_view')] })).statusCode,
     ).toBe(202);
+  });
+
+  it('keeps at most 3,000 events a minute from one address, whatever devices it holds (security review of Phase 3, M2)', async () => {
+    const address = randomIp();
+    const fifty = () => Array.from({ length: 50 }, () => event('dish_view', { dishId }));
+    const kept: number[] = [];
+    // 60 cookies, one batch each: the devices' own limits never come into it.
+    for (let n = 0; n < 60; n += 1) {
+      const res = await post(
+        newDevice().cookie,
+        { restaurantId, events: fifty() },
+        undefined,
+        address,
+      );
+      expect(res.statusCode, res.body).toBe(202);
+      kept.push(res.json<{ accepted: number }>().accepted);
+    }
+    expect(kept.reduce((sum, n) => sum + n, 0)).toBe(3_000);
+
+    const device = newDevice();
+    const refused = await post(
+      device.cookie,
+      { restaurantId, events: fifty() },
+      undefined,
+      address,
+    );
+    expect(refused.statusCode, refused.body).toBe(429);
+    expect(refused.json()).toMatchObject({ code: 'RATE_LIMITED' });
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+    expect(await streamed(device.id)).toEqual([]);
+    // A batch with nothing to keep costs the address nothing, and another address is unaffected.
+    expect(
+      (
+        await post(
+          newDevice().cookie,
+          { restaurantId, events: [event('dish_view', { dishId: uuidv7() })] },
+          undefined,
+          address,
+        )
+      ).statusCode,
+    ).toBe(202);
+    expect((await post(device.cookie, { restaurantId, events: fifty() })).statusCode).toBe(202);
   });
 });

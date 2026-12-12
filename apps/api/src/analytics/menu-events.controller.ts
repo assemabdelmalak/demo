@@ -37,7 +37,10 @@ export class MenuEventsController {
   @ApiConsumes('application/json', 'text/plain')
   @ApiAcceptedResponse({ type: MenuEventBatchResultDto })
   @ApiUnauthorizedResponse({ description: '`DEVICE_REQUIRED`: no genuine `rm_dev` cookie' })
-  @ApiTooManyRequestsResponse({ description: '`RATE_LIMITED`: 10 requests per device a minute' })
+  @ApiTooManyRequestsResponse({
+    description:
+      '`RATE_LIMITED`: 10 requests per device, or 3,000 kept events per address, a minute',
+  })
   async ingest(
     @Body() body: MenuEventBatchDto,
     @Req() request: FastifyRequest,
@@ -47,7 +50,7 @@ export class MenuEventsController {
     const deviceId = readDinerDevice(request.headers.cookie, this.env.DEVICE_COOKIE_SECRET);
     if (!deviceId) throw new DomainError('DEVICE_REQUIRED');
     try {
-      return await this.events.ingest(deviceId, body);
+      return await this.events.ingest(deviceId, request.clientIp ?? request.ip, body);
     } catch (error) {
       if (error instanceof DomainError && error.code === 'RATE_LIMITED') {
         const retryAfter = error.extensions?.retryAfter;

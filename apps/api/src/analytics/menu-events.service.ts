@@ -11,6 +11,8 @@ import {
   prepareMenuEvents,
 } from '@radd/shared';
 
+import { actorKey } from '../common/actor';
+import { API_ENV, type ApiEnv } from '../config/env.module';
 import { SlidingWindowThrottlerStorage } from '../throttling/sliding-window.storage';
 import { VALKEY } from '../valkey/valkey.module';
 import { MenuEventScopes } from './menu-event-scopes';
@@ -20,6 +22,27 @@ export const EVENTS_INGEST_LIMIT = {
   ttlMs: 60_000,
   limit: ANALYTICS_LIMITS.requestsPerDevicePerMinute,
 } as const;
+
+/**
+ * Adds a batch's events to its address's count for the current minute; returns the new count
+ * and the seconds left in the window.
+ * A fixed window is enough for a ceiling this coarse, and one counter per address costs a few
+ * bytes where a log of events would cost one entry each.
+ *
+ * KEYS[1] the counter. ARGV[1] the events, ARGV[2] the window (s).
+ */
+const ADDRESS_COUNT_LUA = `
+local count = redis.call('INCRBY', KEYS[1], ARGV[1])
+local ttl = redis.call('TTL', KEYS[1])
+if ttl < 0 then
+  redis.call('EXPIRE', KEYS[1], ARGV[2])
+  ttl = tonumber(ARGV[2])
+end
+return { count, ttl }
+`;
+
+/** The window of `ANALYTICS_LIMITS.eventsPerAddressPerMinute`. */
+const ADDRESS_WINDOW_SECONDS = 60;
 
 /**
  * For each event: remember its key for a while and, only if it was not already remembered,
@@ -59,17 +82,19 @@ export class MenuEventsService {
   constructor(
     @Inject(VALKEY) private readonly valkey: Redis,
     private readonly scopes: MenuEventScopes,
+    @Inject(API_ENV) private readonly env: ApiEnv,
   ) {
     this.limiter = new SlidingWindowThrottlerStorage(valkey, 'rl:');
   }
 
   /**
-   * `429 RATE_LIMITED` past 10 requests a minute for the device (the limiter fails open);
-   * `503 SERVICE_UNAVAILABLE` when Valkey cannot take the events, so the phone keeps them and
-   * tries again later (each is still counted once).
+   * `429 RATE_LIMITED` past 10 requests a minute for the device, or past 3,000 kept events a
+   * minute for the address (both fail open); `503 SERVICE_UNAVAILABLE` when Valkey cannot take
+   * the events, so the phone keeps them and tries again later (each is still counted once).
    */
   async ingest(
     deviceId: string,
+    clientIp: string,
     batch: MenuEventBatch,
     now = new Date(),
   ): Promise<MenuEventBatchResult> {
@@ -90,6 +115,7 @@ export class MenuEventsService {
     if (!scope) return { accepted: 0 };
     const { events } = prepareMenuEvents(batch.events, { scope, deviceId, now });
     if (events.length === 0) return { accepted: 0 };
+    await this.countForAddress(clientIp, events.length);
 
     try {
       const accepted = (await this.valkey.eval(
@@ -106,5 +132,34 @@ export class MenuEventsService {
       this.logger.warn({ err: errorFields(error) }, 'could not append analytics events');
       throw new DomainError('SERVICE_UNAVAILABLE', { detail: 'Try again later' });
     }
+  }
+
+  /**
+   * Counts the events against the address's minute; `429 RATE_LIMITED` once it is past the
+   * ceiling. Keyed by the address's HMAC, never the address (ADR-016). Fails open, like the
+   * other limiters: Valkey being unable to count is no reason to lose a diner's events.
+   */
+  private async countForAddress(clientIp: string, events: number): Promise<void> {
+    const actor = actorKey({ kind: 'ip', id: clientIp }, this.env.ACTOR_HASH_SECRET);
+    const key = `rl:events-address:${actor}`;
+    let count: number;
+    let retryAfter: number;
+    try {
+      [count, retryAfter] = (await this.valkey.eval(
+        ADDRESS_COUNT_LUA,
+        1,
+        key,
+        String(events),
+        String(ADDRESS_WINDOW_SECONDS),
+      )) as [number, number];
+    } catch (error) {
+      this.logger.warn({ err: errorFields(error) }, 'could not count analytics events by address');
+      return;
+    }
+    if (count <= ANALYTICS_LIMITS.eventsPerAddressPerMinute) return;
+    throw new DomainError('RATE_LIMITED', {
+      detail: 'Too many analytics events from this address',
+      extensions: { retryAfter: Math.max(1, retryAfter) },
+    });
   }
 }
