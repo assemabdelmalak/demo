@@ -1,13 +1,18 @@
 name: Lighthouse
 
-# Diner performance budget (UX §10). Warn-only until P3-T08 enforces it on /t/[token] with seed data.
+# Diner performance budget (UX §10), enforced since P3-T08: a table's menu (`/t/[token]`) over the
+# seed's Beit Tayta, with the API it reads from. The budgets fail the run; the accessibility score
+# only warns until P3-T08.b (axe on every diner screen) makes it fail too.
 on:
   push:
     paths:
       - apps/diner/**
+      - apps/api/**
       - packages/ui/**
       - packages/shared/**
+      - packages/db/src/seed/**
       - lighthouserc.json
+      - .github/workflows/lighthouse.yml
   workflow_dispatch:
 
 permissions:
@@ -20,22 +25,42 @@ env:
 jobs:
   diner:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+      - name: Start local infrastructure
+        run: docker compose -f infra/docker-compose.dev.yml up -d --wait --wait-timeout 180
       - run: cp .env.example .env
-      - run: pnpm turbo run build --filter=@radd/diner
-      - name: Start the diner
+      - run: pnpm turbo run build --filter=@radd/diner --filter=@radd/api --filter=@radd/db
+      - name: Apply database migrations and seed Beit Tayta
         run: |
+          node --env-file=.env apps/api/dist/migrate.js
+          node --env-file=.env packages/db/dist/seed/main.js
+      - name: Start the API and the diner
+        run: |
+          (cd apps/api && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../api.log 2>&1 &)
           (nohup pnpm --filter @radd/diner start > diner.log 2>&1 &)
-          for _ in $(seq 1 60); do curl -sf http://localhost:3000/healthz > /dev/null && exit 0; sleep 1; done
-          cat diner.log; exit 1
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:4000/v1/health/live > /dev/null && curl -sf http://localhost:3000/healthz > /dev/null && exit 0
+            sleep 1
+          done
+          echo "API or diner did not start"; cat api.log diner.log; exit 1
+      # Table 1's printed code, read from the database (the seed derives it from a secret).
+      - name: Find table 1's menu address
+        run: |
+          token=$(docker compose -f infra/docker-compose.dev.yml exec -T postgres \
+            psql -U postgres -d radd -tAc "select qr_token from dining_tables where label = '1' limit 1")
+          test -n "$token" || { echo "The seed has no table 1"; exit 1; }
+          echo "MENU_URL=http://localhost:3000/t/$token" >> "$GITHUB_ENV"
       - name: Lighthouse CI
-        run: pnpm dlx @lhci/cli@0.15.1 autorun
+        run: pnpm dlx @lhci/cli@0.15.1 autorun --collect.url="$MENU_URL"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: lighthouse
-          path: .lighthouseci/
+          path: |
+            .lighthouseci/
+            api.log
+            diner.log
           retention-days: 14
