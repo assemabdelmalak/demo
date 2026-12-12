@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b and P3-T03 done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03 and P3-T02.a done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -70,8 +70,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T01.a Public resolve routes and the device cookie | ✅ CI green ([CI 259](https://github.com/assemabdelmalak/demo/actions/runs/48898101010), [Docker 214](https://github.com/assemabdelmalak/demo/actions/runs/48898100952), [Lighthouse 66](https://github.com/assemabdelmalak/demo/actions/runs/48898100994)) | Done 2026-12-12, see §12; ADR-049; migration `0013` |
 | P3-T01.b Diner routes | ✅ CI green ([CI 265](https://github.com/assemabdelmalak/demo/actions/runs/48905907379), [Docker 219](https://github.com/assemabdelmalak/demo/actions/runs/48905907421), [Lighthouse 68](https://github.com/assemabdelmalak/demo/actions/runs/48904361458)) | Done 2026-12-12, see §12; ADR-049 (P3-T01.b section); no migration |
 | P3-T03 Money formatting | ✅ CI green ([CI 268](https://github.com/assemabdelmalak/demo/actions/runs/48909420686), [Docker 223](https://github.com/assemabdelmalak/demo/actions/runs/48909420691), [Lighthouse 69](https://github.com/assemabdelmalak/demo/actions/runs/48909420690)) | Done 2026-12-12, see §12; ADR-051; no migration |
-| P3-T02.a The owner's layout setting | ⬜ next | Migration `0014` (`menu_layout`), DTO, Settings section, snapshot field, seed |
-| P3-T02.b → P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T02.a The owner's layout setting | ✅ CI green ([CI 272](https://github.com/assemabdelmalak/demo/actions/runs/48912901066), [Docker 227](https://github.com/assemabdelmalak/demo/actions/runs/48912901265), [Lighthouse 71](https://github.com/assemabdelmalak/demo/actions/runs/48912901081)) | Done 2026-12-12, see §12; ADR-050 (setting part); migration `0014` |
+| P3-T02.b The diner's menu page | ⬜ next | Both layouts, the full menu page on `MenuView`, footer |
+| P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -123,11 +124,12 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T03):** lint, typecheck, format and build pass. Unit
-tests: 1600 (shared 864, console 297, api 129, ui 86, config 67, diner 57, worker 48, db 37,
-mail 10, storage 3, api-client 2). Integration: api 272, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI only. No
-new dependency, no migration. CI and Docker green on the code head.
+**Last verified numbers (2026-12-12, P3-T02.a):** lint, typecheck, format and build pass. Unit
+tests: 1609 (shared 871, console 299, api 129, ui 86, config 67, diner 57, worker 48, db 37,
+mail 10, storage 3, api-client 2). Integration: api 274, db 96, worker 28, storage 8, config 2 of 4
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 106 passed in CI
+(not runnable in the agent's container). No new dependency; migration `0014`. CI, Docker and
+Lighthouse green on the code head.
 
 ---
 
@@ -136,12 +138,17 @@ new dependency, no migration. CI and Docker green on the code head.
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T02.a The owner's layout setting.** Details in the plan's task list
-   (`docs/plans/phase-03-plan.md`, "P3‑T02", `.a`) and ADR-050 (plan): migration `0014`
-   (`menu_layout`, `list` or `category`), the DTO and `PATCH` field, the Settings section
-   (en and ar), the snapshot field with its reader default (`list` from an old snapshot), the seed
-   (Beit Tayta stays `list`; the second run writes nothing), the publish diff names the change.
-2. Then, one per session, in the plan's order: P3-T02.b →
+1. **P3-T02.b The diner's menu page.** Details in the plan's task list
+   (`docs/plans/phase-03-plan.md`, "P3‑T02", `.b`) and ADR-050: both layouts (one list, and one
+   category at a time with the category in the address), the full menu page built on `MenuView`,
+   the real footer. Notes from P3-T02.a:
+   - Read the layout with `snapshotMenuLayout(snapshot)` (`@radd/shared`), never
+     `snapshot.restaurant.menuLayout` directly: the field is only in the snapshot when it is
+     `category`, so old snapshots and every one-list restaurant read as `list`.
+   - The owner's preview should show the draft's layout (the preview snapshot already carries it).
+   - Beit Tayta's seed is `list`; the browser tests for the category layout need a restaurant
+     switched to `category` through `PATCH /v1/restaurants/{rid}` and a publish.
+2. Then, one per session, in the plan's order:
    P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
    Notes from P3-T03 for those tasks:
@@ -208,7 +215,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
-  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b and P3-T03 and is the current copy of this
+  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b, P3-T03 and P3-T02.a and is the current copy of this
   file; start from it.
 
 ## 5. Start of every session (2 minutes)
@@ -276,7 +283,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0013` are applied; the next is `0014`). A generated migration may get
+  migration (`0000`–`0014` are applied; the next is `0015`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -387,6 +394,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Menu preview page (diner) | `apps/diner/src/app/preview/[token]/page.tsx`, logic `apps/diner/src/lib/preview.ts`, headers `PREVIEW_HEADERS` in `apps/diner/next.config.ts`; tests `apps/diner/src/lib/preview.test.ts`, `src/next-config.test.ts` |
 | Menu editor: categories and kitchen stations | rules and schedule `packages/shared/src/menu/`, DTOs `packages/shared/src/dto/menu.ts`; `packages/db/src/repositories/menu-categories.ts`, `kitchen-stations.ts`; `apps/api/src/menu/*`; console page `apps/console/src/app/(owner)/r/[rid]/menu/page.tsx`, components `apps/console/src/components/menu/`, form logic `apps/console/src/lib/menu-categories.ts`; tests `apps/api/test/menu.int.test.ts`, `e2e/console.menu.spec.ts` |
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
+| Menu layout setting (ADR-050) | column `restaurants.menu_layout` (migration `0014_menu_layout.sql`); `MENU_LAYOUTS`, `restaurantMenuLayoutSettingsSchema` in `packages/shared/src/dto/restaurants.ts`; snapshot field and `snapshotMenuLayout` in `packages/shared/src/menu/snapshot.ts`, diff `layout` in `diff.ts`; console `components/settings/menu-layout-section.tsx` and the line in `components/publish/publish-dialog.tsx`; tests `apps/api/test/restaurants.int.test.ts`, `apps/api/test/publish.int.test.ts`, `e2e/console.settings.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -819,6 +827,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     opens after the PIN; the same sign-in without the device cookie is sent to sign-in; a
     cross-origin switch through the relay answers 403; a bad device ID answers 404).
 
+- **New in P3-T02.a** (ADR-050):
+  - The setting is saved, published and shown in the publish dialog, but no diner page uses it
+    yet; P3-T02.b builds the category-at-a-time page.
+  - `menu_layout` is not in the `public_restaurants` view on purpose: diners read it from the
+    published snapshot, so a change reaches them only after a publish.
+  - The Playwright browser could not be downloaded here again; the new Settings checks ran only
+    in CI (106 passed).
+
 - **New in P3-T03** (ADR-051):
   - Menu, dish and table pages make one more API read per visit (the availability answer, for the
     rate), in parallel with the snapshot. If it fails, prices show in the base currency alone and
@@ -912,6 +928,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T02.a the owner's layout setting · branch `claude/p3-t02a-menu-layout`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-050 written for the setting
+  (P3-T02.b adds the diner page); DATA_MODEL, API.md and SEED_DATA updated.
+- **Built:** migration `0014`, `restaurants.menu_layout` (`list` default, checked to `list` or
+  `category`) (`e466cd0`); the shared setting, the snapshot field (written only when `category`,
+  so one-list menus keep their hash and old snapshots read as `list` through
+  `snapshotMenuLayout`) and the publish diff's `layout` change (`11ecf42`); the `PATCH` field,
+  audited like the other settings, and `pnpm openapi` (`58676bb`); Beit Tayta stays `list`, the
+  second seed run writes nothing (`be534d1`); a Layout section in Settings with a small drawing
+  of each choice, en and ar, and the change named in the publish dialog (`6b09ccf`); the Settings
+  browser test chooses the layout and reloads (`0bd5ed5`).
+- **Deviations:** none from the plan. The snapshot carries the field only when it is not the
+  default, so publishing does not see a change for every existing restaurant.
+- **Tests:** unit 1609 (+9: shared 871, console 299); integration api 274 (+2: the setting saved
+  and audited; published, named in the diff, read as `list` from an old snapshot, switching back
+  gives the old hash), db 96, worker 28, storage 8, config 2 of 4 (the usual pair). Playwright
+  in CI only.
+- **CI:** [CI 272](https://github.com/assemabdelmalak/demo/actions/runs/48912901066), [Docker 227](https://github.com/assemabdelmalak/demo/actions/runs/48912901265), [Lighthouse 71](https://github.com/assemabdelmalak/demo/actions/runs/48912901081) (106 browser tests passed).
 
 ### 2026-12-12 — P3-T03 money formatting · branch `claude/p3-t03-money-formatting`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-051 written; UX §6.2's rate
