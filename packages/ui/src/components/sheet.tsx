@@ -14,16 +14,23 @@ export const SheetClose = SheetPrimitive.Close;
 export type SheetSide = 'bottom' | 'start' | 'end';
 
 const SIDE_CLASSES: Record<SheetSide, string> = {
-  bottom: 'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-sheet',
-  start: 'inset-y-0 start-0 h-full w-[min(24rem,90vw)]',
-  end: 'inset-y-0 end-0 h-full w-[min(24rem,90vw)]',
+  bottom:
+    'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-sheet data-[state=open]:animate-[sheet-in-bottom_var(--duration-sheet)_ease-out]',
+  // Logical sides: in RTL the start edge is the right one, so the slide comes from there.
+  start:
+    'inset-y-0 start-0 h-full w-[min(24rem,90vw)] ltr:data-[state=open]:animate-[sheet-in-left_var(--duration-sheet)_ease-out] rtl:data-[state=open]:animate-[sheet-in-right_var(--duration-sheet)_ease-out]',
+  end: 'inset-y-0 end-0 h-full w-[min(24rem,90vw)] ltr:data-[state=open]:animate-[sheet-in-right_var(--duration-sheet)_ease-out] rtl:data-[state=open]:animate-[sheet-in-left_var(--duration-sheet)_ease-out]',
 };
 
 export interface SheetContentProps extends ComponentProps<typeof SheetPrimitive.Content> {
   side?: SheetSide;
 }
 
-/** Radix Dialog underneath: focus is trapped while open and returned to the trigger on close (UX §9). */
+/**
+ * Radix Dialog underneath: focus is trapped while open and returned to the trigger on close (UX §9).
+ * It slides in from its side over 220 ms (UX §5); it closes at once, so a sheet closed by a route
+ * change (the diner's dish sheet) and one closed by state behave the same.
+ */
 export function SheetContent({
   side = 'bottom',
   className,
@@ -37,12 +44,12 @@ export function SheetContent({
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
         data-slot="sheet-overlay"
-        className="fixed inset-0 z-40 bg-black/40"
+        className="fixed inset-0 z-40 bg-black/40 data-[state=open]:animate-[sheet-overlay-in_var(--duration-sheet)_ease-out]"
       />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed z-50 flex flex-col gap-4 overflow-y-auto bg-surface p-4 text-ink shadow-xl transition-transform duration-[var(--duration-sheet)] ease-out',
+          'fixed z-50 flex flex-col gap-4 overflow-y-auto bg-surface p-4 text-ink shadow-xl',
           SIDE_CLASSES[side],
           className,
         )}
