@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 
 import { type APIRequestContext, type Browser, type BrowserContext } from '@playwright/test';
 
 import { API_URL, localeOf, signUpOwner } from './console-helpers';
+import { dinerText } from './diner-helpers';
 import { expect, test } from './fixtures';
 
 /**
@@ -14,19 +14,6 @@ import { expect, test } from './fixtures';
  */
 
 const CONSOLE_URL = process.env.E2E_CONSOLE_URL ?? 'http://localhost:3001';
-
-type Messages = { [key: string]: string | Messages };
-
-/** A diner catalogue string by dotted key, with `{name}` placeholders filled in. */
-function dinerText(key: string, values: Record<string, string> = {}): string {
-  const catalogue = JSON.parse(
-    readFileSync(new URL(`../apps/diner/messages/${localeOf()}.json`, import.meta.url), 'utf8'),
-  ) as Messages;
-  let node: string | Messages | undefined = catalogue;
-  for (const part of key.split('.')) node = typeof node === 'object' ? node[part] : undefined;
-  if (typeof node !== 'string') throw new Error(`no diner message ${key}`);
-  return node.replace(/\{(\w+)\}/g, (_whole, name: string) => values[name] ?? `{${name}}`);
-}
 
 interface World {
   owner: BrowserContext;
