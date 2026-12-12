@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a and P3-T05.b done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b and P3-T06 done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -78,8 +78,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T09 Live availability on the diner | ✅ CI green ([CI 298](https://github.com/assemabdelmalak/demo/actions/runs/48984557149), [Docker 253](https://github.com/assemabdelmalak/demo/actions/runs/48984557292), [Lighthouse 85](https://github.com/assemabdelmalak/demo/actions/runs/48982526329)) | Done 2026-12-12, see §12; ADR-053; no migration |
 | P3-T05.a Search: the normaliser and the search field | ✅ CI green ([CI 301](https://github.com/assemabdelmalak/demo/actions/runs/48987696232), [Docker 256](https://github.com/assemabdelmalak/demo/actions/runs/48987696140), [Lighthouse 86](https://github.com/assemabdelmalak/demo/actions/runs/48987696151)) | Done 2026-12-12, see §12; ADR-054 (P3-T05.a section); no migration |
 | P3-T05.b Filters | ✅ CI green ([CI 307](https://github.com/assemabdelmalak/demo/actions/runs/48993557388), [Docker 261](https://github.com/assemabdelmalak/demo/actions/runs/48993557438), [Lighthouse 88](https://github.com/assemabdelmalak/demo/actions/runs/48992030824)) | Done 2026-12-12, see §12; ADR-054 (P3-T05.b section); no migration |
-| P3-T06 PWA and offline | ⬜ next | See §3 |
-| P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T06 PWA and offline | ✅ CI green ([CI 313](https://github.com/assemabdelmalak/demo/actions/runs/48999604966), [Docker 267](https://github.com/assemabdelmalak/demo/actions/runs/48999605093), [Lighthouse 92](https://github.com/assemabdelmalak/demo/actions/runs/48999605141)) | Done 2026-12-12, see §12; ADR-055; no migration |
+| P3-T07.a Analytics ingest and flush | ⬜ next | See §3 |
+| P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -131,15 +132,15 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T05.b):** lint, typecheck, format and build pass. Unit
-tests: 1883 (shared 1057, console 299, api 137, diner 131, ui 86, config 67, worker 48, db 43,
+**Last verified numbers (2026-12-12, P3-T06):** lint, typecheck, format and build pass. Unit
+tests: 1937 (shared 1057, console 299, diner 185, api 137, ui 86, config 67, worker 48, db 43,
 mail 10, storage 3, api-client 2). Integration: api 281, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 154 in CI, all
-passed, with the 6 new filter tests (not runnable in the agent's container: no browser can be
-downloaded). The 4 visual
-reference pictures did not change (filter chips show only while search is open). No new
-dependency; the API is unchanged, so its image is still 243 MB of 250. No migration (the last is
-`0014`). CI, Docker and Lighthouse green on the code head.
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 162 in CI, all
+passed, with the 4 new offline, home-screen and first-load tests (not runnable in the agent's
+container: no browser can be downloaded). The 4 visual reference pictures did not change. New
+dev dependencies `serwist` 9.6.0 and `esbuild` 0.28.2 (diner only); the API is unchanged, so its
+image is still 243 MB of 250. No migration (the last is `0014`). CI, Docker and Lighthouse green
+on the code head.
 
 ---
 
@@ -148,28 +149,31 @@ dependency; the API is unchanged, so its image is still 243 MB of 250. No migrat
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T06 PWA and offline.** As the plan says (`docs/plans/phase-03-plan.md`, P3‑T06).
-   Notes from P3-T05.b:
-   - Search and filters are client state in `MenuSearchProvider`
-     (`apps/diner/src/components/menu-search.tsx`), read first from `?q=`, `?diet=`, `?avoid=`,
-     `?max=` and `?spice=`. A page served from the offline cache with those parameters must still
-     open with the same results; the rules themselves (`filterMenu`, `parseMenuFilters`) are in
-     `@radd/shared/search` and need no network.
-   - The filter chips are native `<details>` and form fields tied to the search form
-     (`form="menu-search-form"`), so they work without JavaScript; keep that when caching pages.
-   Notes from P3-T09 for this and later tasks:
-   - Open menu pages now follow live changes by asking the server for the page again
-     (`router.refresh()`, `LiveMenu` in the `/r/[slug]` and `/t/[qrToken]` layouts, ADR-053).
-     Anything kept only in client state (a search query, open filters) survives a refresh, but
-     anything derived on the server from the URL is recomputed, so keep search and filter state
-     in the URL or in client state, not in a server-only value that a refresh would reset.
-   - Every menu page opens a socket to the API and, for a new phone, registers the device first;
-     a test that counts requests or checks the console must allow for them. `html[data-live]`
-     says `connected` once the socket is up.
-   - The diner's server forwards only the `rm_dev` cookie to the API (`deviceCookies`), so
-     public limits count per phone.
-2. Then, one per session, in the plan's order:
-   P3-T07.a → P3-T07.a → P3-T07.b → P3-T08 →
+1. **Loosen the two stricter allergen filter rules from P3-T05.b back to the plan, per A
+   (2026-12-12).** A small item before P3-T07.a. ADR-054 (P3-T05.b, "Deviations") lists them: a
+   dish whose required choice always adds an excluded allergen is hidden, and a dish with an
+   option whose allergens are not confirmed goes under "Not confirmed (ask staff)". Take both
+   back to what the plan says (`filterMenu` in `packages/shared/src/search/filters.ts`, its
+   tests, the Beit Tayta seed test and `e2e/diner.filters.spec.ts`), and update ADR-054 and
+   ALLERGEN_SAFETY §4 to match.
+2. **P3-T07.a Analytics ingest and flush.** As the plan says (`docs/plans/phase-03-plan.md`,
+   P3‑T07, ADR-056). Notes from P3-T06 for this and later tasks:
+   - Offline, the phone shows saved pages (ADR-055). P3-T07.b's `track()` must not count a page
+     shown from the saved copy as a new `scan` or `menu_view` before it is sent; `html[data-saved-at]`
+     marks such a page, and `connectivity()` (`apps/diner/src/lib/connectivity.client.ts`) says
+     whether the phone is offline.
+   - A new page that diners open from a menu (any new address) is saved offline only if
+     `isSavablePath` in `apps/diner/src/lib/saved-menus.ts` allows it and `MenuView` lists it in
+     `saveUrls`; anything else shows the offline page when the phone has no connection.
+   - Every browser test runs with the service worker blocked (`playwright.config.ts`); only
+     `e2e/diner.offline.spec.ts` turns it on. Keep it that way, or tests read each other's saved
+     pages.
+   - **P3-T08:** the menu's first JavaScript is about 270 KB gzipped (UX §10's budget is 130 KB).
+     It was already 268 KB before P3-T06; one client chunk carries zod (about 52 KB gzipped).
+     `e2e/diner.offline.spec.ts` holds a 285 KB ceiling
+     (`FIRST_LOAD_JS_CEILING`); P3-T08 brings the page under 130 KB and lowers it.
+3. Then, one per session, in the plan's order:
+   P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
    Notes from P3-T03 for those tasks:
    - Prices go through `formatPrice(minor, snapshot.restaurant.currency, lbpRate, locale)`
@@ -425,6 +429,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Dish allergens, bottom button, sold-out rule (ADR-052, P3-T04.b) | allergen section `apps/diner/src/components/dish-allergens.tsx` (sheet, dish page, folded in the Preview's rows), option impact lines in `components/dish-choices.tsx` with `optionImpact` in `lib/dish-detail.ts`; bottom button rule `lib/dish-cta.ts` (`dishCta`, `PHASE_3_FEATURES`); required choice run out `unfillableRequiredGroups`, `requiredChoiceSoldOut` in `packages/shared/src/menu/selection.ts`, applied in `menuAvailability(answer, snapshot)`; sheet slide keyframes in `packages/ui/src/styles/tokens.css`, classes in `packages/ui/src/components/sheet.tsx`; tests `selection.test.ts`, `menu-availability.test.ts`, `dish-cta.test.ts`, `dish-detail.test.ts`, `e2e/diner.dish.spec.ts` |
 | Menu search (ADR-054, P3-T05.a) | matching `packages/shared/src/search/` (`normalize.ts`, `arabizi.ts`, `synonyms.ts`, `search.ts`: `buildSearchIndex`, `searchMenu`, `highlightParts`), exported as `@radd/shared/search`; the diner's `apps/diner/src/components/menu-search.tsx` (provider, field, results), `dish-row-view.tsx` (row shared with results), dish list `lib/menu-search.ts` (`menuSearchDishes`), the bar in `category-tabs.tsx` and CSS in `app/globals.css` (`[data-search-bar]`), `searchResultLinkId` in `lib/dish-link.ts`; tests `normalize.test.ts`, `search.test.ts`, `menu-search.test.ts`, `e2e/diner.search.spec.ts` |
 | Menu filters (ADR-054, P3-T05.b; ALLERGEN_SAFETY §4) | rules `packages/shared/src/search/filters.ts` (`filterFacts`, `allergenFit`, `filterMenu`, `parseMenuFilters`, `menuFilterParams`, `priceSliderRange`); the diner's chips and results in `apps/diner/src/components/menu-search.tsx` (`MenuFilterChips`), options in `lib/menu-filters.ts`, facts on each dish from `lib/menu-search.ts`, CSS `[data-filters]` in `app/globals.css`; tests `filters.test.ts` (shared), `packages/db/src/seed/filters.test.ts` (Beit Tayta), `menu-filters.test.ts`, `e2e/diner.filters.spec.ts` |
+| Offline menu and home screen (ADR-055, P3-T06) | service worker `apps/diner/sw/sw.ts` (bundled by `apps/diner/scripts/build-sw.mjs` into `public/sw.js`, git-ignored), saving rules `apps/diner/src/lib/saved-menus.ts` (`planSave`, `forgetUrl`, `isSavablePath`, `injectSavedAt`); the page's request `components/save-for-offline.tsx` (from `menu-view.tsx`), registration `components/service-worker-setup.tsx`; offline check `lib/connectivity.ts` and `connectivity.client.ts`, banner `components/offline-banner.tsx`, saved-menu line in `dish-allergens.tsx` and `menu-search.tsx` with CSS `[data-saved-note]` in `app/globals.css`; offline page `app/offline/page.tsx` with `components/saved-menus-list.tsx`; manifest `app/r/[slug]/manifest.webmanifest/route.ts` with `lib/manifest.ts`; tests `saved-menus.test.ts`, `connectivity.test.ts`, `manifest.test.ts`, `e2e/diner.offline.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -1025,6 +1030,29 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T06 the menu offline · branch `claude/p3-t06-offline`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-055 written; DEPLOYMENT notes
+  the CDN's CORS for offline photos. After one visit, the menu and its dish pages open with no
+  connection, under the banner "You're offline — showing the saved menu. Saved 14:05.", and every
+  allergen section adds "This saved menu may be out of date. Please ask staff." An address never
+  saved shows the offline page, which links to the saved menus. Back online, the page reads the
+  current menu again. Each restaurant has a home-screen manifest; no install prompt.
+- **Built:** the build step and dependencies (`dc5dc76`); the service worker and its saving rules
+  (`1fa23b4`); the offline check, banner and allergen line (`91e57c0`); saving from the page, the
+  offline page and the manifest (`1eacc6e`); browser tests (`2b136c3`); a saved copy opened from
+  an address with a search applies it (`d010555`); docs.
+- **Deviations (ADR-055):** no `@serwist/next` (it does not work with Turbopack): esbuild bundles
+  the worker. Pages are saved rather than snapshot JSON (the phone never reads the snapshot). The
+  offline page links to saved menus instead of rendering one. The icon comes from the logo's WebP
+  variants (its PNG is private). Offline, a dish opens as its own page, and the language stays the
+  one the menu was saved in. "A newer version replaces the saved one" is a unit test, since no
+  browser test may publish over the seed.
+- **Open:** first-load JavaScript is about 270 KB gzipped against a 130 KB budget; it was 268 KB
+  before this task. P3-T08 fixes it (see §3); the browser test holds a 285 KB ceiling until then.
+- **Tests:** unit 1937 (+54: diner 185, was 131); integration unchanged (api 281, db 96, worker
+  28, storage 8, config 2 of 4, the usual pair). Playwright in CI only: +4 tests.
+- **CI:** [CI 313](https://github.com/assemabdelmalak/demo/actions/runs/48999604966), [Docker 267](https://github.com/assemabdelmalak/demo/actions/runs/48999605093), [Lighthouse 92](https://github.com/assemabdelmalak/demo/actions/runs/48999605141) on `d010555`.
 
 ### 2026-12-12 — P3-T05.b menu filters · branch `claude/p3-t05b-filters`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-054's P3-T05.b section
