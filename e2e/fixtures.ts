@@ -49,9 +49,16 @@ interface Fixtures {
    * console error still fails the test.
    */
   allowFailedRequests: (...statuses: number[]) => void;
+  /**
+   * With the browser offline (P3-T06), Chromium logs every request it cannot send as "Failed to
+   * load resource: net::ERR_INTERNET_DISCONNECTED". A test that goes offline on purpose allows
+   * those; every other console error still fails the test.
+   */
+  allowOffline: () => void;
 }
 
 const allowedStatuses = new WeakMap<Page, Set<number>>();
+const offlineAllowed = new WeakSet<Page>();
 
 export const test = base.extend<Fixtures>({
   // Definition of Done: no console errors. Every page a test opens is watched.
@@ -62,6 +69,9 @@ export const test = base.extend<Fixtures>({
       if (message.type() !== 'error') return;
       const status = /Failed to load resource: .*status of (\d{3})/.exec(message.text())?.[1];
       if (status && allowedStatuses.get(page)?.has(Number(status))) return;
+      if (offlineAllowed.has(page) && message.text().includes('net::ERR_INTERNET_DISCONNECTED')) {
+        return;
+      }
       errors.push(`${message.text()} (${message.location().url})`);
     });
     page.on('pageerror', (error) => errors.push(error.message));
@@ -71,6 +81,11 @@ export const test = base.extend<Fixtures>({
   allowFailedRequests: async ({ page }, use) => {
     await use((...statuses) => {
       for (const status of statuses) allowedStatuses.get(page)?.add(status);
+    });
+  },
+  allowOffline: async ({ page }, use) => {
+    await use(() => {
+      offlineAllowed.add(page);
     });
   },
   expectAccessible: async ({ page }, use) => {
