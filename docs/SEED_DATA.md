@@ -36,6 +36,7 @@ Every account has a verified email. Names (owner Mona Haddad, manager Ziad Khour
 | AI | enabled; name ar «مساعِدة تيتا» / en "Tayta's helper"; tone friendly; upsell on |
 | Hours | daily 12:00–24:00 |
 | Theme | preset `zaatar` |
+| Menu layout | `list`: every category on one page (ADR-050) |
 | Areas / tables | Indoor: tables 1–8 (4 seats) · Terrace: tables 9–12 (6 seats) |
 | Kitchen stations | Cold, Grill, Bakery, Bar |
 

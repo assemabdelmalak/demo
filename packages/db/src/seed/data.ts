@@ -110,6 +110,8 @@ export const SEED_RESTAURANT = {
   // Daily 12:00–24:00; a close before the open means past midnight (DATA_MODEL `opening_hours`).
   openingHours: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: '12:00', close: '00:00' })),
   theme: { preset: 'zaatar' },
+  // ADR-050: every category on one page, the default.
+  menuLayout: 'list',
 } as const;
 
 export const SEED_FAQ: readonly { key: string; question: LocalizedText; answer: LocalizedText }[] =
