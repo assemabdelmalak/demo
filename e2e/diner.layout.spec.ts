@@ -98,7 +98,7 @@ async function buildWorld(browser: Browser): Promise<void> {
   Object.assign(world, { restaurantId: rid, slug, name, qrToken: table.qrToken, categories });
 }
 
-test.describe.serial('diner menu page and layouts', () => {
+test.describe.serial('diner menu page and layouts @smoke', () => {
   test.beforeAll(async ({ browser }, testInfo) => {
     testInfo.setTimeout(240_000);
     await buildWorld(browser);
