@@ -5490,6 +5490,13 @@
               "preset"
             ]
           },
+          "menuLayout": {
+            "type": "string",
+            "enum": [
+              "list",
+              "category"
+            ]
+          },
           "logoAssetId": {
             "anyOf": [
               {
@@ -5712,6 +5719,7 @@
           "requireStaffApproval",
           "lockNewJoinersDefault",
           "theme",
+          "menuLayout",
           "logoAssetId",
           "coverAssetId",
           "logo",
@@ -6009,6 +6017,13 @@
               "preset"
             ],
             "additionalProperties": false
+          },
+          "menuLayout": {
+            "type": "string",
+            "enum": [
+              "list",
+              "category"
+            ]
           },
           "logoAssetId": {
             "anyOf": [
@@ -11371,6 +11386,37 @@
           "diff": {
             "type": "object",
             "properties": {
+              "layout": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "enum": [
+                          "list",
+                          "category"
+                        ]
+                      },
+                      "to": {
+                        "type": "string",
+                        "enum": [
+                          "list",
+                          "category"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "description": "Null when the layout stays the same"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "added": {
                 "type": "array",
                 "items": {
@@ -11514,6 +11560,7 @@
               }
             },
             "required": [
+              "layout",
               "added",
               "removed",
               "priceChanges"
@@ -11656,6 +11703,37 @@
               "diff": {
                 "type": "object",
                 "properties": {
+                  "layout": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "enum": [
+                              "list",
+                              "category"
+                            ]
+                          },
+                          "to": {
+                            "type": "string",
+                            "enum": [
+                              "list",
+                              "category"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to"
+                        ],
+                        "description": "Null when the layout stays the same"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "added": {
                     "type": "array",
                     "items": {
@@ -11799,6 +11877,7 @@
                   }
                 },
                 "required": [
+                  "layout",
                   "added",
                   "removed",
                   "priceChanges"
@@ -12268,6 +12347,13 @@
                   "preset"
                 ],
                 "additionalProperties": false
+              },
+              "menuLayout": {
+                "type": "string",
+                "enum": [
+                  "list",
+                  "category"
+                ]
               },
               "timezone": {
                 "type": "string"
@@ -13520,6 +13606,13 @@
                       "preset"
                     ],
                     "additionalProperties": false
+                  },
+                  "menuLayout": {
+                    "type": "string",
+                    "enum": [
+                      "list",
+                      "category"
+                    ]
                   },
                   "timezone": {
                     "type": "string"

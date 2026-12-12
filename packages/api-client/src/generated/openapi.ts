@@ -1264,6 +1264,8 @@ export interface components {
                 preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                 primaryColor?: string;
             };
+            /** @enum {string} */
+            menuLayout: "list" | "category";
             logoAssetId: string | null;
             coverAssetId: string | null;
             logo: {
@@ -1353,6 +1355,8 @@ export interface components {
                 preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                 primaryColor?: string;
             };
+            /** @enum {string} */
+            menuLayout?: "list" | "category";
             logoAssetId?: string | null;
             coverAssetId?: string | null;
         };
@@ -2296,6 +2300,12 @@ export interface components {
                 missingTranslations: number;
             };
             diff: {
+                layout: {
+                    /** @enum {string} */
+                    from: "list" | "category";
+                    /** @enum {string} */
+                    to: "list" | "category";
+                } | null;
                 added: {
                     /** Format: uuid */
                     id: string;
@@ -2354,6 +2364,12 @@ export interface components {
                     missingTranslations: number;
                 };
                 diff: {
+                    layout: {
+                        /** @enum {string} */
+                        from: "list" | "category";
+                        /** @enum {string} */
+                        to: "list" | "category";
+                    } | null;
                     added: {
                         /** Format: uuid */
                         id: string;
@@ -2475,6 +2491,8 @@ export interface components {
                     preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                     primaryColor?: string;
                 };
+                /** @enum {string} */
+                menuLayout?: "list" | "category";
                 timezone: string;
                 locales: ("en" | "ar" | "fr")[];
                 /** @enum {string} */
@@ -2686,6 +2704,8 @@ export interface components {
                         preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                         primaryColor?: string;
                     };
+                    /** @enum {string} */
+                    menuLayout?: "list" | "category";
                     timezone: string;
                     locales: ("en" | "ar" | "fr")[];
                     /** @enum {string} */
