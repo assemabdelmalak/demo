@@ -60,12 +60,28 @@ jobs:
       - name: What decided the numbers
         if: always()
         run: node scripts/lighthouse-summary.mjs
+      # The owner's choice (ADR-057): the photo time measured on a really slowed connection and
+      # processor (Chrome's own throttling: 562 ms latency, 1.4 Mbps down, 4x CPU) as well as
+      # Lighthouse's simulation, which counts every script that finished before the photo.
+      - name: Keep the simulated reports apart
+        if: always()
+        run: mv .lighthouseci .lighthouseci-simulated
+      - name: Lighthouse CI on a really slowed connection
+        if: always()
+        run: >-
+          pnpm dlx @lhci/cli@0.15.1 autorun --config=lighthouserc.real-network.json
+          --collect.url="$MENU_URL"
+      - name: What decided the real-network numbers
+        if: always()
+        run: node scripts/lighthouse-summary.mjs .lighthouseci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: lighthouse
           path: |
             .lighthouseci/
+            .lighthouseci-simulated/
+            .lighthouseci-real-network/
             api.log
             diner.log
           retention-days: 14
