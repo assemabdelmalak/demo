@@ -9,8 +9,12 @@ import { expect, test } from './fixtures';
  * and Arabic at phone width. A tap on Fattoush opens it in a sheet over the menu; its "Add
  * protein" group (choose at most one) changes the price as the diner picks; the back gesture and
  * Escape close it and put focus back on the dish. The same dish opens on a page of its own from
- * a shared link, and with no JavaScript. Only reads the published menu, which no other test
- * publishes over.
+ * a shared link, and with no JavaScript.
+ *
+ * Then the allergen section (P3-T04.b, ALLERGEN_SAFETY §4): Vine leaves, never confirmed, says so
+ * in one line; confirmed dishes show the stamp and their groups in AS §4's order; each option says
+ * what it adds, or that its impact is not confirmed; the kitchen footer always; no order button
+ * yet. Only reads the published menu, which no other test publishes over.
  */
 
 const SLUG = 'beit-tayta';
@@ -19,12 +23,27 @@ const PROTEIN = { en: 'Add protein', ar: 'أضف بروتين' } as const;
 const CHICKEN = { en: 'Chicken', ar: 'دجاج' } as const;
 const HALLOUMI = { en: 'Halloumi', ar: 'حلّوم' } as const;
 const FRIED_BREAD = { en: 'fried bread', ar: 'خبز مقلي' } as const;
+const VINE_LEAVES = { en: 'Vine leaves', ar: 'ورق عنب' } as const;
+const MUHAMMARA = { en: 'Muhammara', ar: 'محمّرة' } as const;
+const KAFTA = { en: 'Kafta plate', ar: 'صحن كفتة' } as const;
+const MIXED_GRILL = { en: 'Mixed grill', ar: 'مشاوي مشكّلة' } as const;
+const EXTRA_TOUM = { en: 'Extra garlic sauce', ar: 'صلصة ثوم إضافية' } as const;
+const MILK = { en: 'Milk', ar: 'الحليب ومشتقاته' } as const;
+const MUSTARD = { en: 'Mustard', ar: 'الخردل' } as const;
 
 const pick = (text: { en: string; ar: string }) => text[localeOf()];
 const other = (text: { en: string; ar: string }) => text[localeOf() === 'en' ? 'ar' : 'en'];
 
-function dishLink(page: Page): Locator {
-  return page.getByRole('link', { name: pick(FATTOUSH), exact: true });
+function dishLink(page: Page, dish: { en: string; ar: string } = FATTOUSH): Locator {
+  return page.getByRole('link', { name: pick(dish), exact: true });
+}
+
+/** Opens a dish of the menu in its sheet. */
+async function openDish(page: Page, dish: { en: string; ar: string }): Promise<Locator> {
+  await dishLink(page, dish).click();
+  const sheet = page.getByRole('dialog', { name: pick(dish) });
+  await expect(sheet).toBeVisible();
+  return sheet;
 }
 
 /** What the sheet and the dish page share: names, ingredients, the group, the live price. */
@@ -126,5 +145,104 @@ test.describe('the dish sheet and its options @smoke', () => {
     await expect(group.getByRole('radio')).toHaveCount(3);
     await expect(page.getByTestId('dish-price')).toContainText('$6.50');
     await context.close();
+  });
+});
+
+test.describe("the allergen section and the options' allergens @smoke", () => {
+  test('a dish never confirmed says so in one line, with the footer and no order button', async ({
+    page,
+    expectAccessible,
+  }) => {
+    await page.goto(`/r/${SLUG}`);
+    const sheet = await openDish(page, VINE_LEAVES);
+    // The sheet slides up from the bottom of the screen (UX §5).
+    expect(await sheet.evaluate((element) => getComputedStyle(element).animationName)).toBe(
+      'sheet-in-bottom',
+    );
+    const allergens = sheet.getByTestId('dish-allergens');
+    await expect(allergens).toHaveAttribute('data-kind', 'never');
+    await expect(allergens.getByTestId('allergens-never')).toHaveText(dinerText('allergens.never'));
+    await expect(allergens.getByTestId('allergens-stamp')).toHaveCount(0);
+    await expect(allergens.getByTestId('allergen-group')).toHaveCount(0);
+    await expect(allergens.getByTestId('allergens-footer')).toHaveText(
+      dinerText('allergens.footer'),
+    );
+    // No order, join or ask button in Phase 3: the close button is the sheet's only one.
+    await expect(sheet.getByTestId('dish-details')).toHaveAttribute('data-cta', 'none');
+    await expect(sheet.getByRole('button')).toHaveCount(1);
+    await expectAccessible();
+  });
+
+  test('a confirmed dish shows the stamp and its groups in order', async ({
+    page,
+    expectAccessible,
+  }) => {
+    await page.goto(`/r/${SLUG}`);
+    // Muhammara: tree nuts and gluten, sesame traces, the rest confirmed not present.
+    let sheet = await openDish(page, MUHAMMARA);
+    let allergens = sheet.getByTestId('dish-allergens');
+    await expect(allergens).toHaveAttribute('data-kind', 'confirmed');
+    // "Confirmed by Beit Tayta on 12 Dec 2026": the words before the restaurant's name.
+    const stampStart = dinerText('allergens.stamp').split('{')[0] ?? '';
+    await expect(allergens.getByTestId('allergens-stamp')).toContainText(stampStart.trim());
+    let groups = allergens.getByTestId('allergen-group');
+    await expect(groups).toHaveCount(3);
+    expect(await groups.evaluateAll((nodes) => nodes.map((node) => node.dataset.status))).toEqual([
+      'contains',
+      'may_contain',
+      'free',
+    ]);
+    await expect(groups.nth(0)).toContainText(dinerText('allergens.contains'));
+    await expect(groups.nth(0).getByRole('listitem')).toHaveCount(2);
+    await expect(groups.nth(1)).toContainText(dinerText('allergens.mayContain'));
+    await expect(groups.nth(1).getByRole('listitem')).toHaveCount(1);
+    await expect(groups.nth(2)).toContainText(dinerText('allergens.notPresent'));
+    await expect(groups.nth(2).getByRole('listitem')).toHaveCount(11);
+    await expect(allergens.getByTestId('allergens-footer')).toBeVisible();
+    await expectAccessible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+
+    // The kafta plate: mustard was never confirmed, the rest is not present. "Not confirmed" last.
+    sheet = await openDish(page, KAFTA);
+    allergens = sheet.getByTestId('dish-allergens');
+    groups = allergens.getByTestId('allergen-group');
+    expect(await groups.evaluateAll((nodes) => nodes.map((node) => node.dataset.status))).toEqual([
+      'free',
+      'unknown',
+    ]);
+    await expect(groups.nth(1)).toContainText(dinerText('allergens.notConfirmed'));
+    await expect(groups.nth(1).getByRole('listitem')).toHaveText([pick(MUSTARD)]);
+  });
+
+  test('each option says what it adds, or that its impact is not confirmed', async ({
+    page,
+    expectAccessible,
+  }) => {
+    await page.goto(`/r/${SLUG}`);
+    // Fattoush: Halloumi adds milk (confirmed); Chicken adds nothing (confirmed), so no line.
+    let sheet = await openDish(page, FATTOUSH);
+    const halloumi = sheet.getByRole('radio', { name: pick(HALLOUMI) });
+    await expect(halloumi).toHaveAccessibleDescription(
+      dinerText('menu.options.adds', { allergens: pick(MILK) }),
+    );
+    await expect(sheet.getByRole('radio', { name: pick(CHICKEN) })).toHaveAccessibleDescription('');
+    await expect(sheet.getByTestId('option-allergens')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+
+    // The mixed grill: its sides and the extra toum were never confirmed.
+    sheet = await openDish(page, MIXED_GRILL);
+    const notConfirmed = sheet.locator(
+      '[data-testid="option-allergens"][data-kind="notConfirmed"]',
+    );
+    await expect(notConfirmed).toHaveCount(3);
+    await expect(notConfirmed.first()).toHaveText(dinerText('menu.options.impactNotConfirmed'));
+    await expect(
+      sheet
+        .getByRole('checkbox', { name: pick(EXTRA_TOUM) })
+        .or(sheet.getByRole('radio', { name: pick(EXTRA_TOUM) })),
+    ).toHaveAccessibleDescription(dinerText('menu.options.impactNotConfirmed'));
+    await expectAccessible();
   });
 });
