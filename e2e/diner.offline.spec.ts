@@ -22,11 +22,11 @@ const VINE_LEAVES = { en: 'Vine leaves', ar: 'ورق عنب' } as const;
 const pick = (text: { en: string; ar: string }) => text[localeOf()];
 
 /**
- * The first JavaScript a menu page downloads, gzipped. UX §10's budget is 130 KB; the menu
- * already needed about 268 KB before P3-T06, which adds about 2 KB. P3-T08 brings it under 130 KB
- * and lowers this ceiling to match; until then the ceiling only stops it growing.
+ * The first JavaScript a menu page downloads, compressed. P3-T08.a brought it from about 233 KB
+ * to about 173 KB (ADR-057). UX §10's 130 KB is below what React and Next's router need on their
+ * own (about 132 KB), so this ceiling holds what was reached until the owner settles the budget.
  */
-const FIRST_LOAD_JS_CEILING = 285_000;
+const FIRST_LOAD_JS_CEILING = 180_000;
 
 /** Opens the menu online and waits until the phone has saved it for offline use. */
 async function saveMenu(page: Page): Promise<void> {
@@ -134,6 +134,7 @@ test.describe('home screen and first load @smoke', () => {
       scripts,
     );
     expect(bytes).toBeGreaterThan(0);
+    test.info().annotations.push({ type: 'first-load-js-bytes', description: String(bytes) });
     expect(bytes).toBeLessThan(FIRST_LOAD_JS_CEILING);
   });
 });
