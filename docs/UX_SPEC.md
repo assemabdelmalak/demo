@@ -107,6 +107,7 @@ Allergen states always pair colour with an icon and text.
   - "Exclude allergens…" (opens a sheet with the 14 allergens)
   - max price slider
   - spice
+  - As the diner types, the results take the menu's place, best first, with the matching words highlighted in the name and description (either script); a dish found by its name in another language shows that name under its own. Nothing found says so and offers "Clear the search" and "Back to the full menu". Close or Escape ends the search. It also works with no JavaScript (the field's form sends `?q=`). ADR-054.
 - **Dish row:**
   - Text column: name (600), 2-line description (`muted`), tags as small icons (vegan leaf, chilli ×n, star for chef pick).
   - Price block at the end edge: base currency on top, secondary currency below in `muted` 13 px.
