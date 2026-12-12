@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06, the owner's allergen filter change, P3-T07.a, P3-T07.b and P3-T08.a done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06, the owner's allergen filter change, P3-T07.a, P3-T07.b, P3-T08.a and P3-T08.b done (every build task); security review next** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -83,8 +83,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T07.a Analytics ingest and flush | ✅ CI green ([CI 319](https://github.com/assemabdelmalak/demo/actions/runs/49006324618), [Docker 273](https://github.com/assemabdelmalak/demo/actions/runs/49006324670), [Lighthouse 95](https://github.com/assemabdelmalak/demo/actions/runs/49006324712)) | Done 2026-12-12, see §12; ADR-056 (P3-T07.a); migration `0015` |
 | P3-T07.b The phone's events | ✅ CI green ([CI 324](https://github.com/assemabdelmalak/demo/actions/runs/49012140530), [Docker 278](https://github.com/assemabdelmalak/demo/actions/runs/49012140594), [Lighthouse 98](https://github.com/assemabdelmalak/demo/actions/runs/49010644255)) | Done 2026-12-12, see §12; ADR-056 (P3-T07.b); no migration |
 | P3-T08.a Speed: first JavaScript, preconnect, photo priority, Lighthouse on a table page | ✅ CI green ([CI 330](https://github.com/assemabdelmalak/demo/actions/runs/49017272024), [Docker 284](https://github.com/assemabdelmalak/demo/actions/runs/49017272031), [Lighthouse 103](https://github.com/assemabdelmalak/demo/actions/runs/49017272062)) | Done 2026-12-12, see §12; ADR-057; no migration. Two budgets (130 KB, LCP 2.0 s) left to the owner (§11) |
-| P3-T08.b Accessibility: axe on every diner screen, text size A / A+ / A++ | ⬜ next | See §3 |
-| Security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T08.b Accessibility: axe on every diner screen, text size A / A+ / A++ | ✅ CI green ([CI 339](https://github.com/assemabdelmalak/demo/actions/runs/49027292995), [Docker 293](https://github.com/assemabdelmalak/demo/actions/runs/49027292988), [Lighthouse 108](https://github.com/assemabdelmalak/demo/actions/runs/49024162577)) | Done 2026-12-12, see §12; ADR-058; no migration |
+| Security review of Phase 3 | ⬜ next | See §3 |
+| Docs pass, acceptance audit, Phase 3 PR | ⬜ | After the security review |
 
 ### Phase 2 tasks
 
@@ -136,15 +137,15 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T08.a):** lint, typecheck, format and build pass. Unit
-tests: 1967 (shared 1073, console 299, diner 199, api 137, ui 86, config 67, worker 48, db 43,
-mail 10, storage 3, api-client 2). Integration: not run locally (no API, database or worker
-change; green in CI). Playwright: in CI only; 170 in CI, all green. The menu's first JavaScript
-measured locally: 173 KB gzipped (was 233 KB on the module scripts; ceiling now 180 KB).
-Lighthouse on `/t/<table 1>` with the seed, median of 3: simulated network performance 0.94 to
-0.98, LCP 2.4 to 2.9 s (warning), TBT 40 to 80 ms, CLS 0; really slowed connection (the hard LCP
-limit) LCP 1.5 to 1.6 s in all six runs, performance 0.99 to 1.0. No new dependency; images unchanged (API 243 MB). Migration `0015` (the last).
-CI, Docker and Lighthouse green on the code head.
+**Last verified numbers (2026-12-12, P3-T08.b):** lint, typecheck, format and build pass. Unit
+tests: 1973 (shared 1073, console 299, diner 205, api 137, ui 86, config 67, worker 48, db 43,
+mail 10, storage 3, api-client 2). Integration: api 289, db 97, worker 34, storage 8, config 2 of
+4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI only
+(no browser can be downloaded in the agent's container); 176 in CI, all green, with axe on
+every diner screen in ar and en. Lighthouse on `/t/<table 1>` with the seed: accessibility 1.0 in
+all six runs (now fails below 0.95); really slowed connection LCP 1.5 s in all three runs,
+performance 0.99; simulated LCP 3.0 s (a warning, as before). No new dependency; images
+unchanged. Migration `0015` (the last). CI, Docker and Lighthouse green on the code head.
 
 ---
 
@@ -153,33 +154,27 @@ CI, Docker and Lighthouse green on the code head.
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T08.b Accessibility pass.** The rest of the plan's P3‑T08 (`docs/plans/phase-03-plan.md`):
-   axe fixes, the A / A+ / A++ text-size control (kept per device), font subsetting if it helps.
-   Accept: axe reports no serious or critical violation on any diner screen (menu in both
-   layouts, search and filters, dish sheet and dish page, offline page, privacy and allergen
-   notices, the not-found pages) in ar and en. Then turn `categories:accessibility` in
-   `lighthouserc.json` from `warn` to `error` (≥ 0.95). Notes:
-   - Speed is done (ADR-057). Keep the menu's first JavaScript under the 180 KB ceiling in
-     `e2e/diner.offline.spec.ts`: a new client library on the menu goes through `import()` or not
-     at all, and `@radd/shared` stays `"sideEffects": false`.
-   - The diner has no TanStack Query; a client call uses `createApiClient` (`live-menu.tsx`).
-   - Messages are precompiled (next-intl `precompile`); a precompiled message can be an array.
-   - Lighthouse runs twice: simulated network (`lighthouserc.json`) and a really slowed
-     connection (`lighthouserc.real-network.json`, where LCP over 2.0 s fails). Each summary step
-     prints its runs; read them in the job log (artifacts cannot be downloaded from the agent's
-     container).
-   - P3-T07.b's analytics (`apps/diner/src/lib/analytics.ts`) imports no schema library; keep
-     `e2e/diner.analytics.spec.ts` green if a component it reports from moves.
-   - Offline, the phone shows saved pages (ADR-055). A new page that diners open from a menu (any
-     new address) is saved offline only if `isSavablePath` in `apps/diner/src/lib/saved-menus.ts`
-     allows it and `MenuView` lists it in `saveUrls`.
-   - Every browser test runs with the service worker blocked (`playwright.config.ts`); only
-     `e2e/diner.offline.spec.ts` turns it on. Keep it that way, or tests read each other's saved
-     pages.
-   - Speed ideas left (ADR-057), not required: the Arabic font is preloaded on English pages
-     (23 KB), `tailwind-merge` (9 KB), Radix `Slot`, the page's HTML (34 KB gzipped).
-2. Then, one per session, in the plan's order:
-   security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
+1. **Security review of Phase 3.** As the plan says (`docs/plans/phase-03-plan.md`, "Security
+   review of Phase 3"): the new public routes (tables, restaurants, devices, events, revalidate,
+   the `/diner` namespace), the device cookie, the client-address header from the diner's server,
+   what the service worker keeps, injection through restaurant text on the diner, and that no
+   diner personal data reaches logs, Sentry or analytics. Report in `docs/SECURITY_REVIEW_P3.md`,
+   in the shape of `docs/SECURITY_REVIEW_P2.md`. Notes from P3-T08 for it and the docs pass:
+   - Keep the menu's first JavaScript under the 180 KB ceiling in `e2e/diner.offline.spec.ts`
+     (ADR-057): a new client library on the menu goes through `import()` or not at all, and
+     `@radd/shared` stays `"sideEffects": false`. The diner has no TanStack Query.
+   - Lighthouse runs twice (simulated, `lighthouserc.json`; really slowed,
+     `lighthouserc.real-network.json`) and fails on accessibility below 0.95 (ADR-058). Each
+     summary step prints its runs in the job log.
+   - Every root-layout page runs one inline script (the text size, ADR-058). If a later task adds
+     a Content-Security-Policy with `script-src`, that script needs a nonce or a hash.
+   - Every browser test runs with the service worker blocked; only `e2e/diner.offline.spec.ts`
+     turns it on. CI's e2e job runs only tests tagged `@smoke`: tag every new diner spec.
+   - A new page diners open from a menu is saved offline only if `isSavablePath`
+     (`apps/diner/src/lib/saved-menus.ts`) allows it and `MenuView` lists it in `saveUrls`.
+   - Text in the diner uses the type tokens (`text-body`, …), never a pixel size, so it follows the
+     diner's text size.
+2. Then the docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
    Notes from P3-T03 for those tasks:
    - Prices go through `formatPrice(minor, snapshot.restaurant.currency, lbpRate, locale)`
      (`@radd/shared`, ADR-051) into `<Price primary secondary>`; `previewMenu(snapshot, locale,
@@ -240,8 +235,8 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
-  `phase/03-diner-menu` holds P3-T01.a to P3-T08.a (every Phase 3 build task but P3-T08.b) and is
-  the current copy of this file; start from it.
+  `phase/03-diner-menu` holds P3-T01.a to P3-T08.b (every Phase 3 build task) and is the current
+  copy of this file; start from it.
 
 ## 5. Start of every session (2 minutes)
 
@@ -401,7 +396,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-056 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-058 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -1019,10 +1014,22 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - next-intl's message precompiling is marked experimental; a next-intl upgrade must keep the
     plural and Arabic dual checks green (`i18n.test.ts`, the diner's message tests).
 
+- **New in P3-T08.b (ADR-058):**
+  - The text size is kept in the browser's storage, so it is per browser, not per person: a
+    diner who clears site data, or opens the menu in another browser, starts at A again. With
+    JavaScript off the control is hidden and the menu shows at the normal size.
+  - At A++ on a narrow phone, a long restaurant name or dish name wraps to more lines; nothing is
+    cut, but the first screen shows fewer dishes. Pictures, icons and tap targets do not grow.
+  - The text size journey and the new axe checks ran only in CI (no browser in the container).
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
+
+- **Phase 3, P3-T08.b (ADR-058), nothing to decide:** the menu header now has an "Aa" button
+  for the text size (A / A+ / A++). It shows the same Latin letters on Arabic pages; say if you
+  would rather have Arabic ones. Worth a try on your own phone at the next demo.
 
 - **Phase 3, P3-T08.a (ADR-057):** you chose to measure the photo time on a really slowed
   connection (2026-12-12). There it paints at 1.5 to 1.6 s, so 2.0 s is now a hard limit on that test.
@@ -1073,6 +1080,26 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T08.b accessibility · branch `claude/p3-t08b-accessibility`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. Every Phase 3 build task is done;
+  the security review of Phase 3 is next. ADR-058.
+- **Built:** the A / A+ / A++ text size (`c91a7d0`): an "Aa" button in the menu header opens three
+  sizes that scale every diner text token by 1, 1.15 or 1.3, kept in `localStorage` and applied by
+  a one-line script in `<head>` before the page paints (no flash, works on saved pages); hidden
+  without JavaScript. axe added to the screens that had no check: the offline page (online, and
+  offline with the saved menus), the saved menu and dish page offline with the banner, the dish
+  that left the menu, the app's not-found page (`bd90927`). Lighthouse accessibility is now a
+  failure below 0.95 in every run, and its summary names any audit that lost points
+  (`b8d3777`). No component needed an accessibility fix: axe found nothing serious or critical.
+  Font subsetting not done (two per-script files already, UX §10).
+- **Tests:** unit 1973 (+6, `text-size.test.ts`: sizes, storage read and write, the page's script
+  run in a sandbox, the stylesheet's scales). Playwright 176 in CI (new
+  `diner.text-size.spec.ts`, 2 tests per language; +1 smoke test per language for the not-found
+  page; axe calls added to six existing tests). CI's first run found the new spec was not tagged
+  `@smoke` (CI runs only those, `1f391d7`); the next found the open choices cover the restaurant's
+  name at 360 px in Arabic, so the test closes them with a tap elsewhere (`bf536fa`).
+- **CI:** [CI 339](https://github.com/assemabdelmalak/demo/actions/runs/49027292995), [Docker 293](https://github.com/assemabdelmalak/demo/actions/runs/49027292988), [Lighthouse 108](https://github.com/assemabdelmalak/demo/actions/runs/49024162577) (on `b8d3777`, the last code change; later commits only touched tests and docs).
 
 ### 2026-12-12 — P3-T08.a the menu's speed · branch `claude/p3-t08-speed`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. P3-T08 split into .a (speed, done)
