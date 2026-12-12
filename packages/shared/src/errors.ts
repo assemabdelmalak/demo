@@ -92,6 +92,10 @@ export const ERROR_CATALOGUE = {
   TABLE_LABEL_TAKEN: { status: 409, title: 'Another table already has this name' },
   /** Diners are seated: the table cannot be deleted or deactivated until the session closes. */
   TABLE_HAS_LIVE_SESSION: { status: 409, title: 'This table has an open session' },
+
+  // Diner analytics (P3-T07.a, ADR-056)
+  /** A diner route that counts per device was called without a genuine `rm_dev` cookie. */
+  DEVICE_REQUIRED: { status: 401, title: 'A device cookie is required' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

@@ -46,6 +46,12 @@ export const invitationEmailJobSchema = z.strictObject({
 export const outboxDispatchPayloadSchema = z.strictObject({});
 
 /**
+ * `events.flush` (ADR-056): a tick of the worker's 10-second scheduler. It carries nothing; the
+ * analytics stream says what to insert.
+ */
+export const eventsFlushPayloadSchema = z.strictObject({});
+
+/**
  * `image.process` (ADR-040): an upload the API has checked and completed. The worker checks it
  * again from the bytes, makes the variants and marks the asset `ready` or `failed`. Every
  * uploadable kind goes through it; only images get variants.
@@ -128,7 +134,7 @@ export const QUEUES = {
   }),
   'events.flush': queue({
     concurrency: 1,
-    payload: notYetDefined,
+    payload: eventsFlushPayloadSchema,
     description: 'batch-insert analytics events from a Valkey stream',
   }),
   'chat.classify': queue({
