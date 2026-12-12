@@ -79,20 +79,23 @@ test.describe('menu analytics @smoke', () => {
     expect(sent.events).toHaveLength(total);
   });
 
-  test("a dish's own page reports the dish; leaving the menu sends its view", async ({ page }) => {
+  test("a dish's own page reports the dish, and the menu's events are not sent again", async ({
+    page,
+  }) => {
     const menu = watchMenuEvents(page);
     await page.goto(`/r/${SLUG}`);
     await expect(page.locator('html')).toHaveAttribute('data-live', 'connected');
+    await menu.send();
+    await expect.poll(() => menu.types()).toContain('menu_view');
     const href = await page
       .getByRole('link', { name: pick(FATTOUSH), exact: true })
       .getAttribute('href');
-    await page.goto(href ?? '');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(pick(FATTOUSH));
-    // The menu page went with its view as it was left (a beacon outlives the page).
-    await expect.poll(() => menu.types()).toContain('menu_view');
 
     const dish = watchMenuEvents(page);
+    await page.goto(href ?? '');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(pick(FATTOUSH));
     await dish.send();
     await expect.poll(() => dish.types()).toEqual(['dish_view']);
+    await expect.poll(() => dish.answers).toEqual([202]);
   });
 });
