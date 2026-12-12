@@ -454,7 +454,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - Option availability works the same way.
 
 **Accept:** the toggle reflects on a diner page within 2 s.
-  - *Deferred (ADR-042):* no diner page (P3) or Socket.IO gateway (P4-T03) exists yet; the integration test reads the event from the Socket.IO adapter's own Valkey channel. The 2 s check is made once both exist.
+  - *Deferred (ADR-042):* no diner page (P3) or Socket.IO gateway (P4-T03) exists yet; the integration test reads the event from the Socket.IO adapter's own Valkey channel. The 2 s check is made once both exist (done in P3-T09 for the public room, ADR-053).
 
 **Test:** integration (socket event received).
 

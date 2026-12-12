@@ -187,7 +187,7 @@ The next ADR number is 049.
    - The page reads the availability answer on load (and on focus, and after reconnecting), then
      listens for changes. Default: a **small public part of the realtime gateway is built now**:
      the API gains Socket.IO with the Redis adapter and the `/diner` namespace with the
-     public-only handshake of API §5 (`{ deviceToken, restaurantId }`), which joins
+     public-only handshake of API §5 (`{ deviceToken, restaurantId }`; built with the device cookie, ADR-053), which joins
      `restaurant:{rid}:public` and nothing else. The phone applies `menu.availability_changed`
      and the new rate at once, and on `menu.published` reloads to the new version. Participants,
      `session:{sid}` rooms and the `/staff` namespace (with its `Origin` check) stay in P4‑T03.

@@ -275,7 +275,7 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
 
 - **Connection.** Endpoint `wss://api.<domain>/socket.io`.
 - **Namespaces:**
-  - `/diner` — auth `{ token: participantToken }`, or `{ deviceToken, restaurantId }` for public availability only
+  - `/diner` — auth `{ token: participantToken }` (P4-T03), or, for public availability only, ✅ `{ restaurantId }` with the genuine `rm_dev` device cookie sent by the browser (P3-T09, ADR-053). The public handshake checks, in order: `Origin` (when sent) is the diner's, the device cookie, the auth shape, 30 connections / device / min, a live restaurant; a refusal's `data.code` is one of `ORIGIN_NOT_ALLOWED`, `DEVICE_REQUIRED`, `HANDSHAKE_INVALID`, `RESTAURANT_NOT_FOUND`, `RATE_LIMITED`, `UNAVAILABLE`. It joins `restaurant:{rid}:public` only.
   - `/staff` — cookie auth
 - **Client → server messages:**
   - `presence.ping` every 25 s
@@ -287,11 +287,11 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
   - Kitchen room adds `kitchen.item_added`, `kitchen.item_updated`.
   - Public room adds `menu.availability_changed { itemIds, optionIds, available }` (✅ P2-T09, also on the staff room; at most 100 IDs per event, ADR-042), `menu.published { version }` (✅ P2-T08.a, also on the staff room), `restaurant.settings_changed { restaurantId, fields: ['lbpRate'], lbpRate }` (also on the staff room; sent today only when the exchange rate changes, ADR-037). Payload schemas are registered in `REALTIME_EVENT_PAYLOADS` (`packages/shared/src/realtime.ts`).
   - Imports room adds `import.progress { importId, stage, pagesDone, pagesTotal }`, `import.ready`, `import.failed`.
-- **Event envelope:**
+- **Event envelope** (`realtimeEnvelopeSchema`, `packages/shared/src/realtime.ts`):
   ```
-  { "type": "...", "at": "...", "sessionVersion"?: n, "data": {...} }
+  { "eventId": "...", "type": "...", "aggregate": { "type": "...", "id": "..." }, "occurredAt": "...", "payload": {...} }
   ```
-  Types are generated in `packages/api-client/events.ts`.
+  `eventId` is the outbox row's ID, for dropping duplicates. Session events will add `sessionVersion` to their payload (P4). Types are in `packages/api-client/src/events.ts` (`DinerServerEvents` for the public room, ADR-053).
 
 ## 8. Rate limits (Valkey sliding window; keyed by device, participant or user — never IP alone)
 
@@ -303,6 +303,7 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
 | Waiter call | 1 / type / participant / 60 s |
 | Chat | 20 / device / 10 min; 120 / session / h; org monthly quota |
 | Events ingest | 10 requests / device / min |
+| Diner socket connections (`/diner`, public) | 30 / device / min (ADR-053) |
 | Console writes | 300 / user / min |
 | PIN switch (`POST /staff-devices/{id}/switch`) | 30 / device / min, only with that device's own cookie (ADR-026) |
 | A shared tablet nobody is signed in to | its own 300 / device / min, keyed by its registered device cookie (security review of Phase 2) |
