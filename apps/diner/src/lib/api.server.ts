@@ -26,3 +26,12 @@ export async function serverApiClient(): Promise<ApiClient> {
   }
   return createApiClient({ baseUrl: env.API_PUBLIC_URL, headers: sent });
 }
+
+/**
+ * API client for the published menu itself, which Next keeps by version (`loadSnapshot`). It
+ * sends no per-request header, because Next keys what it keeps by the request's headers too: a
+ * request ID would make every visit miss. The menu is public and the same for everyone.
+ */
+export function publicMenuApiClient(): ApiClient {
+  return createApiClient({ baseUrl: loadEnv('diner').API_PUBLIC_URL });
+}
