@@ -1,10 +1,17 @@
 import { Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
-import { ApiGoneResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiGoneResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+} from '@nestjs/swagger';
 import { type FastifyReply, type FastifyRequest } from 'fastify';
 
 import { type DbHandle, touchDinerDevice } from '@radd/db';
 import {
   type DinerDeviceView,
+  DomainError,
   type PublicRestaurant,
   type PublicTable,
   uuidv7,
@@ -19,6 +26,7 @@ import {
   serializeDinerDeviceCookie,
   signDinerDevice,
 } from './diner-device-cookie';
+import { NewDeviceLimit } from './new-device-limit';
 import { PublicResolveService } from './public-resolve.service';
 import {
   DinerDeviceDto,
@@ -50,6 +58,7 @@ export class PublicResolveController {
     @Inject(DB) private readonly handle: DbHandle,
     @Inject(API_ENV) private readonly env: ApiEnv,
     @Inject(DINER_DEVICE_COOKIE_SPEC) private readonly cookie: DinerDeviceCookieSpec,
+    private readonly newDevices: NewDeviceLimit,
   ) {}
 
   /**
@@ -92,25 +101,38 @@ export class PublicResolveController {
   /**
    * The browser's anonymous device ID (API §2): kept when its `rm_dev` cookie is genuine,
    * otherwise a new one. Either way the signed cookie is set again for a year. Idempotent by
-   * nature, so it takes no `Idempotency-Key`.
+   * nature, so it takes no `Idempotency-Key`. A new ID counts against its address's 30 a minute
+   * (`429 RATE_LIMITED` with `Retry-After` past them; security review of Phase 3, M1); keeping a
+   * genuine cookie never does.
    */
   @Post('devices')
   @Public()
   @HttpCode(200)
   @ApiOkResponse({ type: DinerDeviceDto })
+  @ApiTooManyRequestsResponse({ description: '`RATE_LIMITED`: 30 new devices an address a minute' })
   async device(
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<DinerDeviceView> {
+    void reply.header('cache-control', 'no-store');
     const secret = this.env.DEVICE_COOKIE_SECRET;
-    const deviceId = readDinerDevice(request.headers.cookie, secret) ?? uuidv7();
+    let deviceId = readDinerDevice(request.headers.cookie, secret);
+    if (!deviceId) {
+      const decision = await this.newDevices.take(request.clientIp ?? request.ip);
+      if (!decision.allowed) {
+        void reply.header('retry-after', String(decision.retryAfter));
+        throw new DomainError('RATE_LIMITED', {
+          detail: 'Too many new devices from this address',
+          extensions: { retryAfter: decision.retryAfter },
+        });
+      }
+      deviceId = uuidv7();
+    }
     await touchDinerDevice(this.handle.db, deviceId);
-    void reply
-      .header('cache-control', 'no-store')
-      .header(
-        'set-cookie',
-        serializeDinerDeviceCookie(this.cookie, signDinerDevice(deviceId, secret)),
-      );
+    void reply.header(
+      'set-cookie',
+      serializeDinerDeviceCookie(this.cookie, signDinerDevice(deviceId, secret)),
+    );
     return { deviceId };
   }
 }

@@ -112,8 +112,8 @@ describe.skipIf(!runtime.ready)('public resolve routes and the device cookie (P3
 
   const get = (url: string, headers: Record<string, string> = {}, ip = randomIp()) =>
     app.inject({ method: 'GET', url, headers, remoteAddress: ip });
-  const device = (headers: Record<string, string> = {}) =>
-    app.inject({ method: 'POST', url: '/v1/public/devices', headers, remoteAddress: randomIp() });
+  const device = (headers: Record<string, string> = {}, ip = randomIp()) =>
+    app.inject({ method: 'POST', url: '/v1/public/devices', headers, remoteAddress: ip });
   const cookieOf = (res: { headers: Record<string, unknown> }) => {
     const header = res.headers['set-cookie'];
     const value: unknown = Array.isArray(header) ? (header as unknown[])[0] : header;
@@ -387,6 +387,36 @@ describe.skipIf(!runtime.ready)('public resolve routes and the device cookie (P3
         expect(res.statusCode).toBe(200);
         expect(res.json<{ deviceId: string }>().deviceId).not.toBe(deviceId);
       }
+    });
+
+    it('gives one address at most 30 new devices a minute, and always renews a genuine cookie (security review of Phase 3, M1)', async () => {
+      const wifi = randomIp();
+      const first = await device({}, wifi);
+      const kept = first.json<{ deviceId: string }>().deviceId;
+      const answers = await Promise.all(Array.from({ length: 29 }, () => device({}, wifi)));
+      expect(answers.map((res) => res.statusCode)).toEqual(Array(29).fill(200));
+      const before = await query<{ n: string }>('select count(*)::text as n from diner_devices');
+
+      const refused = await device({}, wifi);
+      expect(refused.statusCode, refused.body).toBe(429);
+      expect(refused.json()).toMatchObject({ code: 'RATE_LIMITED' });
+      expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+      expect(refused.headers['set-cookie']).toBeUndefined();
+      // A forged cookie asks for a new device, so it counts like none.
+      const forged = await device(
+        { cookie: `rm_dev=${kept}.${'A'.repeat(43)}`, origin: DINER },
+        wifi,
+      );
+      expect(forged.statusCode).toBe(429);
+      const after = await query<{ n: string }>('select count(*)::text as n from diner_devices');
+      expect(after).toEqual(before);
+
+      // A phone that already has its cookie keeps it, and another address is unaffected.
+      const cookie = `rm_dev=${signDinerDevice(kept, deviceSecret)}`;
+      const renewed = await device({ cookie, origin: DINER }, wifi);
+      expect(renewed.statusCode, renewed.body).toBe(200);
+      expect(renewed.json<{ deviceId: string }>().deviceId).toBe(kept);
+      expect((await device({}, randomIp())).statusCode).toBe(200);
     });
 
     it('refuses a cookie-carrying call without an allowed Origin (ADR-045)', async () => {

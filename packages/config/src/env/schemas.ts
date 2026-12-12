@@ -134,6 +134,12 @@ export const apiEnvSchema = z
     ...whatsapp,
     API_PORT: port.default(4000),
     CLIENT_IP_HEADER: clientIpHeader,
+    /**
+     * New diner device cookies one address may be given a minute (security review of Phase 3,
+     * M1). Leave it at 30 outside the browser tests, which open many fresh phones from one
+     * address.
+     */
+    DINER_NEW_DEVICES_PER_MINUTE: positiveInt.default(30),
     /** Keys the HMAC that turns IPs and IDs into Valkey key fragments. */
     ACTOR_HASH_SECRET: requiredString,
     BETTER_AUTH_SECRET: requiredString,

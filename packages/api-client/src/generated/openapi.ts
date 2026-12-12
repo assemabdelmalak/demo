@@ -5250,6 +5250,13 @@ export interface operations {
                     "application/json": components["schemas"]["DinerDeviceDto"];
                 };
             };
+            /** @description `RATE_LIMITED`: 30 new devices an address a minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Error (RFC 9457 problem details) */
             default: {
                 headers: {
@@ -5290,7 +5297,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `RATE_LIMITED`: 10 requests per device a minute */
+            /** @description `RATE_LIMITED`: 10 requests per device, or 3,000 kept events per address, a minute */
             429: {
                 headers: {
                     [name: string]: unknown;

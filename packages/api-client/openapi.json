@@ -3215,6 +3215,9 @@
               }
             }
           },
+          "429": {
+            "description": "`RATE_LIMITED`: 30 new devices an address a minute"
+          },
           "default": {
             "description": "Error (RFC 9457 problem details)",
             "content": {
@@ -3265,7 +3268,7 @@
             "description": "`DEVICE_REQUIRED`: no genuine `rm_dev` cookie"
           },
           "429": {
-            "description": "`RATE_LIMITED`: 10 requests per device a minute"
+            "description": "`RATE_LIMITED`: 10 requests per device, or 3,000 kept events per address, a minute"
           },
           "default": {
             "description": "Error (RFC 9457 problem details)",

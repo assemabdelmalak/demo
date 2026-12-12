@@ -41,6 +41,9 @@ jobs:
           node --env-file=.env apps/api/dist/migrate.js
           node --env-file=.env packages/db/dist/seed/main.js
       - name: Start the API and the diner
+        env:
+          # Each Lighthouse run is a fresh phone from one address (security review of Phase 3, M1).
+          DINER_NEW_DEVICES_PER_MINUTE: '10000'
         run: |
           (cd apps/api && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../api.log 2>&1 &)
           (nohup pnpm --filter @radd/diner start > diner.log 2>&1 &)

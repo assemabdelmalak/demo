@@ -4,6 +4,7 @@ import { AvailabilityModule } from '../availability/availability.module';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { MenuPreviewStore } from '../menu/menu-preview.store';
 import { dinerDeviceCookieSpec } from './diner-device-cookie';
+import { NewDeviceLimit } from './new-device-limit';
 import { PublicMenuController } from './public-menu.controller';
 import { DINER_DEVICE_COOKIE_SPEC, PublicResolveController } from './public-resolve.controller';
 import { PublicResolveService } from './public-resolve.service';
@@ -18,6 +19,7 @@ import { PublicResolveService } from './public-resolve.service';
   providers: [
     MenuPreviewStore,
     PublicResolveService,
+    NewDeviceLimit,
     {
       provide: DINER_DEVICE_COOKIE_SPEC,
       inject: [API_ENV],
