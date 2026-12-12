@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, type Browser, type BrowserContext } from '@playwright/test';
 
 import { API_URL, localeOf, signUpOwner } from './console-helpers';
-import { dinerText } from './diner-helpers';
+import { dinerText, watchMenuEvents } from './diner-helpers';
 import { expect, test } from './fixtures';
 
 /**
@@ -163,6 +163,21 @@ test.describe.serial('diner menu routes @smoke', () => {
     );
     await expect(page).toHaveTitle(world.name);
     await expectAccessible();
+  });
+
+  test("a table's code is a scan and a menu view for the restaurant (P3-T07.b)", async ({
+    page,
+  }) => {
+    const sent = watchMenuEvents(page);
+    await page.goto(`/t/${world.qrToken}`);
+    await expect(page.locator('html')).toHaveAttribute('data-live', 'connected');
+    await sent.send();
+    await expect.poll(() => sent.types()).toEqual(['scan', 'menu_view']);
+    expect(sent.events.map((event) => event.restaurantId)).toEqual([
+      world.restaurantId,
+      world.restaurantId,
+    ]);
+    await expect.poll(() => sent.answers).toEqual([202]);
   });
 
   test("a restaurant's link opens the same menu, and a dish opens over it or on its own page", async ({
