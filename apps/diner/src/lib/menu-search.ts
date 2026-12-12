@@ -1,5 +1,5 @@
 import { LOCALES, type MenuSnapshotContent } from '@radd/shared';
-import { type SearchField } from '@radd/shared/search';
+import { type FilterFacts, filterFacts, type SearchField } from '@radd/shared/search';
 
 import { type MenuImage, menuImage } from './images';
 import { dishState, type DishState, type MenuAvailability } from './menu-availability';
@@ -14,6 +14,8 @@ import { type DishTags, type PreviewMenu } from './preview';
  * the words the diner reads); `name:<locale>`, `description:<locale>` and `category:<locale>` are
  * the menu's other languages, searched too. A dish found only by its name in another language
  * shows that name under its own.
+ *
+ * `filter` carries what the menu filters read (P3-T05.b), taken from the published dish only.
  */
 export interface SearchDish {
   id: string;
@@ -24,6 +26,8 @@ export interface SearchDish {
   state: DishState;
   /** The dish's own page, or null in the owner's preview. */
   href: string | null;
+  /** What the filters read (P3-T05.b): diets, spice, cheapest price, published allergens. */
+  filter: FilterFacts;
 }
 
 /** The field key of the row's own name and description. */
@@ -87,6 +91,7 @@ export function menuSearchDishes({
           // A dish in a category served at other hours cannot be ordered now either.
           state: closed ? 'closed' : dishState(dish.id, availability),
           href: preview ? null : `/r/${restaurant.slug}/d/${dish.id}`,
+          filter: filterFacts(item, snapshot.modifierGroups),
         },
       ];
     });

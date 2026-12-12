@@ -17,9 +17,10 @@ type Props = {
   params: Promise<{ qrToken: string }>;
   /**
    * `c`: the category shown when the menu is one category at a time (ADR-050); `q`: a search
-   * sent with no JavaScript (P3-T05.a).
+   * sent with no JavaScript (P3-T05.a), and the filters (`diet`, `avoid`, `max`, `spice`, P3-T05.b)
+   * sent the same way.
    */
-  searchParams: Promise<{ c?: string | string[]; q?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** A diner who scanned a table's code: the menu at once, no joining needed (UX §6.1). */
 export default async function TablePage({ params, searchParams }: Props) {
   const { qrToken } = await params;
-  const { c, q } = await searchParams;
+  const { c, q, ...filterParams } = await searchParams;
   const table = await getTable(qrToken);
   if (table.kind === 'qr-inactive') notFound();
   if (table.kind === 'unavailable') {
@@ -63,6 +64,7 @@ export default async function TablePage({ params, searchParams }: Props) {
       path={`/t/${encodeURIComponent(qrToken)}`}
       category={c}
       query={q}
+      filterParams={filterParams}
       tableLabel={table.value.table.label}
     />
   );

@@ -15,6 +15,7 @@ import { MenuHeader } from '@/components/menu-header';
 import { MenuSearchArea, MenuSearchControl, MenuSearchProvider } from '@/components/menu-search';
 import { menuImage } from '@/lib/images';
 import { dishState, type MenuAvailability } from '@/lib/menu-availability';
+import { initialMenuFilters, menuFilterOptions } from '@/lib/menu-filters';
 import { languageOptions, menuPageView } from '@/lib/menu-page';
 import { menuSearchDishes } from '@/lib/menu-search';
 import { previewMenu } from '@/lib/preview';
@@ -43,6 +44,7 @@ export async function MenuView({
   path,
   category,
   query,
+  filterParams = {},
   preview,
 }: {
   snapshot: MenuSnapshotContent;
@@ -59,6 +61,8 @@ export async function MenuView({
   category?: string | string[];
   /** `?q=` from the address: a search sent with no JavaScript (P3-T05.a). */
   query?: string | string[];
+  /** The address's filter parameters (`diet`, `avoid`, `max`, `spice`), sent the same way (P3-T05.b). */
+  filterParams?: Record<string, string | string[] | undefined>;
   /** The preview's banner; its presence makes this the owner's preview. */
   preview?: { banner: ReactNode };
 }) {
@@ -86,6 +90,8 @@ export async function MenuView({
     preview: preview !== undefined,
   });
   const initialQuery = (Array.isArray(query) ? query[0] : query)?.slice(0, 100) ?? '';
+  const filterOptions = menuFilterOptions(snapshot, searchDishes, locale);
+  const initialFilters = initialMenuFilters(filterParams, filterOptions);
   // Counted down the page, across categories: the rows a diner sees first get their photos first.
   const eagerPhotos = new Set(
     page.shown
@@ -107,7 +113,13 @@ export async function MenuView({
           logo={menuImage(restaurant.logo, cdnUrl)}
           languages={languageOptions(restaurant.locales, locale)}
         />
-        <MenuSearchProvider dishes={searchDishes} initialQuery={initialQuery} path={path}>
+        <MenuSearchProvider
+          dishes={searchDishes}
+          initialQuery={initialQuery}
+          initialFilters={initialFilters}
+          filterOptions={filterOptions}
+          path={path}
+        >
           {/* A direct child of the page's column, so the tabs stay stuck for the whole menu. */}
           {menu.sections.length > 1 ? (
             <CategoryTabs

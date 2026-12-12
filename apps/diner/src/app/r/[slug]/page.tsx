@@ -21,9 +21,10 @@ type Props = {
   params: Promise<{ slug: string }>;
   /**
    * `c`: the category shown when the menu is one category at a time (ADR-050); `q`: a search
-   * sent with no JavaScript (P3-T05.a).
+   * sent with no JavaScript (P3-T05.a), and the filters (`diet`, `avoid`, `max`, `spice`, P3-T05.b)
+   * sent the same way.
    */
-  searchParams: Promise<{ c?: string | string[]; q?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** A restaurant's own link (shared, or on a poster): its menu, with no table. */
 export default async function RestaurantPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { c, q } = await searchParams;
+  const { c, q, ...filterParams } = await searchParams;
   const found = await getRestaurant(slug);
   if (found.kind !== 'ok') notFound();
   const { restaurant, menuVersion, openStatus } = found.value;
@@ -58,6 +59,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
       path={`/r/${encodeURIComponent(slug)}`}
       category={c}
       query={q}
+      filterParams={filterParams}
     />
   );
 }

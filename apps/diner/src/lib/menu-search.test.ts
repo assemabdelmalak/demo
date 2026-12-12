@@ -10,9 +10,21 @@ import { type PreviewMenu } from './preview';
 const SALADS = 'cat-salads';
 const BREAKFAST = 'cat-breakfast';
 
-// The parts of a published menu that search reads: names and descriptions in each language.
+// The parts of a published menu that search and the filters read: names and descriptions in
+// each language, prices, diets, spice, option groups and allergens.
+const confirmedFree = {
+  confirmedAt: '2026-11-01T09:00:00.000Z',
+  statuses: { gluten: 'contains', tree_nuts: 'free' },
+};
+const facts = { price: 650, variants: [], spice: null, diets: ['vegan'], modifierGroupIds: [] };
 const snapshot = {
   restaurant: { slug: 'beit-tayta' },
+  modifierGroups: {
+    g1: {
+      min: 0,
+      options: [{ addsAllergens: ['milk'], addsConfirmed: true }],
+    },
+  },
   categories: [
     { id: SALADS, name: { en: 'Salads', ar: 'سلطات' } },
     { id: BREAKFAST, name: { en: 'Breakfast', ar: 'ترويقة' } },
@@ -22,9 +34,28 @@ const snapshot = {
       id: 'fattoush',
       name: { en: 'Fattoush', ar: 'فتّوش' },
       description: { en: 'Bread salad', ar: 'سلطة بالخبز' },
+      ...facts,
+      modifierGroupIds: ['g1'],
+      allergens: confirmedFree,
     },
-    tabbouleh: { id: 'tabbouleh', name: { en: 'Tabbouleh', ar: 'تبّولة' }, description: null },
-    foul: { id: 'foul', name: { en: 'Foul', ar: 'فول' }, description: null },
+    tabbouleh: {
+      id: 'tabbouleh',
+      name: { en: 'Tabbouleh', ar: 'تبّولة' },
+      description: null,
+      ...facts,
+      allergens: confirmedFree,
+    },
+    foul: {
+      id: 'foul',
+      name: { en: 'Foul', ar: 'فول' },
+      description: null,
+      ...facts,
+      price: 0,
+      variants: [{ price: 500 }, { price: 400 }],
+      spice: 2,
+      diets: [],
+      allergens: { confirmedAt: null, statuses: {} },
+    },
   },
 } as unknown as MenuSnapshotContent;
 
@@ -120,5 +151,19 @@ describe('menuSearchDishes (ADR-054, P3-T05.a)', () => {
     expect(arabic?.ranges.name).toEqual([[0, 8]]);
     expect(searchMenu(index, 'salata').map((match) => match.id)).toEqual(['fattoush', 'tabbouleh']);
     expect(searchMenu(index, 'fatoush')[0]?.ranges.name).toEqual([[0, 8]]);
+  });
+
+  it('carries what the filters read from the published dish (P3-T05.b)', () => {
+    const [fattoush, , foul] = build();
+    expect(fattoush?.filter).toEqual({
+      diets: ['vegan'],
+      spice: 0,
+      fromPrice: 650,
+      allergens: { confirmed: true, statuses: { gluten: 'contains', tree_nuts: 'free' } },
+      groups: [{ min: 0, options: [{ addsAllergens: ['milk'], addsConfirmed: true }] }],
+    });
+    expect(foul?.filter.fromPrice).toBe(400);
+    expect(foul?.filter.spice).toBe(2);
+    expect(foul?.filter.allergens.confirmed).toBe(false);
   });
 });

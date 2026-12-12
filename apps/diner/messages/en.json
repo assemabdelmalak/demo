@@ -128,6 +128,30 @@
       "nothing": "Nothing on the menu matches “{query}”.",
       "clear": "Clear the search",
       "back": "Back to the full menu"
+    },
+    "filters": {
+      "title": "Filters",
+      "diet": {
+        "vegetarian": "Vegetarian",
+        "vegan": "Vegan",
+        "pescatarian": "Pescatarian",
+        "halal": "Halal"
+      },
+      "avoid": "{count, plural, =0 {Exclude allergens} other {Excluding {n}}}",
+      "avoidLegend": "Allergens to exclude",
+      "avoidHint": "Only dishes the restaurant has confirmed free of what you choose are listed. If you have a severe allergy, please tell your server before ordering.",
+      "price": "Price",
+      "anyPrice": "Any price",
+      "upTo": "Up to {price}",
+      "spice": "Spice",
+      "spiceAny": "Any spice level",
+      "spiceUpTo": "{level, select, 0 {Not spicy} 1 {Up to 1 chilli} other {Up to 2 chillies}}",
+      "show": "Show dishes",
+      "clear": "Clear filters",
+      "nothing": "No dishes match these filters.",
+      "notConfirmed": "Not confirmed (ask staff): {count, plural, one {{n} dish} other {{n} dishes}}",
+      "hidden": "{count, plural, one {{n} dish is} other {{n} dishes are}} hidden because the restaurant says they contain or may contain what you excluded.",
+      "extrasAdd": "An optional extra contains something you excluded."
     }
   },
   "offline": {

@@ -43,3 +43,16 @@
 [data-search-button]::-webkit-details-marker {
   display: none;
 }
+
+/* The filter chips (P3-T05.b) show whenever the search is open, with or without JavaScript. */
+[data-filters] {
+  display: none;
+}
+
+[data-layout]:has([data-search-bar] details[open]) [data-filters] {
+  display: flex;
+}
+
+[data-filter-chip]::-webkit-details-marker {
+  display: none;
+}
