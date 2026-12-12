@@ -204,6 +204,16 @@ Allergen states always pair colour with an icon and text.
 - **Restaurant suspended:** "This menu isn't available right now."
 - **Session closed:** a thank-you screen with the receipt and a 5-star rating.
 
+**As built in Phase 3** (every diner screen at 360 px in English and Arabic, keyboard only, with axe; ADR-049 to ADR-058):
+- **Table entry and menu:** the header, status line ("Table 12 · Open until 23:30"; nothing about opening hours when the restaurant entered none), language switch (only the menu's languages; the restaurant's default language applies until the diner switches) and the owner's layout, one list or one category at a time (ADR-050). No table pill or Join yet: tables and joining come with P4.
+- **Dish rows:** as above, except that an unavailable dish keeps its name, description and price at full opacity in the muted colour (50 % failed contrast); its photo and icons fade. A dish whose required choice has run out also shows "Not available today"; a category closed by its schedule shows its hours (ADR-050, ADR-052).
+- **Search and filters:** results best match first, not grouped by category; search and filters also work without JavaScript (`?q=` and the form's fields) (ADR-054).
+- **Dish sheet:** a sheet over the menu, and a page of its own from a link, a reload or with no JavaScript. Options show their rule, their price change and, under each option, its allergen impact in words ("Adds: Milk", "Allergen impact of this option not confirmed") instead of a tooltip, which a phone cannot open. An optional single choice has "None"; a sold-out option is greyed out. No quantity, note or bottom button yet: "Add to my order" and "Join table to order" come with P4, "Ask about this dish" with P7 (plan question 2, ADR-052).
+- **Offline:** the banner reads "You're offline — showing the saved menu. Saved 14:05." (no ordering exists to come back), and every allergen section of a saved page adds "This saved menu may be out of date. Please ask staff." Offline, a dish opens as its own page (ADR-055).
+- **Text size:** the A / A+ / A++ choice sits behind a button in the menu header, not an overflow menu (there is none) (ADR-058).
+- **Footer:** the allergen notice, the rate line, links to the allergen notice and the privacy page (both drafts for the owner), and "Powered by Radd" (the owner's choice, 2026-12-12).
+- **Budgets (§10):** Lighthouse on a seeded `/t/{token}` fails below performance 0.9, accessibility 0.95, above CLS 0.05 or TBT 200 ms, and above LCP 2.0 s on a really slowed connection (1.5 s measured); the simulated LCP (2.1 to 3.0 s) is a warning. First JavaScript is 173 KB gzipped under a 180 KB ceiling instead of 130 KB: Next and React alone are about 132 KB (the owner's choice, ADR-057). Two font files (Latin and Arabic) are loaded, not subset further (ADR-058).
+
 ## 7. Console screens (summary — build with shadcn/ui)
 
 | Screen | Key elements |

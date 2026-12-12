@@ -116,6 +116,12 @@
 - Cache-first for images, with expiry.
 - Offline fallback page.
 
+**As built in Phase 3** (ADR-049 to ADR-058):
+- **Routes:** `/t/{qrToken}`, `/r/{slug}`, `/r/{slug}/d/{dishId}` (a page of its own, and a sheet over the menu through the root layout's intercepting `@sheet` slot, ADR-052), `/offline`, `/allergen-notice`, `/privacy`, `/preview/{token}`, `/r/{slug}/manifest.webmanifest`, `POST /api/revalidate`, `/healthz`. The receipt route comes with P5.
+- **Data:** every page is server-rendered and readable without JavaScript. The table and restaurant lookups are read on every visit (`no-store`; the API's 15 s pointer cache keeps them cheap); only the menu version is kept by Next under `menu:{rid}`, and a `410` is followed once (ADR-049). Live availability and the rate are read with each render (`menuAvailability`), so sold-out dishes and both currencies come from the server.
+- **Client islands:** the dish sheet's choices and live price, search and filters over the page's own snapshot (`@radd/shared/search`, ADR-054), the category tabs, `LiveMenu` (a `socket.io-client` loaded after the page is interactive; on an event it asks the server for the page again, ADR-053), the analytics queue (ADR-056), the text size (ADR-058) and the offline banner. No TanStack Query or Zustand yet: there is no session or cart before P4, and the menu's first JavaScript stays under a 180 KB ceiling (ADR-057).
+- **Service worker** (`apps/diner/sw/sw.ts`, the `serwist` runtime bundled with esbuild, ADR-055): keeps this build's scripts, styles and fonts and the `/offline` page; saves the rendered pages of the current version of up to 3 restaurants (menu, category pages, dish pages, the two notices); photos cache-first (200 entries, 7 days); a page waits 3 s for the network, then the saved copy, marked so every allergen section says it may be out of date.
+
 ### apps/console (Next.js) — authenticated
 
 Route groups:
@@ -180,11 +186,13 @@ As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the fir
 - `shared`:
   - enums
   - zod DTOs
-  - `money` (format, convert, round)
+  - `money` (format, parse, the second currency and its rounding step; ADR-051)
   - `billing` (split engine)
   - `permissions`
   - `plans`
-  - `search` (Arabic normalisation, Arabizi map)
+  - `search` (Arabic normalisation, Arabizi map, synonyms, scoring and the menu filters; ADR-054)
+  - `analytics` (menu event types and their rules; ADR-056)
+  - `open-status` (open or closed now in the restaurant's timezone, past midnight; ADR-049)
   - `allergens` (codes + AR/EN/FR names)
   - `menu` (editing rules, schedules, availability, and the pure snapshot, AI-context, diff and stats builders used by publish and the seed; ADR-038, ADR-041)
   - `tables` (QR tokens, table URLs and the tent's fixed words; ADR-043)
@@ -212,6 +220,8 @@ As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the fir
    - Also cached in Next.js and Valkey.
 3. HTML streams with the menu. The client hydrates small islands: search, sheets, table bar.
 4. The client fetches live availability (`GET /v1/public/restaurants/{id}/availability`, 10 s TTL) and subscribes to `restaurant:{id}:public` for `menu.availability_changed`.
+
+As built (Phase 3, ADR-049, ADR-053): the table lookup answers the restaurant's public profile from the published snapshot, the table, `menuVersion` and the open status (the open-session summary comes with P4); the diner's server reads it, the version (kept by Next under `menu:{rid}`) and the availability answer, and renders the whole page, sold-out marks and both currencies included. The phone opens the public `/diner` namespace with its `rm_dev` device cookie and `{ restaurantId }`; on `menu.availability_changed`, `menu.published` or `restaurant.settings_changed` it asks the server for the page again (250 ms debounce), and it does so after reconnecting or returning to the page.
 
 ### 6.2 Join table and group order
 
@@ -262,7 +272,9 @@ The seed publishes with the same code (`publishMenuVersion` in `packages/db`). T
 | Data | Source of truth | Cache | Invalidation |
 |---|---|---|---|
 | Published menu snapshot | `menu_versions.snapshot` | Cloudflare (immutable URL by version), Next.js tag cache, Valkey `menu:{rid}:v{n}` | New version → new URL; pointer cached 15 s |
-| Current version pointer | `restaurants.published_menu_version_id` | Valkey 15 s (`menu:{rid}:pointer`), Cloudflare 15 s | Publish deletes the key (P2-T08); the pointer URL and its Cloudflare purge arrive in P3 |
+| Current version pointer | `restaurants.published_menu_version_id` | Valkey 15 s (`menu:{rid}:pointer`, with the public profile and hours); the table and restaurant lookups `public, max-age=15` | Publish deletes the key (P2-T08); the diner's server reads the lookups `no-store` and its revalidate webhook drops the `menu:{rid}` tag (P3, ADR-049). No Cloudflare purge: 15 s is the bound |
+| Saved menu on the phone | the rendered pages of the current version | the diner's service worker, up to 3 restaurants | a newer version fetches the pages again and deletes the rest; a 404 or 410 drops a page (ADR-055) |
+| Menu analytics | `menu_events` | Valkey stream `analytics:menu-events`, capped at 200,000 entries (no IP address or user agent) | the worker's `events.flush` empties it every 10 s (ADR-056) |
 | Menu preview (draft) | built from the draft on demand | Valkey `menu-preview:{token}`, 1 h; the restaurant's open links in `menu-previews:{rid}` | expires, or deleted at once when the link is cancelled; never cached elsewhere (`no-store`) |
 | Dish and option availability (86) | `menu_items.is_available`, `modifier_options.is_available` | Valkey `avail:{rid}` (15 s), stamped with the generation in `avail:{rid}:gen`; public route 10 s | After commit the generation is bumped and the copy deleted; a copy of an older generation is ignored and rebuilt from Postgres; socket event (ADR-042) |
 | Session state | Postgres | none (fetched on demand, small) | `session.version` bump on every change |

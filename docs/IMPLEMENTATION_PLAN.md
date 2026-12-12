@@ -500,6 +500,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - Error pages for TABLE_NOT_FOUND, TABLE_INACTIVE, suspended and closed-now (UX §6.8).
 - `/r/[slug]` is browse-only.
 - `/api/revalidate` route protected by a secret header.
+- *As built (ADR-049):* split into P3-T01.a (the API's public lookups, the `rm_dev` device cookie, per-device limits) and P3-T01.b (the routes). The table and restaurant lookups are not kept by Next (a publish could not clear them); only the menu version is, under `menu:{rid}`, and a `410` is followed once. `isOpenNow` became `openStatusAt`.
 
 **Accept:**
 - TTFB < 300 ms from cache.
@@ -518,6 +519,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - the unavailable state;
 - footer with rate disclosure and links.
 - Theme: preset → CSS variables, primary override, dark preset.
+- *As built (ADR-050):* built after P3-T03 (the rows need its second price) and split three ways: the owner's setting (P3-T02.a, migration `0014`), the header, tabs and layouts (P3-T02.b), the rows, the unavailable state, the footer and the Preview (P3-T02.c). Scroll-spy measures positions once per frame instead of an IntersectionObserver; an unavailable dish is muted at full opacity instead of 50 %.
 
 **Accept:** pixel-check against UX in `ar` and `en` at 360 px. No layout shift on font load (CLS < 0.05).
 
@@ -533,6 +535,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
   - parse helpers.
 - Western digits by default. LBP shows no decimals.
 - The `Price` component shows base currency on top and secondary below.
+- *As built (ADR-051):* done before P3-T02. `formatPrice` gives both lines; menus priced in pounds use `lbpToUsd`; with no rate only base prices show.
 
 **Accept:**
 - USD 650 → "$6.50".
@@ -548,6 +551,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - CTA state machine (joined / not joined / browse-only);
 - deep-link route `/r/[slug]/d/[dishId]`;
 - the back gesture closes the sheet (history state).
+- *As built (ADR-052):* split into P3-T04.a (an intercepted route over the menu, options, live price) and P3-T04.b (the allergen section, option impact in words, the sold-out rule). `dishCta` covers every state, but Phase 3 shows no button: ordering comes with P4 and the assistant with P7 (the owner's choice with the plan), so "Add" is not yet blocked by anything on screen; `validateOptionSelection` is ready for P4's order route. A dish whose required choice has run out shows "Not available today".
 
 **Accept:**
 - Required option groups block "Add" until satisfied.
@@ -566,6 +570,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
   - max price;
   - spice.
 - Results list with match highlighting.
+- *As built (ADR-054):* split into P3-T05.a (normaliser and search) and P3-T05.b (filters). Results best match first; search and filters also work without JavaScript. The owner's change of 2026-12-12: a dish whose every required choice adds an excluded allergen is listed with a note, not hidden.
 
 **Accept:**
 - "fatoush", "فتوش", "fattouch" and "salata" all find Fattoush.
@@ -582,6 +587,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
   - offline fallback page that renders the last cached menu for the last visited restaurant.
 - Offline banner via `navigator.onLine` plus a fetch heartbeat.
 - Dynamic manifest per restaurant (name, theme colour, icon from logo) — optional; no install prompts.
+- *As built (ADR-055):* no `@serwist/next` (it needs webpack; Next 16 builds with Turbopack): the `serwist` runtime is bundled with esbuild. The rendered pages of the current version are saved instead of snapshot JSON, so availability is part of each page; the offline page lists the saved menus. Offline, a dish opens as its own page. No ordering buttons exist to disable; saved allergen sections say they may be out of date.
 
 **Accept:** in airplane mode after one visit, the menu and dish sheets still work. Ordering buttons are disabled with a message.
 
@@ -593,6 +599,7 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - `track(event)` buffers events in memory and localStorage. They are sent via `navigator.sendBeacon('/v1/public/events')` every 10 s and on `visibilitychange`. Max 50 per batch.
 - Events (DM `menu_events.type`): scan (once per session/day), menu_view, category_view, dish_view, search (normalised query only), filter, add_to_cart, send_round, chat_open, chat_message, waiter_call, bill_view, receipt_view.
 - API ingest endpoint (validated) → Valkey stream → `events.flush` job batch-inserts.
+- *As built (ADR-056):* split into P3-T07.a (ingest and flush, migration `0015`) and P3-T07.b (the phone). Phase 3 sends scan, menu_view, category_view, dish_view, search and filter; the other types are accepted and sent by the phases that add their screens.
 
 **Accept:** events land in `menu_events` within 15 s. No PII.
 
@@ -607,8 +614,19 @@ Scripts: `pnpm dev:infra` and `pnpm dev:infra:down`.
 - font subsetting;
 - axe fixes;
 - text-size control.
+- *As built (ADR-057, ADR-058):* split into P3-T08.a (speed) and P3-T08.b (accessibility). Lighthouse runs on a seeded `/t/{token}` twice, simulated and on a really slowed connection; performance, TBT, CLS and accessibility fail the run, LCP fails on the slowed connection (1.5 s) and warns on the simulated one. The first JavaScript has a 180 KB ceiling (173 KB) instead of 130 KB, and fonts are not subset further: the owner's choice of 2026-12-12. Chat and table sheets do not exist yet, so there is nothing to lazy-load there.
 
 **Accept:** Lighthouse CI thresholds pass. axe reports zero serious or critical violations in `ar` and `en`.
+
+### P3-T09 Live availability on the diner (added by the Phase 3 plan)
+
+**Do:** the public part of the `/diner` namespace (ARCH §6.1 step 4): a handshake by the device cookie and `{ restaurantId }` that joins only `restaurant:{rid}:public`; the open menu and dish sheet follow an 86, a new rate and a new published version. Session rooms, participants and `/staff` stay in P4-T03.
+
+**Accept:** an 86 in the console greys the dish out on an open phone within 2 s.
+
+**Test:** integration (only its own public room; every refusal); E2E (the row and an open sheet).
+
+- *As built (ADR-053):* the page asks the server for itself again on each event instead of patching itself; the device is the HttpOnly `rm_dev` cookie, not a `deviceToken`; no connection-state recovery (the classic Redis adapter has none), so the page re-reads on reconnect.
 
 **Demo checkpoint P3:**
 - Scan a printed Beit Tayta QR with an S24: the menu appears fast in English (the default).

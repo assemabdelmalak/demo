@@ -441,6 +441,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Phase 1 demo screens (en, ar) | `docs/demo/phase-01/` |
 | Phase 2 acceptance audit (every plan line checked) | `docs/ACCEPTANCE_P2.md` |
 | Phase 2 demo screens | made by CI on every pull request: `e2e/console.demo.spec.ts` (`@demo-screens`), artifact `demo-screens` on the PR's CI run, 14 days |
+| Phase 3 acceptance audit (every plan line checked) | `docs/ACCEPTANCE_P3.md` |
+| Phase 3 demo screens (the diner, en and ar) | made by CI on every pull request: `e2e/diner.demo.spec.ts` (`@demo-screens`, projects `mobile-en` and `mobile-ar`), in the same `demo-screens` artifact as the console's |
 | Per-session prompts | `docs/sessions/` (01–06, done; from P2-T01 on the universal prompt in §0 is enough) |
 | Agent setup without Docker | `infra/scripts/agent-env.sh`, `infra/scripts/agent-services.sh` (PostgreSQL, Redis, SeaweedFS), `infra/scripts/mail-catcher.mjs` |
 
