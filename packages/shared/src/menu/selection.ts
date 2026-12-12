@@ -143,6 +143,34 @@ export function validateOptionSelection(
 }
 
 /**
+ * The required groups a diner cannot fill right now, in the order diners see them: groups that
+ * need at least one choice (`min` > 0) but have fewer options left than they need, because the
+ * kitchen switched the rest off ("86"). A dish with one of these cannot be ordered until an
+ * option is back, so the menu shows it as "Not available today", like a dish switched off itself
+ * (ADR-052, plan open question 3). The dish sheet and P4's order check share this rule.
+ */
+export function unfillableRequiredGroups(
+  dish: SelectableDish,
+  unavailableOptionIds: ReadonlySet<string> = NONE,
+): string[] {
+  return dish.groups
+    .filter(
+      (group) =>
+        group.min > 0 &&
+        group.options.filter((option) => !unavailableOptionIds.has(option.id)).length < group.min,
+    )
+    .map((group) => group.id);
+}
+
+/** Whether a required choice on the dish has run out (`unfillableRequiredGroups` is not empty). */
+export function requiredChoiceSoldOut(
+  dish: SelectableDish,
+  unavailableOptionIds: ReadonlySet<string> = NONE,
+): boolean {
+  return unfillableRequiredGroups(dish, unavailableOptionIds).length > 0;
+}
+
+/**
  * What the dish sheet starts with: the default size (else the first), and each group's default
  * options that are available now, never more than the group allows. A group whose default is
  * switched off starts empty, so a required one asks the diner to choose.

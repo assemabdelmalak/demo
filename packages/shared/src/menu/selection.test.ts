@@ -5,10 +5,12 @@ import {
   defaultSelection,
   type DishSelection,
   optionGroupRule,
+  requiredChoiceSoldOut,
   type SelectableDish,
   selectableDish,
   selectionPrice,
   toggleOption,
+  unfillableRequiredGroups,
   validateOptionSelection,
 } from './selection.js';
 import { type MenuSnapshotContent } from './snapshot.js';
@@ -145,6 +147,71 @@ describe('defaultSelection', () => {
       groups: [{ ...DIPS, options: DIPS.options.map((o) => ({ ...o, default: true })) }],
     };
     expect(defaultSelection(greedy).optionIds).toEqual(['hummus', 'moutabal']);
+  });
+});
+
+describe('unfillableRequiredGroups and requiredChoiceSoldOut', () => {
+  it('stops the grill when every side is switched off, and not before', () => {
+    expect(requiredChoiceSoldOut(mixedGrill, new Set(['fries']))).toBe(false);
+    expect(unfillableRequiredGroups(mixedGrill, new Set(['fries', 'salad']))).toEqual(['g2']);
+    expect(requiredChoiceSoldOut(mixedGrill, new Set(['fries', 'salad']))).toBe(true);
+  });
+
+  it('never stops a dish for an optional group, even with all its options off', () => {
+    expect(requiredChoiceSoldOut(fattoush, new Set(['chicken', 'halloumi']))).toBe(false);
+    expect(requiredChoiceSoldOut(mixedGrill, new Set(['toum']))).toBe(false);
+    expect(requiredChoiceSoldOut(mixedGrill)).toBe(false);
+  });
+
+  it('stops a dish when fewer options are left than the group needs', () => {
+    const twoOf: SelectableDish = { price: 900, variants: [], groups: [{ ...DIPS, min: 2 }] };
+    expect(requiredChoiceSoldOut(twoOf, new Set(['hummus']))).toBe(false);
+    expect(unfillableRequiredGroups(twoOf, new Set(['hummus', 'labneh']))).toEqual(['dips']);
+  });
+
+  it('ignores switched-off options of other dishes', () => {
+    expect(requiredChoiceSoldOut(mixedGrill, new Set(['chicken', 'halloumi', 'hummus']))).toBe(
+      false,
+    );
+  });
+
+  it('is true exactly when no choice of the options left can be ordered', () => {
+    const group = fc.record({
+      size: fc.integer({ min: 1, max: 4 }),
+      min: fc.integer({ min: 0, max: 3 }),
+      off: fc.array(fc.boolean(), { minLength: 4, maxLength: 4 }),
+    });
+    fc.assert(
+      fc.property(fc.array(group, { minLength: 1, maxLength: 3 }), (specs) => {
+        const groups = specs.map((spec, g) => ({
+          id: `g${String(g)}`,
+          min: Math.min(spec.min, spec.size),
+          max: spec.size,
+          options: Array.from({ length: spec.size }, (_, o) => ({
+            id: `g${String(g)}o${String(o)}`,
+            delta: 0,
+            default: false,
+          })),
+        }));
+        const off = new Set(
+          specs.flatMap((spec, g) =>
+            groups[g]!.options.filter((_, o) => spec.off[o]).map((option) => option.id),
+          ),
+        );
+        const dish: SelectableDish = { price: 100, variants: [], groups };
+        // The best a diner can do: as many of the options left as each group allows.
+        const best = pick(
+          groups.flatMap((g) =>
+            g.options
+              .filter((option) => !off.has(option.id))
+              .slice(0, g.max)
+              .map((option) => option.id),
+          ),
+        );
+        const orderable = validateOptionSelection(dish, best, off).length === 0;
+        expect(requiredChoiceSoldOut(dish, off)).toBe(!orderable);
+      }),
+    );
   });
 });
 
