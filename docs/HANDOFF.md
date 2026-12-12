@@ -68,8 +68,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | Task | State | Notes |
 |---|---|---|
 | P3-T01.a Public resolve routes and the device cookie | ✅ CI green ([CI 259](https://github.com/assemabdelmalak/demo/actions/runs/48898101010), [Docker 214](https://github.com/assemabdelmalak/demo/actions/runs/48898100952), [Lighthouse 66](https://github.com/assemabdelmalak/demo/actions/runs/48898100994)) | Done 2026-12-12, see §12; ADR-049; migration `0013` |
-| P3-T01.b Diner routes | ⬜ next | `/t`, `/r`, the snapshot loader, `/api/revalidate` |
-| P3-T03 → P3-T02.a → P3-T02.b → P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T01.b Diner routes | ✅ CI green ([CI 265](https://github.com/assemabdelmalak/demo/actions/runs/48905907379), [Docker 219](https://github.com/assemabdelmalak/demo/actions/runs/48905907421), [Lighthouse 68](https://github.com/assemabdelmalak/demo/actions/runs/48904361458)) | Done 2026-12-12, see §12; ADR-049 (P3-T01.b section); no migration |
+| P3-T03 Money formatting | ⬜ next | `toSecondary`, `roundStep`, `Price` with the second currency line |
+| P3-T02.a → P3-T02.b → P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -121,11 +122,11 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T01.a):** lint, typecheck, format and build pass. Unit
-tests: 1510 (shared 814, console 297, api 129, ui 86, config 67, worker 48, db 37, diner 17,
+**Last verified numbers (2026-12-12, P3-T01.b):** lint, typecheck, format and build pass. Unit
+tests: 1545 (shared 814, console 297, api 129, ui 86, config 67, diner 52, worker 48, db 37,
 mail 10, storage 3, api-client 2). Integration: api 272, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI only. No new
-dependency, so the Docker images are unchanged in size. CI and Docker green on the code head.
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI only (the
+new `e2e/diner.menu.spec.ts` included). No new dependency. CI and Docker green on the code head.
 
 ---
 
@@ -134,18 +135,24 @@ dependency, so the Docker images are unchanged in size. CI and Docker green on t
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T01.b Diner routes.** Details in the plan's task list and ADR-049 (plan and
-   `docs/DECISIONS.md`). Notes from P3-T01.a: read the table and restaurant through
-   `serverApiClient` (it already sends the diner's `Origin` and the address header); the routes
-   answer `openStatus` (`openStatusAt` in `packages/shared/src/open-status.ts`, which replaces the
-   plan's `isOpenNow`); the publish's revalidation call sends the body **`{ tags: [...] }`** (an
-   array; see `apps/api/src/menu/diner-revalidator.ts`), not `{ tag }` as the plan says, so
-   `/api/revalidate` must accept that shape; `serverApiClient` does not forward the diner's
-   `rm_dev` cookie, so server-rendered reads count by address (forward it if per-device counting
-   is wanted there).
-2. Then, one per session, in the plan's order: P3-T03 → P3-T02.a → P3-T02.b →
+1. **P3-T03 Money formatting.** Details in the plan's task list (`docs/plans/phase-03-plan.md`,
+   "P3‑T03") and ADR-051 (plan). `formatMoney`, `parseMoney` and `westernDigits` already exist in
+   `packages/shared/src/money/`. The menu pages of P3-T01.b show prices through the diner's
+   `Price` component (`apps/diner/src/components/menu-view.tsx` and the dish page), so the second
+   currency line lands there and on the preview at once.
+2. Then, one per session, in the plan's order: P3-T02.a → P3-T02.b →
    P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
+   Notes from P3-T01.b for those tasks:
+   - **P3-T02.b** builds the full menu page on top of `MenuView` (`apps/diner/src/components/`),
+     which today shows the name, the status line, category chips, dish rows and the allergen
+     footer, with the saved preset only. It should also apply the restaurant's default language
+     (`resolveUiLocale`'s `restaurantDefault`), which the pages do not pass yet.
+   - Segment not-found pages (`/t`, `/r`, the dish page) render only in the browser: Next sends an
+     empty body for a thrown `notFound()` (§10). If an error page must work without JavaScript,
+     render it inline in the page instead (the preview's "ended" state does this).
+   - The table and restaurant lookups are `no-store` on purpose (ADR-049); only the menu version
+     is kept by Next, under `menu:{rid}`.
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
@@ -190,7 +197,8 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
-  `phase/03-diner-menu` holds P3-T01.a and is the current copy of this file; start from it.
+  `phase/03-diner-menu` holds P3-T01.a and P3-T01.b and is the current copy of this file; start
+  from it.
 
 ## 5. Start of every session (2 minutes)
 
@@ -800,6 +808,16 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     opens after the PIN; the same sign-in without the device cookie is sent to sign-in; a
     cross-origin switch through the relay answers 403; a bad device ID answers 404).
 
+- **New in P3-T01.b** (ADR-049):
+  - A thrown `notFound()` in `/t/{code}`, `/r/{slug}` and the dish page answers `404` with the
+    right page in the browser, but the server's HTML has an empty body (Next renders a segment's
+    not-found page only on the client; the console's `notFound()` pages do the same). Without
+    JavaScript those error pages are blank; the menu itself works without it.
+  - The pages ignore the restaurant's default language until P3-T02.b passes it.
+  - The Playwright browser could not be downloaded here again; `e2e/diner.menu.spec.ts` ran only
+    in CI. The pages, headers, error codes and `/api/revalidate` were checked by hand with `curl`
+    against the built apps and the seed.
+
 - **New in P3-T01.a** (ADR-049):
   - `POST /v1/public/devices` is limited only by the default 300 a minute per address, so
     `diner_devices` rows can be added in bulk, and a phone that drops its cookie counts by address
@@ -817,8 +835,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     worker, once P10's load test measures it.
   - L6: script injection on the console could try PINs through the relay with the tablet's
     cookie, bounded by the PIN limits. Keep user text out of `dangerouslySetInnerHTML`.
-  - L7: when P3 builds the diner's `/api/revalidate`, it must refuse a missing secret, compare it
-    in constant time and accept only POST.
+  - L7: closed in P3-T01.b. The diner's `/api/revalidate` refuses a missing secret, compares it
+    in constant time and accepts only POST.
   - L8: the public availability route's Postgres reads (already in the P2-T09 list) belong in
     the P3 load test.
   - The matrix test now fails when a route has no row. A new route needs its row in the same
@@ -870,6 +888,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T01.b diner routes · branch `claude/p3-t01b-diner-pages`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-049's P3-T01.b section
+  written; ARCHITECTURE §6.5 says what the revalidate call sends and does.
+- **Built:** `menuRevalidateBodySchema` in `@radd/shared`, used by the API's revalidator
+  (`895a605`); the menu loader (table and link lookups `no-store`, the version under
+  `menu:{rid}`, one `410` follow), `POST /api/revalidate` (secret checked in constant time first)
+  (`de5a3cb`); `/t/{code}`, `/r/{slug}`, `/r/{slug}/d/{dish}`, `/offline`, the inactive-code,
+  unavailable, dish-gone and retry states in English and Arabic, `no-referrer` and `noindex` on
+  `/t/*`, the allergen strings moved to their own namespace (`26831f5`); Playwright
+  `e2e/diner.menu.spec.ts` (`feb57ea`).
+- **Deviations:** the lookups are not kept by Next (a Next copy could not be cleared by publish);
+  `{ tags }` body; `revalidateTag(tag, { expire: 0 })`. The restaurant's default language is not
+  applied yet (P3-T02.b).
+- **Tests:** unit 1545 (+35: diner 52, was 17); integration api 272, db 96, worker 28, storage 8,
+  config 2 of 4 (the usual PostgreSQL-17 pair). Playwright in CI only: the new spec runs in mobile
+  English and Arabic; its first run caught the test reading the publish answer wrongly (`ed39389`),
+  then all passed.
+- **CI:** [CI 265](https://github.com/assemabdelmalak/demo/actions/runs/48905907379), [Docker 219](https://github.com/assemabdelmalak/demo/actions/runs/48905907421), [Lighthouse 68](https://github.com/assemabdelmalak/demo/actions/runs/48904361458).
 
 ### 2026-12-12 — P3-T01.a public resolve routes and the device cookie · branch `claude/p3-t01a-public-resolve`
 - **Result:** `phase/03-diner-menu` created from `origin/master` (`30fc833`, the merged plan) and

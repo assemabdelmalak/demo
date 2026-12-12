@@ -253,9 +253,9 @@ As built (P2-T08.a, ADR-041): publishing runs **in the request**, not as a `menu
 
 1. `POST /v1/restaurants/{rid}/menu/publish` opens its own `repeatable read` transaction (retried once on a serialisation failure), locks the restaurant row and reads the whole draft from one snapshot, so a change committed halfway can never pair old allergen rows with new ingredients, and two simultaneous publishes become the next two versions.
 2. In that transaction it builds `snapshot` (diner JSON) and `ai_context_text` with the pure builders in `packages/shared/src/menu/`, hashes the content, inserts into `menu_versions`, sets the pointer (and `live` for a draft restaurant), and writes the audit entry and the `menu.published` outbox event.
-3. After the commit it deletes the Valkey pointer key (before the event goes out, so a diner who refetches on it gets the new pointer), publishes the event, and calls the diner revalidate webhook (`POST {DINER_PUBLIC_URL}/api/revalidate` with `x-revalidate-secret`, tag `menu:{rid}`, 2 s timeout). A failure there is logged and never fails the publish: the version is already durable and the caches expire within 15 s.
+3. After the commit it deletes the Valkey pointer key (before the event goes out, so a diner who refetches on it gets the new pointer), publishes the event, and calls the diner revalidate webhook (`POST {DINER_PUBLIC_URL}/api/revalidate` with `x-revalidate-secret` and the body `{ tags: ["menu:{rid}"] }`, 2 s timeout). A failure there is logged and never fails the publish: the version is already durable and the caches expire within 15 s.
 
-The seed publishes with the same code (`publishMenuVersion` in `packages/db`). The `menu.publish` queue stays declared but unused; it may carry warm-up work later. The diner's `/api/revalidate` route arrives with the cached menu pages (P3).
+The seed publishes with the same code (`publishMenuVersion` in `packages/db`). The `menu.publish` queue stays declared but unused; it may carry warm-up work later. The diner's `/api/revalidate` route (P3-T01.b, ADR-049) checks the secret in constant time and drops the tagged menu version from Next's cache; the table and restaurant lookups are not kept by Next, so a publish reaches the next page view at once.
 
 ## 7. Data and caching strategy
 
