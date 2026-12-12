@@ -8,9 +8,9 @@ import { expect, test } from './fixtures';
 
 /**
  * The diner's menu routes (P3-T01.b, ADR-049) in English (mobile-en) and Arabic (mobile-ar): a
- * table's code and a restaurant's link open the published menu, a dish opens its own page, every
- * error state shows its own words, a publish reaches the page, and it all works with no
- * JavaScript. One owner per project builds the restaurant through the API first.
+ * table's code and a restaurant's link open the published menu, a dish opens over it in a sheet
+ * or on its own page, every error state shows its own words, a publish reaches the page, and it
+ * all works with no JavaScript. One owner per project builds the restaurant through the API first.
  */
 
 const CONSOLE_URL = process.env.E2E_CONSOLE_URL ?? 'http://localhost:3001';
@@ -165,18 +165,27 @@ test.describe.serial('diner menu routes @smoke', () => {
     await expectAccessible();
   });
 
-  test("a restaurant's link opens the same menu, and a dish opens its own page", async ({
+  test("a restaurant's link opens the same menu, and a dish opens over it or on its own page", async ({
     page,
     expectAccessible,
   }) => {
     await page.goto(`/r/${world.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(world.name);
     await expect(page.getByTestId('menu-status')).toHaveCount(0);
+    // A tap opens the dish in a sheet over the menu (P3-T04.a).
     await page.getByRole('link', { name: world.dish }).click();
     await expect(page).toHaveURL(new RegExp(`/r/${world.slug}/d/${world.dishId}$`));
+    const sheet = page.getByRole('dialog', { name: world.dish });
+    await expect(sheet.getByTestId('dish-allergens')).toContainText(dinerText('allergens.never'));
+    await expect(sheet.getByText(dinerText('allergens.footer'))).toBeVisible();
+    await expectAccessible();
+    await page.goBack();
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`/r/${world.slug}$`));
+    // A reload, or a shared link, opens it on its own page.
+    await page.goto(`/r/${world.slug}/d/${world.dishId}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(world.dish);
     await expect(page.getByTestId('dish-allergens')).toContainText(dinerText('allergens.never'));
-    await expect(page.getByText(dinerText('allergens.footer'))).toBeVisible();
     await expectAccessible();
     await page.getByRole('link', { name: dinerText('menu.dish.back') }).click();
     await expect(page).toHaveURL(new RegExp(`/r/${world.slug}$`));
