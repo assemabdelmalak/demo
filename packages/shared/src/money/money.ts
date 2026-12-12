@@ -169,3 +169,22 @@ export function formatLbpRate(rate: number): string {
   if (!Number.isSafeInteger(rate) || rate < 1) throw new RangeError(`Not a rate: ${String(rate)}`);
   return grouped(String(rate));
 }
+
+/**
+ * Amounts in minor units added up, such as a dish's price and the extra prices of the options a
+ * diner chose (P3-T04.a). Every amount must be a whole number and so must the total, or it
+ * throws: a fraction of a cent here would be a bug upstream, never something to round away.
+ *
+ * @example sumMinor([650, 300]) === 950 // $6.50 with chicken +$3.00
+ */
+export function sumMinor(amounts: Iterable<number>): number {
+  let total = 0;
+  for (const amount of amounts) {
+    if (!Number.isSafeInteger(amount)) {
+      throw new RangeError(`Not an amount in minor units: ${String(amount)}`);
+    }
+    total += amount;
+    if (!Number.isSafeInteger(total)) throw new RangeError('Amount out of range');
+  }
+  return total;
+}

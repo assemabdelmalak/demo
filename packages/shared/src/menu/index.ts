@@ -6,3 +6,4 @@ export * from './diff.js';
 export * from './stats.js';
 export * from './cache.js';
 export * from './availability.js';
+export * from './selection.js';
