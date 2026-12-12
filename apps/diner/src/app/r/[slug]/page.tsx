@@ -33,7 +33,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (found.kind !== 'ok') return {};
   const { restaurant } = found.value;
   const locale = (await getLocale()) as UiLocale;
-  return { title: pickText(restaurant.name, locale, restaurant.defaultLocale) };
+  return {
+    title: pickText(restaurant.name, locale, restaurant.defaultLocale),
+    // For adding the menu to the home screen (P3-T06).
+    manifest: `/r/${encodeURIComponent(restaurant.slug)}/manifest.webmanifest`,
+  };
 }
 
 /** A restaurant's own link (shared, or on a poster): its menu, with no table. */
@@ -60,6 +64,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
       category={c}
       query={q}
       filterParams={filterParams}
+      saveAs={{ version: menuVersion }}
     />
   );
 }

@@ -44,6 +44,8 @@ const config: NextConfig = {
       { source: '/:path*', headers: SECURITY_HEADERS },
       { source: '/preview/:path*', headers: PREVIEW_HEADERS },
       { source: '/t/:path*', headers: PREVIEW_HEADERS },
+      // The service worker (P3-T06): checked for a new version on every visit, never kept stale.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
     ]),
 };
 

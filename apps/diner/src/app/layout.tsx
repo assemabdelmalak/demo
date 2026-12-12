@@ -10,6 +10,7 @@ import { dirFor, type UiLocale } from '@radd/shared/i18n';
 import { DirectionProvider } from '@radd/ui';
 
 import { PublicEnvScript } from '@/components/public-env-script';
+import { ServiceWorkerSetup } from '@/components/service-worker-setup';
 
 import './globals.css';
 
@@ -53,13 +54,17 @@ export default async function RootLayout({
   const locale = (await getLocale()) as UiLocale;
   const env = loadPublicEnv('diner');
   return (
+    // The service worker adds `data-saved-at` (a saved copy) or `data-requested` (the offline page)
+    // to `<html>` before React runs (P3-T06), so React must not warn about them.
     <html
+      suppressHydrationWarning
       lang={locale}
       dir={dirFor(locale)}
       className={`${readexLatin.variable} ${readexArabic.variable}`}
     >
       <body className="min-h-dvh antialiased">
         <PublicEnvScript env={env} />
+        <ServiceWorkerSetup />
         <NextIntlClientProvider>
           <ApiProvider baseUrl={env.NEXT_PUBLIC_API_URL}>
             <DirectionProvider dir={dirFor(locale)}>

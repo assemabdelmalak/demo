@@ -13,10 +13,11 @@ import { DishRow } from '@/components/dish-row';
 import { MenuFooter } from '@/components/menu-footer';
 import { MenuHeader } from '@/components/menu-header';
 import { MenuSearchArea, MenuSearchControl, MenuSearchProvider } from '@/components/menu-search';
+import { SaveForOffline } from '@/components/save-for-offline';
 import { menuImage } from '@/lib/images';
 import { dishState, type MenuAvailability } from '@/lib/menu-availability';
 import { initialMenuFilters, menuFilterOptions } from '@/lib/menu-filters';
-import { languageOptions, menuPageView } from '@/lib/menu-page';
+import { categoryHref, languageOptions, menuPageView } from '@/lib/menu-page';
 import { menuSearchDishes } from '@/lib/menu-search';
 import { previewMenu } from '@/lib/preview';
 import { statusParts } from '@/lib/status-line';
@@ -33,6 +34,10 @@ const EAGER_PHOTOS = 6;
  * The owner's preview (`preview`) is the same page over the draft, with its banner above the
  * menu, dish names that are not links (a draft dish has no page yet) and, folded under each row,
  * the dish's allergen section as the dish sheet shows it (ALLERGEN_SAFETY §4).
+ *
+ * `saveAs` (a diner's menu, never the preview) has the phone save this version of the menu for
+ * when it is offline (P3-T06, ADR-055): the page, its category pages, every dish page and the two
+ * notices the footer links to.
  */
 export async function MenuView({
   snapshot,
@@ -46,6 +51,7 @@ export async function MenuView({
   query,
   filterParams = {},
   preview,
+  saveAs,
 }: {
   snapshot: MenuSnapshotContent;
   locale: UiLocale;
@@ -65,6 +71,8 @@ export async function MenuView({
   filterParams?: Record<string, string | string[] | undefined>;
   /** The preview's banner; its presence makes this the owner's preview. */
   preview?: { banner: ReactNode };
+  /** The published version shown, for saving it on the phone; not for the preview. */
+  saveAs?: { version: number };
 }) {
   const t = await getTranslations('menu');
   const menu = previewMenu(snapshot, locale, lbpRate);
@@ -102,8 +110,33 @@ export async function MenuView({
       .map((dish) => dish.id),
   );
 
+  const saveUrls = saveAs
+    ? [
+        path,
+        ...(page.layout === 'category'
+          ? menu.sections.map((section) => categoryHref(page.layout, section.id, path))
+          : []),
+        ...menu.sections.flatMap((section) =>
+          section.dishes.map((dish) => `/r/${restaurant.slug}/d/${dish.id}`),
+        ),
+        '/privacy',
+        '/allergen-notice',
+      ]
+    : [];
+
   return (
     <ThemeProvider theme={restaurant.theme} className="min-h-dvh bg-surface text-ink">
+      {saveAs && !preview ? (
+        <SaveForOffline
+          request={{
+            restaurantId: restaurant.id,
+            name: menu.restaurantName,
+            version: saveAs.version,
+            menuUrl: path,
+            urls: saveUrls,
+          }}
+        />
+      ) : null}
       <div className="mx-auto max-w-md" data-layout={page.layout}>
         {preview ? <div className="px-4 pt-3">{preview.banner}</div> : null}
         <MenuHeader

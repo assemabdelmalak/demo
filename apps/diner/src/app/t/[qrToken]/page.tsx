@@ -31,7 +31,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const robots = { index: false, follow: false };
   if (table.kind !== 'ok') return { robots };
   const { restaurant } = table.value;
-  return { title: pickText(restaurant.name, locale, restaurant.defaultLocale), robots };
+  return {
+    title: pickText(restaurant.name, locale, restaurant.defaultLocale),
+    robots,
+    // The restaurant's own menu is what goes on the home screen, not this table (P3-T06).
+    manifest: `/r/${encodeURIComponent(restaurant.slug)}/manifest.webmanifest`,
+  };
 }
 
 /** A diner who scanned a table's code: the menu at once, no joining needed (UX §6.1). */
@@ -66,6 +71,7 @@ export default async function TablePage({ params, searchParams }: Props) {
       query={q}
       filterParams={filterParams}
       tableLabel={table.value.table.label}
+      saveAs={{ version: menuVersion }}
     />
   );
 }
