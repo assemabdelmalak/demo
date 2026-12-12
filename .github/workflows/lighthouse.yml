@@ -55,6 +55,9 @@ jobs:
           echo "MENU_URL=http://localhost:3000/t/$token" >> "$GITHUB_ENV"
       - name: Lighthouse CI
         run: pnpm dlx @lhci/cli@0.15.1 autorun --collect.url="$MENU_URL"
+      - name: What decided the numbers
+        if: always()
+        run: node scripts/lighthouse-summary.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
