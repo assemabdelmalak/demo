@@ -1,0 +1,47 @@
+import { cn } from '@radd/ui';
+
+import { fallbackSrc, type MenuImage, placeholderUrl, srcSet } from '@/lib/images';
+
+/**
+ * A processed image (ADR-040, ADR-050): AVIF where the browser reads it, WebP otherwise, at the
+ * width the slot needs (`sizes`), over its thumbhash while it loads. The width and height are
+ * always set, so the slot keeps its size and nothing moves when the picture arrives. A plain
+ * `<img>`, not `next/image`: the worker has already made every size.
+ *
+ * `priority` is for the one picture in the first screen (the cover): loaded at once and first.
+ */
+export function MenuPicture({
+  image,
+  alt,
+  sizes,
+  className,
+  priority = false,
+}: {
+  image: MenuImage;
+  alt: string;
+  sizes: string;
+  className?: string;
+  priority?: boolean;
+}) {
+  const src = fallbackSrc(image);
+  if (!src) return null;
+  const placeholder = placeholderUrl(image.thumbhash);
+  return (
+    <picture>
+      <source type="image/avif" srcSet={srcSet(image, 'avif')} sizes={sizes} />
+      <source type="image/webp" srcSet={srcSet(image, 'webp')} sizes={sizes} />
+      <img
+        src={src}
+        alt={alt}
+        width={image.width}
+        height={image.height}
+        sizes={sizes}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
+        decoding="async"
+        className={cn('bg-cover bg-center', className)}
+        style={placeholder ? { backgroundImage: `url(${placeholder})` } : undefined}
+      />
+    </picture>
+  );
+}
