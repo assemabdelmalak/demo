@@ -31,7 +31,7 @@ function option(page: Page, size: 'base' | 'large' | 'largest'): Locator {
     .getByRole('button', { name: dinerText(`textSize.name.${size}`), exact: true });
 }
 
-test.describe('diner text size', () => {
+test.describe('diner text size @smoke', () => {
   test('A++ grows the menu, is kept for the dish page and the next visit, and stays accessible', async ({
     page,
     expectAccessible,
