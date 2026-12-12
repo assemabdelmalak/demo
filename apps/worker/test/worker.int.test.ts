@@ -23,7 +23,7 @@ async function startWorker(redisUrl: string): Promise<INestApplicationContext> {
   // A memory mailer: locally Valkey is shared, so this worker may also pick up queued emails.
   const app = await NestFactory.createApplicationContext(
     // No database here: the outbox dispatcher is covered by outbox-dispatch.int.test.ts.
-    WorkerModule.register(env, { mailer: new MemoryMailer(), outbox: false }),
+    WorkerModule.register(env, { mailer: new MemoryMailer(), outbox: false, eventsFlush: false }),
     {
       logger: false,
     },

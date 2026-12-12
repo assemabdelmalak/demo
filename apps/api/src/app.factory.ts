@@ -9,6 +9,7 @@ import { Logger } from 'nestjs-pino';
 import { QUEUE_NAMES } from '@radd/shared';
 
 import { registerBullBoard } from './admin/bull-board';
+import { registerBeaconBodies } from './analytics/beacon-body';
 import { type AppModuleOptions, AppModule } from './app.module';
 import { AuditService } from './audit/audit.service';
 import { SignInLockout } from './auth/address-limits';
@@ -113,6 +114,9 @@ export async function createApp(
     }
     done();
   });
+
+  // The analytics beacon may send its JSON as `text/plain` (ADR-056).
+  registerBeaconBodies(fastify);
 
   // After the auth bridge: its root hook resolves the session this plugin's guard reads (ADR-027).
   const queues = app.get(QueueProducer);

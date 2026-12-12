@@ -18,6 +18,7 @@ import { type RealtimePublisher } from '@radd/shared/realtime-publisher';
 import { type ObjectStorage } from '@radd/storage';
 
 import { AdminModule } from './admin/admin.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { AssetsModule } from './assets/assets.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule, type AuthModuleOptions } from './auth/auth.module';
@@ -137,6 +138,7 @@ export class AppModule {
           dinerRevalidator: options.dinerRevalidator,
         }),
         PublicModule,
+        AnalyticsModule,
         TablesModule,
         AssetsModule,
         StaffModule.register(options.staff),

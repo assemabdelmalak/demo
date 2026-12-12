@@ -92,6 +92,9 @@ describe('route access policies (ADR-024)', () => {
     expect(publicRoutes.map((route) => route.name).sort()).toEqual([
       'HealthController.live',
       'HealthController.ready',
+      // The phone's analytics (ADR-056): only with a genuine device cookie, limited per device;
+      // events naming anything but the restaurant's current menu are dropped.
+      'MenuEventsController.ingest',
       // The current version of a live restaurant's menu, read through `withPublic` (RLS shows no
       // other version), and a draft preview behind a random 32-byte token in Valkey (ADR-041).
       // What diners cannot order right now: IDs only, of a live restaurant's published menu,

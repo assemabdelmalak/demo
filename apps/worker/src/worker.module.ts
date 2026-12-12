@@ -8,6 +8,8 @@ import { type Mailer } from '@radd/mail';
 import { DEFAULT_JOB_OPTIONS, QUEUE_PREFIX } from '@radd/shared';
 import { type ObjectStorage } from '@radd/storage';
 
+import { EventsFlushModule } from './analytics/events-flush.module';
+import { type EventsFlushOptions } from './analytics/menu-events-flusher';
 import { EnvModule, type WorkerEnv } from './config/env.module';
 import { WorkerDbModule } from './db/db.module';
 import { HeartbeatService } from './health/heartbeat.service';
@@ -23,7 +25,7 @@ import { createWorkerConnection, WORKER_VALKEY } from './valkey';
 
 /**
  * Queues that have a processor in this phase; the rest gain one as their features land.
- * `outbox.dispatch` is registered by `OutboxModule`.
+ * `outbox.dispatch` is registered by `OutboxModule`, `events.flush` by `EventsFlushModule`.
  */
 const PROCESSED_QUEUES = ['noop', 'notify.email', 'image.process', 'image.logo_png'] as const;
 
@@ -37,6 +39,11 @@ export interface WorkerModuleOptions {
    * database. Production always dispatches.
    */
   outbox?: OutboxModuleOptions | false;
+  /**
+   * Analytics flush settings (ADR-056), or `false` to leave it out: only for tests that run
+   * without a database. Production always flushes.
+   */
+  eventsFlush?: Partial<EventsFlushOptions> | false;
 }
 
 @Module({})
@@ -66,6 +73,7 @@ export class WorkerModule implements OnApplicationShutdown {
         StorageModule.register(options.storage),
         WorkerDbModule,
         ...(options.outbox === false ? [] : [OutboxModule.register(options.outbox)]),
+        ...(options.eventsFlush === false ? [] : [EventsFlushModule.register(options.eventsFlush)]),
       ],
       providers: [
         {

@@ -234,6 +234,7 @@ describe.skipIf(!runtime.ready)('outbox.dispatch (ADR-028)', () => {
         WorkerModule.register(env, {
           mailer: new MemoryMailer(),
           outbox: { dispatch: { everyMs: 200 } },
+          eventsFlush: false,
         }),
         { logger: false },
       );
