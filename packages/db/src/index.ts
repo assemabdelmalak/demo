@@ -1,6 +1,7 @@
 export * from './admin-queries.js';
 export * from './audit-queries.js';
 export * from './auth-queries.js';
+export * from './menu-events-queries.js';
 export * from './menu-snapshot-queries.js';
 export * from './organization-queries.js';
 export * from './public-availability-queries.js';

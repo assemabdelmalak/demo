@@ -829,8 +829,43 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         'restaurant_org',
         'restaurant_slug_available',
         'staff_device_by_token_hash',
+        'worker_ensure_menu_events_partitions',
       ]);
       expect(rows.filter((row) => !row.pinned || row.public)).toEqual([]);
+    });
+
+    it('lets only the worker keep the analytics partitions ahead (ADR-056)', async () => {
+      const { rows } = await catalog.query<{ role: string; allowed: boolean }>(`
+        select r.rolname::text as role,
+               has_function_privilege(r.oid, 'worker_ensure_menu_events_partitions()', 'EXECUTE') as allowed
+          from pg_roles r
+         where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+         order by 1`);
+      expect(rows).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: false },
+        { role: 'app_worker', allowed: true },
+      ]);
+      const ensure = sql`select worker_ensure_menu_events_partitions()`;
+      for (const handle of [app, admin]) {
+        expect(await pgCode(handle.db.execute(ensure))).toBe(INSUFFICIENT_PRIVILEGE);
+      }
+      // The worker may run it (twice: it creates nothing that exists), and still cannot read
+      // or write a partition directly, nor create any other table.
+      await worker.db.execute(ensure);
+      await worker.db.execute(ensure);
+      const { rows: partitions } = await catalog.query<{ name: string }>(
+        `select inhrelid::regclass::text as name from pg_inherits
+          where inhparent = 'public.menu_events'::regclass order by 1`,
+      );
+      expect(partitions.length).toBeGreaterThanOrEqual(3);
+      const first = partitions[0]?.name ?? '';
+      expect(await pgCode(worker.db.execute(sql.raw(`select count(*) from ${first}`)))).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
+      expect(await pgCode(worker.db.execute(sql`select ensure_menu_events_partitions(12)`))).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
     });
 
     it('lets only the worker claim and mark outbox events across organisations (ADR-028)', async () => {
