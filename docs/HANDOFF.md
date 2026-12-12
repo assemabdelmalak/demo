@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06, the owner's allergen filter change, P3-T07.a, P3-T07.b, P3-T08.a, P3-T08.b (every build task) and the security review done; docs pass, acceptance audit and Phase 3 PR next** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06, the owner's allergen filter change, P3-T07.a, P3-T07.b, P3-T08.a, P3-T08.b (every build task), the security review and the docs pass and acceptance audit done; [PR #6](https://github.com/assemabdelmalak/demo/pull/6) to `master` open for the owner (Demo checkpoint P3), not merged** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -85,7 +85,7 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T08.a Speed: first JavaScript, preconnect, photo priority, Lighthouse on a table page | ✅ CI green ([CI 330](https://github.com/assemabdelmalak/demo/actions/runs/49017272024), [Docker 284](https://github.com/assemabdelmalak/demo/actions/runs/49017272031), [Lighthouse 103](https://github.com/assemabdelmalak/demo/actions/runs/49017272062)) | Done 2026-12-12, see §12; ADR-057; no migration. Two budgets (130 KB, LCP 2.0 s) left to the owner (§11) |
 | P3-T08.b Accessibility: axe on every diner screen, text size A / A+ / A++ | ✅ CI green ([CI 339](https://github.com/assemabdelmalak/demo/actions/runs/49027292995), [Docker 293](https://github.com/assemabdelmalak/demo/actions/runs/49027292988), [Lighthouse 108](https://github.com/assemabdelmalak/demo/actions/runs/49024162577)) | Done 2026-12-12, see §12; ADR-058; no migration |
 | Security review of Phase 3 | ✅ CI green ([CI 342](https://github.com/assemabdelmalak/demo/actions/runs/49030614909), [Docker 296](https://github.com/assemabdelmalak/demo/actions/runs/49030614925), [Lighthouse 110](https://github.com/assemabdelmalak/demo/actions/runs/49030614952)) | Done 2026-12-12, see §12; report `docs/SECURITY_REVIEW_P3.md`; ADR-049, ADR-053, ADR-056 amended; no migration |
-| Docs pass, acceptance audit, Phase 3 PR | ⬜ next | See §3 |
+| Docs pass, acceptance audit, Phase 3 PR | ✅ CI green ([CI 350](https://github.com/assemabdelmalak/demo/actions/runs/49035816041), [Docker 304](https://github.com/assemabdelmalak/demo/actions/runs/49035815997), [CodeQL 57](https://github.com/assemabdelmalak/demo/actions/runs/49035816034)) | Done 2026-12-12, see §12; audit `docs/ACCEPTANCE_P3.md`; [PR #6](https://github.com/assemabdelmalak/demo/pull/6) waits for the owner |
 
 ### Phase 2 tasks
 
@@ -137,15 +137,15 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T08.b):** lint, typecheck, format and build pass. Unit
-tests: 1973 (shared 1073, console 299, diner 205, api 137, ui 86, config 67, worker 48, db 43,
-mail 10, storage 3, api-client 2). Integration: api 289, db 97, worker 34, storage 8, config 2 of
-4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI only
-(no browser can be downloaded in the agent's container); 176 in CI, all green, with axe on
-every diner screen in ar and en. Lighthouse on `/t/<table 1>` with the seed: accessibility 1.0 in
-all six runs (now fails below 0.95); really slowed connection LCP 1.5 s in all three runs,
-performance 0.99; simulated LCP 3.0 s (a warning, as before). No new dependency; images
-unchanged. Migration `0015` (the last). CI, Docker and Lighthouse green on the code head.
+**Last verified numbers (2026-12-12, Phase 3 docs pass):** lint, typecheck, format and build
+pass. Unit tests: 1973 (shared 1073, console 299, diner 205, api 137, ui 86, config 67, worker
+48, db 43, mail 10, storage 3, api-client 2). Integration: api 292, db 97, worker 34, storage 8,
+config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in
+CI only (no browser can be downloaded in the agent's container); 176 smoke tests and 4 demo
+screens tests (console and diner, en and ar) in CI, all green. Lighthouse on `/t/<table 1>`
+unchanged since P3-T08.b (accessibility 1.0, really slowed LCP 1.5 s). Time to first byte
+measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 to 43 ms warm
+(316 ms on the first request). No new dependency; images unchanged. Migration `0015` (the last).
 
 ---
 
@@ -154,8 +154,13 @@ unchanged. Migration `0015` (the last). CI, Docker and Lighthouse green on the c
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **Docs pass, acceptance audit and Phase 3 PR** (Demo checkpoint P3). Open the pull request
-   from `phase/03-diner-menu` to `master` and do not merge it: the owner reviews and merges.
+1. **Owner: review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6)** (Phase 3,
+   Demo checkpoint P3). Not a session task. A session that finds PR #6 not yet merged into
+   `master` does nothing else and says so.
+2. **Phase 4 plan** (after the merge): plan mode first (CLAUDE §2.2), the plan in
+   `docs/plans/phase-04-plan.md` in its own pull request to `master`, like PR #5; no building
+   until the owner approves it. Then `phase/04-table-sessions` from `origin/master`.
+   The notes below are from Phase 3 for any later work on the diner.
    Notes from the security review of Phase 3 (`docs/SECURITY_REVIEW_P3.md`):
    - The API now limits new diner devices to `DINER_NEW_DEVICES_PER_MINUTE` (default 30) per
      address a minute. Any local run of the browser tests or Lighthouse must start the API with
@@ -235,9 +240,10 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
-  `phase/03-diner-menu` holds P3-T01.a to P3-T08.b (every Phase 3 build task) and is the current
-  copy of this file; start from it.
+- **Right now:** `phase/03-diner-menu` holds all of Phase 3 (P3-T01.a to P3-T08.b, the
+  security review and the docs pass) and is the current copy of this file. [PR #6](https://github.com/assemabdelmalak/demo/pull/6) asks to merge
+  it into `master`; once the owner merges it, `master` is the current copy and Phase 4 starts
+  from it.
 
 ## 5. Start of every session (2 minutes)
 
@@ -1043,11 +1049,21 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - L8: table codes appear unmasked in request logs. Mask them in P4, when a code lets a phone
     join a table's order.
   - Browser tests and Lighthouse ran only in CI (no browser in the container).
+- **New in the Phase 3 docs pass:**
+  - The diner's demo screens (`e2e/diner.demo.spec.ts`) cannot wait for an idle network: the
+    live menu keeps a connection open. They wait for fonts and started photos instead.
+  - The demo pictures could not be copied into `docs/demo/phase-03/` from the container (the
+    artifact download host is not reachable, as in Phase 2); they are in the `demo-screens`
+    artifact of the PR's CI run for 14 days. A session with access can add them.
 
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
+
+- **Review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6) (Phase 3, Demo checkpoint P3):** the walk-through is in the PR and in
+  `OWNER_CHECKLIST.md` §8; the pictures are in the `demo-screens` file of its CI run. Phase 4
+  starts only after the merge.
 
 - **Phase 3, P3-T08.b (ADR-058), nothing to decide:** the menu header now has an "Aa" button
   for the text size (A / A+ / A++). It shows the same Latin letters on Arabic pages; say if you
@@ -1102,6 +1118,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — Phase 3 docs pass, acceptance audit, PR #6 · branch `claude/p3-docs-pass-pr`
+- **Result:** [PR #6](https://github.com/assemabdelmalak/demo/pull/6) from `phase/03-diner-menu` to `master` is open for the owner; not merged.
+  `phase/03-diner-menu` fast-forwarded to this work.
+- **Acceptance audit** (`docs/ACCEPTANCE_P3.md`, `02bad01`): 77 plan lines checked against the
+  code: 60 met, 14 met differently with a recorded decision, 3 later. Time to first byte measured
+  for the audit (see "Last verified numbers").
+- **Docs** (`da73e8e`): ARCHITECTURE §5, §6.1 and §7 as built (diner routes, client islands,
+  service worker, analytics stream, packages), UX_SPEC "As built in Phase 3", IMPLEMENTATION_PLAN
+  as-built notes and the P3-T09 section, OWNER_CHECKLIST §8 Phase 3 script, §3 and §8 here.
+- **Demo screens** (`33eb5bb`, fixed in `af9f25a`): `e2e/diner.demo.spec.ts` takes the diner's
+  pictures (menu, Fattoush with Halloumi, Muhammara's allergens, Vine leaves, search, Tree nuts
+  excluded) in English and Arabic on every pull request, in the same `demo-screens` file as the
+  console's. The first run timed out waiting for an idle network (§10).
+- **Tests:** unit 1973 (unchanged); integration api 292, db 97, worker 34, storage 8, config 2
+  of 4 (the usual PostgreSQL 17 pair); Playwright in CI only (176 smoke + 4 demo screens).
+- **CI:** [CI 350](https://github.com/assemabdelmalak/demo/actions/runs/49035816041) on the PR (all jobs green), [Docker 304](https://github.com/assemabdelmalak/demo/actions/runs/49035815997), [CodeQL 57](https://github.com/assemabdelmalak/demo/actions/runs/49035816034). Lighthouse did not run (no app change).
+- **Open for the owner:** review and merge PR #6; optionally Arabic letters on the text-size
+  button; the privacy and allergen notice drafts.
 
 ### 2026-12-12 — Security review of Phase 3 · branch `claude/p3-security-review`
 - **Result:** no High finding; no diner personal data reaches logs, Sentry or analytics, and
