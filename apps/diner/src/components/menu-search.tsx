@@ -23,6 +23,7 @@ import {
   type FilterSpice,
   type MenuFilters,
   NO_FILTERS,
+  parseMenuFilters,
   type SearchMatch,
   searchMenu,
   tokenize,
@@ -127,6 +128,32 @@ export function MenuSearchProvider({
     [found, byId, filters],
   );
   const active = open && (searching || hasFilters(filters));
+
+  // A saved copy (P3-T06) was saved without a search: one opened offline from an address with
+  // `?q=` or filters (sent by the form with no JavaScript) applies them once, after hydration.
+  const savedSearch = useSyncExternalStore(noSubscription, savedCopySearch, () => null);
+  const [appliedSaved, setAppliedSaved] = useState(false);
+  if (savedSearch !== null && !appliedSaved) {
+    setAppliedSaved(true);
+    const params = new URLSearchParams(savedSearch);
+    const fromAddress = parseMenuFilters(
+      Object.fromEntries(Object.values(FILTER_PARAMS).map((key) => [key, params.getAll(key)])),
+    );
+    const top = filterOptions.price?.max ?? null;
+    const saved = {
+      ...fromAddress,
+      maxPrice:
+        top === null || fromAddress.maxPrice === null || fromAddress.maxPrice >= top
+          ? null
+          : fromAddress.maxPrice,
+    };
+    const words = (params.get('q') ?? '').slice(0, 100);
+    if (words.trim() !== '' || hasFilters(saved)) {
+      setQuery(words);
+      setFilters(saved);
+      setOpen(true);
+    }
+  }
 
   const state = useMemo<MenuSearchState>(
     () => ({
@@ -472,6 +499,11 @@ function MenuSearchResults() {
 
 /** True once React runs in the browser; false on the server and with no JavaScript. */
 const noSubscription = () => () => {};
+
+/** The address's query when the page is a saved copy (`<html data-saved-at>`, P3-T06), else null. */
+function savedCopySearch(): string | null {
+  return document.documentElement.dataset.savedAt === undefined ? null : window.location.search;
+}
 function useHydrated(): boolean {
   return useSyncExternalStore(
     noSubscription,
