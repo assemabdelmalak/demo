@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type MenuLayout } from '@radd/shared';
 import { cn } from '@radd/ui';
 
+import { useCategoryViewEvent } from '@/components/menu-analytics';
 import { categoryHref, pickActiveSection } from '@/lib/menu-page';
 
 /**
@@ -28,7 +29,8 @@ const tabClass = (active: boolean) =>
  *   the last category that starts just under the tabs, measured once per frame).
  * - One category at a time: each tab is the category's own address; after a switch made further
  *   down the page, the page returns to the top of the new category, just under the tabs.
- * The underlined tab is scrolled into view within the row.
+ * The underlined tab is scrolled into view within the row, and reported as looked at once it
+ * stays a second (P3-T07.b).
  */
 export function CategoryTabs({
   tabs,
@@ -56,6 +58,7 @@ export function CategoryTabs({
   const lastActive = useRef(active);
   const shownCategory = useRef(activeId);
   const order = tabs.map((tab) => tab.id).join(' ');
+  useCategoryViewEvent(active);
 
   // Scroll-spy, one list only: measured once per frame while the page scrolls.
   useEffect(() => {

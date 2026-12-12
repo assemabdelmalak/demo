@@ -31,6 +31,7 @@ import {
 import { cn, inputClasses, SearchIcon } from '@radd/ui';
 
 import { DishRowView } from '@/components/dish-row-view';
+import { useFilterEvent, useSearchEvent } from '@/components/menu-analytics';
 import { searchResultLinkId } from '@/lib/dish-link';
 import { type MenuFilterOptions } from '@/lib/menu-filters';
 import { SHOWN_DESCRIPTION, SHOWN_NAME, type SearchDish } from '@/lib/menu-search';
@@ -131,6 +132,9 @@ export function MenuSearchProvider({
     [found, byId, filters],
   );
   const active = open && (searching || hasFilters(filters));
+  // Analytics (P3-T07.b): what the diner looked for and how many dishes it found.
+  useSearchEvent(searching ? answered : '', filtered.matches.length);
+  useFilterEvent(filters);
 
   // A saved copy (P3-T06) was saved without a search: one opened offline from an address with
   // `?q=` or filters (sent by the form with no JavaScript) applies them once, after hydration.

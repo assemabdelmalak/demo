@@ -13,6 +13,8 @@ import {
 import { pickText, rateDisclosure, type RateDisclosure } from '@/lib/preview';
 
 export interface DishPageData {
+  /** The restaurant's ID, for the dish's analytics event (ADR-056). */
+  restaurantId: string;
   detail: DishDetail;
   /** Whether it can be ordered now, from the live answer (ADR-042). */
   state: DishState;
@@ -57,6 +59,7 @@ export async function loadDish(
   if (!detail) return null;
   const state = dishState(dishId, availability);
   return {
+    restaurantId: restaurant.id,
     detail,
     state,
     // The dish's address names no table, so a diner here is not seated yet; P4 reads the table

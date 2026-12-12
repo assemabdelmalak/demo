@@ -10,6 +10,7 @@ import { CategoryTabs } from '@/components/category-tabs';
 import { ClosedCategory } from '@/components/closed-category';
 import { DishAllergens } from '@/components/dish-allergens';
 import { DishRow } from '@/components/dish-row';
+import { MenuAnalytics } from '@/components/menu-analytics';
 import { MenuFooter } from '@/components/menu-footer';
 import { MenuHeader } from '@/components/menu-header';
 import { MenuSearchArea, MenuSearchControl, MenuSearchProvider } from '@/components/menu-search';
@@ -38,6 +39,9 @@ const EAGER_PHOTOS = 6;
  * `saveAs` (a diner's menu, never the preview) has the phone save this version of the menu for
  * when it is offline (P3-T06, ADR-055): the page, its category pages, every dish page and the two
  * notices the footer links to.
+ *
+ * A diner's menu reports the visit and what the diner does on it to menu analytics
+ * (`MenuAnalytics`, P3-T07.b, ADR-056); the preview reports nothing.
  */
 export async function MenuView({
   snapshot,
@@ -83,7 +87,8 @@ export async function MenuView({
     availability.closedCategoryIds,
   );
   const { restaurant } = snapshot;
-  const cdnUrl = loadPublicEnv('diner').NEXT_PUBLIC_CDN_URL;
+  const publicEnv = loadPublicEnv('diner');
+  const cdnUrl = publicEnv.NEXT_PUBLIC_CDN_URL;
   const status = statusParts(openStatus, tableLabel)
     .map((part) =>
       'values' in part ? t(`status.${part.key}`, part.values) : t(`status.${part.key}`),
@@ -124,7 +129,7 @@ export async function MenuView({
       ]
     : [];
 
-  return (
+  const content = (
     <ThemeProvider theme={restaurant.theme} className="min-h-dvh bg-surface text-ink">
       {saveAs && !preview ? (
         <SaveForOffline
@@ -232,5 +237,17 @@ export async function MenuView({
         <MenuFooter disclosure={menu.rateDisclosure} />
       </div>
     </ThemeProvider>
+  );
+  // The owner's preview is not a diner: it reports nothing (ADR-056).
+  if (preview) return content;
+  return (
+    <MenuAnalytics
+      restaurantId={restaurant.id}
+      apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
+      locale={locale}
+      scan={tableLabel !== undefined}
+    >
+      {content}
+    </MenuAnalytics>
   );
 }

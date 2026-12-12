@@ -8,6 +8,7 @@ import { Price } from '@radd/ui';
 
 import { DishAllergens } from '@/components/dish-allergens';
 import { DishChoices } from '@/components/dish-choices';
+import { DishViewEvent } from '@/components/menu-analytics';
 import { MenuPicture } from '@/components/menu-picture';
 import { RateDisclosure } from '@/components/rate-disclosure';
 import { type DishPageData } from '@/lib/dish-data.server';
@@ -39,7 +40,8 @@ export async function DishDetails({
   const t = await getTranslations('menu');
   const { detail, state, cta, disclosure, restaurantName, timeZone } = data;
   const { dish } = detail;
-  const image = menuImage(dish.image, loadPublicEnv('diner').NEXT_PUBLIC_CDN_URL);
+  const publicEnv = loadPublicEnv('diner');
+  const image = menuImage(dish.image, publicEnv.NEXT_PUBLIC_CDN_URL);
   const single = dish.prices.length === 1 && dish.prices[0]?.label === null ? dish.prices[0] : null;
   const unavailableOptionIds = new Set(
     detail.groups.flatMap((group) =>
@@ -67,6 +69,13 @@ export async function DishDetails({
       data-state={state}
       data-cta={cta.kind}
     >
+      {/* The dish opened, on its sheet or its page (P3-T07.b, ADR-056). */}
+      <DishViewEvent
+        restaurantId={data.restaurantId}
+        dishId={dish.id}
+        apiUrl={publicEnv.NEXT_PUBLIC_API_URL}
+        locale={locale}
+      />
       {image ? (
         <div className="aspect-[4/3] w-full overflow-hidden rounded-image bg-line">
           <MenuPicture
