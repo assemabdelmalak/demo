@@ -1,10 +1,11 @@
 name: Lighthouse
 
 # Diner performance budget (UX §10), enforced since P3-T08.a: a table's menu (`/t/[token]`) over
-# the seed's Beit Tayta, with the API it reads from. The performance score, TBT and CLS fail the
-# run. Two only warn (ADR-057): LCP, which the simulated mobile network puts near 2.9 s because it
-# counts every script fetched before the first photo paints, until the owner settles the budget;
-# and the accessibility score, until P3-T08.b (axe on every diner screen) makes it fail too.
+# the seed's Beit Tayta, with the API it reads from, audited twice (ADR-057). Lighthouse's
+# simulated mobile network: the performance score, TBT and CLS fail the run; LCP only warns there,
+# because the simulation counts every script fetched before the first photo paints. A really
+# slowed connection and processor (the owner's choice, 2026-12-12): LCP over 2.0 s fails the run.
+# The accessibility score warns until P3-T08.b (axe on every diner screen) makes it fail too.
 on:
   push:
     paths:
@@ -13,7 +14,7 @@ on:
       - packages/ui/**
       - packages/shared/**
       - packages/db/src/seed/**
-      - lighthouserc.json
+      - lighthouserc*.json
       - .github/workflows/lighthouse.yml
   workflow_dispatch:
 
@@ -61,8 +62,8 @@ jobs:
         if: always()
         run: node scripts/lighthouse-summary.mjs
       # The owner's choice (ADR-057): the photo time measured on a really slowed connection and
-      # processor (Chrome's own throttling: 562 ms latency, 1.4 Mbps down, 4x CPU) as well as
-      # Lighthouse's simulation, which counts every script that finished before the photo.
+      # processor (Chrome's own throttling: 562 ms latency, 1.4 Mbps down, 4x CPU), where LCP
+      # must stay under 2.0 s, besides Lighthouse's simulation above.
       - name: Keep the simulated reports apart
         if: always()
         run: mv .lighthouseci .lighthouseci-simulated

@@ -10,7 +10,7 @@
     "assert": {
       "assertions": {
         "largest-contentful-paint": [
-          "warn",
+          "error",
           { "maxNumericValue": 2000, "aggregationMethod": "median" }
         ]
       }
