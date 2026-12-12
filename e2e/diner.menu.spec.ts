@@ -277,12 +277,12 @@ test.describe.serial('diner menu routes @smoke', () => {
     // Not yet published: diners still see the old price.
     await page.reload();
     await expect(page.getByTestId('menu-dish')).toContainText('$5.00');
-    const published = await write<{ version: number }>(
+    const published = await write<{ version: { version: number } }>(
       'post',
       `/v1/restaurants/${world.restaurantId}/menu/publish`,
       {},
     );
-    expect(published.version).toBe(2);
+    expect(published.version.version).toBe(2);
     await page.reload();
     await expect(page.getByTestId('menu-dish')).toContainText('$6.50');
     await page.goto(`/r/${world.slug}/d/${world.dishId}`);
