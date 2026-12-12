@@ -14,8 +14,9 @@ import { type DishTags, type PreviewDish } from '@/lib/preview';
  * the price block and the 84 × 84 photo at the end edge. A dish without a photo has no empty box.
  *
  * A dish that cannot be ordered now stays where it is with a chip ("Not available today", or "Not
- * available now" outside its own hours). Its photo, price and icons fade to 50 %; its words turn
- * `muted` instead of fading, so they stay readable (WCAG 1.4.3) and the name still opens the dish.
+ * available now" outside its own hours). Its photo and icons fade to 50 %; its words and price
+ * turn `muted` instead of fading, so they stay readable (WCAG 1.4.3) and the name still opens the
+ * dish.
  */
 export async function DishRow({
   dish,
@@ -75,7 +76,11 @@ export async function DishRow({
           ) : null}
         </div>
         {single ? (
-          <Price primary={single.primary} secondary={single.secondary} className={fade} />
+          <Price
+            primary={single.primary}
+            secondary={single.secondary}
+            className={unavailable ? '[&>bdi]:text-muted' : undefined}
+          />
         ) : null}
         {image ? (
           <div className={cn('size-21 shrink-0 overflow-hidden rounded-image bg-line', fade)}>
