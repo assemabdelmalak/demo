@@ -54,6 +54,14 @@ export function resolveUiLocale({
 export type Messages = { [key: string]: string | Messages };
 
 /**
+ * A nested group of messages, not a message. A message is a string, or an array when the diner's
+ * build precompiles its catalogue (next-intl `precompile`, P3-T08), so arrays are leaves too.
+ */
+function isMessageTree(value: unknown): value is Messages {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
  * Locale messages over the English reference catalogue, so a key missing from `ar` (or the `fr`
  * stub) shows English at runtime instead of a raw key (ADR-009). CI still fails on missing keys.
  */
@@ -62,9 +70,7 @@ export function withFallbackMessages(reference: Messages, localized: Messages): 
   for (const [key, value] of Object.entries(localized)) {
     const base = merged[key];
     merged[key] =
-      typeof value === 'object' && typeof base === 'object'
-        ? withFallbackMessages(base, value)
-        : value;
+      isMessageTree(value) && isMessageTree(base) ? withFallbackMessages(base, value) : value;
   }
   return merged;
 }

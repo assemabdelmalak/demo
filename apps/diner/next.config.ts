@@ -49,7 +49,12 @@ const config: NextConfig = {
     ]),
 };
 
-const withIntl = createNextIntlPlugin('./src/i18n/request.ts');
+const withIntl = createNextIntlPlugin({
+  requestConfig: './src/i18n/request.ts',
+  experimental: {
+    messages: { path: './messages', format: 'json', locales: 'infer', precompile: true },
+  },
+});
 
 // Browser source maps are generated and uploaded only when the image build receives
 // SENTRY_AUTH_TOKEN as a BuildKit secret (docker.yml, default branch). They are deleted after

@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { type DinerSocket } from '@radd/api-client';
-import { useApiClient } from '@radd/api-client/react';
 
 import { connectivity } from '@/lib/connectivity.client';
 import { LIVE_MENU_TIMING, LiveMenuRefresher } from '@/lib/live-menu';
@@ -14,6 +13,9 @@ const markLive = (state: 'connected' | 'disconnected' | null) => {
   if (state) document.documentElement.dataset.live = state;
   else delete document.documentElement.dataset.live;
 };
+
+/** The API and socket clients, fetched after the page is interactive (P3-T08). */
+const loadApiClient = () => import('@radd/api-client');
 
 const clock = {
   now: () => Date.now(),
@@ -28,8 +30,8 @@ const clock = {
  * rate and a newly published version reach the phone within seconds. Renders nothing.
  *
  * After the page is interactive it registers the phone's anonymous device (`rm_dev`, once per
- * page) and opens the `/diner` socket for the restaurant's public room. The socket client is
- * loaded only then, so it is not part of the page's first JavaScript. Every event, reconnection
+ * page) and opens the `/diner` socket for the restaurant's public room. The API and socket clients
+ * are loaded only then, so neither is part of the page's first JavaScript (P3-T08). Every event, reconnection
  * or return to the page re-renders the page on the server (`LiveMenuRefresher`). Without a live
  * connection the page re-reads itself every 15 s while it is visible.
  *
@@ -39,7 +41,6 @@ const clock = {
  */
 export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUrl: string }) {
   const router = useRouter();
-  const api = useApiClient();
 
   useEffect(() => {
     let disposed = false;
@@ -78,9 +79,12 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
       refresher.visibility(document.visibilityState === 'visible');
     };
 
+    let client: ReturnType<typeof loadApiClient> | undefined;
+    const loadClient = () => (client ??= loadApiClient());
     const registerDevice = async () => {
       try {
-        await api.POST('/v1/public/devices', {});
+        const { createApiClient } = await loadClient();
+        await createApiClient({ baseUrl: apiUrl }).POST('/v1/public/devices', {});
       } catch {
         // Offline or the API is down: the handshake refuses, and the fallback timer takes over.
       }
@@ -88,7 +92,7 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
 
     const open = async () => {
       await registerDevice();
-      const { createDinerSocket } = await import('@radd/api-client');
+      const { createDinerSocket } = await loadClient();
       if (disposed) return;
       const live = createDinerSocket(apiUrl, { auth: { restaurantId } });
       socket = live;
@@ -122,7 +126,10 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
 
     const start = () => {
       if (socket || disposed) return;
-      void open();
+      open().catch(() => {
+        // The client could not be fetched (offline): the fallback timer takes over.
+        startFallback();
+      });
     };
     const onOnline = () => {
       start();
@@ -144,7 +151,7 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
       socket?.disconnect();
       markLive(null);
     };
-  }, [api, apiUrl, restaurantId, router]);
+  }, [apiUrl, restaurantId, router]);
 
   return null;
 }

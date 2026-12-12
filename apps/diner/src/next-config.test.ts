@@ -7,6 +7,10 @@ describe('Next config', () => {
     expect(config.experimental.clientTraceMetadata).toEqual([]);
   });
 
+  it('formats precompiled messages, so the browser gets no message parser (P3-T08)', () => {
+    expect(config.turbopack?.resolveAlias?.['use-intl/format-message']).toMatch(/format-only/);
+  });
+
   it.each(['/preview/:path*', '/t/:path*'])(
     'gives %s no referrer, and no indexing, after the baseline',
     async (source) => {
