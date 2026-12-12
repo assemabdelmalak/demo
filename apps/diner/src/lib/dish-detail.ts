@@ -1,4 +1,6 @@
 import {
+  type AllergenCode,
+  allergenName,
   type CurrencyDisplay,
   formatMoney,
   formatPrice,
@@ -32,6 +34,16 @@ export interface DishSize {
   price: FormattedPrice;
 }
 
+/**
+ * What an option does to the dish's allergens (ALLERGEN_SAFETY §3.7, §4): nothing to say (the
+ * owner confirmed it adds none), the allergens it adds (confirmed), or not confirmed, which the
+ * sheet says in words ("Allergen impact of this option not confirmed").
+ */
+export type OptionAllergenImpact =
+  | { kind: 'none' }
+  | { kind: 'adds'; allergens: { code: AllergenCode; name: string }[] }
+  | { kind: 'notConfirmed' };
+
 export interface DishOption {
   id: string;
   name: string;
@@ -39,6 +51,7 @@ export interface DishOption {
   extra: string | null;
   /** Switched off by the kitchen for now ("86"): shown, but cannot be chosen. */
   soldOut: boolean;
+  allergens: OptionAllergenImpact;
 }
 
 export interface DishGroup {
@@ -106,6 +119,7 @@ export function dishDetail(
               ? `+${formatMoney(option.delta, restaurant.currency.base, locale)}`
               : null,
           soldOut: soldOutOptionIds.has(option.id),
+          allergens: optionImpact(option, locale),
         })),
       },
     ];
@@ -146,4 +160,20 @@ function otherName(
     if (value && value !== shown) return value;
   }
   return null;
+}
+
+/**
+ * An option's allergen impact as diners may see it. Only a confirmed impact is shown as fact; the
+ * snapshot already empties `addsAllergens` when it is not confirmed (AS §3.7).
+ */
+export function optionImpact(
+  option: { addsAllergens: readonly AllergenCode[]; addsConfirmed: boolean },
+  locale: Locale,
+): OptionAllergenImpact {
+  if (!option.addsConfirmed) return { kind: 'notConfirmed' };
+  if (option.addsAllergens.length === 0) return { kind: 'none' };
+  return {
+    kind: 'adds',
+    allergens: option.addsAllergens.map((code) => ({ code, name: allergenName(code, locale) })),
+  };
 }

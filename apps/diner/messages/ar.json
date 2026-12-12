@@ -112,8 +112,12 @@
       "between": "اختر من {min} إلى {max}",
       "required": "مطلوب",
       "none": "بدون",
-      "price": "السعر مع اختياراتك"
-    }
+      "price": "السعر مع اختياراتك",
+      "adds": "يضيف: {allergens}",
+      "impactNotConfirmed": "أثر هذا الخيار على مسبّبات الحساسية غير مؤكَّد",
+      "separator": "، "
+    },
+    "previewAllergens": "مسبّبات الحساسية"
   },
   "offline": {
     "title": "أنت غير متصل بالإنترنت",

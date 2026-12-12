@@ -7,7 +7,7 @@ import {
   selectionPrice,
 } from '@radd/shared';
 
-import { dishDetail } from './dish-detail';
+import { dishDetail, optionImpact } from './dish-detail';
 
 const CAT = '0199f2a4-5b6c-7d8e-9f01-000000000001';
 const SALAD = '0199f2a4-5b6c-7d8e-9f01-000000000011';
@@ -152,8 +152,20 @@ describe('dishDetail', () => {
         max: 1,
         single: true,
         options: [
-          { id: CHICKEN, name: 'Chicken', extra: '+$3.00', soldOut: false },
-          { id: HALLOUMI, name: 'Halloumi', extra: '+$2.50', soldOut: false },
+          {
+            id: CHICKEN,
+            name: 'Chicken',
+            extra: '+$3.00',
+            soldOut: false,
+            allergens: { kind: 'none' },
+          },
+          {
+            id: HALLOUMI,
+            name: 'Halloumi',
+            extra: '+$2.50',
+            soldOut: false,
+            allergens: { kind: 'adds', allergens: [{ code: 'milk', name: 'Milk' }] },
+          },
         ],
       },
     ]);
@@ -165,6 +177,10 @@ describe('dishDetail', () => {
     expect(detail?.otherName).toBe('Fattoush');
     expect(detail?.groups[0]?.name).toBe('أضف بروتين');
     expect(detail?.groups[0]?.options[0]?.extra).toBe('+$3.00');
+    expect(detail?.groups[0]?.options[1]?.allergens).toEqual({
+      kind: 'adds',
+      allergens: [{ code: 'milk', name: 'الحليب ومشتقاته' }],
+    });
   });
 
   it('shows no other name when it reads the same', () => {
@@ -184,8 +200,20 @@ describe('dishDetail', () => {
         rule: { kind: 'exactly', count: 1 },
         required: true,
         options: [
-          { id: FRIES, name: 'Fries', extra: null, soldOut: false },
-          { id: SALAD_SIDE, name: 'Salad', extra: null, soldOut: false },
+          {
+            id: FRIES,
+            name: 'Fries',
+            extra: null,
+            soldOut: false,
+            allergens: { kind: 'notConfirmed' },
+          },
+          {
+            id: SALAD_SIDE,
+            name: 'Salad',
+            extra: null,
+            soldOut: false,
+            allergens: { kind: 'notConfirmed' },
+          },
         ],
       },
     ]);
@@ -210,5 +238,30 @@ describe('dishDetail', () => {
     expect(dishDetail(snapshot, '0199f2a4-5b6c-7d8e-9f01-000000000099', 'en', null, NONE)).toBe(
       null,
     );
+  });
+});
+
+describe('optionImpact', () => {
+  it('says "not confirmed" whenever the owner has not confirmed, whatever the list holds', () => {
+    expect(optionImpact({ addsAllergens: [], addsConfirmed: false }, 'en')).toEqual({
+      kind: 'notConfirmed',
+    });
+    // The snapshot empties the list in this case; a list that slipped through is still not shown.
+    expect(optionImpact({ addsAllergens: ['eggs'], addsConfirmed: false }, 'ar')).toEqual({
+      kind: 'notConfirmed',
+    });
+  });
+
+  it('shows nothing for a confirmed "adds none", and names what a confirmed option adds', () => {
+    expect(optionImpact({ addsAllergens: [], addsConfirmed: true }, 'en')).toEqual({
+      kind: 'none',
+    });
+    expect(optionImpact({ addsAllergens: ['gluten', 'milk'], addsConfirmed: true }, 'en')).toEqual({
+      kind: 'adds',
+      allergens: [
+        { code: 'gluten', name: 'Cereals containing gluten' },
+        { code: 'milk', name: 'Milk' },
+      ],
+    });
   });
 });

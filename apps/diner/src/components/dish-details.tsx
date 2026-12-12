@@ -20,10 +20,12 @@ const PHOTO_SIZES = '(min-width: 28rem) 28rem, 100vw';
  * Everything about one dish (UX §6.3, ADR-052), the same on its own page and in the sheet over
  * the menu: the photo at 4:3, the name in the reader's language with the other one under it, the
  * description, the key ingredients ("can remove"), the sizes and options with the price as the
- * diner chooses, the allergens (ALLERGEN_SAFETY §4) and the rate line. `title` is the name as a
+ * diner chooses, each option's allergen impact, the allergen section (ALLERGEN_SAFETY §4) and the
+ * rate line. `title` is the name as a
  * heading: the page's `h1`, or the sheet's announced title.
  *
- * Nothing here orders: the quantity, the note and the buttons arrive with their phases (ADR-052).
+ * Nothing here orders: the quantity, the note and the buttons arrive with their phases (ADR-052);
+ * `dishCta` already says which button each diner will get.
  */
 export async function DishDetails({
   data,
@@ -35,8 +37,7 @@ export async function DishDetails({
   title: ReactNode;
 }) {
   const t = await getTranslations('menu');
-  const tAllergens = await getTranslations('allergens');
-  const { detail, state, disclosure, restaurantName, timeZone } = data;
+  const { detail, state, cta, disclosure, restaurantName, timeZone } = data;
   const { dish } = detail;
   const image = menuImage(dish.image, loadPublicEnv('diner').NEXT_PUBLIC_CDN_URL);
   const single = dish.prices.length === 1 && dish.prices[0]?.label === null ? dish.prices[0] : null;
@@ -59,7 +60,13 @@ export async function DishDetails({
   };
 
   return (
-    <div className="flex flex-col gap-4" data-testid="dish-details" data-state={state}>
+    // `data-cta` names the bottom button the diner would get; Phase 3 shows none (ADR-052).
+    <div
+      className="flex flex-col gap-4"
+      data-testid="dish-details"
+      data-state={state}
+      data-cta={cta.kind}
+    >
       {image ? (
         <div className="aspect-[4/3] w-full overflow-hidden rounded-image bg-line">
           <MenuPicture
@@ -128,6 +135,25 @@ export async function DishDetails({
           required: t('options.required'),
           soldOut: t('dish.soldOut'),
           price: t('options.price'),
+          adds: Object.fromEntries(
+            detail.groups.flatMap((group) =>
+              group.options.flatMap((option) =>
+                option.allergens.kind === 'adds'
+                  ? [
+                      [
+                        option.id,
+                        t('options.adds', {
+                          allergens: option.allergens.allergens
+                            .map(({ name }) => name)
+                            .join(t('options.separator')),
+                        }),
+                      ],
+                    ]
+                  : [],
+              ),
+            ),
+          ),
+          impactNotConfirmed: t('options.impactNotConfirmed'),
           rules: Object.fromEntries(detail.groups.map((group) => [group.id, ruleText(group.rule)])),
         }}
       >
@@ -137,7 +163,6 @@ export async function DishDetails({
           restaurantName={restaurantName}
           timeZone={timeZone}
         />
-        <p className="text-small text-muted">{tAllergens('footer')}</p>
         <RateDisclosure disclosure={disclosure} />
       </DishChoices>
     </div>

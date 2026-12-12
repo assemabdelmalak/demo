@@ -28,8 +28,8 @@ const EAGER_PHOTOS = 6;
  * and the footer. Server-rendered, so it works with no JavaScript.
  *
  * The owner's preview (`preview`) is the same page over the draft, with its banner above the
- * menu, dish names that are not links (a draft dish has no page yet) and each dish's allergen
- * lists under its row (ALLERGEN_SAFETY §4) until the dish sheet (P3-T04) shows them.
+ * menu, dish names that are not links (a draft dish has no page yet) and, folded under each row,
+ * the dish's allergen section as the dish sheet shows it (ALLERGEN_SAFETY §4).
  */
 export async function MenuView({
   snapshot,
@@ -135,12 +135,20 @@ export async function MenuView({
                       eager={eagerPhotos.has(dish.id)}
                     >
                       {preview ? (
-                        <DishAllergens
-                          dish={dish}
-                          locale={locale}
-                          restaurantName={menu.restaurantName}
-                          timeZone={menu.timezone}
-                        />
+                        // A draft dish has no sheet to open, so the preview keeps its allergen
+                        // section under the row, folded, in the sheet's own words (P3-T04.b).
+                        <details data-testid="preview-allergens">
+                          <summary className="inline-flex min-h-11 cursor-pointer items-center text-small font-semibold underline-offset-4 hover:underline">
+                            {t('previewAllergens')}
+                          </summary>
+                          <DishAllergens
+                            dish={dish}
+                            locale={locale}
+                            restaurantName={menu.restaurantName}
+                            timeZone={menu.timezone}
+                            titled={false}
+                          />
+                        </details>
                       ) : null}
                     </DishRow>
                   ))}

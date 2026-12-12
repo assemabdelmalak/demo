@@ -10,9 +10,9 @@ import {
   toggleOption,
 } from '@radd/shared/menu/selection';
 import { type CurrencyDisplay, formatPrice } from '@radd/shared/money';
-import { cn, Price } from '@radd/ui';
+import { AllergenIcon, AllergenStatusIcon, cn, Price } from '@radd/ui';
 
-import { type DishGroup, type DishSize } from '@/lib/dish-detail';
+import { type DishGroup, type DishOption, type DishSize } from '@/lib/dish-detail';
 
 export interface DishChoicesText {
   sizes: string;
@@ -20,6 +20,10 @@ export interface DishChoicesText {
   required: string;
   soldOut: string;
   price: string;
+  /** "Adds: Milk", by option ID, for each option whose confirmed impact adds allergens. */
+  adds: Record<string, string>;
+  /** "Allergen impact of this option not confirmed" (ALLERGEN_SAFETY §4, ADR-052). */
+  impactNotConfirmed: string;
   /** Each group's rule as diners read it ("Choose 1", "Optional"), by group ID. */
   rules: Record<string, string>;
 }
@@ -122,33 +126,39 @@ export function DishChoices({
             ) : null}
             {group.options.map((option) => {
               const checked = chosen.has(option.id);
+              const impactId = `impact-${option.id}`;
+              const impact = optionImpact(option, text, impactId);
               return (
-                <label key={option.id} className={rowClass} data-testid="option">
-                  <input
-                    type={group.single ? 'radio' : 'checkbox'}
-                    name={`group-${group.id}`}
-                    value={option.id}
-                    className={inputClass}
-                    checked={checked}
-                    disabled={option.soldOut || (!checked && full)}
-                    onChange={(event) => {
-                      setSelection(
-                        toggleOption(selectable, selection, option.id, event.target.checked),
-                      );
-                    }}
-                  />
-                  <span className={cn('min-w-0 flex-1', option.soldOut && 'text-muted')}>
-                    {option.name}
-                    {option.soldOut ? (
-                      <span className="ms-2 text-caption font-semibold text-ink">
-                        {text.soldOut}
-                      </span>
+                <div key={option.id} className="flex flex-col" data-testid="option">
+                  <label className={rowClass}>
+                    <input
+                      type={group.single ? 'radio' : 'checkbox'}
+                      name={`group-${group.id}`}
+                      value={option.id}
+                      className={inputClass}
+                      checked={checked}
+                      disabled={option.soldOut || (!checked && full)}
+                      aria-describedby={impact ? impactId : undefined}
+                      onChange={(event) => {
+                        setSelection(
+                          toggleOption(selectable, selection, option.id, event.target.checked),
+                        );
+                      }}
+                    />
+                    <span className={cn('min-w-0 flex-1', option.soldOut && 'text-muted')}>
+                      {option.name}
+                      {option.soldOut ? (
+                        <span className="ms-2 text-caption font-semibold text-ink">
+                          {text.soldOut}
+                        </span>
+                      ) : null}
+                    </span>
+                    {option.extra ? (
+                      <bdi className="text-small tabular-nums text-muted">{option.extra}</bdi>
                     ) : null}
-                  </span>
-                  {option.extra ? (
-                    <bdi className="text-small tabular-nums text-muted">{option.extra}</bdi>
-                  ) : null}
-                </label>
+                  </label>
+                  {impact}
+                </div>
               );
             })}
           </fieldset>
@@ -166,5 +176,38 @@ export function DishChoices({
         </div>
       ) : null}
     </>
+  );
+}
+
+/**
+ * The line under an option about its allergens (UX §6.3, ALLERGEN_SAFETY §4): the allergens a
+ * confirmed option adds, each with its icon and name, or that its impact is not confirmed; nothing
+ * when the owner confirmed it adds none. It sits under the option's row, indented past the box,
+ * and the box points to it, so a screen reader hears it with the option.
+ */
+function optionImpact(option: DishOption, text: DishChoicesText, id: string) {
+  const impact = option.allergens;
+  if (impact.kind === 'none') return null;
+  return (
+    <p
+      id={id}
+      className="flex items-start gap-1.5 ps-8 text-caption text-muted"
+      data-testid="option-allergens"
+      data-kind={impact.kind}
+    >
+      {impact.kind === 'notConfirmed' ? (
+        <>
+          <AllergenStatusIcon status="unknown" className="size-4 shrink-0" aria-hidden />
+          {text.impactNotConfirmed}
+        </>
+      ) : (
+        <>
+          {impact.allergens.map(({ code }) => (
+            <AllergenIcon key={code} allergen={code} className="size-4 shrink-0" aria-hidden />
+          ))}
+          {text.adds[option.id]}
+        </>
+      )}
+    </p>
   );
 }

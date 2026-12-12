@@ -112,8 +112,12 @@
       "between": "Choose {min} to {max}",
       "required": "Required",
       "none": "None",
-      "price": "Price with your choices"
-    }
+      "price": "Price with your choices",
+      "adds": "Adds: {allergens}",
+      "impactNotConfirmed": "Allergen impact of this option not confirmed",
+      "separator": ", "
+    },
+    "previewAllergens": "Allergens"
   },
   "offline": {
     "title": "You're offline",
