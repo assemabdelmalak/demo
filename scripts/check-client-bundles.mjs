@@ -24,9 +24,14 @@ for (const app of ['diner', 'console']) {
     console.error(`apps/${app}/.next/static is missing; build the app first`);
     process.exit(1);
   }
-  for (const file of files(dir)) {
-    scanned += 1;
-    if (readFileSync(file, 'utf8').includes(SENTINEL)) offenders.push(file.replace(root, ''));
+  // The public folder as the server serves it, the diner's service worker included (P3-T06).
+  const servedPublic = join(root, 'apps', app, '.next', 'standalone', 'apps', app, 'public');
+  for (const scan of [dir, servedPublic]) {
+    if (!existsSync(scan)) continue;
+    for (const file of files(scan)) {
+      scanned += 1;
+      if (readFileSync(file, 'utf8').includes(SENTINEL)) offenders.push(file.replace(root, ''));
+    }
   }
 }
 
