@@ -24,7 +24,8 @@ const SECURITY_HEADERS = [
 
 /**
  * A menu preview's token is its only credential (ADR-041): never sent on as a referrer, never
- * indexed. (Next sets its own Cache-Control on dynamic pages: `no-store` for this one.)
+ * indexed. (Next sets its own Cache-Control on dynamic pages: `no-store` for this one.) A table's
+ * printed code gets the same: it names one table, and P4 lets whoever holds it join that table.
  */
 export const PREVIEW_HEADERS = [
   { key: 'Referrer-Policy', value: 'no-referrer' },
@@ -42,6 +43,7 @@ const config: NextConfig = {
     Promise.resolve([
       { source: '/:path*', headers: SECURITY_HEADERS },
       { source: '/preview/:path*', headers: PREVIEW_HEADERS },
+      { source: '/t/:path*', headers: PREVIEW_HEADERS },
     ]),
 };
 

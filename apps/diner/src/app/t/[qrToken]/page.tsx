@@ -1,0 +1,52 @@
+import { type Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
+
+import { type UiLocale } from '@radd/shared/i18n';
+
+import { MenuMessage } from '@/components/menu-message';
+import { MenuView } from '@/components/menu-view';
+import { getSnapshot, getTable, MenuRetryError } from '@/lib/menu-data.server';
+import { pickText } from '@/lib/preview';
+
+/** Read on every visit: the table, the open status and the current version (ADR-049). */
+export const dynamic = 'force-dynamic';
+
+type Props = { params: Promise<{ qrToken: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { qrToken } = await params;
+  const table = await getTable(qrToken);
+  const locale = (await getLocale()) as UiLocale;
+  // A table's code is not for search engines (next.config.ts also sends X-Robots-Tag).
+  const robots = { index: false, follow: false };
+  if (table.kind !== 'ok') return { robots };
+  const { restaurant } = table.value;
+  return { title: pickText(restaurant.name, locale, restaurant.defaultLocale), robots };
+}
+
+/** A diner who scanned a table's code: the menu at once, no joining needed (UX §6.1). */
+export default async function TablePage({ params }: Props) {
+  const { qrToken } = await params;
+  const table = await getTable(qrToken);
+  if (table.kind === 'qr-inactive') notFound();
+  if (table.kind === 'unavailable') {
+    const t = await getTranslations('menu.unavailable');
+    return <MenuMessage title={t('title')} body={t('body')} testId="menu-unavailable" />;
+  }
+  const { restaurant, menuVersion, openStatus } = table.value;
+  const loaded = await getSnapshot(restaurant.id, menuVersion);
+  if (loaded.kind === 'retry') throw new MenuRetryError();
+  if (loaded.kind === 'unavailable') {
+    const t = await getTranslations('menu.unavailable');
+    return <MenuMessage title={t('title')} body={t('body')} testId="menu-unavailable" />;
+  }
+  return (
+    <MenuView
+      snapshot={loaded.snapshot}
+      locale={(await getLocale()) as UiLocale}
+      openStatus={openStatus}
+      tableLabel={table.value.table.label}
+    />
+  );
+}

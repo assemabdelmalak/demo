@@ -33,23 +33,59 @@
     "ended": {
       "title": "This preview has ended",
       "body": "Preview links work for one hour, or until they are cancelled. Make a new one with the Preview button on the menu screen."
-    },
-    "allergens": {
-      "title": "Allergens",
-      "stamp": "Confirmed by {restaurant} on {date}",
-      "contains": "Contains",
-      "mayContain": "May contain (traces)",
-      "notPresent": "Not present (confirmed)",
-      "notConfirmed": "Not confirmed — ask staff",
-      "separator": ", ",
-      "note": "{restaurant}'s note on {allergen}: {note}",
-      "never": "Allergen information not confirmed by the restaurant — please ask staff",
-      "footer": "Kitchens handle many ingredients. If you have a severe allergy, please tell your server before ordering."
     }
   },
   "notFound": {
     "title": "Page not found",
     "body": "This link doesn't lead to a menu. Scan the table code again or ask a member of staff.",
     "home": "Go to the start"
+  },
+  "allergens": {
+    "title": "Allergens",
+    "stamp": "Confirmed by {restaurant} on {date}",
+    "contains": "Contains",
+    "mayContain": "May contain (traces)",
+    "notPresent": "Not present (confirmed)",
+    "notConfirmed": "Not confirmed — ask staff",
+    "separator": ", ",
+    "note": "{restaurant}'s note on {allergen}: {note}",
+    "never": "Allergen information not confirmed by the restaurant — please ask staff",
+    "footer": "Kitchens handle many ingredients. If you have a severe allergy, please tell your server before ordering."
+  },
+  "menu": {
+    "categories": "Menu sections",
+    "empty": "This menu has no dishes yet.",
+    "status": {
+      "table": "Table {label}",
+      "openUntil": "Open until {time}",
+      "openNow": "Open now",
+      "closed": "Closed now · browsing only"
+    },
+    "dish": {
+      "back": "Back to the menu",
+      "sizes": "Sizes"
+    },
+    "dishGone": {
+      "title": "This dish isn't on the menu any more",
+      "body": "The menu has changed since this link was made.",
+      "back": "See the menu"
+    },
+    "qrInactive": {
+      "title": "This QR code is no longer active",
+      "body": "Please ask your server."
+    },
+    "unavailable": {
+      "title": "This menu isn't available right now",
+      "body": "Please ask a member of staff."
+    },
+    "retry": {
+      "title": "The menu didn't load",
+      "body": "It is being updated. Please try again in a moment.",
+      "action": "Try again"
+    }
+  },
+  "offline": {
+    "title": "You're offline",
+    "body": "Connect to the internet and scan the table code again to see the menu."
   }
 }

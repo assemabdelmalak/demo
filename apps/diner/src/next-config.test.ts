@@ -7,17 +7,20 @@ describe('Next config', () => {
     expect(config.experimental.clientTraceMetadata).toEqual([]);
   });
 
-  it('gives preview pages no referrer, and no indexing, after the baseline', async () => {
-    const rules = (await config.headers?.()) ?? [];
-    const baseline = rules.findIndex((rule) => rule.source === '/:path*');
-    const preview = rules.findIndex((rule) => rule.source === '/preview/:path*');
-    expect(baseline).toBeGreaterThanOrEqual(0);
-    // Next applies matching rules in order; the later value of a header wins.
-    expect(preview).toBeGreaterThan(baseline);
-    const headers = Object.fromEntries(
-      (rules[preview]?.headers ?? []).map((header) => [header.key, header.value]),
-    );
-    expect(headers['Referrer-Policy']).toBe('no-referrer');
-    expect(headers['X-Robots-Tag']).toBe('noindex, nofollow');
-  });
+  it.each(['/preview/:path*', '/t/:path*'])(
+    'gives %s no referrer, and no indexing, after the baseline',
+    async (source) => {
+      const rules = (await config.headers?.()) ?? [];
+      const baseline = rules.findIndex((rule) => rule.source === '/:path*');
+      const preview = rules.findIndex((rule) => rule.source === source);
+      expect(baseline).toBeGreaterThanOrEqual(0);
+      // Next applies matching rules in order; the later value of a header wins.
+      expect(preview).toBeGreaterThan(baseline);
+      const headers = Object.fromEntries(
+        (rules[preview]?.headers ?? []).map((header) => [header.key, header.value]),
+      );
+      expect(headers['Referrer-Policy']).toBe('no-referrer');
+      expect(headers['X-Robots-Tag']).toBe('noindex, nofollow');
+    },
+  );
 });

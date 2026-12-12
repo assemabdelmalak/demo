@@ -173,9 +173,7 @@ test.describe('publish and preview @smoke', () => {
     await expect(page.getByTestId('preview-banner')).toContainText(dinerText('preview.banner'));
     await expect(page.getByRole('heading', { name: dish })).toBeVisible();
     await expect(page.getByTestId('preview-dish')).toContainText('$6.00');
-    await expect(page.getByTestId('dish-allergens')).toContainText(
-      dinerText('preview.allergens.never'),
-    );
+    await expect(page.getByTestId('dish-allergens')).toContainText(dinerText('allergens.never'));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
 

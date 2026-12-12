@@ -1,13 +1,14 @@
 import { type Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { allergenName, type MenuPreview, menuPreviewSchema } from '@radd/shared';
+import { type MenuPreview, menuPreviewSchema } from '@radd/shared';
 import { type UiLocale } from '@radd/shared/i18n';
 import { Alert, Price, ThemeProvider } from '@radd/ui';
 
+import { DishAllergens } from '@/components/dish-allergens';
 import { LanguageSwitch } from '@/components/language-switch';
 import { serverApiClient } from '@/lib/api.server';
-import { formatPreviewDate, isPreviewToken, type PreviewDish, previewMenu } from '@/lib/preview';
+import { formatPreviewDate, isPreviewToken, previewMenu } from '@/lib/preview';
 
 /** A draft kept for an hour; it is read fresh on every visit and never cached (ADR-041). */
 export const dynamic = 'force-dynamic';
@@ -35,69 +36,12 @@ async function loadPreview(token: string): Promise<MenuPreview | null> {
   return menuPreviewSchema.parse(data);
 }
 
-const GROUP_LABEL = {
-  contains: 'contains',
-  may_contain: 'mayContain',
-  free: 'notPresent',
-  unknown: 'notConfirmed',
-} as const;
-
-async function DishAllergens({
-  dish,
-  locale,
-  restaurantName,
-  timeZone,
-}: {
-  dish: PreviewDish;
-  locale: UiLocale;
-  restaurantName: string;
-  timeZone: string;
-}) {
-  const t = await getTranslations('preview.allergens');
-  const { allergens } = dish;
-  return (
-    <div className="flex flex-col gap-1 text-small" data-testid="dish-allergens">
-      <p className="font-semibold">{t('title')}</p>
-      {allergens.kind === 'never' ? (
-        <p>{t('never')}</p>
-      ) : (
-        <>
-          <p className="text-muted">
-            {t('stamp', {
-              restaurant: restaurantName,
-              date: formatPreviewDate(allergens.confirmedAt, locale, timeZone, 'date'),
-            })}
-          </p>
-          <dl className="flex flex-col gap-1">
-            {allergens.groups.map((group) => (
-              <div key={group.status}>
-                <dt className="inline font-semibold">{t(GROUP_LABEL[group.status])}: </dt>
-                <dd className="inline">
-                  {group.allergens.map((code) => allergenName(code, locale)).join(t('separator'))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {allergens.notes.map((note) => (
-            <p key={note.allergen} className="border-s-2 border-line ps-2">
-              {t('note', {
-                restaurant: restaurantName,
-                allergen: allergenName(note.allergen, locale),
-                note: note.text,
-              })}
-            </p>
-          ))}
-        </>
-      )}
-    </div>
-  );
-}
-
 /** What diners would see if the owner published now. P3-T02 gives it the real menu layout. */
 export default async function PreviewPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const locale = (await getLocale()) as UiLocale;
   const t = await getTranslations('preview');
+  const tAllergens = await getTranslations('allergens');
   const preview = await loadPreview(token);
 
   if (!preview) {
@@ -123,7 +67,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
           })}
         </Alert>
         <h1 className="text-display font-semibold">{menu.restaurantName}</h1>
-        <p className="text-small text-muted">{t('allergens.footer')}</p>
+        <p className="text-small text-muted">{tAllergens('footer')}</p>
         {menu.sections.length === 0 ? <p className="text-body">{t('empty')}</p> : null}
         {menu.sections.map((section) => (
           <section

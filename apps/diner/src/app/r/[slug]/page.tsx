@@ -1,0 +1,41 @@
+import { type Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getLocale } from 'next-intl/server';
+
+import { type UiLocale } from '@radd/shared/i18n';
+
+import { MenuView } from '@/components/menu-view';
+import { getRestaurant, getSnapshot, MenuRetryError } from '@/lib/menu-data.server';
+import { pickText } from '@/lib/preview';
+
+/** Read on every visit: the open status and the current version (ADR-049). */
+export const dynamic = 'force-dynamic';
+
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const found = await getRestaurant(slug);
+  if (found.kind !== 'ok') return {};
+  const { restaurant } = found.value;
+  const locale = (await getLocale()) as UiLocale;
+  return { title: pickText(restaurant.name, locale, restaurant.defaultLocale) };
+}
+
+/** A restaurant's own link (shared, or on a poster): its menu, with no table. */
+export default async function RestaurantPage({ params }: Props) {
+  const { slug } = await params;
+  const found = await getRestaurant(slug);
+  if (found.kind !== 'ok') notFound();
+  const { restaurant, menuVersion, openStatus } = found.value;
+  const loaded = await getSnapshot(restaurant.id, menuVersion);
+  if (loaded.kind === 'retry') throw new MenuRetryError();
+  if (loaded.kind === 'unavailable') notFound();
+  return (
+    <MenuView
+      snapshot={loaded.snapshot}
+      locale={(await getLocale()) as UiLocale}
+      openStatus={openStatus}
+    />
+  );
+}

@@ -139,3 +139,17 @@ export function formatPreviewDate(
     ...(style === 'date' ? { dateStyle: 'medium' } : { timeStyle: 'short' }),
   }).format(new Date(iso));
 }
+
+/** One dish of a published menu as the dish page shows it, or null when the menu has no such dish. */
+export function findDish(
+  snapshot: MenuSnapshotContent,
+  dishId: string,
+  locale: Locale,
+): PreviewDish | null {
+  if (!Object.hasOwn(snapshot.items, dishId)) return null;
+  for (const section of previewMenu(snapshot, locale).sections) {
+    const dish = section.dishes.find((candidate) => candidate.id === dishId);
+    if (dish) return dish;
+  }
+  return null;
+}
