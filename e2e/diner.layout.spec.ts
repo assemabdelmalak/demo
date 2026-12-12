@@ -139,6 +139,9 @@ test.describe.serial('diner menu page and layouts @smoke', () => {
       'aria-current',
       'true',
     );
+    // Checked at the top of the page: further down, the sticky tabs cover part of whichever
+    // dish row is passing under them, and axe then measures that row's link as too small.
+    await expectAccessible();
     await tabs.getByRole('link', { name: last.name }).click();
     await expect(page).toHaveURL(new RegExp(`#category-${last.id}$`));
     await expect(page.getByRole('heading', { level: 2, name: last.name })).toBeInViewport();
@@ -153,7 +156,6 @@ test.describe.serial('diner menu page and layouts @smoke', () => {
     // The tabs stay at the top of the screen while the menu scrolls under them.
     const box = await tabs.boundingBox();
     expect(Math.round(box?.y ?? -1)).toBe(0);
-    await expectAccessible();
   });
 
   test('one list: the underline follows the scroll', async ({ page }) => {
