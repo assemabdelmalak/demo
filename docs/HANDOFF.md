@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b and P3-T06 done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06 and the owner's allergen filter change done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -79,6 +79,7 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T05.a Search: the normaliser and the search field | ✅ CI green ([CI 301](https://github.com/assemabdelmalak/demo/actions/runs/48987696232), [Docker 256](https://github.com/assemabdelmalak/demo/actions/runs/48987696140), [Lighthouse 86](https://github.com/assemabdelmalak/demo/actions/runs/48987696151)) | Done 2026-12-12, see §12; ADR-054 (P3-T05.a section); no migration |
 | P3-T05.b Filters | ✅ CI green ([CI 307](https://github.com/assemabdelmalak/demo/actions/runs/48993557388), [Docker 261](https://github.com/assemabdelmalak/demo/actions/runs/48993557438), [Lighthouse 88](https://github.com/assemabdelmalak/demo/actions/runs/48992030824)) | Done 2026-12-12, see §12; ADR-054 (P3-T05.b section); no migration |
 | P3-T06 PWA and offline | ✅ CI green ([CI 313](https://github.com/assemabdelmalak/demo/actions/runs/48999604966), [Docker 267](https://github.com/assemabdelmalak/demo/actions/runs/48999605093), [Lighthouse 92](https://github.com/assemabdelmalak/demo/actions/runs/48999605141)) | Done 2026-12-12, see §12; ADR-055; no migration |
+| Allergen filter: the owner's change to ADR-054 | ✅ CI green ([CI 316](https://github.com/assemabdelmalak/demo/actions/runs/49002582904), [Docker 270](https://github.com/assemabdelmalak/demo/actions/runs/49002582922), [Lighthouse 93](https://github.com/assemabdelmalak/demo/actions/runs/49002582868)) | Done 2026-12-12, see §12; a dish whose every required choice adds an excluded allergen is listed with a note; no migration |
 | P3-T07.a Analytics ingest and flush | ⬜ next | See §3 |
 | P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
@@ -149,14 +150,7 @@ on the code head.
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **Loosen the two stricter allergen filter rules from P3-T05.b back to the plan, per A
-   (2026-12-12).** A small item before P3-T07.a. ADR-054 (P3-T05.b, "Deviations") lists them: a
-   dish whose required choice always adds an excluded allergen is hidden, and a dish with an
-   option whose allergens are not confirmed goes under "Not confirmed (ask staff)". Take both
-   back to what the plan says (`filterMenu` in `packages/shared/src/search/filters.ts`, its
-   tests, the Beit Tayta seed test and `e2e/diner.filters.spec.ts`), and update ADR-054 and
-   ALLERGEN_SAFETY §4 to match.
-2. **P3-T07.a Analytics ingest and flush.** As the plan says (`docs/plans/phase-03-plan.md`,
+1. **P3-T07.a Analytics ingest and flush.** As the plan says (`docs/plans/phase-03-plan.md`,
    P3‑T07, ADR-056). Notes from P3-T06 for this and later tasks:
    - Offline, the phone shows saved pages (ADR-055). P3-T07.b's `track()` must not count a page
      shown from the saved copy as a new `scan` or `menu_view` before it is sent; `html[data-saved-at]`
@@ -172,7 +166,7 @@ are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
      It was already 268 KB before P3-T06; one client chunk carries zod (about 52 KB gzipped).
      `e2e/diner.offline.spec.ts` holds a 285 KB ceiling
      (`FIRST_LOAD_JS_CEILING`); P3-T08 brings the page under 130 KB and lowers it.
-3. Then, one per session, in the plan's order:
+2. Then, one per session, in the plan's order:
    P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
    Notes from P3-T03 for those tasks:
@@ -1031,6 +1025,27 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
 
+### 2026-12-12 — the owner's allergen filter change · branch `claude/p3-allergen-filter-loosen`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. The owner asked to loosen the two
+  filter rules P3-T05.b called stricter than the plan. Checked against the plan: "an option whose
+  allergen impact is not confirmed puts the dish under Not confirmed (ask staff)" is the plan's own
+  rule (decision 6), and loosening it would break the allergen property test (CLAUDE §3.9), so it
+  stays; the owner was told and agreed. For the other, the owner chose "show it with a note": a
+  dish confirmed free of the excluded allergen whose required choice adds it in every option is
+  now listed among the matches with the line "Every choice for this dish contains something you
+  excluded." (bold, above the optional-extra line), instead of hidden. ADR-054 (the owner's change)
+  and ALLERGEN_SAFETY §4 updated.
+- **Built:** `allergenFit` returns `everyChoiceAdds` beside `extrasAdd` (an option in a group that
+  adds it in every option no longer counts as an optional extra); the row shows the new line;
+  en and ar messages (`5a722c1`).
+- **Tests:** unit 1937 (unchanged count: the hidden test became the listed-with-a-note test with
+  more cases, and the property test also checks that a match with any option adding an excluded
+  allergen always shows a line, the every-choice line exactly when a required group adds it in
+  every option); Playwright 164 in CI (+2, en and ar: `diner.filters.spec.ts`: the optional-extra line on
+  Fattoush for milk, no option lines for tree nuts). No seeded dish has an all-adding required
+  choice, so that line has no browser test.
+- **CI:** [CI 316](https://github.com/assemabdelmalak/demo/actions/runs/49002582904), [Docker 270](https://github.com/assemabdelmalak/demo/actions/runs/49002582922), [Lighthouse 93](https://github.com/assemabdelmalak/demo/actions/runs/49002582868) on `5a722c1`.
+
 ### 2026-12-12 — P3-T06 the menu offline · branch `claude/p3-t06-offline`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-055 written; DEPLOYMENT notes
   the CDN's CORS for offline photos. After one visit, the menu and its dish pages open with no
@@ -1067,6 +1082,8 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
 - **Deviations (stricter than the plan, ADR-054):** a dish whose required choice always adds an
   excluded allergen is hidden; a dish with an option whose allergens are not confirmed goes under
   "Not confirmed". A dish with an optional extra that adds the allergen stays listed with a note.
+  (Corrected later the same day: the "not confirmed" option rule is the plan's own, decision 6;
+  the hidden rule was changed by the owner, see the next entry up.)
   Diet chips include what they cover (vegan dishes count as vegetarian). Filters work with or
   without words in the search field.
 - **Tests:** unit 1883 (+35: shared 1057, was 1034; db 43, was 37; diner 131, was 125);
