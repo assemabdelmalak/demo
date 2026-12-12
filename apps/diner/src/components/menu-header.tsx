@@ -3,6 +3,7 @@ import { cn } from '@radd/ui';
 
 import { LanguageSwitch } from '@/components/language-switch';
 import { MenuPicture } from '@/components/menu-picture';
+import { TextSizeControl } from '@/components/text-size-control';
 import { type MenuImage } from '@/lib/images';
 
 /** The cover is as wide as the page, up to the page's 28 rem (448 px). */
@@ -10,9 +11,9 @@ const COVER_SIZES = '(min-width: 448px) 448px, 100vw';
 
 /**
  * The top of the menu (UX §6.1): the cover (16:9, at most 180 px tall, its thumbhash while it
- * loads) with the logo over its bottom-start edge, then the name and the status line. The
- * language switch sits top-end, over the cover when there is one. Both pictures are decoration:
- * the name is right there as text.
+ * loads) with the logo over its bottom-start edge, then the name and the status line. The text
+ * size control (A / A+ / A++, ADR-058) and the language switch sit top-end, over the cover when
+ * there is one. Both pictures are decoration: the name is right there as text.
  */
 export function MenuHeader({
   name,
@@ -40,11 +41,17 @@ export function MenuHeader({
           />
         </div>
       ) : null}
-      {languages.length > 1 ? (
-        <div className={cover ? 'absolute end-3 top-3' : 'flex justify-end px-4 pt-3'}>
+      <div
+        className={cn(
+          'z-20 flex items-start gap-2',
+          cover ? 'absolute end-3 top-3' : 'relative justify-end px-4 pt-3',
+        )}
+      >
+        <TextSizeControl className={cover ? 'bg-surface' : undefined} />
+        {languages.length > 1 ? (
           <LanguageSwitch locales={languages} className={cover ? 'bg-surface' : undefined} />
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <div className="flex items-end gap-3 px-4 pb-4 pt-3">
         {logo ? (
           <div

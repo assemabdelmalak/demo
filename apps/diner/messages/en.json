@@ -24,6 +24,19 @@
       "ar": "العربية"
     }
   },
+  "textSize": {
+    "label": "Text size",
+    "short": {
+      "base": "A",
+      "large": "A+",
+      "largest": "A++"
+    },
+    "name": {
+      "base": "Normal text",
+      "large": "Large text",
+      "largest": "Largest text"
+    }
+  },
   "preview": {
     "title": "Menu preview",
     "banner": "Preview, not published",

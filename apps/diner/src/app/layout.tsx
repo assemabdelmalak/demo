@@ -10,6 +10,7 @@ import { DirectionProvider } from '@radd/ui';
 
 import { PublicEnvScript } from '@/components/public-env-script';
 import { ServiceWorkerSetup } from '@/components/service-worker-setup';
+import { textSizeScript } from '@/lib/text-size';
 
 import './globals.css';
 
@@ -62,6 +63,8 @@ export default async function RootLayout({
       className={`${readexLatin.variable} ${readexArabic.variable}`}
     >
       <head>
+        {/* The diner's text size, A / A+ / A++ (ADR-058), set before anything paints. */}
+        <script dangerouslySetInnerHTML={{ __html: textSizeScript() }} />
         {/* Opened early (P3-T08): pictures come from the CDN, and the API takes the device
             handshake, the live connection and the menu events, all with the device cookie. */}
         <link rel="preconnect" href={new URL(env.NEXT_PUBLIC_CDN_URL).origin} />

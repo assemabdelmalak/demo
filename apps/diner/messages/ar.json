@@ -24,6 +24,19 @@
       "ar": "العربية"
     }
   },
+  "textSize": {
+    "label": "حجم النص",
+    "short": {
+      "base": "A",
+      "large": "A+",
+      "largest": "A++"
+    },
+    "name": {
+      "base": "نص عادي",
+      "large": "نص كبير",
+      "largest": "نص أكبر"
+    }
+  },
   "preview": {
     "title": "معاينة القائمة",
     "banner": "معاينة، غير منشورة",
