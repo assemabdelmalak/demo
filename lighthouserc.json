@@ -7,7 +7,10 @@
     "assert": {
       "assertions": {
         "categories:performance": ["error", { "minScore": 0.9, "aggregationMethod": "median" }],
-        "categories:accessibility": ["warn", { "minScore": 0.95 }],
+        "categories:accessibility": [
+          "error",
+          { "minScore": 0.95, "aggregationMethod": "pessimistic" }
+        ],
         "largest-contentful-paint": [
           "warn",
           { "maxNumericValue": 2000, "aggregationMethod": "median" }

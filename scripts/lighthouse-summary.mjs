@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Prints what decided each Lighthouse run's numbers (P3-T08): the metrics, the element counted
+// Prints what decided each Lighthouse run's numbers (P3-T08): the scores (and the accessibility
+// audits that failed), the metrics, the element counted
 // as the largest paint with its phases, and the requests before it. The CI log is often the only
 // place these can be read, since the reports themselves stay in the job's artifact.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -26,6 +27,17 @@ for (const file of files) {
   const { audits } = report;
   console.log(`\n== ${report.finalDisplayedUrl ?? report.finalUrl} (${file})`);
   console.log(`performance ${String(report.categories.performance?.score)}`);
+  // P3-T08.b: the accessibility score fails below 0.95; name every audit that cost points.
+  const accessibility = report.categories.accessibility;
+  if (accessibility) {
+    console.log(`accessibility ${String(accessibility.score)}`);
+    for (const ref of accessibility.auditRefs ?? []) {
+      const audit = audits[ref.id];
+      if (ref.weight > 0 && audit && audit.score !== null && audit.score < 1) {
+        console.log(`  failed: ${ref.id} (${audit.title})`);
+      }
+    }
+  }
   for (const id of METRICS) console.log(`${id}: ${audits[id]?.displayValue ?? '-'}`);
 
   const element = audits['largest-contentful-paint-element']?.details?.items ?? [];
