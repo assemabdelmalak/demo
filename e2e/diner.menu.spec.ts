@@ -295,11 +295,13 @@ test.describe.serial('diner menu routes @smoke', () => {
   test('a dish no longer on the menu says so and links back to the menu', async ({
     page,
     allowFailedRequests,
+    expectAccessible,
   }) => {
     allowFailedRequests(404);
     const response = await page.goto(`/r/${world.slug}/d/${randomUUID()}`);
     expect(response?.status()).toBe(404);
     await expect(page.getByTestId('dish-gone')).toContainText(dinerText('menu.dishGone.title'));
+    await expectAccessible();
     await page.getByRole('link', { name: dinerText('menu.dishGone.back') }).click();
     await expect(page).toHaveURL(new RegExp(`/r/${world.slug}$`));
     await expect(page.getByTestId('menu-dish')).toBeVisible();
@@ -337,8 +339,12 @@ test.describe.serial('diner menu routes @smoke', () => {
     expect(wrong.status()).toBe(401);
   });
 
-  test('the offline page is there for the service worker to come', async ({ page }) => {
+  test('the offline page is there for the service worker to come', async ({
+    page,
+    expectAccessible,
+  }) => {
     await page.goto('/offline');
     await expect(page.getByTestId('offline')).toContainText(dinerText('offline.title'));
+    await expectAccessible();
   });
 });

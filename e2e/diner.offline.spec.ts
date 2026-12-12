@@ -53,6 +53,7 @@ test.describe('the menu offline @smoke', () => {
   test('opens from the phone, with the banner and the saved-menu line', async ({
     page,
     context,
+    expectAccessible,
   }) => {
     await saveMenu(page);
     await expect(page.getByTestId('offline-banner')).toHaveCount(0);
@@ -64,6 +65,7 @@ test.describe('the menu offline @smoke', () => {
     const banner = page.getByTestId('offline-banner');
     await expect(banner).toBeVisible();
     await expect(banner).toContainText(dinerText('offline.banner'));
+    await expectAccessible();
 
     // A dish opens as its own page from the phone, with its allergen information and the line.
     await page.getByRole('link', { name: pick(VINE_LEAVES), exact: true }).click();
@@ -74,6 +76,7 @@ test.describe('the menu offline @smoke', () => {
     await expect(note).toBeVisible();
     await expect(note).toHaveText(dinerText('allergens.savedNote'));
     await expect(page.getByTestId('offline-banner')).toBeVisible();
+    await expectAccessible();
 
     // Back online, the page reads the current menu: the banner and the line go.
     await context.setOffline(false);
@@ -85,6 +88,7 @@ test.describe('the menu offline @smoke', () => {
   test('an address never saved shows the offline page, which leads to the saved menu', async ({
     page,
     context,
+    expectAccessible,
   }) => {
     await saveMenu(page);
     await context.setOffline(true);
@@ -95,6 +99,7 @@ test.describe('the menu offline @smoke', () => {
     const saved = page.getByTestId('offline-saved-menu');
     await expect(saved).toHaveCount(1);
     await expect(saved).toContainText(pick(NAME));
+    await expectAccessible();
 
     await saved.click();
     await expect(page).toHaveURL(new RegExp(`/r/${SLUG}$`));

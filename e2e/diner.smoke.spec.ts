@@ -74,6 +74,18 @@ test.describe('diner home @smoke', () => {
     expect(html).toContain(arabic ? 'الصفحة غير موجودة' : 'Page not found');
   });
 
+  test('the not-found page has no serious accessibility violations', async ({
+    page,
+    allowFailedRequests,
+    expectAccessible,
+  }) => {
+    allowFailedRequests(404);
+    const response = await page.goto('/no-such-table');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expectAccessible();
+  });
+
   test('every control is a 44 px tap target at 360 px (UX §9)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto('/');
