@@ -89,6 +89,8 @@ export const restaurants = pgTable(
     logoAssetId: uuid('logo_asset_id'),
     coverAssetId: uuid('cover_asset_id'),
     theme: jsonb('theme').$type<RestaurantTheme>().notNull().default({ preset: 'zaatar' }),
+    /** `list` (every category on one page) or `category` (one at a time), ADR-050. */
+    menuLayout: text('menu_layout').notNull().default('list'),
     timezone: text('timezone').notNull().default('Asia/Beirut'),
     // ADR-009: English first.
     defaultLocale: localeEnum('default_locale').notNull().default('en'),
@@ -134,6 +136,7 @@ export const restaurants = pgTable(
     check('restaurants_lbp_rate_check', sql`${t.lbpRate} > 0`),
     check('restaurants_lbp_rounding_step_check', sql`${t.lbpRoundingStep} >= 0`),
     check('restaurants_lbp_rounding_mode_check', sql`${t.lbpRoundingMode} in ('nearest', 'up')`),
+    check('restaurants_menu_layout_check', sql`${t.menuLayout} in ('list', 'category')`),
     check('restaurants_tax_rate_check', sql`${t.taxRateBps} between 0 and 10000`),
     check('restaurants_service_charge_check', sql`${t.serviceChargeBps} between 0 and 10000`),
   ],
