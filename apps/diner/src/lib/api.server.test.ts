@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { serverApiClient } from './api.server';
+import { deviceCookies, serverApiClient } from './api.server';
 
 const env = vi.hoisted(() => ({
   API_PUBLIC_URL: 'http://api.test',
@@ -53,5 +53,23 @@ describe('serverApiClient', () => {
     expect(sent.get('cf-connecting-ip')).toBe('203.0.113.7');
     expect(sent.has('x-forwarded-for')).toBe(false);
     expect((await sentHeaders({})).has('cf-connecting-ip')).toBe(false);
+  });
+
+  it("forwards the phone's device cookie and no other cookie (P3-T09)", async () => {
+    const sent = await sentHeaders({
+      cookie: 'radd.session_token=secret; rm_dev=abc.def; theme=dark',
+    });
+    expect(sent.get('cookie')).toBe('rm_dev=abc.def');
+    expect((await sentHeaders({ cookie: 'radd.session_token=secret' })).has('cookie')).toBe(false);
+    expect((await sentHeaders({})).has('cookie')).toBe(false);
+  });
+});
+
+describe('deviceCookies', () => {
+  it('keeps every rm_dev pair and nothing else', () => {
+    expect(deviceCookies('rm_dev=a.b; x=1;rm_dev=c.d')).toBe('rm_dev=a.b; rm_dev=c.d');
+    expect(deviceCookies('rm_devx=a; xrm_dev=b')).toBeUndefined();
+    expect(deviceCookies(null)).toBeUndefined();
+    expect(deviceCookies('')).toBeUndefined();
   });
 });
