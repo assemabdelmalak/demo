@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c and P3-T04.a done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a and P3-T04.b done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -74,8 +74,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T02.b The menu page: header, tabs, both layouts, theme | ✅ CI green ([CI 280](https://github.com/assemabdelmalak/demo/actions/runs/48921814087), [Docker 235](https://github.com/assemabdelmalak/demo/actions/runs/48921814089), [Lighthouse 75](https://github.com/assemabdelmalak/demo/actions/runs/48921814110)) | Done 2026-12-12, see §12; ADR-050 (P3-T02.b section); no migration. Split: the rest is P3-T02.c |
 | P3-T02.c The menu page: dish rows, unavailable state, footer, Preview | ✅ CI green ([CI 285](https://github.com/assemabdelmalak/demo/actions/runs/48927616438), [Docker 240](https://github.com/assemabdelmalak/demo/actions/runs/48927616449), [Lighthouse 78](https://github.com/assemabdelmalak/demo/actions/runs/48926360526)) | Done 2026-12-12, see §12; ADR-050 (P3-T02.c section); no migration |
 | P3-T04.a The dish sheet and its options | ✅ CI green ([CI 289](https://github.com/assemabdelmalak/demo/actions/runs/48976552241), [Docker 244](https://github.com/assemabdelmalak/demo/actions/runs/48976552247), [Lighthouse 80](https://github.com/assemabdelmalak/demo/actions/runs/48975292715)) | Done 2026-12-12, see §12; ADR-052 (P3-T04.a section); no migration |
-| P3-T04.b The allergen section, CTA states, sold-out rule | ⬜ next | See §3 |
-| P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T04.b The allergen section, CTA states, sold-out rule | ✅ CI green ([CI 292](https://github.com/assemabdelmalak/demo/actions/runs/48979154563), [Docker 247](https://github.com/assemabdelmalak/demo/actions/runs/48979154588), [Lighthouse 82](https://github.com/assemabdelmalak/demo/actions/runs/48979154649)) | Done 2026-12-12, see §12; ADR-052 (P3-T04.b section); no migration |
+| P3-T09 Live availability on the diner | ⬜ next | See §3 |
+| P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -127,10 +128,10 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T04.a):** lint, typecheck, format and build pass. Unit
-tests: 1683 (shared 901, console 299, api 129, diner 101, ui 86, config 67, worker 48, db 37,
+**Last verified numbers (2026-12-12, P3-T04.b):** lint, typecheck, format and build pass. Unit
+tests: 1697 (shared 906, console 299, api 129, diner 110, ui 86, config 67, worker 48, db 37,
 mail 10, storage 3, api-client 2). Integration: api 274, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 130 in CI, all
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 136 in CI, all
 passed, with 4 visual reference pictures (not runnable in the agent's container: no browser can be
 downloaded). No new dependency; no migration (the last is `0014`). CI, Docker and Lighthouse green
 on the code head.
@@ -142,30 +143,19 @@ on the code head.
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T04.b The allergen section, the CTA states and the sold-out rule.** As the plan says
-   (`docs/plans/phase-03-plan.md`, P3‑T04 `.b`, ADR-052): the allergen section per AS §4 (the
-   stamp, Contains, May contain, Not present (confirmed), Not confirmed; the single "not
-   confirmed" line for a dish never confirmed; the kitchen footer), reusing the preview's
-   grouping and the shared icons; the line "Allergen impact of this option not confirmed" on an
-   option whose impact is unconfirmed; the bottom CTA's state machine with its buttons left out;
-   "a required choice with every option sold out" makes the dish "Not available today".
-   Tests: unit (grouping, never-confirmed line, sold-out rule); E2E (Vine leaves shows "not
-   confirmed"; a confirmed dish shows the stamp and the four groups in order) in en and ar.
-   Notes from P3-T04.a:
-   - The sheet and the dish page share `components/dish-details.tsx`: the allergen section goes
-     there, in place of the `DishAllergens` lists it shows now (the children it passes to
-     `DishChoices`, so they sit above the sticky price bar). The Preview still shows
-     `DishAllergens` under each row; move those lists into the sheet as on the live menu.
-   - `lib/dish-detail.ts` gives each option `soldOut`; each snapshot option carries
-     `addsAllergens` and `addsConfirmed` (AS §3.7). The sold-out rule belongs in `packages/shared/src/menu/` beside
-     `selection.ts` (P4's order check reuses it), and the dish page's `DishState` comes from
-     `dishState(...)` in `lib/menu-availability.ts`.
-   - UX §5 asks bottom sheets to slide in over 220 ms; the shared `Sheet` opens at once. Check
-     it while finishing the sheet.
-   - `e2e/diner.dish.spec.ts` reads the seeded Beit Tayta menu (Fattoush, G1); the new allergen
-     tests can join it. The CI rate-limit note in §10 still applies.
+1. **P3-T09 Live availability on the diner.** As the plan says (`docs/plans/phase-03-plan.md`,
+   P3‑T09): an open menu and dish sheet follow sold-out changes and the rate within seconds.
+   Notes from P3-T04.b:
+   - Everything that reads the availability answer goes through `menuAvailability(answer,
+     snapshot)` (`apps/diner/src/lib/menu-availability.ts`), which also marks a dish sold out
+     when a required choice has fewer options left than it needs (`requiredChoiceSoldOut` in
+     `packages/shared/src/menu/selection.ts`). Live updates must recompute through it, not set
+     `soldOutItemIds` from the event alone, or the grill stays orderable when both sides run out.
+   - The sheet's option rows read `soldOut` from `dishDetail`; a live update must refresh them too.
+   - The dish's bottom button comes from `dishCta` (`lib/dish-cta.ts`); Phase 3 shows none
+     (`PHASE_3_FEATURES`). P4 sets `ordering: true` and passes the diner's seat.
 2. Then, one per session, in the plan's order:
-   P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
+   P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
    Notes from P3-T03 for those tasks:
    - Prices go through `formatPrice(minor, snapshot.restaurant.currency, lbpRate, locale)`
@@ -227,7 +217,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
-  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b and P3-T02.c and is the
+  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a and P3-T04.b and is the
   current copy of this file; start from it.
 
 ## 5. Start of every session (2 minutes)
@@ -418,6 +408,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Diner menu page (ADR-050, P3-T02.b) | `apps/diner/src/components/menu-view.tsx` (the page), `menu-header.tsx` (cover, logo, name, status, language switch), `category-tabs.tsx` (sticky tabs, scroll-spy, `?c=`), `menu-picture.tsx`; rules `apps/diner/src/lib/menu-page.ts` (`menuPageView`, `categoryHref`, `pickActiveSection`, `languageOptions`), images `lib/images.ts`; tests `menu-page.test.ts`, `images.test.ts`, `e2e/diner.layout.spec.ts` |
 | Dish rows, unavailable state, footer (ADR-050, P3-T02.c) | `apps/diner/src/components/dish-row.tsx`, `closed-category.tsx`, `menu-footer.tsx`, `notice-page.tsx` (pages `app/privacy`, `app/allergen-notice`); rules `apps/diner/src/lib/menu-availability.ts` (`menuAvailability`, `scheduledAvailability`, `dishState`, `scheduleLines`); tag icons `packages/ui/src/components/dish-tag-icons.tsx`; default language `lib/locale-source.ts`, `proxy.ts` (`x-radd-path`), `i18n/request.ts`; tests `menu-availability.test.ts`, `locale-source.test.ts`, `e2e/diner.rows.spec.ts` and its reference pictures, `scripts/visual-references.mjs` |
 | Dish sheet and dish page (ADR-052, P3-T04.a) | sheet over the menu `apps/diner/src/app/@sheet/(.)r/[slug]/d/[dishId]/page.tsx` (plus `@sheet/default.tsx`, `@sheet/[...rest]/page.tsx`, the `sheet` slot in `app/layout.tsx`), `components/dish-sheet.tsx` (dialog, back on close, focus to the row); the page `app/r/[slug]/d/[dishId]/page.tsx`; shared content `components/dish-details.tsx`, choices and live price `components/dish-choices.tsx`; data `lib/dish-data.server.ts` (`loadDish`), `lib/dish-detail.ts` (`dishDetail`), `lib/dish-link.ts`; option rules `packages/shared/src/menu/selection.ts` (`validateOptionSelection`, `defaultSelection`, `toggleOption`, `selectionPrice`, `optionGroupRule`), `sumMinor` in `packages/shared/src/money/money.ts`; tests `selection.test.ts`, `dish-detail.test.ts`, `e2e/diner.dish.spec.ts` |
+| Dish allergens, bottom button, sold-out rule (ADR-052, P3-T04.b) | allergen section `apps/diner/src/components/dish-allergens.tsx` (sheet, dish page, folded in the Preview's rows), option impact lines in `components/dish-choices.tsx` with `optionImpact` in `lib/dish-detail.ts`; bottom button rule `lib/dish-cta.ts` (`dishCta`, `PHASE_3_FEATURES`); required choice run out `unfillableRequiredGroups`, `requiredChoiceSoldOut` in `packages/shared/src/menu/selection.ts`, applied in `menuAvailability(answer, snapshot)`; sheet slide keyframes in `packages/ui/src/styles/tokens.css`, classes in `packages/ui/src/components/sheet.tsx`; tests `selection.test.ts`, `menu-availability.test.ts`, `dish-cta.test.ts`, `dish-detail.test.ts`, `e2e/diner.dish.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -939,7 +930,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - The Playwright browser could not be downloaded here again; browser tests ran only in CI.
 
 - **New in P3-T04.a** (ADR-052):
-  - The sheet appears without the 220 ms slide of UX §5; P3-T04.b checks the sheet's motion.
+  - ~~The sheet appears without the 220 ms slide of UX §5~~ (done in P3-T04.b: it slides in).
   - With no JavaScript the dish page lists the options as a form, but the "Price with your
     choices" line shows the base price and does not follow a pick.
   - The sheet and its focus return are checked only by Playwright in CI (no browser here);
@@ -947,6 +938,17 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     republishes Beit Tayta with other Fattoush options would break it.
   - The sheet sits at the root layout, so any page that links to `/r/{slug}/d/{id}` opens it;
     a page that should not show it (none yet) must link with a full page load.
+
+- **New in P3-T04.b** (ADR-052):
+  - The "required choice has run out" rule has unit tests only; no browser test switches
+    options off, so the seeded menu stays as other tests expect it.
+  - The bottom button rule always gets "no table" in Phase 3; P4 must pass the diner's real
+    seat and join state, or a seated diner would see "Join table to order".
+  - Option allergen impact is shown as visible words, not the tooltip of UX §6.3 (safety
+    information must work on a phone).
+  - The Preview folds each dish's allergens in a disclosure (no sheet for a draft dish).
+  - Sheets slide in but close at once, with no closing animation.
+  - The Playwright browser could not be downloaded here again; browser tests ran only in CI.
 
 ## 11. Owner: what only you can do
 
@@ -997,6 +999,21 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T04.b allergen section, bottom button, sold-out rule · branch `claude/p3-t04b-dish-states`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-052's P3-T04.b section
+  written. The dish sheet is finished for Phase 3.
+- **Built:** `unfillableRequiredGroups` and `requiredChoiceSoldOut` (`da5bdfb`); `dishCta` and its
+  exhaustive test (`a5a8da3`); `menuAvailability(answer, snapshot)` marks a dish whose required
+  choice has run out as "Not available today" on the menu and in the sheet (`c634a88`); sheets
+  slide in over 220 ms (`3272cd4`); the AS §4 allergen section (stamp, groups in order, notes,
+  the single never-confirmed line, the kitchen footer) and each option's "Adds: …" or "not
+  confirmed" line, read with the option (`3430b81`); browser tests (`6640dc3`).
+- **Deviations:** visible words instead of a tooltip for option impact; the sold-out rule is the
+  general "fewer left than the minimum"; the Preview folds the allergens; sheets close at once.
+- **Tests:** unit 1697 (+14: shared 906, was 901; diner 110, was 101); integration api 274, db
+  96, worker 28, storage 8, config 2 of 4 (the usual pair). Playwright in CI only: 136 passed.
+- **CI:** [CI 292](https://github.com/assemabdelmalak/demo/actions/runs/48979154563), [Docker 247](https://github.com/assemabdelmalak/demo/actions/runs/48979154588), [Lighthouse 82](https://github.com/assemabdelmalak/demo/actions/runs/48979154649) on `6640dc3`.
 
 ### 2026-12-12 — P3-T04.a the dish sheet and its options · branch `claude/p3-t04a-dish-sheet`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-052's P3-T04.a section
