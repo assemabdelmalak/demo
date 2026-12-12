@@ -13,6 +13,9 @@
   html {
     background: var(--surface);
     color: var(--ink);
+    /* The menu's sticky category tabs (45 px) must never cover what a jump or the keyboard
+       brings into view (WCAG 2.4.11), so everything scrolled to stops this far down. */
+    scroll-padding-top: 4rem;
   }
 
   body {

@@ -82,7 +82,7 @@ export async function MenuView({
               key={section.id}
               id={`category-${section.id}`}
               aria-labelledby={`category-title-${section.id}`}
-              className="flex scroll-mt-16 flex-col gap-4"
+              className="flex flex-col gap-4"
               data-testid="menu-category"
             >
               <div>

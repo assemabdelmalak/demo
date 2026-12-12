@@ -10,7 +10,8 @@ import { categoryHref, pickActiveSection } from '@/lib/menu-page';
 
 /**
  * How far under the tabs a category must start to count as the one being read. A tab's jump
- * leaves its category `scroll-mt-16` (64 px) from the top, under the 45 px tabs: inside the line.
+ * leaves its category 64 px from the top (the page's `scroll-padding-top`), under the 45 px tabs:
+ * inside the line.
  */
 const SPY_LINE_PX = 24;
 
@@ -97,7 +98,9 @@ export function CategoryTabs({
     if (layout !== 'category' || shownCategory.current === activeId) return;
     shownCategory.current = activeId;
     const anchor = anchorRef.current;
-    if (anchor && anchor.getBoundingClientRect().top < 0) anchor.scrollIntoView();
+    // `scrollTo`, not `scrollIntoView`: the page's scroll padding would leave the header showing.
+    const top = anchor?.getBoundingClientRect().top;
+    if (top !== undefined && top < 0) window.scrollTo({ top: window.scrollY + top });
   }, [layout, activeId]);
 
   return (
