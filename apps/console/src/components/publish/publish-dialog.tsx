@@ -163,6 +163,7 @@ function Changes({
   defaultLocale: Locale;
 }) {
   const t = useTranslations('publish.dialog');
+  const layouts = useTranslations('settings.layout.layouts');
   const uiLanguage = useLocale();
   const locale = consoleLocale(uiLanguage);
   const name = (text: Partial<Record<string, string>>) =>
@@ -173,6 +174,22 @@ function Changes({
   return (
     <section className="flex flex-col gap-3" aria-label={t('changesTitle')}>
       <h3 className="text-body font-semibold">{t('changesTitle')}</h3>
+      <ChangeList
+        title={t('layout')}
+        entries={
+          diff.layout
+            ? [
+                {
+                  id: 'layout',
+                  text: t('layoutChange', {
+                    from: layouts(diff.layout.from),
+                    to: layouts(diff.layout.to),
+                  }),
+                },
+              ]
+            : []
+        }
+      />
       <ChangeList
         title={t('added')}
         entries={diff.added.map((entry) => ({ id: entry.id, text: name(entry.name) }))}

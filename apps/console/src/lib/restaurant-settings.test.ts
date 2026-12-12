@@ -24,6 +24,10 @@ import {
   exchangeRateResolver,
   orderingResolver,
   orderingToForm,
+  type MenuLayoutForm,
+  menuLayoutResolver,
+  menuLayoutToForm,
+  SETTINGS_SECTIONS,
 } from './restaurant-settings';
 
 const restaurant: RestaurantDetail = {
@@ -58,6 +62,7 @@ const restaurant: RestaurantDetail = {
   requireStaffApproval: true,
   lockNewJoinersDefault: false,
   theme: { preset: 'zaatar' },
+  menuLayout: 'list',
   logoAssetId: null,
   coverAssetId: null,
   logo: null,
@@ -295,6 +300,22 @@ describe('ordering', () => {
     });
     const result = await orderingResolver(form, undefined, options());
     expect(result.values).toEqual(form);
+  });
+});
+
+describe('menu layout (ADR-050)', () => {
+  it('sends the chosen layout and refuses one it does not know', async () => {
+    expect(menuLayoutToForm(restaurant)).toEqual({ menuLayout: 'list' });
+    const result = await menuLayoutResolver({ menuLayout: 'category' }, undefined, options());
+    expect(result.values).toEqual({ menuLayout: 'category' });
+    const unknownLayout = { menuLayout: 'tabs' } as unknown as MenuLayoutForm;
+    expect(await errorTypes(menuLayoutResolver, unknownLayout)).toEqual({
+      menuLayout: 'invalid_value',
+    });
+  });
+
+  it('sits between ordering and theme on the settings page', () => {
+    expect(SETTINGS_SECTIONS.slice(-3)).toEqual(['ordering', 'layout', 'theme']);
   });
 });
 

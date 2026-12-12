@@ -617,6 +617,19 @@
       "lockJoiners": "Ask before others join a table",
       "lockJoinersHint": "The first person at a table lets each new guest in. This stops someone ordering from outside with a photo of the QR code."
     },
+    "layout": {
+      "title": "Menu layout",
+      "description": "How diners move through your menu. Diners can't change it, and search always covers the whole menu.",
+      "choice": "Layout",
+      "layouts": {
+        "list": "One list",
+        "category": "One category at a time"
+      },
+      "hints": {
+        "list": "Every category on one page. Diners scroll, and the tabs jump to a category.",
+        "category": "Diners tap a tab to see that category alone. Suits a long menu."
+      }
+    },
     "theme": {
       "title": "Theme",
       "description": "The colours of your diner menu.",
@@ -650,6 +663,7 @@
       "charges": "Currency and charges",
       "rate": "Exchange rate",
       "ordering": "Ordering",
+      "layout": "Menu layout",
       "theme": "Theme"
     }
   },
@@ -1083,6 +1097,8 @@
       "unconfirmed": "{count, plural, one {# visible dish has unconfirmed allergens} other {# visible dishes have unconfirmed allergens}}. Diners will see “Not confirmed — ask staff” for these.",
       "missingTranslations": "{count, plural, one {# dish or category has} other {# dishes or categories have}} no name in one of your menu's languages. Diners see the name in another language.",
       "changesTitle": "What changes for diners",
+      "layout": "Menu layout",
+      "layoutChange": "{from} → {to}",
       "added": "Added",
       "removed": "Removed",
       "prices": "New prices",

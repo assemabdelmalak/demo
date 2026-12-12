@@ -46,7 +46,12 @@ export function draftIsEmpty(summary: MenuDraftSummary): boolean {
 
 /** Whether the diff names anything at all; allergen and wording changes are not in it. */
 export function diffIsEmpty(diff: MenuDiff): boolean {
-  return diff.added.length === 0 && diff.removed.length === 0 && diff.priceChanges.length === 0;
+  return (
+    diff.layout === null &&
+    diff.added.length === 0 &&
+    diff.removed.length === 0 &&
+    diff.priceChanges.length === 0
+  );
 }
 
 /**
