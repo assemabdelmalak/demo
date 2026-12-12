@@ -122,6 +122,11 @@ export type MenuPreviewCreated = z.infer<typeof menuPreviewCreatedSchema>;
 export const menuPreviewSchema = z.object({
   expiresAt: z.iso.datetime(),
   snapshot: menuSnapshotContentSchema,
+  /**
+   * LBP per 1 USD when the link was made (ADR-051): the preview route reads no tenant table, so
+   * the rate the second price line uses travels with the draft. A published menu reads it live.
+   */
+  lbpRate: z.int().positive(),
 });
 export type MenuPreview = z.infer<typeof menuPreviewSchema>;
 

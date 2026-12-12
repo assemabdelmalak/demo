@@ -2834,6 +2834,7 @@ export interface components {
                     };
                 }[];
             };
+            lbpRate: number;
         };
         PublicTableDto: {
             restaurant: {

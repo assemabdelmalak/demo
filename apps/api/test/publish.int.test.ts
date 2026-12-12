@@ -424,6 +424,8 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
     });
     const preview = res.json<MenuPreview>();
     expect(preview.expiresAt).toBe(expiresAt);
+    // The rate travels with the draft, so the preview shows the second price line (ADR-051).
+    expect(preview.lbpRate).toBe(89_500);
     expect(Object.keys(preview.snapshot.items)).toEqual([items[0]?.id]);
     // A preview publishes nothing.
     expect(await restaurantRow(rid)).toEqual({ status: 'draft', version: null });
