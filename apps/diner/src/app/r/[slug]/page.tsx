@@ -5,7 +5,13 @@ import { getLocale } from 'next-intl/server';
 import { type UiLocale } from '@radd/shared/i18n';
 
 import { MenuView } from '@/components/menu-view';
-import { getLiveRate, getRestaurant, getSnapshot, MenuRetryError } from '@/lib/menu-data.server';
+import { menuAvailability } from '@/lib/menu-availability';
+import {
+  getAvailability,
+  getRestaurant,
+  getSnapshot,
+  MenuRetryError,
+} from '@/lib/menu-data.server';
 import { pickText } from '@/lib/preview';
 
 /** Read on every visit: the open status and the current version (ADR-049). */
@@ -33,9 +39,9 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
   const found = await getRestaurant(slug);
   if (found.kind !== 'ok') notFound();
   const { restaurant, menuVersion, openStatus } = found.value;
-  const [loaded, lbpRate] = await Promise.all([
+  const [loaded, availability] = await Promise.all([
     getSnapshot(restaurant.id, menuVersion),
-    getLiveRate(restaurant.id),
+    getAvailability(restaurant.id),
   ]);
   if (loaded.kind === 'retry') throw new MenuRetryError();
   if (loaded.kind === 'unavailable') notFound();
@@ -44,7 +50,8 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
       snapshot={loaded.snapshot}
       locale={(await getLocale()) as UiLocale}
       openStatus={openStatus}
-      lbpRate={lbpRate}
+      lbpRate={availability?.lbpRate ?? null}
+      availability={menuAvailability(availability)}
       path={`/r/${encodeURIComponent(slug)}`}
       category={c}
     />

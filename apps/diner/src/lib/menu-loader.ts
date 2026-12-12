@@ -4,6 +4,7 @@ import {
   menuCache,
   menuSnapshotSchema,
   type PublicRestaurant,
+  type PublicAvailability,
   publicAvailabilitySchema,
   publicRestaurantSchema,
   type PublicTable,
@@ -127,12 +128,17 @@ export async function loadSnapshot(
 }
 
 /**
- * The restaurant's live exchange rate (LBP per $1, ADR-037) from the availability answer, for the
- * second price line (ADR-051). Read fresh like the lookups; the API keeps the answer for 10 s.
- * Null when it cannot be read: the menu then shows its base prices alone rather than failing or
- * converting at a stale rate. P3-T09 keeps it current on the open page.
+ * The live availability answer (ADR-042): the restaurant's rate (LBP per $1, ADR-037) for the
+ * second price line (ADR-051), the dishes switched off and the categories and dishes outside their
+ * hours (ADR-050). Read fresh like the lookups; the API keeps the answer for 10 s. Null when it
+ * cannot be read: the menu then shows its base prices alone and every dish as available, rather
+ * than failing, converting at a stale rate or guessing what is sold out. P3-T09 keeps it current
+ * on the open page.
  */
-export async function loadLiveRate(api: ApiClient, restaurantId: string): Promise<number | null> {
+export async function loadLiveAvailability(
+  api: ApiClient,
+  restaurantId: string,
+): Promise<PublicAvailability | null> {
   try {
     const { data } = await api.GET('/v1/public/restaurants/{restaurantId}/availability', {
       params: { path: { restaurantId } },
@@ -140,7 +146,7 @@ export async function loadLiveRate(api: ApiClient, restaurantId: string): Promis
     });
     if (!data) return null;
     const parsed = publicAvailabilitySchema.safeParse(data);
-    return parsed.success ? parsed.data.lbpRate : null;
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }

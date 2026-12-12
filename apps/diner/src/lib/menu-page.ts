@@ -17,25 +17,34 @@ export interface MenuPageView<S extends { id: string }> {
   shown: S[];
 }
 
-/** The category the address asks for, if the menu has it; anything else opens the first one. */
+/**
+ * The category the address asks for, if the menu has it; anything else opens the first category
+ * that is being served now (`closed`: categories outside their serving hours), or the first one
+ * when every category is closed. A category the address names opens even while closed: the diner
+ * chose it, and it shows its hours.
+ */
 export function chosenCategoryId(
   sectionIds: readonly string[],
   requested: string | string[] | undefined,
+  closed: ReadonlySet<string> = new Set(),
 ): string | null {
   const wanted = Array.isArray(requested) ? requested[0] : requested;
   if (wanted && sectionIds.includes(wanted)) return wanted;
-  return sectionIds[0] ?? null;
+  return sectionIds.find((id) => !closed.has(id)) ?? sectionIds[0] ?? null;
 }
 
 export function menuPageView<S extends { id: string }>(
   sections: readonly S[],
   layout: MenuLayout,
   requested: string | string[] | undefined,
+  closed: ReadonlySet<string> = new Set(),
 ): MenuPageView<S> {
-  const activeId = chosenCategoryId(
-    sections.map((section) => section.id),
-    layout === 'category' ? requested : undefined,
-  );
+  const ids = sections.map((section) => section.id);
+  // One list starts at the top, so its first tab is underlined whatever is open.
+  const activeId =
+    layout === 'category'
+      ? chosenCategoryId(ids, requested, closed)
+      : chosenCategoryId(ids, undefined);
   return {
     layout,
     activeId,

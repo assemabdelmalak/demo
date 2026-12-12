@@ -22,8 +22,20 @@ const snapshot = {
     currency: { base: 'USD', showSecondary: true, rounding: { step: 5000, mode: 'nearest' } },
   },
   categories: [
-    { id: CAT, name: { en: 'Mezze', ar: 'مازة' }, description: null, itemIds: [SALAD, GRILL] },
-    { id: EMPTY_CAT, name: { en: 'Gone' }, description: null, itemIds: ['missing'] },
+    {
+      id: CAT,
+      name: { en: 'Mezze', ar: 'مازة' },
+      description: null,
+      schedule: [{ days: [1, 2, 3, 4, 5], from: '12:00', to: '16:00' }],
+      itemIds: [SALAD, GRILL],
+    },
+    {
+      id: EMPTY_CAT,
+      name: { en: 'Gone' },
+      description: null,
+      schedule: null,
+      itemIds: ['missing'],
+    },
   ],
   items: {
     [SALAD]: {
@@ -32,6 +44,10 @@ const snapshot = {
       description: { en: 'Crisp vegetables' },
       price: 650,
       variants: [],
+      image: { width: 1200, height: 900, thumbhash: null, variants: [] },
+      diets: ['vegetarian', 'vegan'],
+      tags: ['chef_pick', 'new'],
+      spice: 2,
       allergens: {
         confirmedAt: '2026-12-01T10:00:00.000Z',
         statuses: statuses({ sesame: 'free', gluten: 'contains', milk: 'may_contain' }),
@@ -47,6 +63,10 @@ const snapshot = {
         { id: 'v1', name: { en: 'Small', ar: 'صغير' }, price: 900, default: true },
         { id: 'v2', name: { en: 'Large', ar: 'كبير' }, price: 1400, default: false },
       ],
+      image: null,
+      diets: ['halal'],
+      tags: [],
+      spice: null,
       allergens: { confirmedAt: null, statuses: statuses(), notes: {} },
     },
   },
@@ -59,6 +79,17 @@ describe('previewMenu', () => {
     expect(menu.sections.map((section) => section.name)).toEqual(['مازة']);
     expect(menu.sections[0]?.dishes.map((dish) => dish.name)).toEqual(['فتوش', 'Shish taouk']);
     expect(menu.sections[0]?.dishes[0]?.description).toBe('Crisp vegetables');
+  });
+
+  it('gives each dish its photo and tag icons, and each category its serving hours', () => {
+    const [section] = previewMenu(snapshot, 'en', null).sections;
+    const [salad, grill] = section?.dishes ?? [];
+    expect(section?.schedule).toEqual([{ days: [1, 2, 3, 4, 5], from: '12:00', to: '16:00' }]);
+    expect(salad?.tags).toEqual({ vegan: true, spice: 2, chefPick: true });
+    expect(salad?.image?.width).toBe(1200);
+    // No spice level is no chilli; halal and "new" have no icon of their own.
+    expect(grill?.tags).toEqual({ vegan: false, spice: 0, chefPick: false });
+    expect(grill?.image).toBeNull();
   });
 
   it('leaves out a category with no dish to show', () => {

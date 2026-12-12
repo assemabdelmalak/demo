@@ -16,12 +16,15 @@ export function MenuPicture({
   sizes,
   className,
   priority = false,
+  loading,
 }: {
   image: MenuImage;
   alt: string;
   sizes: string;
   className?: string;
   priority?: boolean;
+  /** Without `priority`: `lazy` unless the picture is among the first on the page. */
+  loading?: 'eager' | 'lazy';
 }) {
   const src = fallbackSrc(image);
   if (!src) return null;
@@ -36,7 +39,7 @@ export function MenuPicture({
         width={image.width}
         height={image.height}
         sizes={sizes}
-        loading={priority ? 'eager' : 'lazy'}
+        loading={priority ? 'eager' : (loading ?? 'lazy')}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
         className={cn('bg-cover bg-center', className)}

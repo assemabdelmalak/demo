@@ -9,7 +9,12 @@ import { Price, ThemeProvider } from '@radd/ui';
 import { DishAllergens } from '@/components/dish-allergens';
 import { LanguageSwitch } from '@/components/language-switch';
 import { RateDisclosure } from '@/components/rate-disclosure';
-import { getLiveRate, getRestaurant, getSnapshot, MenuRetryError } from '@/lib/menu-data.server';
+import {
+  getAvailability,
+  getRestaurant,
+  getSnapshot,
+  MenuRetryError,
+} from '@/lib/menu-data.server';
 import { findDish, pickText, rateDisclosure } from '@/lib/preview';
 
 /** Read on every visit, like the menu it belongs to (ADR-049). */
@@ -22,10 +27,11 @@ async function load(slug: string, dishId: string, locale: UiLocale) {
   const found = await getRestaurant(slug);
   if (found.kind !== 'ok') return null;
   const { restaurant, menuVersion } = found.value;
-  const [loaded, lbpRate] = await Promise.all([
+  const [loaded, availability] = await Promise.all([
     getSnapshot(restaurant.id, menuVersion),
-    getLiveRate(restaurant.id),
+    getAvailability(restaurant.id),
   ]);
+  const lbpRate = availability?.lbpRate ?? null;
   if (loaded.kind === 'retry') throw new MenuRetryError();
   if (loaded.kind === 'unavailable') return null;
   const dish = findDish(loaded.snapshot, dishId, locale, lbpRate);

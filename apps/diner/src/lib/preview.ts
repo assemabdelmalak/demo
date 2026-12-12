@@ -2,6 +2,7 @@ import {
   ALLERGEN_CODES,
   type AllergenCode,
   type AllergenStatus,
+  type AvailabilitySchedule,
   type Currency,
   formatLbpRate,
   formatPrice,
@@ -9,6 +10,7 @@ import {
   type LocalizedText,
   type MenuSnapshotContent,
   menuPreviewTokenSchema,
+  type SnapshotImage,
 } from '@radd/shared';
 
 /** The four groups a dish's allergens are listed in, in the order ALLERGEN_SAFETY §4 gives. */
@@ -25,10 +27,21 @@ export type PreviewAllergens =
       notes: { allergen: AllergenCode; text: string }[];
     };
 
+/** The small icons after a dish's description (UX §6.2): vegan leaf, a chilli per spice level, star. */
+export interface DishTags {
+  vegan: boolean;
+  /** 0 when not spicy, else 1 to 3 chillies. */
+  spice: number;
+  chefPick: boolean;
+}
+
 export interface PreviewDish {
   id: string;
   name: string;
   description: string | null;
+  /** The dish's photo, if it has one; the row shows no empty box without it. */
+  image: SnapshotImage | null;
+  tags: DishTags;
   /**
    * One price with no label, or one per size with the size's name: the base currency, and the
    * other one when the restaurant shows it and the rate is known (ADR-051).
@@ -41,6 +54,8 @@ export interface PreviewSection {
   id: string;
   name: string;
   description: string | null;
+  /** When the category is served; null means whenever the restaurant is (ADR-042). */
+  schedule: AvailabilitySchedule | null;
   dishes: PreviewDish[];
 }
 
@@ -101,7 +116,7 @@ function previewAllergens(
 }
 
 /**
- * What the menu and preview pages list (plain lists; P3-T02 gives them the real layout): every
+ * What the menu and preview pages list: every
  * category with its dishes in menu order, names in the reader's language, prices in the base
  * currency with the other one under them at `lbpRate` (ADR-051; null when the live rate could not
  * be read, so only the base price shows), and each dish's allergens in AS §4's groups.
@@ -118,6 +133,7 @@ export function previewMenu(
     id: category.id,
     name: pickText(category.name, locale, fallback),
     description: pickText(category.description, locale, fallback) || null,
+    schedule: category.schedule,
     dishes: category.itemIds.flatMap((id) => {
       const item = snapshot.items[id];
       if (!item) return [];
@@ -133,6 +149,12 @@ export function previewMenu(
           id: item.id,
           name: pickText(item.name, locale, fallback),
           description: pickText(item.description, locale, fallback) || null,
+          image: item.image,
+          tags: {
+            vegan: item.diets.includes('vegan'),
+            spice: Math.max(0, item.spice ?? 0),
+            chefPick: item.tags.includes('chef_pick'),
+          },
           prices,
           allergens: previewAllergens(item.allergens, locale, fallback),
         },

@@ -31,6 +31,7 @@ export {
   AllergenStatusIcon,
 } from './components/allergen-icons.js';
 export { Alert, type AlertProps, type AlertTone } from './components/alert.js';
+export { ChefPickIcon, SpiceIcon, VeganIcon } from './components/dish-tag-icons.js';
 export {
   AlertDialog,
   AlertDialogAction,

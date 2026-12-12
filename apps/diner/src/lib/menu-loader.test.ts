@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '@radd/api-client';
 import { buildMenuSnapshot, menuCache, versionedSnapshot } from '@radd/shared';
 
-import { loadLiveRate, loadSnapshot, resolveRestaurant, resolveTable } from './menu-loader';
+import { loadLiveAvailability, loadSnapshot, resolveRestaurant, resolveTable } from './menu-loader';
 
 const RID = '0199f2a4-5b6c-7d8e-9f01-000000000900';
 const TABLE = '0199f2a4-5b6c-7d8e-9f01-000000000901';
@@ -182,7 +182,7 @@ describe('loadSnapshot', () => {
   });
 });
 
-describe('loadLiveRate', () => {
+describe('loadLiveAvailability', () => {
   const path = `/v1/public/restaurants/${RID}/availability`;
   const answer = (lbpRate: number) => ({
     version: 3,
@@ -194,27 +194,30 @@ describe('loadLiveRate', () => {
     at: '2026-12-12T08:00:00.000Z',
   });
 
-  it('reads the live rate from the availability answer, fresh on every visit', async () => {
+  it('reads the whole availability answer, fresh on every visit', async () => {
     const { api, requests } = fakeApi({ [path]: () => Response.json(answer(90_000)) });
-    expect(await loadLiveRate(api, RID)).toBe(90_000);
+    expect(await loadLiveAvailability(api, RID)).toEqual(answer(90_000));
     expect(requests[0]?.cache).toBe('no-store');
   });
 
-  it('gives no rate, never a guess, when the answer is missing or not an answer', async () => {
-    expect(await loadLiveRate(fakeApi({ [path]: () => problem(404, 'NOT_FOUND') }).api, RID)).toBe(
-      null,
-    );
+  it('gives no answer, never a guess, when the answer is missing or not an answer', async () => {
     expect(
-      await loadLiveRate(fakeApi({ [path]: () => Response.json({ lbpRate: 1.5 }) }).api, RID),
+      await loadLiveAvailability(fakeApi({ [path]: () => problem(404, 'NOT_FOUND') }).api, RID),
     ).toBe(null);
-    expect(await loadLiveRate(fakeApi({}).api, RID)).toBeNull();
+    expect(
+      await loadLiveAvailability(
+        fakeApi({ [path]: () => Response.json({ lbpRate: 1.5 }) }).api,
+        RID,
+      ),
+    ).toBe(null);
+    expect(await loadLiveAvailability(fakeApi({}).api, RID)).toBeNull();
   });
 
-  it('gives no rate when the API cannot be reached', async () => {
+  it('gives no answer when the API cannot be reached', async () => {
     const api = createApiClient({
       baseUrl: 'http://api.test',
       fetch: () => Promise.reject(new Error('connection refused')),
     });
-    expect(await loadLiveRate(api, RID)).toBeNull();
+    expect(await loadLiveAvailability(api, RID)).toBeNull();
   });
 });

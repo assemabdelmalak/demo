@@ -38,6 +38,23 @@ describe('menuPageView (ADR-050)', () => {
     expect(menuPageView(sections, 'category', undefined).shown).toEqual([sections[0]]);
   });
 
+  it('opens the first category being served when the address names none (P3-T02.c)', () => {
+    const closed = new Set([MEZZE]);
+    expect(menuPageView(sections, 'category', undefined, closed).activeId).toBe(GRILLS);
+    expect(menuPageView(sections, 'category', 'unknown', closed).activeId).toBe(GRILLS);
+    // Every one closed: the first, with its hours.
+    const all = new Set([MEZZE, GRILLS, SWEETS]);
+    expect(menuPageView(sections, 'category', undefined, all).activeId).toBe(MEZZE);
+  });
+
+  it('opens a closed category the address names, and ignores closing in one list', () => {
+    const closed = new Set([MEZZE]);
+    expect(menuPageView(sections, 'category', MEZZE, closed).activeId).toBe(MEZZE);
+    const list = menuPageView(sections, 'list', undefined, closed);
+    expect(list.activeId).toBe(MEZZE);
+    expect(list.shown).toHaveLength(3);
+  });
+
   it('opens the first category for a category the menu no longer has, never an error', () => {
     for (const requested of ['not-a-category', '', '0199f2a4-0000-7000-8000-00000000ffff']) {
       expect(menuPageView(sections, 'category', requested).activeId).toBe(MEZZE);

@@ -31,3 +31,18 @@ describe('proxy request IDs', () => {
     expect(isUuidV7(response.headers.get('x-request-id'))).toBe(true);
   });
 });
+
+describe('proxy page path', () => {
+  const path = (response: Response) => response.headers.get('x-middleware-request-x-radd-path');
+
+  it("passes the page's path on for the language choice", () => {
+    expect(path(proxy(new NextRequest('http://localhost/t/abc?c=1')))).toBe('/t/abc');
+  });
+
+  it('replaces a path a caller sent, so no one can pick another restaurant', () => {
+    const response = proxy(
+      new NextRequest('http://localhost/privacy', { headers: { 'x-radd-path': '/r/other' } }),
+    );
+    expect(path(response)).toBe('/privacy');
+  });
+});

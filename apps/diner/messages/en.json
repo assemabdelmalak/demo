@@ -26,10 +26,8 @@
   },
   "preview": {
     "title": "Menu preview",
-    "eyebrow": "Radd",
     "banner": "Preview, not published",
     "bannerBody": "Only people with this link can see this. Diners still see the published menu. The link stops working at {time}.",
-    "empty": "This menu has no dishes yet.",
     "ended": {
       "title": "This preview has ended",
       "body": "Preview links work for one hour, or until they are cancelled. Make a new one with the Preview button on the menu screen."
@@ -63,7 +61,12 @@
     },
     "dish": {
       "back": "Back to the menu",
-      "sizes": "Sizes"
+      "sizes": "Sizes",
+      "vegan": "Vegan",
+      "spice": "Spicy: {level} of 3",
+      "chefPick": "Chef's pick",
+      "soldOut": "Not available today",
+      "notNow": "Not available now"
     },
     "dishGone": {
       "title": "This dish isn't on the menu any more",
@@ -86,10 +89,35 @@
     "rate": {
       "usd": "Prices in USD. LBP at {rate} per $1, set by the restaurant.",
       "lbp": "Prices in LBP. US dollars at {rate} LBP per $1, set by the restaurant."
+    },
+    "closed": {
+      "title": "Not served right now",
+      "hours": "Served {days}, {from}–{to}",
+      "everyDay": "every day",
+      "separator": ", "
+    },
+    "footer": {
+      "links": "About this menu",
+      "allergenNotice": "Allergen notice",
+      "privacy": "Privacy",
+      "poweredBy": "Powered by Radd"
     }
   },
   "offline": {
     "title": "You're offline",
     "body": "Connect to the internet and scan the table code again to see the menu."
+  },
+  "allergenNotice": {
+    "title": "Allergen information",
+    "body1": "Allergen information on this menu comes only from the restaurant, which confirms each dish itself.",
+    "body2": "When a dish says “Not confirmed — ask staff”, the restaurant has not confirmed it. Please ask before ordering.",
+    "body3": "Kitchens handle many ingredients and recipes can change. If you have a severe allergy, please tell your server before ordering."
+  },
+  "privacy": {
+    "title": "Privacy",
+    "body1": "You don't need an account or a phone number to read this menu.",
+    "body2": "Your phone keeps two small cookies from this menu: the language you chose, and an anonymous number for your device.",
+    "body3": "The restaurant sees anonymous counts of what diners view and ask about, to improve its menu. They are not linked to your name.",
+    "body4": "Questions? Please ask the restaurant's staff."
   }
 }
