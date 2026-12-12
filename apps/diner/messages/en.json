@@ -82,6 +82,10 @@
       "title": "The menu didn't load",
       "body": "It is being updated. Please try again in a moment.",
       "action": "Try again"
+    },
+    "rate": {
+      "usd": "Prices in USD. LBP at {rate} per $1, set by the restaurant.",
+      "lbp": "Prices in LBP. US dollars at {rate} LBP per $1, set by the restaurant."
     }
   },
   "offline": {

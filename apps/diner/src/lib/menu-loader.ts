@@ -4,6 +4,7 @@ import {
   menuCache,
   menuSnapshotSchema,
   type PublicRestaurant,
+  publicAvailabilitySchema,
   publicRestaurantSchema,
   type PublicTable,
   publicTableSchema,
@@ -123,4 +124,24 @@ export async function loadSnapshot(
   if (first.current === null || first.current <= version) return { kind: 'retry' };
   const second = await fetchVersion(api, restaurantId, first.current);
   return second.kind === 'gone' ? { kind: 'retry' } : second;
+}
+
+/**
+ * The restaurant's live exchange rate (LBP per $1, ADR-037) from the availability answer, for the
+ * second price line (ADR-051). Read fresh like the lookups; the API keeps the answer for 10 s.
+ * Null when it cannot be read: the menu then shows its base prices alone rather than failing or
+ * converting at a stale rate. P3-T09 keeps it current on the open page.
+ */
+export async function loadLiveRate(api: ApiClient, restaurantId: string): Promise<number | null> {
+  try {
+    const { data } = await api.GET('/v1/public/restaurants/{restaurantId}/availability', {
+      params: { path: { restaurantId } },
+      cache: 'no-store',
+    });
+    if (!data) return null;
+    const parsed = publicAvailabilitySchema.safeParse(data);
+    return parsed.success ? parsed.data.lbpRate : null;
+  } catch {
+    return null;
+  }
 }

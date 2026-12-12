@@ -7,6 +7,7 @@ import { Alert, Price, ThemeProvider } from '@radd/ui';
 
 import { DishAllergens } from '@/components/dish-allergens';
 import { LanguageSwitch } from '@/components/language-switch';
+import { RateDisclosure } from '@/components/rate-disclosure';
 import { serverApiClient } from '@/lib/api.server';
 import { formatPreviewDate, isPreviewToken, previewMenu } from '@/lib/preview';
 
@@ -53,7 +54,8 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
     );
   }
 
-  const menu = previewMenu(preview.snapshot, locale);
+  // The rate the owner had set when the link was made (ADR-051).
+  const menu = previewMenu(preview.snapshot, locale, preview.lbpRate);
   return (
     <ThemeProvider className="min-h-dvh bg-surface text-ink">
       <header className="flex items-center justify-between gap-3 px-4 py-3">
@@ -68,6 +70,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
         </Alert>
         <h1 className="text-display font-semibold">{menu.restaurantName}</h1>
         <p className="text-small text-muted">{tAllergens('footer')}</p>
+        <RateDisclosure disclosure={menu.rateDisclosure} />
         {menu.sections.length === 0 ? <p className="text-body">{t('empty')}</p> : null}
         {menu.sections.map((section) => (
           <section
@@ -94,7 +97,10 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
                       ) : null}
                     </div>
                     {dish.prices.length === 1 && dish.prices[0]?.label === null ? (
-                      <Price primary={dish.prices[0].amount} />
+                      <Price
+                        primary={dish.prices[0].primary}
+                        secondary={dish.prices[0].secondary}
+                      />
                     ) : null}
                   </div>
                   {dish.prices.length > 1 || dish.prices[0]?.label ? (
@@ -102,7 +108,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
                       {dish.prices.map((price) => (
                         <li key={price.label} className="flex justify-between gap-3">
                           <span>{price.label}</span>
-                          <Price primary={price.amount} />
+                          <Price primary={price.primary} secondary={price.secondary} />
                         </li>
                       ))}
                     </ul>

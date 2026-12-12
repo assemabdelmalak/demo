@@ -6,6 +6,7 @@ import { type UiLocale } from '@radd/shared/i18n';
 import { Price, ThemeProvider } from '@radd/ui';
 
 import { LanguageSwitch } from '@/components/language-switch';
+import { RateDisclosure } from '@/components/rate-disclosure';
 import { previewMenu } from '@/lib/preview';
 import { statusParts } from '@/lib/status-line';
 
@@ -18,16 +19,19 @@ export async function MenuView({
   snapshot,
   locale,
   openStatus,
+  lbpRate,
   tableLabel,
 }: {
   snapshot: MenuSnapshot;
   locale: UiLocale;
   openStatus: OpenStatus | null;
+  /** The live rate for the second price line, or null to show base prices alone (ADR-051). */
+  lbpRate: number | null;
   tableLabel?: string;
 }) {
   const t = await getTranslations('menu');
   const tAllergens = await getTranslations('allergens');
-  const menu = previewMenu(snapshot, locale);
+  const menu = previewMenu(snapshot, locale, lbpRate);
   const slug = snapshot.restaurant.slug;
   const status = statusParts(openStatus, tableLabel)
     .map((part) =>
@@ -67,6 +71,7 @@ export async function MenuView({
           </nav>
         ) : null}
         <p className="text-small text-muted">{tAllergens('footer')}</p>
+        <RateDisclosure disclosure={menu.rateDisclosure} />
         {menu.sections.map((section) => (
           <section
             key={section.id}
@@ -100,7 +105,10 @@ export async function MenuView({
                       ) : null}
                     </div>
                     {dish.prices.length === 1 && dish.prices[0]?.label === null ? (
-                      <Price primary={dish.prices[0].amount} />
+                      <Price
+                        primary={dish.prices[0].primary}
+                        secondary={dish.prices[0].secondary}
+                      />
                     ) : null}
                   </div>
                   {dish.prices.length > 1 || dish.prices[0]?.label ? (
@@ -108,7 +116,7 @@ export async function MenuView({
                       {dish.prices.map((price) => (
                         <li key={price.label} className="flex justify-between gap-3">
                           <span>{price.label}</span>
-                          <Price primary={price.amount} />
+                          <Price primary={price.primary} secondary={price.secondary} />
                         </li>
                       ))}
                     </ul>

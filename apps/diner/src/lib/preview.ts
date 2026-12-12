@@ -2,7 +2,9 @@ import {
   ALLERGEN_CODES,
   type AllergenCode,
   type AllergenStatus,
-  formatMoney,
+  type Currency,
+  formatLbpRate,
+  formatPrice,
   type Locale,
   type LocalizedText,
   type MenuSnapshotContent,
@@ -27,8 +29,11 @@ export interface PreviewDish {
   id: string;
   name: string;
   description: string | null;
-  /** One price with no label, or one per size with the size's name. */
-  prices: { label: string | null; amount: string }[];
+  /**
+   * One price with no label, or one per size with the size's name: the base currency, and the
+   * other one when the restaurant shows it and the rate is known (ADR-051).
+   */
+  prices: { label: string | null; primary: string; secondary: string | null }[];
   allergens: PreviewAllergens;
 }
 
@@ -39,10 +44,19 @@ export interface PreviewSection {
   dishes: PreviewDish[];
 }
 
+/** "Prices in USD. LBP at 89,500 per $1…" (UX §6.2), shown whenever a second price line is. */
+export interface RateDisclosure {
+  base: Currency;
+  /** LBP per $1, grouped with Western digits: "89,500". */
+  rate: string;
+}
+
 export interface PreviewMenu {
   restaurantName: string;
   timezone: string;
   sections: PreviewSection[];
+  /** Null when no second price line shows (hidden by the restaurant, or the rate unknown). */
+  rateDisclosure: RateDisclosure | null;
 }
 
 /** Whether a path segment can be a preview token at all, so a stray URL never reaches the API. */
@@ -87,14 +101,19 @@ function previewAllergens(
 }
 
 /**
- * What the Phase 2 preview page lists (a plain list; P3-T02 gives it the real layout): every
+ * What the menu and preview pages list (plain lists; P3-T02 gives them the real layout): every
  * category with its dishes in menu order, names in the reader's language, prices in the base
- * currency, and each dish's allergens in AS §4's groups.
+ * currency with the other one under them at `lbpRate` (ADR-051; null when the live rate could not
+ * be read, so only the base price shows), and each dish's allergens in AS §4's groups.
  */
-export function previewMenu(snapshot: MenuSnapshotContent, locale: Locale): PreviewMenu {
+export function previewMenu(
+  snapshot: MenuSnapshotContent,
+  locale: Locale,
+  lbpRate: number | null,
+): PreviewMenu {
   const { restaurant } = snapshot;
   const fallback = restaurant.defaultLocale;
-  const money = (minor: number) => formatMoney(minor, restaurant.currency.base, locale);
+  const money = (minor: number) => formatPrice(minor, restaurant.currency, lbpRate, locale);
   const sections = snapshot.categories.map((category) => ({
     id: category.id,
     name: pickText(category.name, locale, fallback),
@@ -106,9 +125,9 @@ export function previewMenu(snapshot: MenuSnapshotContent, locale: Locale): Prev
         item.variants.length > 0
           ? item.variants.map((variant) => ({
               label: pickText(variant.name, locale, fallback),
-              amount: money(variant.price),
+              ...money(variant.price),
             }))
-          : [{ label: null, amount: money(item.price) }];
+          : [{ label: null, ...money(item.price) }];
       return [
         {
           id: item.id,
@@ -124,7 +143,19 @@ export function previewMenu(snapshot: MenuSnapshotContent, locale: Locale): Prev
     restaurantName: pickText(restaurant.name, locale, fallback),
     timezone: restaurant.timezone,
     sections: sections.filter((section) => section.dishes.length > 0),
+    rateDisclosure: rateDisclosure(snapshot, lbpRate),
   };
+}
+
+/** The rate line for a menu, or null when it shows no second price line. */
+export function rateDisclosure(
+  snapshot: MenuSnapshotContent,
+  lbpRate: number | null,
+): RateDisclosure | null {
+  const { currency } = snapshot.restaurant;
+  return currency.showSecondary && lbpRate !== null
+    ? { base: currency.base, rate: formatLbpRate(lbpRate) }
+    : null;
 }
 
 /** A date or time as a diner reads it, in the restaurant's time zone, always in Western digits. */
@@ -145,9 +176,10 @@ export function findDish(
   snapshot: MenuSnapshotContent,
   dishId: string,
   locale: Locale,
+  lbpRate: number | null,
 ): PreviewDish | null {
   if (!Object.hasOwn(snapshot.items, dishId)) return null;
-  for (const section of previewMenu(snapshot, locale).sections) {
+  for (const section of previewMenu(snapshot, locale, lbpRate).sections) {
     const dish = section.dishes.find((candidate) => candidate.id === dishId);
     if (dish) return dish;
   }

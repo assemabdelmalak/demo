@@ -46,7 +46,11 @@ interface World {
 let world: World;
 
 /** A write as the owner, through the API, as the console would make it. */
-async function write<T>(method: 'post' | 'patch', path: string, data?: unknown): Promise<T> {
+async function write<T>(
+  method: 'post' | 'patch' | 'put',
+  path: string,
+  data?: unknown,
+): Promise<T> {
   const response = await world.api[method](`${API_URL}${path}`, {
     headers: { origin: new URL(CONSOLE_URL).origin, 'idempotency-key': randomUUID() },
     ...(data === undefined ? {} : { data }),
@@ -164,6 +168,12 @@ test.describe.serial('diner menu routes @smoke', () => {
     await expect(row).toHaveCount(1);
     await expect(row).toContainText(world.dish);
     await expect(row).toContainText('$5.00');
+    // The pounds under it at a new restaurant's 89,500 per $1, rounded to 5,000 (ADR-051):
+    // 5.00 × 89,500 = 447,500, a half step, which goes up.
+    await expect(row).toContainText(arabic ? '450,000 ل.ل.' : '450,000 LBP');
+    await expect(page.getByTestId('rate-disclosure')).toHaveText(
+      dinerText('menu.rate.usd', { rate: '89,500' }),
+    );
     await expect(page).toHaveTitle(world.name);
     await expectAccessible();
   });
@@ -183,6 +193,22 @@ test.describe.serial('diner menu routes @smoke', () => {
     await expectAccessible();
     await page.getByRole('link', { name: dinerText('menu.dish.back') }).click();
     await expect(page).toHaveURL(new RegExp(`/r/${world.slug}$`));
+  });
+
+  test('a new exchange rate reaches the menu and the dish page at once', async ({
+    page,
+  }, testInfo) => {
+    const lbp = (amount: string) =>
+      testInfo.project.name === 'mobile-ar' ? `${amount} ل.ل.` : `${amount} LBP`;
+    await write('put', `/v1/restaurants/${world.restaurantId}/exchange-rate`, { lbpRate: 100_000 });
+    await page.goto(`/t/${world.qrToken}`);
+    await expect(page.getByTestId('menu-dish')).toContainText(lbp('500,000'));
+    await expect(page.getByTestId('rate-disclosure')).toHaveText(
+      dinerText('menu.rate.usd', { rate: '100,000' }),
+    );
+    await page.goto(`/r/${world.slug}/d/${world.dishId}`);
+    await expect(page.getByRole('main')).toContainText(lbp('500,000'));
+    await expect(page.getByTestId('rate-disclosure')).toBeVisible();
   });
 
   test('every control is a 44 px tap target at 360 px (UX §9)', async ({ page }) => {

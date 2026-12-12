@@ -1,7 +1,7 @@
 import { cache } from 'react';
 
 import { publicMenuApiClient, serverApiClient } from '@/lib/api.server';
-import { loadSnapshot, resolveRestaurant, resolveTable } from '@/lib/menu-loader';
+import { loadLiveRate, loadSnapshot, resolveRestaurant, resolveTable } from '@/lib/menu-loader';
 
 /**
  * The menu reads of one page request, each made once however many times the page and its
@@ -18,6 +18,10 @@ export const getRestaurant = cache(async (slug: string) =>
 
 export const getSnapshot = cache((restaurantId: string, version: number) =>
   loadSnapshot(publicMenuApiClient(), restaurantId, version),
+);
+
+export const getLiveRate = cache(async (restaurantId: string) =>
+  loadLiveRate(await serverApiClient(), restaurantId),
 );
 
 /** The menu changed twice while loading; the error page asks the diner to try again. */

@@ -19,7 +19,7 @@ const snapshot = {
     name: { en: 'Beit Radd', ar: 'بيت رد' },
     defaultLocale: 'en',
     timezone: 'Asia/Beirut',
-    currency: { base: 'USD' },
+    currency: { base: 'USD', showSecondary: true, rounding: { step: 5000, mode: 'nearest' } },
   },
   categories: [
     { id: CAT, name: { en: 'Mezze', ar: 'مازة' }, description: null, itemIds: [SALAD, GRILL] },
@@ -54,7 +54,7 @@ const snapshot = {
 
 describe('previewMenu', () => {
   it('lists categories and dishes in menu order, in the reader language with a fallback', () => {
-    const menu = previewMenu(snapshot, 'ar');
+    const menu = previewMenu(snapshot, 'ar', null);
     expect(menu.restaurantName).toBe('بيت رد');
     expect(menu.sections.map((section) => section.name)).toEqual(['مازة']);
     expect(menu.sections[0]?.dishes.map((dish) => dish.name)).toEqual(['فتوش', 'Shish taouk']);
@@ -62,20 +62,47 @@ describe('previewMenu', () => {
   });
 
   it('leaves out a category with no dish to show', () => {
-    expect(previewMenu(snapshot, 'en').sections).toHaveLength(1);
+    expect(previewMenu(snapshot, 'en', null).sections).toHaveLength(1);
   });
 
   it('shows one price, or one per size with its name', () => {
-    const [salad, grill] = previewMenu(snapshot, 'en').sections[0]?.dishes ?? [];
-    expect(salad?.prices).toEqual([{ label: null, amount: '$6.50' }]);
+    const [salad, grill] = previewMenu(snapshot, 'en', null).sections[0]?.dishes ?? [];
+    expect(salad?.prices).toEqual([{ label: null, primary: '$6.50', secondary: null }]);
     expect(grill?.prices).toEqual([
-      { label: 'Small', amount: '$9.00' },
-      { label: 'Large', amount: '$14.00' },
+      { label: 'Small', primary: '$9.00', secondary: null },
+      { label: 'Large', primary: '$14.00', secondary: null },
     ]);
   });
 
+  it('adds the pounds under each price at the live rate, rounded to the step (ADR-051)', () => {
+    const [salad, grill] = previewMenu(snapshot, 'ar', 89_500).sections[0]?.dishes ?? [];
+    expect(salad?.prices).toEqual([{ label: null, primary: '$6.50', secondary: '580,000 ل.ل.' }]);
+    expect(grill?.prices.map((price) => price.secondary)).toEqual([
+      '805,000 ل.ل.',
+      '1,255,000 ل.ل.',
+    ]);
+    expect(previewMenu(snapshot, 'en', 89_500).rateDisclosure).toEqual({
+      base: 'USD',
+      rate: '89,500',
+    });
+  });
+
+  it('shows the base price alone, with no rate line, when hidden or the rate is unknown', () => {
+    expect(previewMenu(snapshot, 'en', null).rateDisclosure).toBeNull();
+    const hidden = {
+      ...snapshot,
+      restaurant: {
+        ...snapshot.restaurant,
+        currency: { ...snapshot.restaurant.currency, showSecondary: false },
+      },
+    } as MenuSnapshotContent;
+    const menu = previewMenu(hidden, 'en', 89_500);
+    expect(menu.rateDisclosure).toBeNull();
+    expect(menu.sections[0]?.dishes[0]?.prices[0]?.secondary).toBeNull();
+  });
+
   it('groups confirmed allergens as ALLERGEN_SAFETY §4 orders them', () => {
-    const salad = previewMenu(snapshot, 'en').sections[0]?.dishes[0];
+    const salad = previewMenu(snapshot, 'en', null).sections[0]?.dishes[0];
     if (salad?.allergens.kind !== 'confirmed') throw new Error('expected confirmed allergens');
     expect(salad.allergens.groups.map((group) => group.status)).toEqual([
       'contains',
@@ -89,7 +116,7 @@ describe('previewMenu', () => {
   });
 
   it('treats a dish with no confirmation as never confirmed, whatever its statuses say', () => {
-    const grill = previewMenu(snapshot, 'en').sections[0]?.dishes[1];
+    const grill = previewMenu(snapshot, 'en', null).sections[0]?.dishes[1];
     expect(grill?.allergens).toEqual({ kind: 'never' });
   });
 });

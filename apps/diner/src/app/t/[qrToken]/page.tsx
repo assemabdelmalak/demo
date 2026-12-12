@@ -6,7 +6,7 @@ import { type UiLocale } from '@radd/shared/i18n';
 
 import { MenuMessage } from '@/components/menu-message';
 import { MenuView } from '@/components/menu-view';
-import { getSnapshot, getTable, MenuRetryError } from '@/lib/menu-data.server';
+import { getLiveRate, getSnapshot, getTable, MenuRetryError } from '@/lib/menu-data.server';
 import { pickText } from '@/lib/preview';
 
 /** Read on every visit: the table, the open status and the current version (ADR-049). */
@@ -35,7 +35,10 @@ export default async function TablePage({ params }: Props) {
     return <MenuMessage title={t('title')} body={t('body')} testId="menu-unavailable" />;
   }
   const { restaurant, menuVersion, openStatus } = table.value;
-  const loaded = await getSnapshot(restaurant.id, menuVersion);
+  const [loaded, lbpRate] = await Promise.all([
+    getSnapshot(restaurant.id, menuVersion),
+    getLiveRate(restaurant.id),
+  ]);
   if (loaded.kind === 'retry') throw new MenuRetryError();
   if (loaded.kind === 'unavailable') {
     const t = await getTranslations('menu.unavailable');
@@ -46,6 +49,7 @@ export default async function TablePage({ params }: Props) {
       snapshot={loaded.snapshot}
       locale={(await getLocale()) as UiLocale}
       openStatus={openStatus}
+      lbpRate={lbpRate}
       tableLabel={table.value.table.label}
     />
   );

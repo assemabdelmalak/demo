@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '@radd/api-client';
 import { buildMenuSnapshot, menuCache, versionedSnapshot } from '@radd/shared';
 
-import { loadSnapshot, resolveRestaurant, resolveTable } from './menu-loader';
+import { loadLiveRate, loadSnapshot, resolveRestaurant, resolveTable } from './menu-loader';
 
 const RID = '0199f2a4-5b6c-7d8e-9f01-000000000900';
 const TABLE = '0199f2a4-5b6c-7d8e-9f01-000000000901';
@@ -178,5 +178,42 @@ describe('loadSnapshot', () => {
   it('refuses an answer that is not a menu', async () => {
     const { api } = fakeApi({ [version(3)]: () => Response.json({ schema: 99 }) });
     await expect(loadSnapshot(api, RID, 3)).rejects.toThrow();
+  });
+});
+
+describe('loadLiveRate', () => {
+  const path = `/v1/public/restaurants/${RID}/availability`;
+  const answer = (lbpRate: number) => ({
+    version: 3,
+    unavailableItemIds: [],
+    unavailableOptionIds: [],
+    closedCategoryIds: [],
+    closedItemIds: [],
+    lbpRate,
+    at: '2026-12-12T08:00:00.000Z',
+  });
+
+  it('reads the live rate from the availability answer, fresh on every visit', async () => {
+    const { api, requests } = fakeApi({ [path]: () => Response.json(answer(90_000)) });
+    expect(await loadLiveRate(api, RID)).toBe(90_000);
+    expect(requests[0]?.cache).toBe('no-store');
+  });
+
+  it('gives no rate, never a guess, when the answer is missing or not an answer', async () => {
+    expect(await loadLiveRate(fakeApi({ [path]: () => problem(404, 'NOT_FOUND') }).api, RID)).toBe(
+      null,
+    );
+    expect(
+      await loadLiveRate(fakeApi({ [path]: () => Response.json({ lbpRate: 1.5 }) }).api, RID),
+    ).toBe(null);
+    expect(await loadLiveRate(fakeApi({}).api, RID)).toBeNull();
+  });
+
+  it('gives no rate when the API cannot be reached', async () => {
+    const api = createApiClient({
+      baseUrl: 'http://api.test',
+      fetch: () => Promise.reject(new Error('connection refused')),
+    });
+    expect(await loadLiveRate(api, RID)).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { getLocale } from 'next-intl/server';
 import { type UiLocale } from '@radd/shared/i18n';
 
 import { MenuView } from '@/components/menu-view';
-import { getRestaurant, getSnapshot, MenuRetryError } from '@/lib/menu-data.server';
+import { getLiveRate, getRestaurant, getSnapshot, MenuRetryError } from '@/lib/menu-data.server';
 import { pickText } from '@/lib/preview';
 
 /** Read on every visit: the open status and the current version (ADR-049). */
@@ -28,7 +28,10 @@ export default async function RestaurantPage({ params }: Props) {
   const found = await getRestaurant(slug);
   if (found.kind !== 'ok') notFound();
   const { restaurant, menuVersion, openStatus } = found.value;
-  const loaded = await getSnapshot(restaurant.id, menuVersion);
+  const [loaded, lbpRate] = await Promise.all([
+    getSnapshot(restaurant.id, menuVersion),
+    getLiveRate(restaurant.id),
+  ]);
   if (loaded.kind === 'retry') throw new MenuRetryError();
   if (loaded.kind === 'unavailable') notFound();
   return (
@@ -36,6 +39,7 @@ export default async function RestaurantPage({ params }: Props) {
       snapshot={loaded.snapshot}
       locale={(await getLocale()) as UiLocale}
       openStatus={openStatus}
+      lbpRate={lbpRate}
     />
   );
 }

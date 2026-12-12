@@ -8,8 +8,9 @@ import { Price, ThemeProvider } from '@radd/ui';
 
 import { DishAllergens } from '@/components/dish-allergens';
 import { LanguageSwitch } from '@/components/language-switch';
-import { getRestaurant, getSnapshot, MenuRetryError } from '@/lib/menu-data.server';
-import { findDish, pickText } from '@/lib/preview';
+import { RateDisclosure } from '@/components/rate-disclosure';
+import { getLiveRate, getRestaurant, getSnapshot, MenuRetryError } from '@/lib/menu-data.server';
+import { findDish, pickText, rateDisclosure } from '@/lib/preview';
 
 /** Read on every visit, like the menu it belongs to (ADR-049). */
 export const dynamic = 'force-dynamic';
@@ -21,13 +22,17 @@ async function load(slug: string, dishId: string, locale: UiLocale) {
   const found = await getRestaurant(slug);
   if (found.kind !== 'ok') return null;
   const { restaurant, menuVersion } = found.value;
-  const loaded = await getSnapshot(restaurant.id, menuVersion);
+  const [loaded, lbpRate] = await Promise.all([
+    getSnapshot(restaurant.id, menuVersion),
+    getLiveRate(restaurant.id),
+  ]);
   if (loaded.kind === 'retry') throw new MenuRetryError();
   if (loaded.kind === 'unavailable') return null;
-  const dish = findDish(loaded.snapshot, dishId, locale);
+  const dish = findDish(loaded.snapshot, dishId, locale, lbpRate);
   if (!dish) return null;
   return {
     dish,
+    disclosure: rateDisclosure(loaded.snapshot, lbpRate),
     restaurantName: pickText(restaurant.name, locale, restaurant.defaultLocale),
     timeZone: restaurant.timezone,
   };
@@ -50,7 +55,7 @@ export default async function DishPage({ params }: Props) {
   const tAllergens = await getTranslations('allergens');
   const page = await load(slug, dishId, locale);
   if (!page) notFound();
-  const { dish, restaurantName, timeZone } = page;
+  const { dish, disclosure, restaurantName, timeZone } = page;
   const single = dish.prices.length === 1 && dish.prices[0]?.label === null ? dish.prices[0] : null;
 
   return (
@@ -67,7 +72,7 @@ export default async function DishPage({ params }: Props) {
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pb-10 pt-2">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-title font-semibold">{dish.name}</h1>
-          {single ? <Price primary={single.amount} /> : null}
+          {single ? <Price primary={single.primary} secondary={single.secondary} /> : null}
         </div>
         {dish.description ? <p className="text-body text-muted">{dish.description}</p> : null}
         {single ? null : (
@@ -79,7 +84,7 @@ export default async function DishPage({ params }: Props) {
               {dish.prices.map((price) => (
                 <li key={price.label} className="flex justify-between gap-3">
                   <span>{price.label}</span>
-                  <Price primary={price.amount} />
+                  <Price primary={price.primary} secondary={price.secondary} />
                 </li>
               ))}
             </ul>
@@ -92,6 +97,7 @@ export default async function DishPage({ params }: Props) {
           timeZone={timeZone}
         />
         <p className="text-small text-muted">{tAllergens('footer')}</p>
+        <RateDisclosure disclosure={disclosure} />
       </main>
     </ThemeProvider>
   );

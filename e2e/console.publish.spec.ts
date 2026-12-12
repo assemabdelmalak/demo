@@ -173,6 +173,14 @@ test.describe('publish and preview @smoke', () => {
     await expect(page.getByTestId('preview-banner')).toContainText(dinerText('preview.banner'));
     await expect(page.getByRole('heading', { name: dish })).toBeVisible();
     await expect(page.getByTestId('preview-dish')).toContainText('$6.00');
+    // The pounds under it at the rate the link was made with: a new restaurant's 89,500,
+    // rounded to 5,000 (6.00 × 89,500 = 537,000 → 535,000; ADR-051).
+    await expect(page.getByTestId('preview-dish')).toContainText(
+      localeOf() === 'ar' ? '535,000 ل.ل.' : '535,000 LBP',
+    );
+    await expect(page.getByTestId('rate-disclosure')).toHaveText(
+      dinerText('menu.rate.usd').replace('{rate}', '89,500'),
+    );
     await expect(page.getByTestId('dish-allergens')).toContainText(dinerText('allergens.never'));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
