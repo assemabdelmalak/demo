@@ -2,7 +2,13 @@ import { z } from 'zod';
 
 import { allergenConfirmationStands } from '../allergens.js';
 import { IMAGE_VARIANT_FORMATS } from '../dto/assets.js';
-import { LBP_ROUNDING_MODES, localizedTextViewSchema } from '../dto/restaurants.js';
+import {
+  DEFAULT_MENU_LAYOUT,
+  LBP_ROUNDING_MODES,
+  localizedTextViewSchema,
+  MENU_LAYOUTS,
+  type MenuLayout,
+} from '../dto/restaurants.js';
 import { nullableText } from '../dto/view.js';
 import {
   ALLERGEN_CODES,
@@ -62,6 +68,13 @@ export const snapshotRestaurantSchema = z.object({
   logo: snapshotImageSchema.nullable(),
   cover: snapshotImageSchema.nullable(),
   theme: restaurantThemeSchema,
+  /**
+   * One category at a time (`category`) or every category on one page (ADR-050). Written only
+   * for `category`: a snapshot without it, like every version published before P3-T02.a, means
+   * `list`. Read it with `snapshotMenuLayout`. Leaving the default out keeps the content, and so
+   * the hash, of a `list` restaurant what it was, so no restaurant shows a change to publish.
+   */
+  menuLayout: z.enum(MENU_LAYOUTS).optional(),
   timezone: z.string(),
   locales: z.array(z.enum(LOCALES)),
   defaultLocale: z.enum(LOCALES),
@@ -158,6 +171,11 @@ export const menuSnapshotSchema = menuSnapshotContentSchema.extend({
 });
 export type MenuSnapshot = z.infer<typeof menuSnapshotSchema>;
 export type SnapshotItem = MenuSnapshot['items'][string];
+
+/** The published layout; a snapshot that does not say is `list` (ADR-050). */
+export function snapshotMenuLayout(content: Pick<MenuSnapshotContent, 'restaurant'>): MenuLayout {
+  return content.restaurant.menuLayout ?? DEFAULT_MENU_LAYOUT;
+}
 export type SnapshotModifierGroup = MenuSnapshot['modifierGroups'][string];
 
 // ── The draft, as the database loader hands it over ────────────────────────────────────────
@@ -225,6 +243,8 @@ export interface SnapshotDraft {
     logo: SnapshotImage | null;
     cover: SnapshotImage | null;
     theme: RestaurantTheme;
+    /** As stored; anything but `category` publishes as the default, `list`. */
+    menuLayout: string;
     timezone: string;
     enabledLocales: readonly Locale[];
     defaultLocale: Locale;
@@ -425,6 +445,7 @@ export function buildMenuSnapshot(draft: SnapshotDraft): MenuSnapshotContent {
       logo: restaurant.logo,
       cover: restaurant.cover,
       theme: restaurant.theme,
+      ...(restaurant.menuLayout === 'category' ? { menuLayout: 'category' as const } : {}),
       timezone: restaurant.timezone,
       locales: [...restaurant.enabledLocales],
       defaultLocale: restaurant.defaultLocale,

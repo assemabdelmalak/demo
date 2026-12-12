@@ -4,7 +4,7 @@ import { RESTAURANT_STATUSES } from '../enums.js';
 import { type SnapshotDiff } from '../menu/diff.js';
 import { menuSnapshotContentSchema } from '../menu/snapshot.js';
 import { type SnapshotStats } from '../menu/stats.js';
-import { localizedTextViewSchema } from './restaurants.js';
+import { localizedTextViewSchema, MENU_LAYOUTS } from './restaurants.js';
 
 // Publishing the menu (P2-T08, ADR-041). The snapshot itself is `menuSnapshotSchema`.
 
@@ -20,6 +20,11 @@ export const snapshotStatsSchema = z.object({
 const dishRef = z.object({ id: z.uuid(), name: localizedTextViewSchema });
 
 export const snapshotDiffSchema = z.object({
+  /** A new menu layout (ADR-050); null when it stays the same, and before the first publish. */
+  layout: z
+    .object({ from: z.enum(MENU_LAYOUTS), to: z.enum(MENU_LAYOUTS) })
+    .meta({ description: 'Null when the layout stays the same' })
+    .nullable(),
   added: z.array(dishRef),
   removed: z.array(dishRef),
   priceChanges: z.array(

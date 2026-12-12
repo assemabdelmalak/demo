@@ -13,6 +13,7 @@ import {
   type SnapshotDraftGroup,
   type SnapshotDraftItem,
   snapshotItemsInOrder,
+  snapshotMenuLayout,
   versionedSnapshot,
 } from './snapshot.js';
 import { snapshotStats } from './stats.js';
@@ -124,6 +125,7 @@ function draft(overrides: Partial<SnapshotDraft> = {}): SnapshotDraft {
       logo: null,
       cover: null,
       theme: { preset: 'zaatar' },
+      menuLayout: 'list',
       timezone: 'Asia/Beirut',
       enabledLocales: ['en', 'ar'],
       defaultLocale: 'en',
@@ -286,6 +288,45 @@ describe('the snapshot builder', () => {
   });
 });
 
+describe('the menu layout in the snapshot (ADR-050)', () => {
+  const withLayout = (menuLayout: string) => {
+    const base = draft();
+    return buildMenuSnapshot({ ...base, restaurant: { ...base.restaurant, menuLayout } });
+  };
+
+  it('leaves the default out, so a one-list menu publishes exactly what it did before', () => {
+    const list = withLayout('list');
+    expect('menuLayout' in list.restaurant).toBe(false);
+    expect(snapshotMenuLayout(list)).toBe('list');
+  });
+
+  it('publishes one category at a time when the owner chose it', () => {
+    const category = withLayout('category');
+    expect(category.restaurant.menuLayout).toBe('category');
+    expect(snapshotMenuLayout(category)).toBe('category');
+    expect(menuSnapshotContentSchema.parse(category)).toEqual(category);
+  });
+
+  it('publishes anything it does not know as one list', () => {
+    expect(snapshotMenuLayout(withLayout('carousel'))).toBe('list');
+  });
+
+  it('reads a version stored before the setting existed as one list', () => {
+    const stored = JSON.parse(
+      JSON.stringify(versionedSnapshot(buildMenuSnapshot(draft()), 1, CONFIRMED_AT)),
+    ) as Record<string, unknown>;
+    const parsed = menuSnapshotSchema.parse(stored);
+    expect(parsed.restaurant.menuLayout).toBeUndefined();
+    expect(snapshotMenuLayout(parsed)).toBe('list');
+  });
+
+  it('refuses a stored layout it does not know', () => {
+    const stored = versionedSnapshot(withLayout('category'), 2, CONFIRMED_AT);
+    const bad = { ...stored, restaurant: { ...stored.restaurant, menuLayout: 'carousel' } };
+    expect(menuSnapshotSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
 describe('the AI context (AI §B4)', () => {
   const context = buildAiContext(buildMenuSnapshot(draft()));
 
@@ -374,8 +415,21 @@ describe('the diff between versions', () => {
     ]);
   });
 
+  it('names a new menu layout, both ways, and nothing on the first publish', () => {
+    const base = draft();
+    const category = buildMenuSnapshot({
+      ...base,
+      restaurant: { ...base.restaurant, menuLayout: 'category' },
+    });
+    expect(diffSnapshots(v1, category).layout).toEqual({ from: 'list', to: 'category' });
+    expect(diffSnapshots(category, v1).layout).toEqual({ from: 'category', to: 'list' });
+    expect(diffSnapshots(category, category).layout).toBeNull();
+    expect(diffSnapshots(null, category).layout).toBeNull();
+  });
+
   it('is empty when nothing a diner sees changed', () => {
     expect(diffSnapshots(v1, buildMenuSnapshot(draft()))).toEqual({
+      layout: null,
       added: [],
       removed: [],
       priceChanges: [],

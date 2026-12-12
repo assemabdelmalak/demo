@@ -22,6 +22,7 @@ const content = buildMenuSnapshot({
     logo: null,
     cover: null,
     theme: { preset: 'zaatar' },
+    menuLayout: 'list',
     timezone: 'Asia/Beirut',
     enabledLocales: ['en', 'ar'],
     defaultLocale: 'en',

@@ -27,6 +27,7 @@ describe('updateRestaurantSchema (ADR-037)', () => {
       { taxRateBps: 1_100, serviceChargeBps: 1_000, lbpRoundingStep: 5_000 },
       { orderingMode: 'diner_with_approval', lockNewJoinersDefault: true },
       { theme: { preset: 'sumac', primaryColor: '#AA3355' } },
+      { menuLayout: 'category' },
       { openingHours: [{ day: 5, open: '18:00', close: '02:00' }] },
       { timezone: 'Asia/Beirut' },
     ]) {
@@ -60,6 +61,12 @@ describe('updateRestaurantSchema (ADR-037)', () => {
     ]) {
       expect(ok(patch), JSON.stringify(patch)).toBe(false);
     }
+  });
+
+  it('takes one of the two menu layouts, never null (ADR-050)', () => {
+    expect(ok({ menuLayout: 'list' })).toBe(true);
+    expect(ok({ menuLayout: 'category' })).toBe(true);
+    for (const menuLayout of [null, '', 'tabs', 'LIST']) expect(ok({ menuLayout })).toBe(false);
   });
 
   it('allows only the LBP rounding steps 0, 1000, 5000 and 10000', () => {
