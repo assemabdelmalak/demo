@@ -38,6 +38,7 @@ import { OrganizationsModule } from './organizations/organizations.module';
 import { OutboxModule } from './outbox/outbox.module';
 import { PublicModule } from './public/public.module';
 import { QueuesModule } from './queues/queues.module';
+import { RealtimeModule } from './realtime/realtime.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { StaffModule, type StaffModuleOptions } from './staff/staff.module';
 import { StorageModule } from './storage/storage.module';
@@ -141,6 +142,7 @@ export class AppModule {
         StaffModule.register(options.staff),
         AdminModule,
         HealthModule,
+        RealtimeModule,
         ...(options.imports ?? []),
       ],
       providers: [
