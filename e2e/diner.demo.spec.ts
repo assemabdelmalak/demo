@@ -23,7 +23,12 @@ const TREE_NUTS = { en: 'Tree nuts', ar: 'المكسّرات' } as const;
 const pick = (text: { en: string; ar: string }) => text[localeOf()];
 
 async function settle(page: Page): Promise<void> {
-  await page.waitForLoadState('networkidle');
+  // Not 'networkidle': the live menu keeps a connection open (ADR-053), so the network never
+  // goes quiet. Wait for the fonts and every photo the page has started instead.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() =>
+    Array.from(document.images).every((image) => image.loading === 'lazy' || image.complete),
+  );
   // Let the sheet's slide (220 ms) finish so the picture shows where it stops.
   await page.waitForTimeout(400);
 }
