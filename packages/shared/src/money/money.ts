@@ -5,7 +5,7 @@ import { type Locale } from '../i18n.js';
  * Money as integers in minor units (CLAUDE §3.2): USD cents, whole Lebanese pounds. Owners type
  * prices as text, possibly on an Arabic keyboard; `parseMoney` turns that text into minor units
  * with string and integer arithmetic only, and `formatMoney` shows minor units again. No float
- * ever holds an amount. P3-T03 adds `toSecondary` and `roundStep` here (ADR-038).
+ * ever holds an amount. Conversion between the two currencies is in `exchange.ts` (ADR-051).
  */
 
 /** Digits after the decimal point in each currency. LBP has none in practice. */
@@ -159,4 +159,13 @@ export function formatMoney(minor: number, currency: Currency, locale: Locale): 
 export function moneyInputValue(minor: number, currency: Currency): string {
   const { whole, fraction } = minorParts(minor, currency);
   return `${minor < 0 ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`;
+}
+
+/**
+ * An exchange rate (LBP per $1) as the rate disclosure shows it: grouped, Western digits, no
+ * symbol, in every language (ADR-051): 89500 → "89,500".
+ */
+export function formatLbpRate(rate: number): string {
+  if (!Number.isSafeInteger(rate) || rate < 1) throw new RangeError(`Not a rate: ${String(rate)}`);
+  return grouped(String(rate));
 }
