@@ -284,7 +284,11 @@ Every diner screen is checked in en and ar at 360 px, keyboard only, with axe.
   switch, sticky tabs with scroll-spy, both layouts, dish rows (name, two-line description, tag
   icons, price block, thumbnail), the unavailable state, the footer with the rate disclosure and
   links; theming with the Rooftop dark preset; the Preview page moves to these components. May
-  split into header and tabs, then rows and footer, if it grows past a session.
+  split into header and tabs, then rows and footer, if it grows past a session. *(Split on
+  2026-12-12: P3-T02.b built the header, status line, language switch, tabs with scroll-spy,
+  both layouts, theme and images; **P3-T02.c** does the dish rows, the unavailable state, the
+  footer, the Preview on these components, the restaurant's default language, the visual
+  snapshots and the CLS check.)*
   - Tests: unit `isOpenNow` (past midnight, the restaurant's timezone, a day off); Playwright
     visual snapshots of both layouts in ar and en at 360 px (the reference pictures are made on
     CI's Linux machine, where the browser runs); CLS < 0.05 on font and image load; axe.

@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03 and P3-T02.a done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a and P3-T02.b done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -71,7 +71,8 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T01.b Diner routes | ✅ CI green ([CI 265](https://github.com/assemabdelmalak/demo/actions/runs/48905907379), [Docker 219](https://github.com/assemabdelmalak/demo/actions/runs/48905907421), [Lighthouse 68](https://github.com/assemabdelmalak/demo/actions/runs/48904361458)) | Done 2026-12-12, see §12; ADR-049 (P3-T01.b section); no migration |
 | P3-T03 Money formatting | ✅ CI green ([CI 268](https://github.com/assemabdelmalak/demo/actions/runs/48909420686), [Docker 223](https://github.com/assemabdelmalak/demo/actions/runs/48909420691), [Lighthouse 69](https://github.com/assemabdelmalak/demo/actions/runs/48909420690)) | Done 2026-12-12, see §12; ADR-051; no migration |
 | P3-T02.a The owner's layout setting | ✅ CI green ([CI 272](https://github.com/assemabdelmalak/demo/actions/runs/48912901066), [Docker 227](https://github.com/assemabdelmalak/demo/actions/runs/48912901265), [Lighthouse 71](https://github.com/assemabdelmalak/demo/actions/runs/48912901081)) | Done 2026-12-12, see §12; ADR-050 (setting part); migration `0014` |
-| P3-T02.b The diner's menu page | ⬜ next | Both layouts, the full menu page on `MenuView`, footer |
+| P3-T02.b The menu page: header, tabs, both layouts, theme | ✅ CI green ([CI 280](https://github.com/assemabdelmalak/demo/actions/runs/48921814087), [Docker 235](https://github.com/assemabdelmalak/demo/actions/runs/48921814089), [Lighthouse 75](https://github.com/assemabdelmalak/demo/actions/runs/48921814110)) | Done 2026-12-12, see §12; ADR-050 (P3-T02.b section); no migration. Split: the rest is P3-T02.c |
+| P3-T02.c The menu page: dish rows, unavailable state, footer, Preview | ⬜ next | See §3 |
 | P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
@@ -124,11 +125,12 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T02.a):** lint, typecheck, format and build pass. Unit
-tests: 1609 (shared 871, console 299, api 129, ui 86, config 67, diner 57, worker 48, db 37,
+**Last verified numbers (2026-12-12, P3-T02.b):** lint, typecheck, format and build pass. Unit
+tests: 1631 (shared 871, console 299, api 129, ui 86, diner 79, config 67, worker 48, db 37,
 mail 10, storage 3, api-client 2). Integration: api 274, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 106 passed in CI
-(not runnable in the agent's container). No new dependency; migration `0014`. CI, Docker and
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 116 in CI (115 passed, 1 passed on retry)
+(not runnable in the agent's container: no browser can be downloaded). One new diner dependency,
+thumbhash 0.1.1 (approved with the plan); no migration (the last is `0014`). CI, Docker and
 Lighthouse green on the code head.
 
 ---
@@ -138,16 +140,47 @@ Lighthouse green on the code head.
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T02.b The diner's menu page.** Details in the plan's task list
-   (`docs/plans/phase-03-plan.md`, "P3‑T02", `.b`) and ADR-050: both layouts (one list, and one
-   category at a time with the category in the address), the full menu page built on `MenuView`,
-   the real footer. Notes from P3-T02.a:
-   - Read the layout with `snapshotMenuLayout(snapshot)` (`@radd/shared`), never
-     `snapshot.restaurant.menuLayout` directly: the field is only in the snapshot when it is
-     `category`, so old snapshots and every one-list restaurant read as `list`.
-   - The owner's preview should show the draft's layout (the preview snapshot already carries it).
-   - Beit Tayta's seed is `list`; the browser tests for the category layout need a restaurant
-     switched to `category` through `PATCH /v1/restaurants/{rid}` and a publish.
+1. **P3-T02.c The menu page: dish rows, unavailable state, footer, Preview.** The rest of the plan's
+   P3‑T02 `.b` (`docs/plans/phase-03-plan.md`) after the split of 2026-12-12, and ADR-050:
+   - **Dish rows** (UX §6.2): name (600), two-line description (`line-clamp-2`, `muted`), tag
+     icons (vegan leaf, chilli × spice, star for chef's pick), the price block at the end edge, the
+     84 × 84 thumbnail at the end edge (`MenuPicture` with the 320 w variant, `rounded-[12px]`,
+     lazy after the first 6; no empty box without a photo). Keep the dish name a link to
+     `/r/{slug}/d/{dishId}` (the sheet is P3‑T04) and the `menu-dish` test id.
+   - **The unavailable state:** read the live availability answer (`GET /v1/public/restaurants/{id}/availability`,
+     already fetched for the rate by `getLiveRate`; widen it to return the whole answer): sold-out
+     dishes stay in place at 50 % opacity with the chip "Not available today"; a category closed by
+     its schedule shows its hours instead of its dishes (ADR-050). In one category at a time, the
+     first *open* category opens.
+   - **The footer:** the allergen notice, `RateDisclosure` (move it out of the top of the page), an
+     allergen-notice link and a privacy link (the privacy page is a draft for the owner, plan
+     default 6; link to a placeholder if it does not exist yet), "Powered by Radd".
+   - **The Preview** (`/preview/[token]`) moves onto `MenuHeader`, `CategoryTabs` and the rows, with
+     its banner and the draft's layout (`snapshotMenuLayout(preview.snapshot)`; the preview's
+     `?c=` needs the page's path). The preview's per-dish allergen lists (AS §4) must survive:
+     keep `DishAllergens` under each row on the preview until P3‑T04 brings the sheet.
+   - **The restaurant's default language** (`resolveUiLocale`'s `restaurantDefault`, ADR-009) is
+     still not applied: `i18n/request.ts` resolves the locale before the page knows the
+     restaurant. One way: the proxy cannot know it either, so a page could pass it with
+     next-intl's `setRequestLocale` plus a `locale` argument everywhere; check next-intl 4.14's
+     docs for a request-scoped override before choosing. If it does not fit, give it its own task.
+   - **Tests:** Playwright visual snapshots of both layouts in ar and en at 360 px (reference
+     pictures must be made on CI's Linux machine: commit them from a CI run's artifact or add an
+     update job), CLS < 0.05 on font and image load (a restaurant with a cover and dish photos:
+     upload through the API as `e2e/console.uploads.spec.ts` does), axe.
+   Notes from P3-T02.b:
+   - The page column is `max-w-md`; the tabs must stay a **direct child** of it or `sticky` stops
+     at the end of their parent. `html` has `scroll-padding-top: 4rem` for the 45 px tabs
+     (`globals.css`), so do not call `scrollIntoView` on anything inside the sticky row: it moves
+     the page too. Category tabs have `prefetch={false}`.
+   - Keep new diner browser tests light on page loads: in CI every diner page's API calls share
+     one anonymous rate limit (§10, P3-T02.b).
+   - `languageOptions(restaurant.locales, locale)` decides the switch; with one language there is
+     none, so tests that click the switch need a restaurant with both languages enabled.
+   - `e2e/diner.layout.spec.ts` builds a three-category Rooftop restaurant and switches it to one
+     category at a time halfway (its tests run in order). `e2e/diner-helpers.ts` has `dinerText`.
+   - Beit Tayta's seed has no logo or cover, so the header pictures are only checked by unit tests
+     until a test uploads one.
 2. Then, one per session, in the plan's order:
    P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
@@ -157,15 +190,13 @@ are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
      lbpRate)` already does it. The rate comes from `getLiveRate(restaurantId)`
      (`apps/diner/src/lib/menu-data.server.ts`, the availability answer) or, on the preview, from
      the preview answer's `lbpRate`. Null means "show base prices alone".
-   - **P3-T02.b** moves `RateDisclosure` (`apps/diner/src/components/rate-disclosure.tsx`) into
+   - **P3-T02.c** moves `RateDisclosure` (`apps/diner/src/components/rate-disclosure.tsx`) into
      the real footer. **P3-T04** (dish sheet, option prices) can pass negative option deltas to
      `formatPrice`; rounding stays monotonic below zero. **P3-T09** keeps the rate current on an
      open page (the `restaurant.settings_changed` event carries the new `lbpRate`).
    Notes from P3-T01.b for those tasks:
-   - **P3-T02.b** builds the full menu page on top of `MenuView` (`apps/diner/src/components/`),
-     which today shows the name, the status line, category chips, dish rows and the allergen
-     footer, with the saved preset only. It should also apply the restaurant's default language
-     (`resolveUiLocale`'s `restaurantDefault`), which the pages do not pass yet.
+   - ~~P3-T02.b builds the full menu page on `MenuView`~~ (header, tabs, layouts and theme done;
+     the rows, footer and default language are P3-T02.c, above).
    - Segment not-found pages (`/t`, `/r`, the dish page) render only in the browser: Next sends an
      empty body for a thrown `notFound()` (§10). If an error page must work without JavaScript,
      render it inline in the page instead (the preview's "ended" state does this).
@@ -215,8 +246,8 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
-  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b, P3-T03 and P3-T02.a and is the current copy of this
-  file; start from it.
+  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b, P3-T03, P3-T02.a and P3-T02.b and is the
+  current copy of this file; start from it.
 
 ## 5. Start of every session (2 minutes)
 
@@ -395,6 +426,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Menu editor: categories and kitchen stations | rules and schedule `packages/shared/src/menu/`, DTOs `packages/shared/src/dto/menu.ts`; `packages/db/src/repositories/menu-categories.ts`, `kitchen-stations.ts`; `apps/api/src/menu/*`; console page `apps/console/src/app/(owner)/r/[rid]/menu/page.tsx`, components `apps/console/src/components/menu/`, form logic `apps/console/src/lib/menu-categories.ts`; tests `apps/api/test/menu.int.test.ts`, `e2e/console.menu.spec.ts` |
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
 | Menu layout setting (ADR-050) | column `restaurants.menu_layout` (migration `0014_menu_layout.sql`); `MENU_LAYOUTS`, `restaurantMenuLayoutSettingsSchema` in `packages/shared/src/dto/restaurants.ts`; snapshot field and `snapshotMenuLayout` in `packages/shared/src/menu/snapshot.ts`, diff `layout` in `diff.ts`; console `components/settings/menu-layout-section.tsx` and the line in `components/publish/publish-dialog.tsx`; tests `apps/api/test/restaurants.int.test.ts`, `apps/api/test/publish.int.test.ts`, `e2e/console.settings.spec.ts` |
+| Diner menu page (ADR-050, P3-T02.b) | `apps/diner/src/components/menu-view.tsx` (the page), `menu-header.tsx` (cover, logo, name, status, language switch), `category-tabs.tsx` (sticky tabs, scroll-spy, `?c=`), `menu-picture.tsx`; rules `apps/diner/src/lib/menu-page.ts` (`menuPageView`, `categoryHref`, `pickActiveSection`, `languageOptions`), images `lib/images.ts`; tests `menu-page.test.ts`, `images.test.ts`, `e2e/diner.layout.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -827,6 +859,20 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     opens after the PIN; the same sign-in without the device cookie is sent to sign-in; a
     cross-origin switch through the relay answers 403; a bad device ID answers 404).
 
+- **New in P3-T02.b** (ADR-050):
+  - **CI's browser tests are close to the API's anonymous rate limit.** In CI the diner server
+    calls the API from one address with no `CLIENT_IP_HEADER`, so every diner page in every
+    worker shares one 300-a-minute bucket. With the new layout spec, one test per run now and then
+    gets a 429 (a 500 page) and passes on its retry. Each new diner spec makes it likelier. A fix
+    for the test harness only: set `CLIENT_IP_HEADER` for the API and diner in the e2e job and
+    give each diner test its own address in that header (check the PIN and sign-in tests, which
+    count per address, before doing it). Production is not affected: there the diner forwards
+    each diner's own address.
+  - The header pictures (cover and logo) are only checked by unit tests; no seed or e2e
+    restaurant has them yet (P3-T02.c adds an upload for the visual and CLS checks).
+  - The restaurant's default language is still not applied (P3-T02.c).
+  - The Playwright browser could not be downloaded here again; the new checks ran only in CI.
+
 - **New in P3-T02.a** (ADR-050):
   - The setting is saved, published and shown in the publish dialog, but no diner page uses it
     yet; P3-T02.b builds the category-at-a-time page.
@@ -928,6 +974,30 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T02.b the menu page: header, tabs, both layouts · branch `claude/p3-t02b-menu-page`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-050's P3-T02.b section
+  written. The plan allowed splitting this task; it was split: the dish rows, the unavailable
+  state, the footer, the Preview, the default language and the visual snapshots are P3-T02.c.
+- **Built:** CDN images with their thumbhash, thumbhash 0.1.1 in the diner (`cb17063`); the
+  layout rules and the sticky tabs with scroll-spy and `?c=` (`88d50e9`); the page with the
+  restaurant's theme, the header (cover, logo, name, status, language switch limited to the
+  menu's languages) and both layouts, the table and restaurant pages passing their path and
+  `?c=` (`3930df2`); a browser test for theme, tabs and layouts in en and ar, and `dinerText`
+  shared from `e2e/diner-helpers.ts` (`43f2e34`).
+- **Deviations:** scroll-spy measures section positions once per frame instead of an
+  IntersectionObserver, because a band missed the top of the page and a short last category
+  (ADR-050). An unknown `?c=` opens the first category with a 200, not an error.
+- **Tests:** unit 1631 (+22: diner 79, was 57); integration api 274, db 96, worker 28, storage 8,
+  config 2 of 4 (the usual pair). Playwright in CI only: 116 (the new layout spec in both
+  projects); 115 passed and 1 passed on its retry after a 429 from the API's rate limit (§10).
+- **CI:** [CI 280](https://github.com/assemabdelmalak/demo/actions/runs/48921814087), [Docker 235](https://github.com/assemabdelmalak/demo/actions/runs/48921814089), [Lighthouse 75](https://github.com/assemabdelmalak/demo/actions/runs/48921814110) on `8a30784`.
+- **Fixed after the first CI runs:** axe flagged a dish link half under the sticky tabs after a
+  jump, so the axe check runs at the top of the page (`285fe3e`); the page now has
+  `scroll-padding-top: 4rem`, so anything jumped or tabbed to stops below the tabs (WCAG 2.4.11)
+  (`1794a1c`); with that padding `scrollIntoView` on the active tab also scrolled the page, so the
+  tab row is scrolled by hand (`1227382`); the layout tests open fewer pages and the category
+  tabs do not prefetch (`8a30784`).
 
 ### 2026-12-12 — P3-T02.a the owner's layout setting · branch `claude/p3-t02a-menu-layout`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-050 written for the setting
