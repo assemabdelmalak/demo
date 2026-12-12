@@ -4,7 +4,6 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { type ReactNode } from 'react';
 
-import { ApiProvider } from '@radd/api-client/react';
 import { loadPublicEnv } from '@radd/config/env';
 import { dirFor, type UiLocale } from '@radd/shared/i18n';
 import { DirectionProvider } from '@radd/ui';
@@ -62,16 +61,24 @@ export default async function RootLayout({
       dir={dirFor(locale)}
       className={`${readexLatin.variable} ${readexArabic.variable}`}
     >
+      <head>
+        {/* Opened early (P3-T08): pictures come from the CDN, and the API takes the device
+            handshake, the live connection and the menu events, all with the device cookie. */}
+        <link rel="preconnect" href={new URL(env.NEXT_PUBLIC_CDN_URL).origin} />
+        <link
+          rel="preconnect"
+          href={new URL(env.NEXT_PUBLIC_API_URL).origin}
+          crossOrigin="use-credentials"
+        />
+      </head>
       <body className="min-h-dvh antialiased">
         <PublicEnvScript env={env} />
         <ServiceWorkerSetup />
         <NextIntlClientProvider>
-          <ApiProvider baseUrl={env.NEXT_PUBLIC_API_URL}>
-            <DirectionProvider dir={dirFor(locale)}>
-              {children}
-              {sheet}
-            </DirectionProvider>
-          </ApiProvider>
+          <DirectionProvider dir={dirFor(locale)}>
+            {children}
+            {sheet}
+          </DirectionProvider>
         </NextIntlClientProvider>
       </body>
     </html>
