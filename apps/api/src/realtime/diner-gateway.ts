@@ -18,6 +18,7 @@ import { LiveAvailability } from '../availability/live-availability';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { SlidingWindowThrottlerStorage } from '../throttling/sliding-window.storage';
 import { VALKEY } from '../valkey/valkey.module';
+import { catchCommandErrors } from './catch-command-errors';
 import { checkDinerHandshake, DINER_SOCKET_LIMIT } from './diner-handshake';
 
 /** Socket.IO's path on the API's own host (API §7). */
@@ -73,6 +74,11 @@ export class DinerGateway implements OnApplicationBootstrap, BeforeApplicationSh
       // Without a listener ioredis would report every reconnect attempt as an unhandled error.
       client.on('error', (error: unknown) => {
         this.logger.warn({ err: errorFields(error) }, 'realtime Valkey connection error');
+      });
+      // The adapter does not wait for its subscribes and publishes; see catchCommandErrors.
+      catchCommandErrors(client, (command, error) => {
+        if (this.io === undefined) return; // closing: the connection is meant to go away
+        this.logger.warn({ command, err: errorFields(error) }, 'realtime Valkey command failed');
       });
     }
 
@@ -139,8 +145,12 @@ export class DinerGateway implements OnApplicationBootstrap, BeforeApplicationSh
     const io = this.io;
     this.io = undefined;
     if (io) {
-      io.of('/diner').disconnectSockets(true);
-      await Promise.resolve(io.of('/diner').adapter.close()).catch(() => undefined);
+      // This instance's sockets only: without `local` the adapter asks every instance to drop
+      // its diners too.
+      io.of('/diner').local.disconnectSockets(true);
+      for (const namespace of [io.sockets, io.of('/diner')]) {
+        await Promise.resolve(namespace.adapter.close()).catch(() => undefined);
+      }
       io.engine.close();
     }
     await Promise.all(this.subscribers.map((client) => client.quit().catch(() => undefined)));
