@@ -97,7 +97,8 @@ test.describe('diner text size @smoke', () => {
     await expect(option(page, 'largest')).toHaveAttribute('aria-pressed', 'true');
     await option(page, 'base').click();
     expect(await fontSize(page.locator('body'))).toBe(normalBody);
-    await title.click();
+    // A category's heading: the open choices sit over the restaurant's name on a narrow phone.
+    await page.getByRole('heading', { level: 2 }).first().click();
     await expect(page.getByTestId('text-size-options')).toBeHidden();
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-text-size', 'base');
