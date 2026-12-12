@@ -88,9 +88,15 @@ export function CategoryTabs({
   useEffect(() => {
     if (lastActive.current === active) return;
     lastActive.current = active;
-    listRef.current
-      ?.querySelector('[data-active="true"]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const row = listRef.current;
+    const tab = row?.querySelector('[data-active="true"]');
+    if (!row || !tab) return;
+    // Scroll the row itself, not `scrollIntoView`: that also scrolls the page, which counts the
+    // sticky row as hidden under the page's scroll padding and would move the reader up.
+    const rowBox = row.getBoundingClientRect();
+    const tabBox = tab.getBoundingClientRect();
+    if (tabBox.left < rowBox.left) row.scrollLeft -= rowBox.left - tabBox.left;
+    else if (tabBox.right > rowBox.right) row.scrollLeft += tabBox.right - rowBox.right;
   }, [active]);
 
   // One category at a time: a switch made below the header starts the new category at its top.
