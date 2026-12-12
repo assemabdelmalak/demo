@@ -7,8 +7,9 @@ import { ALLERGEN_CODES, type AllergenCode, type AllergenStatus, type DietTag } 
  * The allergen rule is ALLERGEN_SAFETY §4: a dish is a match only when the restaurant confirmed
  * it `free` of every allergen the diner excludes; a dish with any status that is not confirmed
  * (or an option whose allergen impact is not confirmed) goes in the "Not confirmed (ask staff)"
- * group; a dish that contains or may contain one of them is hidden. Only published data is read,
- * never AI text, and nothing here can turn an unconfirmed status into a match.
+ * group; a dish that contains or may contain one of them is hidden. A match whose options add an
+ * excluded allergen (confirmed) says so under its row. Only published data is read, never AI
+ * text, and nothing here can turn an unconfirmed status into a match.
  */
 
 /** The diets a diner can ask for. `alcohol` and `contains_pork` are warnings, not diets. */
@@ -57,15 +58,21 @@ export interface FilterFacts {
 
 /**
  * Where a dish stands for the excluded allergens:
- * - `match`: confirmed free of all of them (`extrasAdd`: an option the diner may skip adds one);
+ * - `match`: the dish itself is confirmed free of all of them. `everyChoiceAdds`: a choice the
+ *   diner must make adds one in every option, so the row says that every choice contains
+ *   something they excluded; `extrasAdd`: some other option, one the diner can leave out, adds one;
  * - `notConfirmed`: listed apart, "Not confirmed (ask staff)";
- * - `hidden`: contains or may contain one of them, or cannot be ordered without one.
+ * - `hidden`: contains or may contain one of them.
  */
 export type AllergenFit =
-  { kind: 'match'; extrasAdd: boolean } | { kind: 'notConfirmed' } | { kind: 'hidden' };
+  | { kind: 'match'; extrasAdd: boolean; everyChoiceAdds: boolean }
+  | { kind: 'notConfirmed' }
+  | { kind: 'hidden' };
+
+const PLAIN_MATCH: AllergenFit = { kind: 'match', extrasAdd: false, everyChoiceAdds: false };
 
 export function allergenFit(facts: FilterFacts, avoid: readonly AllergenCode[]): AllergenFit {
-  if (avoid.length === 0) return { kind: 'match', extrasAdd: false };
+  if (avoid.length === 0) return PLAIN_MATCH;
   const { allergens, groups } = facts;
   const status = (code: AllergenCode): AllergenStatus =>
     allergens.confirmed ? (allergens.statuses[code] ?? 'unknown') : 'unknown';
@@ -75,17 +82,6 @@ export function allergenFit(facts: FilterFacts, avoid: readonly AllergenCode[]):
   if (avoid.some((code) => status(code) === 'contains' || status(code) === 'may_contain')) {
     return { kind: 'hidden' };
   }
-  const addsAvoided = (option: FilterFacts['groups'][number]['options'][number]) =>
-    option.addsConfirmed && option.addsAllergens.some((code) => avoid.includes(code));
-  // A required choice where every option adds one: the dish cannot be had without it.
-  if (
-    groups.some(
-      (group) =>
-        group.min > 0 && group.options.length > 0 && group.options.every((o) => addsAvoided(o)),
-    )
-  ) {
-    return { kind: 'hidden' };
-  }
   if (!allergens.confirmed || avoid.some((code) => status(code) !== 'free')) {
     return { kind: 'notConfirmed' };
   }
@@ -93,9 +89,17 @@ export function allergenFit(facts: FilterFacts, avoid: readonly AllergenCode[]):
   if (groups.some((group) => group.options.some((option) => !option.addsConfirmed))) {
     return { kind: 'notConfirmed' };
   }
+  const addsAvoided = (option: FilterFacts['groups'][number]['options'][number]) =>
+    option.addsAllergens.some((code) => avoid.includes(code));
+  // A required choice where every option adds one: the dish cannot be had without it. The owner
+  // chose (2026-12-12, ADR-054) to list it with a note rather than hide it; the note is the
+  // row's warning, so it must never be dropped.
+  const everyChoice = (group: FilterFacts['groups'][number]) =>
+    group.min > 0 && group.options.length > 0 && group.options.every((o) => addsAvoided(o));
   return {
     kind: 'match',
-    extrasAdd: groups.some((group) => group.options.some((option) => addsAvoided(option))),
+    everyChoiceAdds: groups.some(everyChoice),
+    extrasAdd: groups.some((group) => !everyChoice(group) && group.options.some(addsAvoided)),
   };
 }
 
@@ -126,8 +130,8 @@ export function hasFilters(filters: MenuFilters): boolean {
 }
 
 export interface FilteredMenu<T> {
-  /** Dishes that pass every filter (and are confirmed free of the excluded allergens). */
-  matches: { dish: T; extrasAdd: boolean }[];
+  /** Dishes that pass every filter (the dish itself confirmed free of the excluded allergens). */
+  matches: { dish: T; extrasAdd: boolean; everyChoiceAdds: boolean }[];
   /** Dishes that pass the other filters but whose allergens are not all confirmed. */
   notConfirmed: T[];
   /** How many dishes the allergen rule hid (they contain or may contain one). */
@@ -149,7 +153,8 @@ export function filterMenu<T>(
     const fit = allergenFit(dishFacts, filters.avoid);
     if (fit.kind === 'hidden') result.hidden += 1;
     else if (fit.kind === 'notConfirmed') result.notConfirmed.push(dish);
-    else result.matches.push({ dish, extrasAdd: fit.extrasAdd });
+    else
+      result.matches.push({ dish, extrasAdd: fit.extrasAdd, everyChoiceAdds: fit.everyChoiceAdds });
   }
   return result;
 }

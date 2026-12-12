@@ -55,8 +55,11 @@ interface MenuSearchState {
   filters: MenuFilters;
   setFilters: (filters: MenuFilters) => void;
   filterOptions: MenuFilterOptions;
-  /** Passing every filter, best first; `extrasAdd`: an optional extra adds an excluded allergen. */
-  matches: (SearchMatch & { extrasAdd: boolean })[];
+  /**
+   * Passing every filter, best first. `everyChoiceAdds`: every option of a required choice adds
+   * an excluded allergen; `extrasAdd`: an option the diner can leave out adds one.
+   */
+  matches: (SearchMatch & { extrasAdd: boolean; everyChoiceAdds: boolean })[];
   /** Passing the other filters, but not confirmed free of the excluded allergens (AS §4). */
   notConfirmed: SearchMatch[];
   /** How many the allergen rule hid. */
@@ -167,7 +170,11 @@ export function MenuSearchProvider({
       filters,
       setFilters,
       filterOptions,
-      matches: filtered.matches.map(({ dish, extrasAdd }) => ({ ...dish, extrasAdd })),
+      matches: filtered.matches.map(({ dish, extrasAdd, everyChoiceAdds }) => ({
+        ...dish,
+        extrasAdd,
+        everyChoiceAdds,
+      })),
       notConfirmed: filtered.notConfirmed,
       hidden: filtered.hidden,
       dishes: byId,
@@ -311,11 +318,13 @@ function ResultRow({
   match,
   eager,
   extrasAdd,
+  everyChoiceAdds,
 }: {
   dish: SearchDish;
   match: SearchMatch;
   eager: boolean;
   extrasAdd: boolean;
+  everyChoiceAdds: boolean;
 }) {
   const t = useTranslations('menu.filters');
   const tDish = useTranslations('menu.dish');
@@ -360,6 +369,12 @@ function ResultRow({
           data-testid="search-other-name"
         >
           <Highlighted text={otherName.text} ranges={match.ranges[otherName.key]} />
+        </p>
+      ) : null}
+      {everyChoiceAdds ? (
+        // The owner's choice (ADR-054): such a dish is listed, so this line must stand out.
+        <p className="text-small font-semibold" data-testid="filter-every-choice-note">
+          {t('everyChoiceAdds')}
         </p>
       ) : null}
       {extrasAdd ? (
@@ -464,6 +479,7 @@ function MenuSearchResults() {
               dish={dish}
               match={match}
               extrasAdd={match.extrasAdd}
+              everyChoiceAdds={match.everyChoiceAdds}
               eager={position < EAGER_PHOTOS}
             />
           ))}
@@ -477,7 +493,14 @@ function MenuSearchResults() {
           </summary>
           <ul className="flex flex-col divide-y divide-line border-t border-line px-3">
             {unsure.map(({ dish, match }) => (
-              <ResultRow key={dish.id} dish={dish} match={match} extrasAdd={false} eager={false} />
+              <ResultRow
+                key={dish.id}
+                dish={dish}
+                match={match}
+                extrasAdd={false}
+                everyChoiceAdds={false}
+                eager={false}
+              />
             ))}
           </ul>
         </details>

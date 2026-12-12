@@ -152,6 +152,7 @@
       "nothing": "No dishes match these filters.",
       "notConfirmed": "Not confirmed (ask staff): {count, plural, one {{n} dish} other {{n} dishes}}",
       "hidden": "{count, plural, one {{n} dish is} other {{n} dishes are}} hidden because the restaurant says they contain or may contain what you excluded.",
+      "everyChoiceAdds": "Every choice for this dish contains something you excluded.",
       "extrasAdd": "An optional extra contains something you excluded."
     }
   },

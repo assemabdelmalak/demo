@@ -22,8 +22,10 @@ const DISH = {
   batata: { en: 'Batata harra', ar: 'بطاطا حرّة' },
   kafta: { en: 'Kafta plate', ar: 'صحن كفتة' },
   knefeh: { en: 'Knefeh', ar: 'كنافة' },
+  fattoush: { en: 'Fattoush', ar: 'فتّوش' },
 } as const;
 const TREE_NUTS = { en: 'Tree nuts', ar: 'المكسّرات' } as const;
+const MILK = { en: 'Milk', ar: 'الحليب ومشتقاته' } as const;
 const NOT_SPICY = { en: 'Not spicy', ar: 'غير حارّ' } as const;
 
 const pick = (text: { en: string; ar: string }) => text[localeOf()];
@@ -62,6 +64,9 @@ test.describe('menu filters @smoke', () => {
       await expect(dishIn(list, dish)).toHaveCount(0);
     }
     await expect(page.getByTestId('filter-hidden')).toBeVisible();
+    // No seeded option adds tree nuts, so no row carries an option note.
+    await expect(list.getByTestId('filter-extras-note')).toHaveCount(0);
+    await expect(list.getByTestId('filter-every-choice-note')).toHaveCount(0);
 
     // Never confirmed: in the folded "Not confirmed (ask staff)" group, not among the matches.
     const group = notConfirmedGroup(page);
@@ -79,6 +84,21 @@ test.describe('menu filters @smoke', () => {
     await page.getByTestId('filter-clear').click();
     await expect(results(page)).toHaveCount(0);
     await expect(page.getByTestId('menu-category').first()).toBeVisible();
+  });
+
+  test('an optional extra with an excluded allergen is told under the dish', async ({ page }) => {
+    await page.goto(`/r/${SLUG}`);
+    await searchButton(page).click();
+    await page.getByTestId('filter-allergens').locator('summary').click();
+    await page.getByRole('checkbox', { name: pick(MILK), exact: true }).check();
+    // Fattoush is confirmed free of milk; its optional halloumi adds it (SEED_DATA).
+    const fattoush = dishIn(results(page), DISH.fattoush);
+    await expect(fattoush).toHaveCount(1);
+    await expect(fattoush.getByTestId('filter-extras-note')).toHaveText(
+      dinerText('menu.filters.extrasAdd'),
+    );
+    // No seeded dish has a required choice that adds milk in every option (unit-tested instead).
+    await expect(results(page).getByTestId('filter-every-choice-note')).toHaveCount(0);
   });
 
   test('diets, spice and price narrow the menu, and combine with the search', async ({ page }) => {

@@ -62,15 +62,21 @@ describe('allergenFit (ALLERGEN_SAFETY §4)', () => {
     expect(allergenFit(dish({ allergens: never }), [])).toEqual({
       kind: 'match',
       extrasAdd: false,
+      everyChoiceAdds: false,
     });
   });
 
   it('matches only dishes confirmed free of every excluded allergen', () => {
     const hummus = dish({ allergens: confirmed({ sesame: 'contains' }) });
-    expect(allergenFit(hummus, ['tree_nuts'])).toEqual({ kind: 'match', extrasAdd: false });
+    expect(allergenFit(hummus, ['tree_nuts'])).toEqual({
+      kind: 'match',
+      extrasAdd: false,
+      everyChoiceAdds: false,
+    });
     expect(allergenFit(hummus, ['tree_nuts', 'milk'])).toEqual({
       kind: 'match',
       extrasAdd: false,
+      everyChoiceAdds: false,
     });
   });
 
@@ -97,12 +103,20 @@ describe('allergenFit (ALLERGEN_SAFETY §4)', () => {
   it('lists a dish with an unknown excluded allergen as not confirmed', () => {
     const kaftaBase = dish({ allergens: confirmed({ mustard: 'unknown' }) });
     expect(allergenFit(kaftaBase, ['mustard'])).toEqual({ kind: 'notConfirmed' });
-    expect(allergenFit(kaftaBase, ['tree_nuts'])).toEqual({ kind: 'match', extrasAdd: false });
+    expect(allergenFit(kaftaBase, ['tree_nuts'])).toEqual({
+      kind: 'match',
+      extrasAdd: false,
+      everyChoiceAdds: false,
+    });
   });
 
   it('a missing status counts as unknown', () => {
     const partial = dish({ allergens: { confirmed: true, statuses: { gluten: 'free' } } });
-    expect(allergenFit(partial, ['gluten'])).toEqual({ kind: 'match', extrasAdd: false });
+    expect(allergenFit(partial, ['gluten'])).toEqual({
+      kind: 'match',
+      extrasAdd: false,
+      everyChoiceAdds: false,
+    });
     expect(allergenFit(partial, ['milk'])).toEqual({ kind: 'notConfirmed' });
   });
 
@@ -116,11 +130,20 @@ describe('allergenFit (ALLERGEN_SAFETY §4)', () => {
 
   it('keeps a dish whose optional extra adds an excluded allergen, and says so', () => {
     const hummus = dish({ allergens: confirmed({ sesame: 'contains' }), groups: [G4] });
-    expect(allergenFit(hummus, ['gluten'])).toEqual({ kind: 'match', extrasAdd: true });
-    expect(allergenFit(hummus, ['milk'])).toEqual({ kind: 'match', extrasAdd: false });
+    expect(allergenFit(hummus, ['gluten'])).toEqual({
+      kind: 'match',
+      extrasAdd: true,
+      everyChoiceAdds: false,
+    });
+    expect(allergenFit(hummus, ['milk'])).toEqual({
+      kind: 'match',
+      extrasAdd: false,
+      everyChoiceAdds: false,
+    });
   });
 
-  it('hides a dish whose required choice adds an excluded allergen in every option', () => {
+  it('lists a dish whose required choice adds an excluded allergen in every option, with its note', () => {
+    // The owner's choice (2026-12-12, ADR-054): listed with "Every choice … contains", not hidden.
     const required = {
       min: 1,
       options: [
@@ -128,11 +151,40 @@ describe('allergenFit (ALLERGEN_SAFETY §4)', () => {
         { addsAllergens: ['milk' as const, 'eggs' as const], addsConfirmed: true },
       ],
     };
-    expect(allergenFit(dish({ groups: [required] }), ['milk'])).toEqual({ kind: 'hidden' });
+    expect(allergenFit(dish({ groups: [required] }), ['milk'])).toEqual({
+      kind: 'match',
+      extrasAdd: false,
+      everyChoiceAdds: true,
+    });
+    // One option leaves eggs out, so eggs come from a choice the diner can avoid.
     expect(allergenFit(dish({ groups: [required] }), ['eggs'])).toEqual({
       kind: 'match',
       extrasAdd: true,
+      everyChoiceAdds: false,
     });
+    // Both notes when an optional extra adds another excluded allergen too.
+    expect(allergenFit(dish({ groups: [required, G4] }), ['milk', 'gluten'])).toEqual({
+      kind: 'match',
+      extrasAdd: true,
+      everyChoiceAdds: true,
+    });
+    // An optional group that always adds it is an extra, not a required choice.
+    expect(allergenFit(dish({ groups: [{ ...required, min: 0 }] }), ['milk'])).toEqual({
+      kind: 'match',
+      extrasAdd: true,
+      everyChoiceAdds: false,
+    });
+    // The dish's own statuses still decide first.
+    expect(
+      allergenFit(dish({ allergens: confirmed({ milk: 'contains' }), groups: [required] }), [
+        'milk',
+      ]),
+    ).toEqual({ kind: 'hidden' });
+    expect(
+      allergenFit(dish({ allergens: confirmed({ milk: 'unknown' }), groups: [required] }), [
+        'milk',
+      ]),
+    ).toEqual({ kind: 'notConfirmed' });
   });
 
   it('never makes a match of a dish with any doubt (property)', () => {
@@ -167,6 +219,18 @@ describe('allergenFit (ALLERGEN_SAFETY §4)', () => {
           for (const group of f.groups) {
             for (const o of group.options) expect(o.addsConfirmed).toBe(true);
           }
+          // Any option adding an excluded allergen is always told under the row.
+          const adds = f.groups.some((group) =>
+            group.options.some((o) => o.addsAllergens.some((code) => codes.includes(code))),
+          );
+          expect(fit.extrasAdd || fit.everyChoiceAdds).toBe(adds);
+          const unavoidable = f.groups.some(
+            (group) =>
+              group.min > 0 &&
+              group.options.length > 0 &&
+              group.options.every((o) => o.addsAllergens.some((code) => codes.includes(code))),
+          );
+          expect(fit.everyChoiceAdds).toBe(unavoidable);
         }
       }),
     );
