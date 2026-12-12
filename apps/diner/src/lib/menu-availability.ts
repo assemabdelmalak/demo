@@ -17,6 +17,8 @@ export type DishState = 'available' | 'soldOut' | 'closed';
 
 export interface MenuAvailability {
   soldOutItemIds: ReadonlySet<string>;
+  /** Options switched off ("86"): the dish sheet shows them but they cannot be chosen. */
+  soldOutOptionIds: ReadonlySet<string>;
   closedItemIds: ReadonlySet<string>;
   closedCategoryIds: ReadonlySet<string>;
 }
@@ -24,6 +26,7 @@ export interface MenuAvailability {
 /** Everything available: the answer could not be read, so nothing is marked from a guess. */
 export const NOTHING_UNAVAILABLE: MenuAvailability = {
   soldOutItemIds: new Set(),
+  soldOutOptionIds: new Set(),
   closedItemIds: new Set(),
   closedCategoryIds: new Set(),
 };
@@ -37,6 +40,7 @@ export function menuAvailability(answer: PublicAvailability | null): MenuAvailab
   if (!answer) return NOTHING_UNAVAILABLE;
   return {
     soldOutItemIds: new Set(answer.unavailableItemIds),
+    soldOutOptionIds: new Set(answer.unavailableOptionIds),
     closedItemIds: new Set(answer.closedItemIds),
     closedCategoryIds: new Set(answer.closedCategoryIds),
   };

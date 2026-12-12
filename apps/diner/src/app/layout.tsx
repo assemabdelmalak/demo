@@ -39,7 +39,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffffff' };
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
+/**
+ * `sheet` is the dish sheet over the menu (`@sheet`, P3-T04.a): empty unless a dish was opened
+ * from a menu page.
+ */
+export default async function RootLayout({
+  children,
+  sheet,
+}: {
+  children: ReactNode;
+  sheet: ReactNode;
+}) {
   const locale = (await getLocale()) as UiLocale;
   const env = loadPublicEnv('diner');
   return (
@@ -52,7 +62,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <PublicEnvScript env={env} />
         <NextIntlClientProvider>
           <ApiProvider baseUrl={env.NEXT_PUBLIC_API_URL}>
-            <DirectionProvider dir={dirFor(locale)}>{children}</DirectionProvider>
+            <DirectionProvider dir={dirFor(locale)}>
+              {children}
+              {sheet}
+            </DirectionProvider>
           </ApiProvider>
         </NextIntlClientProvider>
       </body>

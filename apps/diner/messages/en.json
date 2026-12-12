@@ -66,7 +66,10 @@
       "spice": "Spicy: {level} of 3",
       "chefPick": "Chef's pick",
       "soldOut": "Not available today",
-      "notNow": "Not available now"
+      "notNow": "Not available now",
+      "close": "Close",
+      "ingredients": "Key ingredients",
+      "canRemove": "can remove"
     },
     "dishGone": {
       "title": "This dish isn't on the menu any more",
@@ -101,6 +104,15 @@
       "allergenNotice": "Allergen notice",
       "privacy": "Privacy",
       "poweredBy": "Powered by Radd"
+    },
+    "options": {
+      "optional": "Optional",
+      "upTo": "Up to {max}",
+      "exactly": "Choose {count}",
+      "between": "Choose {min} to {max}",
+      "required": "Required",
+      "none": "None",
+      "price": "Price with your choices"
     }
   },
   "offline": {

@@ -5,6 +5,7 @@ import { type ReactNode } from 'react';
 import { ChefPickIcon, cn, Price, SpiceIcon, VeganIcon } from '@radd/ui';
 
 import { MenuPicture } from '@/components/menu-picture';
+import { dishLinkId } from '@/lib/dish-link';
 import { type MenuImage } from '@/lib/images';
 import { type DishState } from '@/lib/menu-availability';
 import { type DishTags, type PreviewDish } from '@/lib/preview';
@@ -53,7 +54,12 @@ export async function DishRow({
           <h3 className={cn('text-dish font-semibold', unavailable && 'text-muted')}>
             {href ? (
               <Link
+                id={dishLinkId(dish.id)}
                 href={href}
+                // The sheet opens over the menu where it is (P3-T04.a); it is fetched on the tap,
+                // not ahead for every row (the API's rate limit is per device).
+                scroll={false}
+                prefetch={false}
                 className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
               >
                 {dish.name}

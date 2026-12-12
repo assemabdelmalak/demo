@@ -15,6 +15,16 @@
       "types": "./dist/i18n.d.ts",
       "default": "./dist/i18n.js"
     },
+    "./money": {
+      "@radd/source": "./src/money/index.ts",
+      "types": "./dist/money/index.d.ts",
+      "default": "./dist/money/index.js"
+    },
+    "./menu/selection": {
+      "@radd/source": "./src/menu/selection.ts",
+      "types": "./dist/menu/selection.d.ts",
+      "default": "./dist/menu/selection.js"
+    },
     "./errors": {
       "@radd/source": "./src/errors.ts",
       "types": "./dist/errors.d.ts",

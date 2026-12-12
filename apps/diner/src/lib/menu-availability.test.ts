@@ -18,7 +18,7 @@ describe('menuAvailability and dishState', () => {
   const answer = {
     version: 2,
     unavailableItemIds: [ID(1)],
-    unavailableOptionIds: [],
+    unavailableOptionIds: [ID(20)],
     closedCategoryIds: [ID(10)],
     closedItemIds: [ID(1), ID(2)],
     lbpRate: 89_500,
@@ -31,6 +31,7 @@ describe('menuAvailability and dishState', () => {
     expect(dishState(ID(2), availability)).toBe('closed');
     expect(dishState(ID(3), availability)).toBe('available');
     expect(availability.closedCategoryIds.has(ID(10))).toBe(true);
+    expect([...availability.soldOutOptionIds]).toEqual([ID(20)]);
   });
 
   it('marks nothing when the answer could not be read', () => {

@@ -66,7 +66,10 @@
       "spice": "حار: {level} من 3",
       "chefPick": "اختيار الشيف",
       "soldOut": "غير متوفر اليوم",
-      "notNow": "غير متوفر الآن"
+      "notNow": "غير متوفر الآن",
+      "close": "إغلاق",
+      "ingredients": "المكوّنات الرئيسية",
+      "canRemove": "يمكن إزالته"
     },
     "dishGone": {
       "title": "هذا الطبق لم يعد في القائمة",
@@ -101,6 +104,15 @@
       "allergenNotice": "تنبيه حول مسبّبات الحساسية",
       "privacy": "الخصوصية",
       "poweredBy": "بدعم من Radd"
+    },
+    "options": {
+      "optional": "اختياري",
+      "upTo": "حتى {max}",
+      "exactly": "اختر {count}",
+      "between": "اختر من {min} إلى {max}",
+      "required": "مطلوب",
+      "none": "بدون",
+      "price": "السعر مع اختياراتك"
     }
   },
   "offline": {
