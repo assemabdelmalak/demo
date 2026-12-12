@@ -1,4 +1,4 @@
-import { Flame, Leaf, type LucideProps, Star } from 'lucide-react';
+import { Flame, Leaf, type LucideProps, Search, Star } from 'lucide-react';
 
 import { cn } from '../lib/cn.js';
 
@@ -20,4 +20,9 @@ export function ChefPickIcon({ className, ...props }: LucideProps) {
   return (
     <Star aria-hidden className={cn('size-4 fill-current text-warning', className)} {...props} />
   );
+}
+
+/** The menu's search button (UX §6.2, P3-T05.a); the button names itself for screen readers. */
+export function SearchIcon({ className, ...props }: LucideProps) {
+  return <Search aria-hidden className={cn('size-5', className)} {...props} />;
 }
