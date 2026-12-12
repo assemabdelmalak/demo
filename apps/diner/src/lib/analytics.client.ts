@@ -52,10 +52,10 @@ export function menuEvents(apiUrl: string): MenuEventQueue {
       now: () => Date.now(),
       uuid,
       store: localStore(),
-      // `text/plain` is a simple request: no preflight, and the API reads it as JSON (ADR-056).
+      // A string goes as `text/plain;charset=UTF-8`: a simple request, so no preflight, and the
+      // API reads it as JSON (ADR-056).
       send: (url, body) =>
-        typeof navigator.sendBeacon === 'function' &&
-        navigator.sendBeacon(url, new Blob([body], { type: 'text/plain;charset=UTF-8' })),
+        typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(url, body),
       canSend: () => navigator.onLine && connectivity().current.status !== 'offline',
     },
     `${apiUrl.replace(/\/+$/u, '')}/v1/public/events`,

@@ -34,10 +34,9 @@ export function watchMenuEvents(page: Page) {
   const answers: number[] = [];
   page.on('request', (request) => {
     if (request.method() !== 'POST' || !request.url().endsWith('/v1/public/events')) return;
-    const body = JSON.parse(request.postData() ?? '{}') as {
-      restaurantId: string;
-      events: { type: string }[];
-    };
+    const raw = request.postData();
+    if (raw === null) throw new Error('a menu events beacon came with no readable body');
+    const body = JSON.parse(raw) as { restaurantId: string; events: { type: string }[] };
     for (const event of body.events) events.push({ ...event, restaurantId: body.restaurantId });
     void request.response().then((response) => {
       if (response) answers.push(response.status());
