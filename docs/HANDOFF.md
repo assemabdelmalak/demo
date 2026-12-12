@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b and P3-T03 done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -69,8 +69,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 |---|---|---|
 | P3-T01.a Public resolve routes and the device cookie | ✅ CI green ([CI 259](https://github.com/assemabdelmalak/demo/actions/runs/48898101010), [Docker 214](https://github.com/assemabdelmalak/demo/actions/runs/48898100952), [Lighthouse 66](https://github.com/assemabdelmalak/demo/actions/runs/48898100994)) | Done 2026-12-12, see §12; ADR-049; migration `0013` |
 | P3-T01.b Diner routes | ✅ CI green ([CI 265](https://github.com/assemabdelmalak/demo/actions/runs/48905907379), [Docker 219](https://github.com/assemabdelmalak/demo/actions/runs/48905907421), [Lighthouse 68](https://github.com/assemabdelmalak/demo/actions/runs/48904361458)) | Done 2026-12-12, see §12; ADR-049 (P3-T01.b section); no migration |
-| P3-T03 Money formatting | ⬜ next | `toSecondary`, `roundStep`, `Price` with the second currency line |
-| P3-T02.a → P3-T02.b → P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T03 Money formatting | ✅ CI green ([CI 268](https://github.com/assemabdelmalak/demo/actions/runs/48909420686), [Docker 223](https://github.com/assemabdelmalak/demo/actions/runs/48909420691), [Lighthouse 69](https://github.com/assemabdelmalak/demo/actions/runs/48909420690)) | Done 2026-12-12, see §12; ADR-051; no migration |
+| P3-T02.a The owner's layout setting | ⬜ next | Migration `0014` (`menu_layout`), DTO, Settings section, snapshot field, seed |
+| P3-T02.b → P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -122,11 +123,11 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T01.b):** lint, typecheck, format and build pass. Unit
-tests: 1545 (shared 814, console 297, api 129, ui 86, config 67, diner 52, worker 48, db 37,
+**Last verified numbers (2026-12-12, P3-T03):** lint, typecheck, format and build pass. Unit
+tests: 1600 (shared 864, console 297, api 129, ui 86, config 67, diner 57, worker 48, db 37,
 mail 10, storage 3, api-client 2). Integration: api 272, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI only (the
-new `e2e/diner.menu.spec.ts` included). No new dependency. CI and Docker green on the code head.
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI only. No
+new dependency, no migration. CI and Docker green on the code head.
 
 ---
 
@@ -135,14 +136,24 @@ new `e2e/diner.menu.spec.ts` included). No new dependency. CI and Docker green o
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T03 Money formatting.** Details in the plan's task list (`docs/plans/phase-03-plan.md`,
-   "P3‑T03") and ADR-051 (plan). `formatMoney`, `parseMoney` and `westernDigits` already exist in
-   `packages/shared/src/money/`. The menu pages of P3-T01.b show prices through the diner's
-   `Price` component (`apps/diner/src/components/menu-view.tsx` and the dish page), so the second
-   currency line lands there and on the preview at once.
-2. Then, one per session, in the plan's order: P3-T02.a → P3-T02.b →
+1. **P3-T02.a The owner's layout setting.** Details in the plan's task list
+   (`docs/plans/phase-03-plan.md`, "P3‑T02", `.a`) and ADR-050 (plan): migration `0014`
+   (`menu_layout`, `list` or `category`), the DTO and `PATCH` field, the Settings section
+   (en and ar), the snapshot field with its reader default (`list` from an old snapshot), the seed
+   (Beit Tayta stays `list`; the second run writes nothing), the publish diff names the change.
+2. Then, one per session, in the plan's order: P3-T02.b →
    P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
+   Notes from P3-T03 for those tasks:
+   - Prices go through `formatPrice(minor, snapshot.restaurant.currency, lbpRate, locale)`
+     (`@radd/shared`, ADR-051) into `<Price primary secondary>`; `previewMenu(snapshot, locale,
+     lbpRate)` already does it. The rate comes from `getLiveRate(restaurantId)`
+     (`apps/diner/src/lib/menu-data.server.ts`, the availability answer) or, on the preview, from
+     the preview answer's `lbpRate`. Null means "show base prices alone".
+   - **P3-T02.b** moves `RateDisclosure` (`apps/diner/src/components/rate-disclosure.tsx`) into
+     the real footer. **P3-T04** (dish sheet, option prices) can pass negative option deltas to
+     `formatPrice`; rounding stays monotonic below zero. **P3-T09** keeps the rate current on an
+     open page (the `restaurant.settings_changed` event carries the new `lbpRate`).
    Notes from P3-T01.b for those tasks:
    - **P3-T02.b** builds the full menu page on top of `MenuView` (`apps/diner/src/components/`),
      which today shows the name, the status line, category chips, dish rows and the allergen
@@ -197,8 +208,8 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
-  `phase/03-diner-menu` holds P3-T01.a and P3-T01.b and is the current copy of this file; start
-  from it.
+  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b and P3-T03 and is the current copy of this
+  file; start from it.
 
 ## 5. Start of every session (2 minutes)
 
@@ -808,6 +819,19 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     opens after the PIN; the same sign-in without the device cookie is sent to sign-in; a
     cross-origin switch through the relay answers 403; a bad device ID answers 404).
 
+- **New in P3-T03** (ADR-051):
+  - Menu, dish and table pages make one more API read per visit (the availability answer, for the
+    rate), in parallel with the snapshot. If it fails, prices show in the base currency alone and
+    the rate line is left out; nothing tells the diner the second currency is missing.
+  - A preview keeps the rate of the moment its link was made (up to an hour old), because the
+    preview route reads no tenant table. A rate change does not reach an open preview link.
+  - Preview links made before this change show as ended (their stored form lacks the rate).
+  - Bills (P5) must lock the rate when the bill is requested (PRD R7) and reuse `toSecondary`.
+  - The Playwright browser could not be downloaded here again; the new checks ran only in CI. The
+    pages were checked by hand with `curl` against the built apps and the seed (Beit Tayta:
+    $5.00 over 450,000 LBP, $5.50 over 490,000 LBP; the Arabic page shows ل.ل. and the Arabic
+    rate line).
+
 - **New in P3-T01.b** (ADR-049):
   - A thrown `notFound()` in `/t/{code}`, `/r/{slug}` and the dish page answers `404` with the
     right page in the browser, but the server's HTML has an empty body (Next renders a segment's
@@ -888,6 +912,23 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T03 money formatting · branch `claude/p3-t03-money-formatting`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-051 written; UX §6.2's rate
+  sentence and API.md's preview answer corrected.
+- **Built:** `roundStep`, `toSecondary`, `lbpToUsd`, `secondaryAmount`, `formatPrice` and
+  `formatLbpRate` in `packages/shared/src/money/` with property tests (`ae47eb4`); the preview
+  answer carries `lbpRate`, stored when the link is made, `pnpm openapi` (`555c8a7`); `Price`
+  takes a null second amount (`1ce5759`); the menu, table, dish and preview pages show the second
+  currency at the live rate and the rate line, in English and Arabic, with Playwright checks
+  including a new rate reaching the page at once (`01c6c41`).
+- **Deviations:** the rate line says "set by the restaurant" without "today" (the answer does not
+  say when the rate was set); pound-priced menus use `lbpToUsd` (the plan named only dollars);
+  the line sits under the allergen notice until P3-T02.b builds the footer.
+- **Tests:** unit 1600 (+55: shared 864, was 814; diner 57, was 52); `exchange.ts` 100 % lines
+  and branches; integration api 272 (the preview test now checks `lbpRate`), db 96, worker 28,
+  storage 8, config 2 of 4 (the usual pair). Playwright in CI only.
+- **CI:** [CI 268](https://github.com/assemabdelmalak/demo/actions/runs/48909420686), [Docker 223](https://github.com/assemabdelmalak/demo/actions/runs/48909420691), [Lighthouse 69](https://github.com/assemabdelmalak/demo/actions/runs/48909420690) (106 browser tests passed, the new pound and rate checks included).
 
 ### 2026-12-12 — P3-T01.b diner routes · branch `claude/p3-t01b-diner-pages`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-049's P3-T01.b section

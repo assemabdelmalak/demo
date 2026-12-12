@@ -113,7 +113,7 @@ Allergen states always pair colour with an icon and text.
   - Thumbnail 84×84 at the end edge.
   - Unavailable dishes show at 50% opacity with the chip "Not available today".
 - **Footer:**
-  - LBP rate disclosure: "Prices in USD. LBP at 89,500 per $1 (set by the restaurant today)."
+  - LBP rate disclosure: "Prices in USD. LBP at 89,500 per $1, set by the restaurant." (the mirror sentence for a menu priced in LBP; shown only when the second price line is, ADR-051).
   - Allergen notice link, privacy link.
 
 ### 6.3 Dish sheet
