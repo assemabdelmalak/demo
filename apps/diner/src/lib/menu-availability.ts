@@ -3,7 +3,9 @@ import {
   buildAvailabilitySource,
   type MenuSnapshotContent,
   type PublicAvailability,
+  requiredChoiceSoldOut,
   resolveAvailability,
+  selectableDish,
 } from '@radd/shared';
 
 /**
@@ -16,6 +18,10 @@ import {
 export type DishState = 'available' | 'soldOut' | 'closed';
 
 export interface MenuAvailability {
+  /**
+   * Dishes that cannot be ordered today: switched off ("86"), or with a required choice whose
+   * options are all switched off (ADR-052).
+   */
   soldOutItemIds: ReadonlySet<string>;
   /** Options switched off ("86"): the dish sheet shows them but they cannot be chosen. */
   soldOutOptionIds: ReadonlySet<string>;
@@ -35,12 +41,26 @@ export const NOTHING_UNAVAILABLE: MenuAvailability = {
  * The live answer as the page reads it. The answer can be one version ahead of the menu the page
  * shows (a publish between the two reads); its IDs still name the same dishes, and an ID the
  * page does not show changes nothing.
+ *
+ * A dish whose required choice has run out (every side of the grill switched off) is sold out
+ * too, worked out from `snapshot` by the same rule P4's order check uses (`requiredChoiceSoldOut`).
  */
-export function menuAvailability(answer: PublicAvailability | null): MenuAvailability {
+export function menuAvailability(
+  answer: PublicAvailability | null,
+  snapshot: Pick<MenuSnapshotContent, 'items' | 'modifierGroups'>,
+): MenuAvailability {
   if (!answer) return NOTHING_UNAVAILABLE;
+  const soldOutOptionIds = new Set(answer.unavailableOptionIds);
+  const soldOutItemIds = new Set(answer.unavailableItemIds);
+  if (soldOutOptionIds.size > 0) {
+    for (const id of Object.keys(snapshot.items)) {
+      const dish = selectableDish(snapshot, id);
+      if (dish && requiredChoiceSoldOut(dish, soldOutOptionIds)) soldOutItemIds.add(id);
+    }
+  }
   return {
-    soldOutItemIds: new Set(answer.unavailableItemIds),
-    soldOutOptionIds: new Set(answer.unavailableOptionIds),
+    soldOutItemIds,
+    soldOutOptionIds,
     closedItemIds: new Set(answer.closedItemIds),
     closedCategoryIds: new Set(answer.closedCategoryIds),
   };
@@ -57,7 +77,7 @@ export function scheduledAvailability(snapshot: MenuSnapshotContent, at: Date): 
     { ...snapshot, version: 1 },
     { lbpRate: 1, unavailableItemIds: [], unavailableOptionIds: [] },
   );
-  return menuAvailability(resolveAvailability(source, at));
+  return menuAvailability(resolveAvailability(source, at), snapshot);
 }
 
 /** A switched-off dish is sold out even inside its hours: the kitchen's word wins. */

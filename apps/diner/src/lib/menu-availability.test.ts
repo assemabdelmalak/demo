@@ -25,8 +25,10 @@ describe('menuAvailability and dishState', () => {
     at: '2026-12-12T08:00:00.000Z',
   };
 
+  const noOptions = { items: {}, modifierGroups: {} };
+
   it('marks switched-off dishes sold out, even inside their hours, and others closed', () => {
-    const availability = menuAvailability(answer);
+    const availability = menuAvailability(answer, noOptions);
     expect(dishState(ID(1), availability)).toBe('soldOut');
     expect(dishState(ID(2), availability)).toBe('closed');
     expect(dishState(ID(3), availability)).toBe('available');
@@ -34,8 +36,29 @@ describe('menuAvailability and dishState', () => {
     expect([...availability.soldOutOptionIds]).toEqual([ID(20)]);
   });
 
+  it('sells out a dish whose required choice has no option left, and no other', () => {
+    // Only the fields the rule reads: the grill needs a side (exactly 1), Fattoush's protein is optional.
+    const option = (n: number) => ({ id: ID(n), delta: 0, default: false });
+    const snapshot = {
+      items: {
+        [ID(4)]: { id: ID(4), price: 1800, variants: [], modifierGroupIds: [ID(30)] },
+        [ID(5)]: { id: ID(5), price: 650, variants: [], modifierGroupIds: [ID(31)] },
+      },
+      modifierGroups: {
+        [ID(30)]: { id: ID(30), min: 1, max: 1, options: [option(21), option(22)] },
+        [ID(31)]: { id: ID(31), min: 0, max: 1, options: [option(23)] },
+      },
+    } as unknown as Pick<MenuSnapshotContent, 'items' | 'modifierGroups'>;
+    const off = (ids: number[]) =>
+      menuAvailability({ ...answer, unavailableOptionIds: ids.map(ID) }, snapshot);
+    expect(dishState(ID(4), off([21]))).toBe('available');
+    expect(dishState(ID(4), off([21, 22]))).toBe('soldOut');
+    expect(dishState(ID(5), off([21, 22, 23]))).toBe('available');
+    expect(off([21, 22]).soldOutOptionIds.has(ID(22))).toBe(true);
+  });
+
   it('marks nothing when the answer could not be read', () => {
-    expect(menuAvailability(null)).toBe(NOTHING_UNAVAILABLE);
+    expect(menuAvailability(null, noOptions)).toBe(NOTHING_UNAVAILABLE);
     expect(dishState(ID(1), NOTHING_UNAVAILABLE)).toBe('available');
   });
 });

@@ -51,7 +51,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
       locale={(await getLocale()) as UiLocale}
       openStatus={openStatus}
       lbpRate={availability?.lbpRate ?? null}
-      availability={menuAvailability(availability)}
+      availability={menuAvailability(availability, loaded.snapshot)}
       path={`/r/${encodeURIComponent(slug)}`}
       category={c}
     />

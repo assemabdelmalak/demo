@@ -56,7 +56,7 @@ export default async function TablePage({ params, searchParams }: Props) {
       locale={(await getLocale()) as UiLocale}
       openStatus={openStatus}
       lbpRate={availability?.lbpRate ?? null}
-      availability={menuAvailability(availability)}
+      availability={menuAvailability(availability, loaded.snapshot)}
       path={`/t/${encodeURIComponent(qrToken)}`}
       category={c}
       tableLabel={table.value.table.label}

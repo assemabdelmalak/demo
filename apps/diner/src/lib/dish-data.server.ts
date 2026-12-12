@@ -1,6 +1,7 @@
 import { type RestaurantTheme } from '@radd/shared';
 import { type UiLocale } from '@radd/shared/i18n';
 
+import { dishCta, type DishCta, PHASE_3_FEATURES } from '@/lib/dish-cta';
 import { type DishDetail, dishDetail } from '@/lib/dish-detail';
 import { dishState, type DishState, menuAvailability } from '@/lib/menu-availability';
 import {
@@ -15,6 +16,8 @@ export interface DishPageData {
   detail: DishDetail;
   /** Whether it can be ordered now, from the live answer (ADR-042). */
   state: DishState;
+  /** The bottom button (UX §6.3); always `none` in Phase 3 (ADR-052). */
+  cta: DishCta;
   disclosure: RateDisclosure | null;
   /** The live rate for the second price line, or null to show base prices alone (ADR-051). */
   lbpRate: number | null;
@@ -43,7 +46,7 @@ export async function loadDish(
   if (loaded.kind === 'retry') throw new MenuRetryError();
   if (loaded.kind === 'unavailable') return null;
   const lbpRate = answer?.lbpRate ?? null;
-  const availability = menuAvailability(answer);
+  const availability = menuAvailability(answer, loaded.snapshot);
   const detail = dishDetail(
     loaded.snapshot,
     dishId,
@@ -52,9 +55,18 @@ export async function loadDish(
     availability.soldOutOptionIds,
   );
   if (!detail) return null;
+  const state = dishState(dishId, availability);
   return {
     detail,
-    state: dishState(dishId, availability),
+    state,
+    // The dish's address names no table, so a diner here is not seated yet; P4 reads the table
+    // and the join from the diner's session.
+    cta: dishCta({
+      orderingMode: loaded.snapshot.restaurant.orderingMode,
+      seat: { kind: 'noTable' },
+      dishState: state,
+      features: PHASE_3_FEATURES,
+    }),
     disclosure: rateDisclosure(loaded.snapshot, lbpRate),
     lbpRate,
     restaurantName: pickText(restaurant.name, locale, restaurant.defaultLocale),
