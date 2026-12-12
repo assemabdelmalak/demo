@@ -54,7 +54,7 @@ async function expectFattoushChoices(scope: Locator): Promise<void> {
   await expect(price).toContainText('$6.50');
 }
 
-test.describe('the dish sheet and its options', () => {
+test.describe('the dish sheet and its options @smoke', () => {
   test('a dish opens in a sheet over the menu; back and Escape close it', async ({
     page,
     expectAccessible,
