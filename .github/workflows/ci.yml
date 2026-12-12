@@ -135,6 +135,11 @@ jobs:
         env:
           E2E_API_URL: http://localhost:4000
         run: pnpm test:e2e:smoke
+      # Visual tests whose reference picture is missing keep the new picture; print it here so
+      # it can be saved from this job's log (scripts/visual-references.mjs, HANDOFF §6).
+      - name: Print new visual references
+        if: always()
+        run: node scripts/visual-references.mjs print
       # Pictures of every console page for the owner's review of a phase's pull request
       # (e2e/console.demo.spec.ts); pull requests only, so a plain push does not pay for them.
       - name: Demo screens (pull requests)
