@@ -141,8 +141,9 @@ tests: 1967 (shared 1073, console 299, diner 199, api 137, ui 86, config 67, wor
 mail 10, storage 3, api-client 2). Integration: not run locally (no API, database or worker
 change; green in CI). Playwright: in CI only; 170 in CI, all green. The menu's first JavaScript
 measured locally: 173 KB gzipped (was 233 KB on the module scripts; ceiling now 180 KB).
-Lighthouse on `/t/<table 1>` with the seed, median of 3: performance 0.98, LCP 2.4 s (warning),
-TBT 40 ms, CLS 0. No new dependency; images unchanged (API 243 MB). Migration `0015` (the last).
+Lighthouse on `/t/<table 1>` with the seed, median of 3: simulated network performance 0.94 to
+0.98, LCP 2.4 to 2.9 s (warning), TBT 40 to 80 ms, CLS 0; really slowed connection (the hard LCP
+limit) LCP 1.5 to 1.6 s in all six runs, performance 0.99 to 1.0. No new dependency; images unchanged (API 243 MB). Migration `0015` (the last).
 CI, Docker and Lighthouse green on the code head.
 
 ---
@@ -163,8 +164,10 @@ are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
      at all, and `@radd/shared` stays `"sideEffects": false`.
    - The diner has no TanStack Query; a client call uses `createApiClient` (`live-menu.tsx`).
    - Messages are precompiled (next-intl `precompile`); a precompiled message can be an array.
-   - Lighthouse's summary step prints each run; read it in the job log (artifacts cannot be
-     downloaded from the agent's container).
+   - Lighthouse runs twice: simulated network (`lighthouserc.json`) and a really slowed
+     connection (`lighthouserc.real-network.json`, where LCP over 2.0 s fails). Each summary step
+     prints its runs; read them in the job log (artifacts cannot be downloaded from the agent's
+     container).
    - P3-T07.b's analytics (`apps/diner/src/lib/analytics.ts`) imports no schema library; keep
      `e2e/diner.analytics.spec.ts` green if a component it reports from moves.
    - Offline, the phone shows saved pages (ADR-055). A new page that diners open from a menu (any
@@ -1007,8 +1010,10 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - The E2E check of the events ran only in CI.
 
 - **New in P3-T08.a (ADR-057):**
-  - The menu's first JavaScript (173 KB gzipped) is over UX §10's 130 KB, and Lighthouse's
-    simulated LCP (median 2.4 s) over 2.0 s; both wait for the owner (§11). LCP only warns.
+  - The menu's first JavaScript (173 KB gzipped) is over UX §10's 130 KB (ceiling 180 KB).
+    Lighthouse's simulated LCP (2.1 to 3.0 s) only warns; the hard 2.0 s limit is on the really
+    slowed connection (1.5 s now), which runs from the same machine as the servers, so real
+    distance to the servers is only modelled by the added latency.
   - `@radd/shared` is `"sideEffects": false`: a module there that must run on import would be
     silently dropped from bundles unless listed.
   - next-intl's message precompiling is marked experimental; a next-intl upgrade must keep the
@@ -1019,12 +1024,10 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Phase 3, from P3-T08.a (ADR-057): two speed budgets cannot be met as written.** The menu's
-  first JavaScript is 173 KB gzipped; Next.js and React alone are about 132 KB, above UX §10's
-  130 KB. Lighthouse's simulated LCP is 2.1 to 3.0 s (median 2.4 s) against 2.0 s. Choose:
-  (1, default) keep a 180 KB ceiling and LCP as a warning, tightened when later work trims more;
-  (2) measure LCP with real network throttling instead of the simulation; (3) a deeper rework
-  later. Work goes on with (1) until you say otherwise.
+- **Phase 3, P3-T08.a (ADR-057):** you chose to measure the photo time on a really slowed
+  connection (2026-12-12). There it paints at 1.5 to 1.6 s, so 2.0 s is now a hard limit on that test.
+  The menu's first JavaScript (173 KB) stays above UX §10's 130 KB, which Next.js and React alone
+  exceed (about 132 KB); it keeps a 180 KB ceiling unless you want something else.
 
 - **When you deploy staging or production:** set `CLIENT_IP_HEADER=cf-connecting-ip` on the
   API, the console (P2-T11.c) and the diner (P3-T01.a, ADR-049) (DEPLOYMENT §4).
@@ -1083,9 +1086,11 @@ Newest first. Each session adds one entry: date, task, branch and head, result, 
 - **Tests:** unit 1967 (+2). Playwright 170 in CI, all green. Lighthouse median: performance 0.98,
   LCP 2.4 s, TBT 40 ms, CLS 0. English and Arabic pages checked by hand with precompiled
   messages (plurals, Arabic dual).
-- **Open:** the 130 KB and LCP 2.0 s budgets wait for the owner (§11). Early Lighthouse runs
-  (before the photo priority) measured LCP 2.9 to 3.1 s; the simulation varies by about ±0.5 s.
-- **CI:** [CI 330](https://github.com/assemabdelmalak/demo/actions/runs/49017272024), [Docker 284](https://github.com/assemabdelmalak/demo/actions/runs/49017272031), [Lighthouse 103](https://github.com/assemabdelmalak/demo/actions/runs/49017272062) on `775a816`.
+- **Owner's choice (option 2):** Lighthouse also audits on a really slowed connection
+  (`lighthouserc.real-network.json`, `fd8cf50`); the photo paints at 1.5 s there in all three
+  runs, so LCP over 2.0 s there now fails the run (`fae3c08`). The simulated LCP (2.1 to 3.0 s)
+  stays a warning. The 130 KB budget keeps the 180 KB ceiling.
+- **CI:** [CI 330](https://github.com/assemabdelmalak/demo/actions/runs/49017272024), [Docker 284](https://github.com/assemabdelmalak/demo/actions/runs/49017272031), [Lighthouse 103](https://github.com/assemabdelmalak/demo/actions/runs/49017272062) on `775a816`. After the owner's choice: [CI 334](https://github.com/assemabdelmalak/demo/actions/runs/49021734385), [Docker 288](https://github.com/assemabdelmalak/demo/actions/runs/49021734351), [Lighthouse 106](https://github.com/assemabdelmalak/demo/actions/runs/49021734381) on `fae3c08`.
 
 ### 2026-12-12 — P3-T07.b the phone's events · branch `claude/p3-t07b-analytics-client`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-056 now has its P3-T07.b part
