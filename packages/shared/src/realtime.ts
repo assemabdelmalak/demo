@@ -2,12 +2,41 @@ import { z } from 'zod';
 
 // Realtime notifications (ARCHITECTURE §8, ADR-028). Postgres is the source of truth: an event
 // only tells a client that something changed; the client then reads the REST snapshot. Delivery
-// is at least once, so listeners de-duplicate by `eventId`. The Socket.IO gateway that delivers
-// these to browsers arrives in P4-T03; until then events reach Valkey only.
+// is at least once, so listeners de-duplicate by `eventId`. The API's Socket.IO gateway delivers
+// the restaurant's public room to diners since P3-T09 (ADR-053); participants, session rooms and
+// the `/staff` namespace arrive in P4-T03.
 
 /** Socket.IO namespaces: diners authenticate with a participant token, staff with a session. */
 export const REALTIME_NAMESPACES = ['/diner', '/staff'] as const;
 export type RealtimeNamespace = (typeof REALTIME_NAMESPACES)[number];
+
+/**
+ * What a phone sends to open the `/diner` namespace for a restaurant's public room (ADR-053).
+ * The device is not in it: it comes from the `rm_dev` cookie the handshake carries, which a script
+ * cannot read (API §2). P4 adds the participant token as a second shape.
+ */
+export const dinerPublicHandshakeSchema = z.strictObject({ restaurantId: z.uuid() });
+export type DinerPublicHandshake = z.infer<typeof dinerPublicHandshakeSchema>;
+
+/**
+ * Why the gateway refused a connection, in the `connect_error`'s `data.code`. A refused socket
+ * does not reconnect by itself; the phone then re-reads the menu on a timer instead.
+ */
+export const REALTIME_REFUSALS = [
+  /** A browser on another site. */
+  'ORIGIN_NOT_ALLOWED',
+  /** No genuine `rm_dev` cookie: the phone must ask `POST /v1/public/devices` first. */
+  'DEVICE_REQUIRED',
+  /** The handshake is not `{ restaurantId }`. */
+  'HANDSHAKE_INVALID',
+  /** No live restaurant has this ID. */
+  'RESTAURANT_NOT_FOUND',
+  /** Too many connections from this device in the last minute. */
+  'RATE_LIMITED',
+  /** The check could not be made (the database is unreachable); trying later may work. */
+  'UNAVAILABLE',
+] as const;
+export type RealtimeRefusal = (typeof REALTIME_REFUSALS)[number];
 
 /** Room names, built only here so producers and the gateway agree on them. */
 export const realtimeRooms = {
