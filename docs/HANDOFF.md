@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a and P3-T04.b done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b and P3-T09 done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -75,8 +75,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T02.c The menu page: dish rows, unavailable state, footer, Preview | ✅ CI green ([CI 285](https://github.com/assemabdelmalak/demo/actions/runs/48927616438), [Docker 240](https://github.com/assemabdelmalak/demo/actions/runs/48927616449), [Lighthouse 78](https://github.com/assemabdelmalak/demo/actions/runs/48926360526)) | Done 2026-12-12, see §12; ADR-050 (P3-T02.c section); no migration |
 | P3-T04.a The dish sheet and its options | ✅ CI green ([CI 289](https://github.com/assemabdelmalak/demo/actions/runs/48976552241), [Docker 244](https://github.com/assemabdelmalak/demo/actions/runs/48976552247), [Lighthouse 80](https://github.com/assemabdelmalak/demo/actions/runs/48975292715)) | Done 2026-12-12, see §12; ADR-052 (P3-T04.a section); no migration |
 | P3-T04.b The allergen section, CTA states, sold-out rule | ✅ CI green ([CI 292](https://github.com/assemabdelmalak/demo/actions/runs/48979154563), [Docker 247](https://github.com/assemabdelmalak/demo/actions/runs/48979154588), [Lighthouse 82](https://github.com/assemabdelmalak/demo/actions/runs/48979154649)) | Done 2026-12-12, see §12; ADR-052 (P3-T04.b section); no migration |
-| P3-T09 Live availability on the diner | ⬜ next | See §3 |
-| P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T09 Live availability on the diner | ✅ CI green ([CI 298](https://github.com/assemabdelmalak/demo/actions/runs/48984557149), [Docker 253](https://github.com/assemabdelmalak/demo/actions/runs/48984557292), [Lighthouse 85](https://github.com/assemabdelmalak/demo/actions/runs/48982526329)) | Done 2026-12-12, see §12; ADR-053; no migration |
+| P3-T05.a Search: the normaliser and the search field | ⬜ next | See §3 |
+| P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -128,13 +129,14 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T04.b):** lint, typecheck, format and build pass. Unit
-tests: 1697 (shared 906, console 299, api 129, diner 110, ui 86, config 67, worker 48, db 37,
-mail 10, storage 3, api-client 2). Integration: api 274, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 136 in CI, all
+**Last verified numbers (2026-12-12, P3-T09):** lint, typecheck, format and build pass. Unit
+tests: 1715 (shared 906, console 299, api 137, diner 120, ui 86, config 67, worker 48, db 37,
+mail 10, storage 3, api-client 2). Integration: api 281, db 96, worker 28, storage 8, config 2 of 4
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 140 in CI, all
 passed, with 4 visual reference pictures (not runnable in the agent's container: no browser can be
-downloaded). No new dependency; no migration (the last is `0014`). CI, Docker and Lighthouse green
-on the code head.
+downloaded). New dependencies in the API: `socket.io` 4.8.4, `@socket.io/redis-adapter` 8.3.0
+(dev: `socket.io-client` 4.8.4); the API image is 243 MB of 250. No migration (the last is
+`0014`). CI, Docker and Lighthouse green on the code head.
 
 ---
 
@@ -143,19 +145,23 @@ on the code head.
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T09 Live availability on the diner.** As the plan says (`docs/plans/phase-03-plan.md`,
-   P3‑T09): an open menu and dish sheet follow sold-out changes and the rate within seconds.
-   Notes from P3-T04.b:
-   - Everything that reads the availability answer goes through `menuAvailability(answer,
-     snapshot)` (`apps/diner/src/lib/menu-availability.ts`), which also marks a dish sold out
-     when a required choice has fewer options left than it needs (`requiredChoiceSoldOut` in
-     `packages/shared/src/menu/selection.ts`). Live updates must recompute through it, not set
-     `soldOutItemIds` from the event alone, or the grill stays orderable when both sides run out.
-   - The sheet's option rows read `soldOut` from `dishDetail`; a live update must refresh them too.
-   - The dish's bottom button comes from `dishCta` (`lib/dish-cta.ts`); Phase 3 shows none
-     (`PHASE_3_FEATURES`). P4 sets `ordering: true` and passes the diner's seat.
+1. **P3-T05.a Search: the normaliser and the search field.** As the plan says
+   (`docs/plans/phase-03-plan.md`, P3‑T05 .a): `packages/shared/src/search/` with at least 60
+   normaliser cases, the search field in the tab row, results with highlighting, "nothing found"
+   with a way back; "fatoush", "فتوش", "fattouch" and "salata" all find Fattoush.
+   Notes from P3-T09 for this and later tasks:
+   - Open menu pages now follow live changes by asking the server for the page again
+     (`router.refresh()`, `LiveMenu` in the `/r/[slug]` and `/t/[qrToken]` layouts, ADR-053).
+     Anything kept only in client state (a search query, open filters) survives a refresh, but
+     anything derived on the server from the URL is recomputed, so keep search and filter state
+     in the URL or in client state, not in a server-only value that a refresh would reset.
+   - Every menu page opens a socket to the API and, for a new phone, registers the device first;
+     a test that counts requests or checks the console must allow for them. `html[data-live]`
+     says `connected` once the socket is up.
+   - The diner's server forwards only the `rm_dev` cookie to the API (`deviceCookies`), so
+     public limits count per phone.
 2. Then, one per session, in the plan's order:
-   P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
+   P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
    Notes from P3-T03 for those tasks:
    - Prices go through `formatPrice(minor, snapshot.restaurant.currency, lbpRate, locale)`
@@ -784,8 +790,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     label or restaurant name in another script (Cyrillic, CJK, emoji) prints as empty boxes;
     labels could be limited to Arabic and Latin in P2-T10.b if that matters.
   - Up to 200 tents are drawn in the request, about 1.3 s; P10's load test should include a print.
-  - The API image is 241 MB of 250. Its Dockerfile deletes files of the PDF library it never
-    loads; a new API dependency needs its size checked first (§7).
+  - The API image is 243 MB of 250 (since P3-T09, ADR-053; was 241). Its Dockerfile deletes files
+    of the PDF library it never loads; a new API dependency needs its size checked first (§7).
   - The QR token alphabet is allowlisted in `.gitleaks.toml` (gitleaks saw a 58-character
     constant as a key).
 
@@ -949,6 +955,16 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - The Preview folds each dish's allergens in a disclosure (no sheet for a draft dish).
   - Sheets slide in but close at once, with no closing animation.
   - The Playwright browser could not be downloaded here again; browser tests ran only in CI.
+- **New in P3-T09** (ADR-053):
+  - The API image is 243 MB of 250; about 7 MB is left for every future API dependency.
+  - Each change refreshes every open phone of that restaurant at once (one server render each).
+    A busy dinner with many 86s could load the diner server; P10's load test should include it.
+  - The polling fallback needs sticky sessions once there is more than one API instance.
+  - Connection-state recovery is off (not supported by the classic Redis adapter); the page
+    re-reads on reconnect instead. P4-T03 must keep this in mind for session rooms.
+  - The browser test for the 2-second update (`e2e/diner.live.spec.ts`) ran only in CI.
+  - CI found that the adapter's unawaited Valkey commands could fail as unhandled rejections when
+    an app is stopped at once; `catchCommandErrors` now catches and logs them.
 
 ## 11. Owner: what only you can do
 
@@ -999,6 +1015,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T09 live availability on the diner · branch `claude/p3-t09-live-availability`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work (head `20d36ef`). ADR-053 written.
+  An open menu or dish sheet greys out a sold-out dish within 2 s and follows the rate and a new
+  published version.
+- **Built:** the handshake schema and refusal codes in `@radd/shared` (`3151645`); the API's
+  `/diner` public socket gateway with the Redis adapter, its handshake (Origin, device cookie,
+  shape, 30 per device per minute, live restaurant) and clean shutdown (`1270de6`, fix
+  `20d36ef`); its integration tests (`2481f70`); typed public events and the real envelope in
+  `@radd/api-client` (`d81c1c1`); the diner's server forwards only the device cookie
+  (`a757ed0`); `LiveMenu` refreshes the page on events, after reconnecting, after being hidden,
+  and every 15 s while disconnected (`5725f8a`); browser test (`3538aeb`); docs (`e39eebc`).
+- **Deviations:** the handshake uses the HttpOnly device cookie instead of a `deviceToken`; the
+  page re-renders on the server instead of patching itself; no connection-state recovery; the
+  `/diner` namespace checks `Origin` now. API §7, ARCHITECTURE §8 and the plans updated.
+- **Tests:** unit 1715 (+18: api 137, was 129; diner 120, was 110); integration api 281 (+7), db
+  96, worker 28, storage 8, config 2 of 4 (the usual pair). Playwright in CI only: 140 passed.
+  The first CI run failed on 4 unhandled Valkey rejections at shutdown (found and fixed, above).
+- **CI:** [CI 298](https://github.com/assemabdelmalak/demo/actions/runs/48984557149), [Docker 253](https://github.com/assemabdelmalak/demo/actions/runs/48984557292) on `20d36ef`; [Lighthouse 85](https://github.com/assemabdelmalak/demo/actions/runs/48982526329) on `e39eebc` (the fix touched the API only).
 
 ### 2026-12-12 — P3-T04.b allergen section, bottom button, sold-out rule · branch `claude/p3-t04b-dish-states`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-052's P3-T04.b section
