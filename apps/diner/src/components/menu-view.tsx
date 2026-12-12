@@ -25,6 +25,11 @@ import { statusParts } from '@/lib/status-line';
 
 /** Photos of the first rows load at once; the rest wait until they come near (ADR-050). */
 const EAGER_PHOTOS = 6;
+/**
+ * With no cover, the first rows' photos are the first screen's largest pictures: they are asked
+ * for first, ahead of the scripts (P3-T08, UX §10's "hero" rule).
+ */
+const FIRST_PHOTOS = 2;
 
 /**
  * The diner's menu page (UX §6.1–6.2, ADR-050): the restaurant's theme, the header with its cover
@@ -114,6 +119,7 @@ export async function MenuView({
       .slice(0, EAGER_PHOTOS)
       .map((dish) => dish.id),
   );
+  const firstPhotos = new Set(restaurant.cover ? [] : [...eagerPhotos].slice(0, FIRST_PHOTOS));
 
   const saveUrls = saveAs
     ? [
@@ -208,6 +214,7 @@ export async function MenuView({
                           state={dishState(dish.id, availability)}
                           href={preview ? null : `/r/${restaurant.slug}/d/${dish.id}`}
                           eager={eagerPhotos.has(dish.id)}
+                          first={firstPhotos.has(dish.id)}
                         >
                           {preview ? (
                             // A draft dish has no sheet to open, so the preview keeps its allergen

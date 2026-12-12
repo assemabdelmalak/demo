@@ -40,6 +40,7 @@ export function DishRowView({
   href,
   linkId,
   eager,
+  first = false,
   testId = 'menu-dish',
   children,
 }: {
@@ -55,6 +56,8 @@ export function DishRowView({
   linkId: string;
   /** The first six photos of the page load at once; the rest when they come near. */
   eager: boolean;
+  /** One of the first screen's largest pictures: loaded at once and first (P3-T08). */
+  first?: boolean;
   testId?: string;
   /** Shown under the row: the preview's allergen lists, a search result's other name. */
   children?: ReactNode;
@@ -108,6 +111,7 @@ export function DishRowView({
               image={image}
               alt=""
               sizes="84px"
+              priority={first}
               loading={eager ? 'eager' : 'lazy'}
               className="size-full object-cover"
             />

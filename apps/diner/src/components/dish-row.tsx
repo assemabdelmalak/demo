@@ -14,6 +14,7 @@ export async function DishRow({
   state,
   href,
   eager,
+  first = false,
   children,
 }: {
   dish: PreviewDish;
@@ -23,6 +24,8 @@ export async function DishRow({
   href: string | null;
   /** The first six photos of the page load at once; the rest when they come near. */
   eager: boolean;
+  /** One of the first screen's largest pictures: asked for first (P3-T08). */
+  first?: boolean;
   /** Shown under the row: the preview's allergen lists. */
   children?: ReactNode;
 }) {
@@ -43,6 +46,7 @@ export async function DishRow({
       href={href}
       linkId={dishLinkId(dish.id)}
       eager={eager}
+      first={first}
     >
       {children}
     </DishRowView>

@@ -8,7 +8,8 @@ import { fallbackSrc, type MenuImage, placeholderUrl, srcSet } from '@/lib/image
  * always set, so the slot keeps its size and nothing moves when the picture arrives. A plain
  * `<img>`, not `next/image`: the worker has already made every size.
  *
- * `priority` is for the one picture in the first screen (the cover): loaded at once and first.
+ * `priority` is for the first screen's largest pictures (the cover, or with no cover the first
+ * dish photos, P3-T08): loaded at once and first, and decoded with the page so they paint early.
  */
 export function MenuPicture({
   image,
@@ -41,7 +42,7 @@ export function MenuPicture({
         sizes={sizes}
         loading={priority ? 'eager' : (loading ?? 'lazy')}
         fetchPriority={priority ? 'high' : 'auto'}
-        decoding="async"
+        decoding={priority ? 'auto' : 'async'}
         className={cn('bg-cover bg-center', className)}
         style={placeholder ? { backgroundImage: `url(${placeholder})` } : undefined}
       />
