@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a and P3-T02.b done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b and P3-T02.c done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -72,8 +72,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T03 Money formatting | ✅ CI green ([CI 268](https://github.com/assemabdelmalak/demo/actions/runs/48909420686), [Docker 223](https://github.com/assemabdelmalak/demo/actions/runs/48909420691), [Lighthouse 69](https://github.com/assemabdelmalak/demo/actions/runs/48909420690)) | Done 2026-12-12, see §12; ADR-051; no migration |
 | P3-T02.a The owner's layout setting | ✅ CI green ([CI 272](https://github.com/assemabdelmalak/demo/actions/runs/48912901066), [Docker 227](https://github.com/assemabdelmalak/demo/actions/runs/48912901265), [Lighthouse 71](https://github.com/assemabdelmalak/demo/actions/runs/48912901081)) | Done 2026-12-12, see §12; ADR-050 (setting part); migration `0014` |
 | P3-T02.b The menu page: header, tabs, both layouts, theme | ✅ CI green ([CI 280](https://github.com/assemabdelmalak/demo/actions/runs/48921814087), [Docker 235](https://github.com/assemabdelmalak/demo/actions/runs/48921814089), [Lighthouse 75](https://github.com/assemabdelmalak/demo/actions/runs/48921814110)) | Done 2026-12-12, see §12; ADR-050 (P3-T02.b section); no migration. Split: the rest is P3-T02.c |
-| P3-T02.c The menu page: dish rows, unavailable state, footer, Preview | ⬜ next | See §3 |
-| P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T02.c The menu page: dish rows, unavailable state, footer, Preview | ✅ CI green ([CI 285](https://github.com/assemabdelmalak/demo/actions/runs/48927616438), [Docker 240](https://github.com/assemabdelmalak/demo/actions/runs/48927616449), [Lighthouse 78](https://github.com/assemabdelmalak/demo/actions/runs/48926360526)) | Done 2026-12-12, see §12; ADR-050 (P3-T02.c section); no migration |
+| P3-T04.a The dish sheet and its options | ⬜ next | See §3 |
+| P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -125,13 +126,13 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T02.b):** lint, typecheck, format and build pass. Unit
-tests: 1631 (shared 871, console 299, api 129, ui 86, diner 79, config 67, worker 48, db 37,
+**Last verified numbers (2026-12-12, P3-T02.c):** lint, typecheck, format and build pass. Unit
+tests: 1646 (shared 871, console 299, api 129, diner 94, ui 86, config 67, worker 48, db 37,
 mail 10, storage 3, api-client 2). Integration: api 274, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 116 in CI (115 passed, 1 passed on retry)
-(not runnable in the agent's container: no browser can be downloaded). One new diner dependency,
-thumbhash 0.1.1 (approved with the plan); no migration (the last is `0014`). CI, Docker and
-Lighthouse green on the code head.
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 124 in CI, all
+passed, with 4 visual reference pictures (not runnable in the agent's container: no browser can be
+downloaded). No new dependency; no migration (the last is `0014`). CI, Docker and Lighthouse green
+on the code head.
 
 ---
 
@@ -140,63 +141,44 @@ Lighthouse green on the code head.
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T02.c The menu page: dish rows, unavailable state, footer, Preview.** The rest of the plan's
-   P3‑T02 `.b` (`docs/plans/phase-03-plan.md`) after the split of 2026-12-12, and ADR-050:
-   - **Dish rows** (UX §6.2): name (600), two-line description (`line-clamp-2`, `muted`), tag
-     icons (vegan leaf, chilli × spice, star for chef's pick), the price block at the end edge, the
-     84 × 84 thumbnail at the end edge (`MenuPicture` with the 320 w variant, `rounded-[12px]`,
-     lazy after the first 6; no empty box without a photo). Keep the dish name a link to
-     `/r/{slug}/d/{dishId}` (the sheet is P3‑T04) and the `menu-dish` test id.
-   - **The unavailable state:** read the live availability answer (`GET /v1/public/restaurants/{id}/availability`,
-     already fetched for the rate by `getLiveRate`; widen it to return the whole answer): sold-out
-     dishes stay in place at 50 % opacity with the chip "Not available today"; a category closed by
-     its schedule shows its hours instead of its dishes (ADR-050). In one category at a time, the
-     first *open* category opens.
-   - **The footer:** the allergen notice, `RateDisclosure` (move it out of the top of the page), an
-     allergen-notice link and a privacy link (the privacy page is a draft for the owner, plan
-     default 6; link to a placeholder if it does not exist yet), "Powered by Radd".
-   - **The Preview** (`/preview/[token]`) moves onto `MenuHeader`, `CategoryTabs` and the rows, with
-     its banner and the draft's layout (`snapshotMenuLayout(preview.snapshot)`; the preview's
-     `?c=` needs the page's path). The preview's per-dish allergen lists (AS §4) must survive:
-     keep `DishAllergens` under each row on the preview until P3‑T04 brings the sheet.
-   - **The restaurant's default language** (`resolveUiLocale`'s `restaurantDefault`, ADR-009) is
-     still not applied: `i18n/request.ts` resolves the locale before the page knows the
-     restaurant. One way: the proxy cannot know it either, so a page could pass it with
-     next-intl's `setRequestLocale` plus a `locale` argument everywhere; check next-intl 4.14's
-     docs for a request-scoped override before choosing. If it does not fit, give it its own task.
-   - **Tests:** Playwright visual snapshots of both layouts in ar and en at 360 px (reference
-     pictures must be made on CI's Linux machine: commit them from a CI run's artifact or add an
-     update job), CLS < 0.05 on font and image load (a restaurant with a cover and dish photos:
-     upload through the API as `e2e/console.uploads.spec.ts` does), axe.
-   Notes from P3-T02.b:
-   - The page column is `max-w-md`; the tabs must stay a **direct child** of it or `sticky` stops
-     at the end of their parent. `html` has `scroll-padding-top: 4rem` for the 45 px tabs
-     (`globals.css`), so do not call `scrollIntoView` on anything inside the sticky row: it moves
-     the page too. Category tabs have `prefetch={false}`.
-   - Keep new diner browser tests light on page loads: in CI every diner page's API calls share
-     one anonymous rate limit (§10, P3-T02.b).
-   - `languageOptions(restaurant.locales, locale)` decides the switch; with one language there is
-     none, so tests that click the switch need a restaurant with both languages enabled.
-   - `e2e/diner.layout.spec.ts` builds a three-category Rooftop restaurant and switches it to one
-     category at a time halfway (its tests run in order). `e2e/diner-helpers.ts` has `dinerText`.
-   - Beit Tayta's seed has no logo or cover, so the header pictures are only checked by unit tests
-     until a test uploads one.
+1. **P3-T04.a The dish sheet and its options.** As the plan says (`docs/plans/phase-03-plan.md`,
+   P3‑T04 `.a`): the sheet over the menu (history entry, back gesture, focus, announced title),
+   the deep link, the no-JavaScript dish page; photo 4:3, names in both languages, description,
+   key ingredients with "can remove"; options with their rule text, price deltas and the live
+   price; `validateOptionSelection` in `packages/shared/src/menu/`. Tests: unit (option rules,
+   shared with P4); E2E (Fattoush with its G1 choice; the price follows the options).
+   Notes from P3-T02.c:
+   - Each row's dish name links to `/r/{slug}/d/{dishId}` (`components/dish-row.tsx`); keep that
+     link for no JavaScript and open the sheet over it. The dish page already reads the whole
+     availability answer (`getAvailability`); `dishState(id, menuAvailability(answer))` in
+     `lib/menu-availability.ts` says `available`, `soldOut` or `closed` (outside its schedule).
+   - The Preview shows `DishAllergens` under each row (AS §4) only until the sheet exists:
+     P3-T04.b moves the preview's allergen lists into the sheet, as on the live menu.
+   - Tag icons are in `@radd/ui` (`VeganIcon`, `SpiceIcon`, `ChefPickIcon`); `previewMenu` gives
+     each dish `tags` and `image`. `MenuPicture` takes `loading`; the sheet's 4:3 photo needs
+     `sizes` for a full-width slot (the 640 and 1280 variants).
+   - **Visual references:** the menu page has reference pictures
+     (`e2e/diner.rows.spec.ts-snapshots/`, made on CI). A change to how the menu page looks
+     (rows, header, tabs, footer) fails them on purpose: delete the pictures that should change,
+     push, and save the new ones from the e2e-smoke job's log (§6).
+   - `e2e/diner.rows.spec.ts` builds "Rows Kitchen": Breakfast (always closed), Starters (Hummus
+     with a photo, vegan and chef's pick; Spicy potatoes with a photo, spice 2; Fattoush sold
+     out), Grills. Its tests run in order and end by switching to one category at a time and to
+     Arabic as the default language. The CI rate-limit note in §10 applies to new diner specs.
 2. Then, one per session, in the plan's order:
-   P3-T04.a → P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
+   P3-T04.b → P3-T09 → P3-T05.a → P3-T05.b → P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
    Notes from P3-T03 for those tasks:
    - Prices go through `formatPrice(minor, snapshot.restaurant.currency, lbpRate, locale)`
      (`@radd/shared`, ADR-051) into `<Price primary secondary>`; `previewMenu(snapshot, locale,
-     lbpRate)` already does it. The rate comes from `getLiveRate(restaurantId)`
+     lbpRate)` already does it. The rate comes from `getAvailability(restaurantId)?.lbpRate`
      (`apps/diner/src/lib/menu-data.server.ts`, the availability answer) or, on the preview, from
      the preview answer's `lbpRate`. Null means "show base prices alone".
-   - **P3-T02.c** moves `RateDisclosure` (`apps/diner/src/components/rate-disclosure.tsx`) into
-     the real footer. **P3-T04** (dish sheet, option prices) can pass negative option deltas to
+   - ~~P3-T02.c moves `RateDisclosure` into the real footer~~ (done). **P3-T04** (dish sheet, option prices) can pass negative option deltas to
      `formatPrice`; rounding stays monotonic below zero. **P3-T09** keeps the rate current on an
      open page (the `restaurant.settings_changed` event carries the new `lbpRate`).
    Notes from P3-T01.b for those tasks:
-   - ~~P3-T02.b builds the full menu page on `MenuView`~~ (header, tabs, layouts and theme done;
-     the rows, footer and default language are P3-T02.c, above).
+   - ~~P3-T02.b and P3-T02.c build the full menu page on `MenuView`~~ (done, Preview included).
    - Segment not-found pages (`/t`, `/r`, the dish page) render only in the browser: Next sends an
      empty body for a thrown `notFound()` (§10). If an error page must work without JavaScript,
      render it inline in the page instead (the preview's "ended" state does this).
@@ -246,7 +228,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
-  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b, P3-T03, P3-T02.a and P3-T02.b and is the
+  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b and P3-T02.c and is the
   current copy of this file; start from it.
 
 ## 5. Start of every session (2 minutes)
@@ -290,6 +272,14 @@ node infra/scripts/mail-catcher.mjs &                                    # stand
 E2E_NO_WEBSERVER=1 E2E_API_URL=http://localhost:4000 pnpm test:e2e
 # stop every server you started before you finish
 ```
+
+**Visual references** (P3-T02.c): `e2e/diner.rows.spec.ts` compares full-page pictures of the
+menu with references in `e2e/diner.rows.spec.ts-snapshots/`, made on CI's Linux machine only
+(fonts differ elsewhere). Where a reference is missing, the test keeps its picture and skips the
+comparison, and CI's step "Print new visual references" prints it into the e2e-smoke job's log.
+To save them: `gh api repos/assemabdelmalak/demo/actions/jobs/{job_id}/logs > /tmp/job.log`, then
+`node scripts/visual-references.mjs save /tmp/job.log`, look at the pictures, commit them. CI's
+artifacts cannot be downloaded from the agent's container; job logs can.
 
 `pkill -f next-server` stops the console **and** the diner (both run as `next-server`): after
 restarting one, start the other too, or every diner test fails. Find the console's top bar with
@@ -427,6 +417,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Restaurant setup screens | `apps/console/src/app/(auth)/onboarding/restaurant/*` (create), `apps/console/src/app/(owner)/r/[rid]/settings/page.tsx` and `apps/console/src/components/settings/*`; form logic in `apps/console/src/lib/restaurant-settings.ts` |
 | Menu layout setting (ADR-050) | column `restaurants.menu_layout` (migration `0014_menu_layout.sql`); `MENU_LAYOUTS`, `restaurantMenuLayoutSettingsSchema` in `packages/shared/src/dto/restaurants.ts`; snapshot field and `snapshotMenuLayout` in `packages/shared/src/menu/snapshot.ts`, diff `layout` in `diff.ts`; console `components/settings/menu-layout-section.tsx` and the line in `components/publish/publish-dialog.tsx`; tests `apps/api/test/restaurants.int.test.ts`, `apps/api/test/publish.int.test.ts`, `e2e/console.settings.spec.ts` |
 | Diner menu page (ADR-050, P3-T02.b) | `apps/diner/src/components/menu-view.tsx` (the page), `menu-header.tsx` (cover, logo, name, status, language switch), `category-tabs.tsx` (sticky tabs, scroll-spy, `?c=`), `menu-picture.tsx`; rules `apps/diner/src/lib/menu-page.ts` (`menuPageView`, `categoryHref`, `pickActiveSection`, `languageOptions`), images `lib/images.ts`; tests `menu-page.test.ts`, `images.test.ts`, `e2e/diner.layout.spec.ts` |
+| Dish rows, unavailable state, footer (ADR-050, P3-T02.c) | `apps/diner/src/components/dish-row.tsx`, `closed-category.tsx`, `menu-footer.tsx`, `notice-page.tsx` (pages `app/privacy`, `app/allergen-notice`); rules `apps/diner/src/lib/menu-availability.ts` (`menuAvailability`, `scheduledAvailability`, `dishState`, `scheduleLines`); tag icons `packages/ui/src/components/dish-tag-icons.tsx`; default language `lib/locale-source.ts`, `proxy.ts` (`x-radd-path`), `i18n/request.ts`; tests `menu-availability.test.ts`, `locale-source.test.ts`, `e2e/diner.rows.spec.ts` and its reference pictures, `scripts/visual-references.mjs` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -859,6 +850,24 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     opens after the PIN; the same sign-in without the device cookie is sent to sign-in; a
     cross-origin switch through the relay answers 403; a bad device ID answers 404).
 
+- **New in P3-T02.c** (ADR-050):
+  - **"Powered by Radd" is in the footer** (UX §6.2), while plan default 5 said the diner shows
+    no product branding until the name is final. The owner decides (§11).
+  - The privacy and allergen-notice pages are short drafts in plain language for the owner to
+    read (plan default 6); legal texts come in P9.
+  - The Preview has no live availability: only schedules close dishes and categories there, and
+    its open status is computed when the page renders.
+  - The visual references belong to the Chromium that Playwright installs in CI; upgrading
+    Playwright may change pixels and need new references (§6). CLS is measured in that Chromium
+    only.
+  - `diner.rows.spec.ts` keeps Breakfast closed with a one-minute window (04:00–04:01 Beirut);
+    a run in that minute would fail it once.
+  - The new spec adds diner page loads in CI, so the shared rate limit (P3-T02.b, below) gets a
+    little closer.
+  - The Playwright browser could not be downloaded here again; the new checks ran only in CI.
+    The pages were checked by hand with `curl` against the built apps and the seed (rows, tag
+    lists, footer, the two new pages, `lang` from the cookie).
+
 - **New in P3-T02.b** (ADR-050):
   - **CI's browser tests are close to the API's anonymous rate limit.** In CI the diner server
     calls the API from one address with no `CLIENT_IP_HEADER`, so every diner page in every
@@ -869,8 +878,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     count per address, before doing it). Production is not affected: there the diner forwards
     each diner's own address.
   - The header pictures (cover and logo) are only checked by unit tests; no seed or e2e
-    restaurant has them yet (P3-T02.c adds an upload for the visual and CLS checks).
-  - The restaurant's default language is still not applied (P3-T02.c).
+    restaurant has them yet (~~P3-T02.c adds an upload~~: done in `diner.rows.spec.ts`).
+  - ~~The restaurant's default language is still not applied~~ (done in P3-T02.c).
   - The Playwright browser could not be downloaded here again; the new checks ran only in CI.
 
 - **New in P3-T02.a** (ADR-050):
@@ -937,6 +946,11 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - **When you deploy staging or production:** set `CLIENT_IP_HEADER=cf-connecting-ip` on the
   API, the console (P2-T11.c) and the diner (P3-T01.a, ADR-049) (DEPLOYMENT §4).
 
+- **Phase 3, from P3-T02.c:** the diner menu's footer says "Powered by Radd" (as the UX spec
+  asks), although the plan's default 5 said no product branding while the name is not final.
+  Say if it should go. The privacy page and the allergen notice page are short drafts for you to
+  read (plan default 6).
+
 - **Phase 2 decisions (approved plan, "Open questions"):** work goes ahead on these defaults; say
   if you want a different choice, ideally before the task named.
   1. Console components: hand-made in shadcn's style; you do nothing (P2-T01.a).
@@ -974,6 +988,29 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T02.c dish rows, unavailable state, footer, Preview · branch `claude/p3-t02c-menu-rows`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-050's P3-T02.c section
+  written. Phase 3's menu page is complete apart from the dish sheet (P3-T04).
+- **Built:** dish rows with tag icons (new in `@radd/ui`), the 84 px photo and the price block;
+  "Not available today" and "Not available now" from the whole live availability answer; a
+  category closed by its schedule shows its hours; one category at a time opens the first open
+  category; the footer with the allergen notice, the rate line, the allergen-notice and privacy
+  pages (new, drafts) and "Powered by Radd"; the Preview on the same `MenuView`; the
+  restaurant's default language through the proxy's `x-radd-path` (`9b4961c`). A browser test
+  with a cover and dish photos uploaded through the API, CLS and axe (`d855d9c`); CI prints
+  missing visual references so they can be saved from the log (`ff446c8`); the references
+  (`86dc0f6`).
+- **Deviations:** an unavailable dish's name, description and price turn muted instead of fading
+  to 50 % (contrast); only its photo and icons fade. "Powered by Radd" is in, against plan
+  default 5 (owner's call, §11). Visual references are saved from the job log, not an artifact
+  (artifacts cannot be downloaded here).
+- **Tests:** unit 1646 (+15: diner 94, was 79); integration api 274, db 96, worker 28, storage 8,
+  config 2 of 4 (the usual pair). Playwright in CI only: 124 passed (the new rows spec in both
+  projects).
+- **CI:** [CI 285](https://github.com/assemabdelmalak/demo/actions/runs/48927616438), [Docker 240](https://github.com/assemabdelmalak/demo/actions/runs/48927616449), [Lighthouse 78](https://github.com/assemabdelmalak/demo/actions/runs/48926360526) on `86dc0f6` (Lighthouse on `e10460a`, the last code change).
+- **Fixed after the first CI run:** axe failed the sold-out dish's faded price, so it is muted at
+  full opacity (`e10460a`).
 
 ### 2026-12-12 — P3-T02.b the menu page: header, tabs, both layouts · branch `claude/p3-t02b-menu-page`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-050's P3-T02.b section
