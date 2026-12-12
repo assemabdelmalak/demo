@@ -12,7 +12,11 @@ import { pickText } from '@/lib/preview';
 /** Read on every visit: the table, the open status and the current version (ADR-049). */
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ qrToken: string }> };
+type Props = {
+  params: Promise<{ qrToken: string }>;
+  /** `c`: the category shown when the menu is one category at a time (ADR-050). */
+  searchParams: Promise<{ c?: string | string[] }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { qrToken } = await params;
@@ -26,8 +30,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** A diner who scanned a table's code: the menu at once, no joining needed (UX §6.1). */
-export default async function TablePage({ params }: Props) {
+export default async function TablePage({ params, searchParams }: Props) {
   const { qrToken } = await params;
+  const { c } = await searchParams;
   const table = await getTable(qrToken);
   if (table.kind === 'qr-inactive') notFound();
   if (table.kind === 'unavailable') {
@@ -50,6 +55,8 @@ export default async function TablePage({ params }: Props) {
       locale={(await getLocale()) as UiLocale}
       openStatus={openStatus}
       lbpRate={lbpRate}
+      path={`/t/${encodeURIComponent(qrToken)}`}
+      category={c}
       tableLabel={table.value.table.label}
     />
   );

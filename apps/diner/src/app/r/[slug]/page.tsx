@@ -11,7 +11,11 @@ import { pickText } from '@/lib/preview';
 /** Read on every visit: the open status and the current version (ADR-049). */
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  /** `c`: the category shown when the menu is one category at a time (ADR-050). */
+  searchParams: Promise<{ c?: string | string[] }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -23,8 +27,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** A restaurant's own link (shared, or on a poster): its menu, with no table. */
-export default async function RestaurantPage({ params }: Props) {
+export default async function RestaurantPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const { c } = await searchParams;
   const found = await getRestaurant(slug);
   if (found.kind !== 'ok') notFound();
   const { restaurant, menuVersion, openStatus } = found.value;
@@ -40,6 +45,8 @@ export default async function RestaurantPage({ params }: Props) {
       locale={(await getLocale()) as UiLocale}
       openStatus={openStatus}
       lbpRate={lbpRate}
+      path={`/r/${encodeURIComponent(slug)}`}
+      category={c}
     />
   );
 }
