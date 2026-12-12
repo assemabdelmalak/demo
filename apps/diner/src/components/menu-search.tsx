@@ -347,6 +347,7 @@ function ResultRow({
 function MenuSearchResults() {
   const t = useTranslations('menu.search');
   const tFilters = useTranslations('menu.filters');
+  const tAllergens = useTranslations('allergens');
   const {
     matches,
     notConfirmed,
@@ -457,6 +458,12 @@ function MenuSearchResults() {
       {excluding && hidden > 0 ? (
         <p className="text-small text-muted" data-testid="filter-hidden">
           {tFilters('hidden', { count: hidden, n: String(hidden) })}
+        </p>
+      ) : null}
+      {excluding ? (
+        // P3-T06: a filter by allergen on a saved menu answers from what the phone saved.
+        <p className="text-small font-semibold" data-saved-note data-testid="filter-saved-note">
+          {tAllergens('savedNote')}
         </p>
       ) : null}
     </section>

@@ -24,6 +24,8 @@ const GROUP_LABEL = {
  *
  * Built only from the published snapshot (`previewMenu`'s grouping), never from AI text. Shared
  * by the dish sheet, the dish page and the owner's preview, so all three say the same words.
+ * Under the footer, a line that CSS shows only when the menu is a saved copy or the phone is
+ * offline (P3-T06): the saved menu may be out of date.
  * `titled={false}` leaves the title out where something else already names the section (the
  * preview's disclosure).
  */
@@ -115,6 +117,10 @@ export async function DishAllergens({
       )}
       <p className="border-t border-line pt-3 text-muted" data-testid="allergens-footer">
         {t('footer')}
+      </p>
+      {/* Shown by CSS only on a saved copy or offline (P3-T06): the phone may hold an old menu. */}
+      <p className="font-semibold" data-saved-note data-testid="allergens-saved-note">
+        {t('savedNote')}
       </p>
     </section>
   );

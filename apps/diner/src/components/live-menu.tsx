@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { type DinerSocket } from '@radd/api-client';
 import { useApiClient } from '@radd/api-client/react';
 
+import { connectivity } from '@/lib/connectivity.client';
 import { LIVE_MENU_TIMING, LiveMenuRefresher } from '@/lib/live-menu';
 
 /** On `<html>`, for browser tests: whether the live connection is open. */
@@ -31,6 +32,10 @@ const clock = {
  * loaded only then, so it is not part of the page's first JavaScript. Every event, reconnection
  * or return to the page re-renders the page on the server (`LiveMenuRefresher`). Without a live
  * connection the page re-reads itself every 15 s while it is visible.
+ *
+ * Offline (P3-T06) it never re-reads: Next would load the address as a whole page. A page shown
+ * from the phone's saved copy is re-read as soon as the connectivity check finds the server, and
+ * so is any page when the phone comes back online.
  */
 export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUrl: string }) {
   const router = useRouter();
@@ -40,9 +45,25 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
     let disposed = false;
     let socket: DinerSocket | undefined;
     let fallback: number | undefined;
-    const refresher = new LiveMenuRefresher(() => {
-      router.refresh();
-    }, clock);
+    const network = connectivity();
+    const refresher = new LiveMenuRefresher(
+      () => {
+        if (!network.canRefresh()) return;
+        router.refresh();
+        network.markFresh();
+      },
+      clock,
+      // A saved copy is old from the start: the first connection re-reads it.
+      network.current.savedAt === null ? clock.now() : 0,
+    );
+    let lastStatus = network.current.status;
+    const stopWatching = network.subscribe(() => {
+      const { status } = network.current;
+      const back = lastStatus === 'offline' && status === 'online';
+      lastStatus = status;
+      if (back || network.needsFreshCopy()) refresher.tick();
+    });
+    if (network.needsFreshCopy()) refresher.tick();
 
     const startFallback = () => {
       fallback ??= window.setInterval(() => {
@@ -80,6 +101,7 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
       live.on('disconnect', () => {
         markLive('disconnected');
         startFallback();
+        void network.check();
       });
       live.on('connect_error', (error: Error & { data?: { code?: string } }) => {
         markLive('disconnected');
@@ -114,6 +136,7 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
 
     return () => {
       disposed = true;
+      stopWatching();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onOnline);
       stopFallback();

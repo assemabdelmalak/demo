@@ -48,7 +48,8 @@
     "separator": ", ",
     "note": "{restaurant}'s note on {allergen}: {note}",
     "never": "Allergen information not confirmed by the restaurant — please ask staff",
-    "footer": "Kitchens handle many ingredients. If you have a severe allergy, please tell your server before ordering."
+    "footer": "Kitchens handle many ingredients. If you have a severe allergy, please tell your server before ordering.",
+    "savedNote": "This saved menu may be out of date. Please ask staff."
   },
   "menu": {
     "categories": "Menu sections",
@@ -156,7 +157,13 @@
   },
   "offline": {
     "title": "You're offline",
-    "body": "Connect to the internet and scan the table code again to see the menu."
+    "body": "Connect to the internet to see the menu. Menus you opened before are saved on this phone.",
+    "saved": "Saved on this phone",
+    "savedAt": "Saved {time}",
+    "none": "No menu is saved on this phone yet.",
+    "retry": "Try again",
+    "banner": "You're offline — showing the saved menu.",
+    "bannerSaved": "Saved {time}."
   },
   "allergenNotice": {
     "title": "Allergen information",

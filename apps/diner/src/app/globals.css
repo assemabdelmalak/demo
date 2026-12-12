@@ -56,3 +56,14 @@
 [data-filter-chip]::-webkit-details-marker {
   display: none;
 }
+
+/* The saved-menu line under allergen information (P3-T06, ADR-055): shown only on a menu the
+   phone saved, or while it is offline. `data-saved-at` is set by the service worker on a saved
+   copy, `data-offline` by the connectivity check. */
+[data-saved-note] {
+  display: none;
+}
+
+html:is([data-saved-at], [data-offline]) [data-saved-note] {
+  display: block;
+}
