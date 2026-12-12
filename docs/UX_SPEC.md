@@ -102,11 +102,12 @@ Allergen states always pair colour with an icon and text.
 - **Menu layout** (a restaurant setting, owner 2026-12-11; the owner chooses, diners get no switch):
   - **One list** (default): every category on one scrolling page; tapping a tab scrolls to it.
   - **One category at a time:** only the chosen category is shown; tapping a tab switches to it, the first category opens, and the selected tab has the `primary` underline. Search still covers every category.
-- **Search** is an icon in the tab row. It expands into a full-width field with filter chips:
-  - dietary chips
-  - "Exclude allergens…" (opens a sheet with the 14 allergens)
-  - max price slider
-  - spice
+- **Search** is an icon in the tab row. It expands into a full-width field with filter chips under the bar (P3-T05.b, ADR-054):
+  - dietary chips (vegetarian, vegan, pescatarian, halal; only those some dish fits)
+  - "Exclude allergens" (opens a panel in place with the 14 allergens and the severe-allergy reminder; the chip then reads "Excluding 2")
+  - max price slider (cheapest to dearest dish, round steps; its top is "Any price")
+  - spice (any, not spicy, up to 1 chilli, up to 2)
+  - With a filter on, the results take the menu's place even with nothing typed. Excluding allergens follows ALLERGEN_SAFETY §4: the matches, then a folded "Not confirmed (ask staff)" group with its count, then a line saying how many dishes were hidden. "Clear filters" resets them. With no JavaScript the chips' fields go with the search form ("Show dishes").
   - As the diner types, the results take the menu's place, best first, with the matching words highlighted in the name and description (either script); a dish found by its name in another language shows that name under its own. Nothing found says so and offers "Clear the search" and "Back to the full menu". Close or Escape ends the search. It also works with no JavaScript (the field's form sends `?q=`). ADR-054.
 - **Dish row:**
   - Text column: name (600), 2-line description (`muted`), tags as small icons (vegan leaf, chilli ×n, star for chef pick).

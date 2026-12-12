@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09 and P3-T05.a done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a and P3-T05.b done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -77,8 +77,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T04.b The allergen section, CTA states, sold-out rule | ✅ CI green ([CI 292](https://github.com/assemabdelmalak/demo/actions/runs/48979154563), [Docker 247](https://github.com/assemabdelmalak/demo/actions/runs/48979154588), [Lighthouse 82](https://github.com/assemabdelmalak/demo/actions/runs/48979154649)) | Done 2026-12-12, see §12; ADR-052 (P3-T04.b section); no migration |
 | P3-T09 Live availability on the diner | ✅ CI green ([CI 298](https://github.com/assemabdelmalak/demo/actions/runs/48984557149), [Docker 253](https://github.com/assemabdelmalak/demo/actions/runs/48984557292), [Lighthouse 85](https://github.com/assemabdelmalak/demo/actions/runs/48982526329)) | Done 2026-12-12, see §12; ADR-053; no migration |
 | P3-T05.a Search: the normaliser and the search field | ✅ CI green ([CI 301](https://github.com/assemabdelmalak/demo/actions/runs/48987696232), [Docker 256](https://github.com/assemabdelmalak/demo/actions/runs/48987696140), [Lighthouse 86](https://github.com/assemabdelmalak/demo/actions/runs/48987696151)) | Done 2026-12-12, see §12; ADR-054 (P3-T05.a section); no migration |
-| P3-T05.b Filters | ⬜ next | See §3 |
-| P3-T06 → P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T05.b Filters | ✅ CI green ([CI 307](https://github.com/assemabdelmalak/demo/actions/runs/48993557388), [Docker 261](https://github.com/assemabdelmalak/demo/actions/runs/48993557438), [Lighthouse 88](https://github.com/assemabdelmalak/demo/actions/runs/48992030824)) | Done 2026-12-12, see §12; ADR-054 (P3-T05.b section); no migration |
+| P3-T06 PWA and offline | ⬜ next | See §3 |
+| P3-T07.a → P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -130,14 +131,15 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T05.a):** lint, typecheck, format and build pass. Unit
-tests: 1848 (shared 1034, console 299, api 137, diner 125, ui 86, config 67, worker 48, db 37,
+**Last verified numbers (2026-12-12, P3-T05.b):** lint, typecheck, format and build pass. Unit
+tests: 1883 (shared 1057, console 299, api 137, diner 131, ui 86, config 67, worker 48, db 43,
 mail 10, storage 3, api-client 2). Integration: api 281, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 148 in CI, all
-passed, with 4 visual reference pictures (remade in P3-T05.a for the search button; not runnable
-in the agent's container: no browser can be downloaded). No new dependency; the API image is
-still 243 MB of 250. No migration (the last is `0014`). CI, Docker and Lighthouse green on the
-code head.
+(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 154 in CI, all
+passed, with the 6 new filter tests (not runnable in the agent's container: no browser can be
+downloaded). The 4 visual
+reference pictures did not change (filter chips show only while search is open). No new
+dependency; the API is unchanged, so its image is still 243 MB of 250. No migration (the last is
+`0014`). CI, Docker and Lighthouse green on the code head.
 
 ---
 
@@ -146,22 +148,15 @@ code head.
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T05.b Filters.** As the plan says (`docs/plans/phase-03-plan.md`, P3‑T05 .b, ADR-054).
-   Notes from P3-T05.a:
-   - Search lives in `@radd/shared/search` (`buildSearchIndex`, `searchMenu`, `highlightParts`,
-     the normaliser, Arabizi hints and the dish synonym table). The diner side is
-     `apps/diner/src/components/menu-search.tsx` (`MenuSearchProvider` holds the query in client
-     state, read first from `?q=`; `MenuSearchControl` is the field in the tab row;
-     `MenuSearchArea` hides the menu while results show; `MenuSearchResults`), fed by
-     `menuSearchDishes` in `apps/diner/src/lib/menu-search.ts`, which already carries each
-     dish's tags, prices and state. Filters can narrow the same list in the provider.
-   - The tab row is `[data-search-bar]`; CSS hides the tabs while the search `<details>` is open.
-     Filter chips can sit in that open bar or under it. Any change to the tab row changes the 4
-     visual reference pictures: delete them and save them again from CI (§6).
-   - Without JavaScript, search is a GET form to the same page with `?q=`; keep filters working
-     the same way (query parameters) if they must work without JavaScript.
-   - A result row reuses `DishRowView` (`dish-row-view.tsx`); its link id is
-     `searchResultLinkId`, and the dish sheet returns focus to it on close.
+1. **P3-T06 PWA and offline.** As the plan says (`docs/plans/phase-03-plan.md`, P3‑T06).
+   Notes from P3-T05.b:
+   - Search and filters are client state in `MenuSearchProvider`
+     (`apps/diner/src/components/menu-search.tsx`), read first from `?q=`, `?diet=`, `?avoid=`,
+     `?max=` and `?spice=`. A page served from the offline cache with those parameters must still
+     open with the same results; the rules themselves (`filterMenu`, `parseMenuFilters`) are in
+     `@radd/shared/search` and need no network.
+   - The filter chips are native `<details>` and form fields tied to the search form
+     (`form="menu-search-form"`), so they work without JavaScript; keep that when caching pages.
    Notes from P3-T09 for this and later tasks:
    - Open menu pages now follow live changes by asking the server for the page again
      (`router.refresh()`, `LiveMenu` in the `/r/[slug]` and `/t/[qrToken]` layouts, ADR-053).
@@ -174,7 +169,7 @@ are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
    - The diner's server forwards only the `rm_dev` cookie to the API (`deviceCookies`), so
      public limits count per phone.
 2. Then, one per session, in the plan's order:
-   P3-T06 → P3-T07.a → P3-T07.b → P3-T08 →
+   P3-T07.a → P3-T07.a → P3-T07.b → P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
    Notes from P3-T03 for those tasks:
    - Prices go through `formatPrice(minor, snapshot.restaurant.currency, lbpRate, locale)`
@@ -236,7 +231,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** the Phase 3 plan is merged into `master` (PR #5, 2026-12-12).
-  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09 and P3-T05.a and is the
+  `phase/03-diner-menu` holds P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a and P3-T05.b and is the
   current copy of this file; start from it.
 
 ## 5. Start of every session (2 minutes)
@@ -429,6 +424,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Dish sheet and dish page (ADR-052, P3-T04.a) | sheet over the menu `apps/diner/src/app/@sheet/(.)r/[slug]/d/[dishId]/page.tsx` (plus `@sheet/default.tsx`, `@sheet/[...rest]/page.tsx`, the `sheet` slot in `app/layout.tsx`), `components/dish-sheet.tsx` (dialog, back on close, focus to the row); the page `app/r/[slug]/d/[dishId]/page.tsx`; shared content `components/dish-details.tsx`, choices and live price `components/dish-choices.tsx`; data `lib/dish-data.server.ts` (`loadDish`), `lib/dish-detail.ts` (`dishDetail`), `lib/dish-link.ts`; option rules `packages/shared/src/menu/selection.ts` (`validateOptionSelection`, `defaultSelection`, `toggleOption`, `selectionPrice`, `optionGroupRule`), `sumMinor` in `packages/shared/src/money/money.ts`; tests `selection.test.ts`, `dish-detail.test.ts`, `e2e/diner.dish.spec.ts` |
 | Dish allergens, bottom button, sold-out rule (ADR-052, P3-T04.b) | allergen section `apps/diner/src/components/dish-allergens.tsx` (sheet, dish page, folded in the Preview's rows), option impact lines in `components/dish-choices.tsx` with `optionImpact` in `lib/dish-detail.ts`; bottom button rule `lib/dish-cta.ts` (`dishCta`, `PHASE_3_FEATURES`); required choice run out `unfillableRequiredGroups`, `requiredChoiceSoldOut` in `packages/shared/src/menu/selection.ts`, applied in `menuAvailability(answer, snapshot)`; sheet slide keyframes in `packages/ui/src/styles/tokens.css`, classes in `packages/ui/src/components/sheet.tsx`; tests `selection.test.ts`, `menu-availability.test.ts`, `dish-cta.test.ts`, `dish-detail.test.ts`, `e2e/diner.dish.spec.ts` |
 | Menu search (ADR-054, P3-T05.a) | matching `packages/shared/src/search/` (`normalize.ts`, `arabizi.ts`, `synonyms.ts`, `search.ts`: `buildSearchIndex`, `searchMenu`, `highlightParts`), exported as `@radd/shared/search`; the diner's `apps/diner/src/components/menu-search.tsx` (provider, field, results), `dish-row-view.tsx` (row shared with results), dish list `lib/menu-search.ts` (`menuSearchDishes`), the bar in `category-tabs.tsx` and CSS in `app/globals.css` (`[data-search-bar]`), `searchResultLinkId` in `lib/dish-link.ts`; tests `normalize.test.ts`, `search.test.ts`, `menu-search.test.ts`, `e2e/diner.search.spec.ts` |
+| Menu filters (ADR-054, P3-T05.b; ALLERGEN_SAFETY §4) | rules `packages/shared/src/search/filters.ts` (`filterFacts`, `allergenFit`, `filterMenu`, `parseMenuFilters`, `menuFilterParams`, `priceSliderRange`); the diner's chips and results in `apps/diner/src/components/menu-search.tsx` (`MenuFilterChips`), options in `lib/menu-filters.ts`, facts on each dish from `lib/menu-search.ts`, CSS `[data-filters]` in `app/globals.css`; tests `filters.test.ts` (shared), `packages/db/src/seed/filters.test.ts` (Beit Tayta), `menu-filters.test.ts`, `e2e/diner.filters.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -1029,6 +1025,29 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T05.b menu filters · branch `claude/p3-t05b-filters`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-054's P3-T05.b section
+  written; UX_SPEC §6.2 and ALLERGEN_SAFETY §4 updated. Opening search shows filter chips:
+  vegetarian, vegan, pescatarian, halal, "Without…" (the 14 allergens), a price slider and a spice
+  limit. Excluding tree nuts on Beit Tayta lists 13 dishes confirmed free, folds 7 under "Not
+  confirmed (ask staff)" and hides 8.
+- **Built:** the filter rules in `@radd/shared/search` with a Beit Tayta seed test (`900eb48`);
+  the chips, folded "Not confirmed" group, hidden count, "extras add …" note and filters without
+  JavaScript through query parameters (`a3d6879`); browser tests `diner.filters.spec.ts` in en
+  and ar (`eaee975`); docs.
+- **Deviations (stricter than the plan, ADR-054):** a dish whose required choice always adds an
+  excluded allergen is hidden; a dish with an option whose allergens are not confirmed goes under
+  "Not confirmed". A dish with an optional extra that adds the allergen stays listed with a note.
+  Diet chips include what they cover (vegan dishes count as vegetarian). Filters work with or
+  without words in the search field.
+- **Tests:** unit 1883 (+35: shared 1057, was 1034; db 43, was 37; diner 131, was 125);
+  integration api 281, db 96, worker 28, storage 8, config 2 of 4 (the usual pair). Playwright in
+  CI only: +6 filter tests. The first CI run failed 4 no-JavaScript checks: the filter test did not
+  open the folded group before looking inside it, and the search test expected a bare `?q=`
+  address, but the filter fields now go with the same form (`max` at its top, empty `spice`, both
+  read as no filter). Both tests fixed.
+- **CI:** [CI 307](https://github.com/assemabdelmalak/demo/actions/runs/48993557388), [Docker 261](https://github.com/assemabdelmalak/demo/actions/runs/48993557438), [Lighthouse 88](https://github.com/assemabdelmalak/demo/actions/runs/48992030824) on `e3df66e` (Lighthouse on `eaee975`; the fix touched browser tests only).
 
 ### 2026-12-12 — P3-T05.a search in Arabic, English and Arabizi · branch `claude/p3-t05a-search`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-054's P3-T05.a section

@@ -94,6 +94,7 @@ These live in `packages/shared/allergens.ts` with icons. The icons must be reada
   - Matching dishes = confirmed `free` for **all** selected allergens.
   - Dishes with any `unknown` go in a collapsed group "Not confirmed (ask staff)".
   - Dishes with `contains` or `may_contain` are hidden.
+  - **As built (P3-T05.b, ADR-054; stricter, never looser):** a dish with no standing confirmation, or with any option whose allergen impact is not confirmed, goes in "Not confirmed (ask staff)"; `contains` or `may_contain` hides a dish even then. A dish whose required choice adds an excluded allergen in every option is hidden. A match whose optional extra adds one says so under the row. The exclude panel repeats the severe-allergy reminder.
 - **The AllergenCard in chat is built from snapshot data only.** It shows the requested allergens per dish, the stamp, the footer and the Call staff button.
 
 ## 5. Assistant wording templates (exact copy; `packages/ai/safety/templates.ts`)
