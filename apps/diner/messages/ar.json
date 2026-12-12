@@ -117,7 +117,18 @@
       "impactNotConfirmed": "أثر هذا الخيار على مسبّبات الحساسية غير مؤكَّد",
       "separator": "، "
     },
-    "previewAllergens": "مسبّبات الحساسية"
+    "previewAllergens": "مسبّبات الحساسية",
+    "search": {
+      "open": "ابحث في القائمة",
+      "label": "ابحث عن طبق",
+      "placeholder": "ابحث عن طبق، مثلًا فتوش",
+      "close": "إغلاق",
+      "title": "نتائج البحث",
+      "count": "{count, plural, =0 {لا أطباق} one {طبق واحد} two {طبقان} few {{n} أطباق} many {{n} طبقًا} other {{n} طبق}}",
+      "nothing": "لا شيء في القائمة يطابق «{query}».",
+      "clear": "امسح البحث",
+      "back": "العودة إلى القائمة كاملة"
+    }
   },
   "offline": {
     "title": "أنت غير متصل بالإنترنت",

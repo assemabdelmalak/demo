@@ -5,10 +5,14 @@ import { type ReactNode, useEffect } from 'react';
 
 import { Sheet, SheetClose, SheetContent } from '@radd/ui';
 
-import { dishLinkId } from '@/lib/dish-link';
+import { dishLinkId, searchResultLinkId } from '@/lib/dish-link';
 
+/** Back to the dish's row: its search result while searching, else its row in the menu. */
 function focusDishLink(dishId: string): void {
-  document.getElementById(dishLinkId(dishId))?.focus({ preventScroll: true });
+  const link =
+    document.getElementById(searchResultLinkId(dishId)) ??
+    document.getElementById(dishLinkId(dishId));
+  link?.focus({ preventScroll: true });
 }
 
 /**

@@ -29,3 +29,17 @@
     line-height: 1.55;
   }
 }
+
+/* The menu's search (P3-T05.a): while its field is open, it takes the whole bar. Plain CSS on
+   the native <details>, so this also holds when the phone has no JavaScript. */
+[data-search-bar]:has(details[open]) [data-tabs] {
+  display: none;
+}
+
+[data-search-bar] details[open] > [data-search-button] {
+  display: none;
+}
+
+[data-search-button]::-webkit-details-marker {
+  display: none;
+}

@@ -30,10 +30,10 @@ export default async function PreviewPage({
 }: {
   params: Promise<{ token: string }>;
   /** `c`: the category shown when the draft is one category at a time. */
-  searchParams: Promise<{ c?: string | string[] }>;
+  searchParams: Promise<{ c?: string | string[]; q?: string | string[] }>;
 }) {
   const { token } = await params;
-  const { c } = await searchParams;
+  const { c, q } = await searchParams;
   const locale = (await getLocale()) as UiLocale;
   const t = await getTranslations('preview');
   const preview = await getPreview(token);
@@ -60,6 +60,7 @@ export default async function PreviewPage({
       availability={scheduledAvailability(snapshot, now)}
       path={`/preview/${token}`}
       category={c}
+      query={q}
       preview={{
         banner: (
           <Alert title={t('banner')} data-testid="preview-banner">

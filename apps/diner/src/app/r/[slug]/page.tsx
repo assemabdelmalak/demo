@@ -19,8 +19,11 @@ export const dynamic = 'force-dynamic';
 
 type Props = {
   params: Promise<{ slug: string }>;
-  /** `c`: the category shown when the menu is one category at a time (ADR-050). */
-  searchParams: Promise<{ c?: string | string[] }>;
+  /**
+   * `c`: the category shown when the menu is one category at a time (ADR-050); `q`: a search
+   * sent with no JavaScript (P3-T05.a).
+   */
+  searchParams: Promise<{ c?: string | string[]; q?: string | string[] }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -35,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** A restaurant's own link (shared, or on a poster): its menu, with no table. */
 export default async function RestaurantPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { c } = await searchParams;
+  const { c, q } = await searchParams;
   const found = await getRestaurant(slug);
   if (found.kind !== 'ok') notFound();
   const { restaurant, menuVersion, openStatus } = found.value;
@@ -54,6 +57,7 @@ export default async function RestaurantPage({ params, searchParams }: Props) {
       availability={menuAvailability(availability, loaded.snapshot)}
       path={`/r/${encodeURIComponent(slug)}`}
       category={c}
+      query={q}
     />
   );
 }

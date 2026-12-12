@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { type MenuLayout } from '@radd/shared';
 import { cn } from '@radd/ui';
@@ -36,6 +36,7 @@ export function CategoryTabs({
   activeId,
   path,
   label,
+  search,
 }: {
   tabs: readonly { id: string; name: string }[];
   layout: MenuLayout;
@@ -44,6 +45,8 @@ export function CategoryTabs({
   /** The page's path, for the category addresses. */
   path: string;
   label: string;
+  /** The search button (P3-T05.a) at the row's end; while it is open the tabs hide (CSS). */
+  search?: ReactNode;
 }) {
   const [spied, setSpied] = useState(activeId);
   const active = layout === 'list' ? spied : activeId;
@@ -115,10 +118,15 @@ export function CategoryTabs({
       <nav
         ref={navRef}
         aria-label={label}
-        className="sticky top-0 z-10 border-b border-line bg-surface"
+        className="sticky top-0 z-10 flex items-center border-b border-line bg-surface"
         data-testid="category-tabs"
+        data-search-bar
       >
-        <ul ref={listRef} className="flex overflow-x-auto px-2 [scrollbar-width:none]">
+        <ul
+          ref={listRef}
+          className="flex min-w-0 flex-1 overflow-x-auto px-2 [scrollbar-width:none]"
+          data-tabs
+        >
           {tabs.map((tab) => {
             const isActive = tab.id === active;
             const href = categoryHref(layout, tab.id, path);
@@ -150,6 +158,7 @@ export function CategoryTabs({
             );
           })}
         </ul>
+        {search}
       </nav>
     </>
   );

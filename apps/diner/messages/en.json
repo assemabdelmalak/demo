@@ -117,7 +117,18 @@
       "impactNotConfirmed": "Allergen impact of this option not confirmed",
       "separator": ", "
     },
-    "previewAllergens": "Allergens"
+    "previewAllergens": "Allergens",
+    "search": {
+      "open": "Search the menu",
+      "label": "Search dishes",
+      "placeholder": "Search dishes, e.g. fattoush",
+      "close": "Close",
+      "title": "Search results",
+      "count": "{count, plural, =0 {No dishes found} one {{n} dish found} other {{n} dishes found}}",
+      "nothing": "Nothing on the menu matches “{query}”.",
+      "clear": "Clear the search",
+      "back": "Back to the full menu"
+    }
   },
   "offline": {
     "title": "You're offline",

@@ -15,8 +15,11 @@ export const dynamic = 'force-dynamic';
 
 type Props = {
   params: Promise<{ qrToken: string }>;
-  /** `c`: the category shown when the menu is one category at a time (ADR-050). */
-  searchParams: Promise<{ c?: string | string[] }>;
+  /**
+   * `c`: the category shown when the menu is one category at a time (ADR-050); `q`: a search
+   * sent with no JavaScript (P3-T05.a).
+   */
+  searchParams: Promise<{ c?: string | string[]; q?: string | string[] }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** A diner who scanned a table's code: the menu at once, no joining needed (UX §6.1). */
 export default async function TablePage({ params, searchParams }: Props) {
   const { qrToken } = await params;
-  const { c } = await searchParams;
+  const { c, q } = await searchParams;
   const table = await getTable(qrToken);
   if (table.kind === 'qr-inactive') notFound();
   if (table.kind === 'unavailable') {
@@ -59,6 +62,7 @@ export default async function TablePage({ params, searchParams }: Props) {
       availability={menuAvailability(availability, loaded.snapshot)}
       path={`/t/${encodeURIComponent(qrToken)}`}
       category={c}
+      query={q}
       tableLabel={table.value.table.label}
     />
   );
