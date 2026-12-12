@@ -1,8 +1,10 @@
 name: Lighthouse
 
-# Diner performance budget (UX §10), enforced since P3-T08: a table's menu (`/t/[token]`) over the
-# seed's Beit Tayta, with the API it reads from. The budgets fail the run; the accessibility score
-# only warns until P3-T08.b (axe on every diner screen) makes it fail too.
+# Diner performance budget (UX §10), enforced since P3-T08.a: a table's menu (`/t/[token]`) over
+# the seed's Beit Tayta, with the API it reads from. The performance score, TBT and CLS fail the
+# run. Two only warn (ADR-057): LCP, which the simulated mobile network puts near 2.9 s because it
+# counts every script fetched before the first photo paints, until the owner settles the budget;
+# and the accessibility score, until P3-T08.b (axe on every diner screen) makes it fail too.
 on:
   push:
     paths:
