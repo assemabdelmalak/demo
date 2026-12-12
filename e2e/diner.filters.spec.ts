@@ -132,6 +132,8 @@ test.describe('menu filters @smoke', () => {
     await expect(page).toHaveURL(/avoid=tree_nuts/);
     await expect(dishIn(results(page), DISH.hummus)).toHaveCount(1);
     await expect(dishIn(results(page), DISH.muhammara)).toHaveCount(0);
+    // The folded group opens without JavaScript too (native <details>).
+    await notConfirmedGroup(page).locator('summary').click();
     await expect(dishIn(notConfirmedGroup(page), DISH.vineLeaves)).toHaveCount(1);
     await expect(page.getByTestId('menu-category').first()).toBeHidden();
     await context.close();

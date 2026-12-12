@@ -127,7 +127,9 @@ test.describe('menu search @smoke', () => {
     await searchButton(page).click();
     await searchField(page).fill('fattouch');
     await searchField(page).press('Enter');
-    await expect(page).toHaveURL(new RegExp(`/r/${SLUG}\\?q=fattouch$`));
+    // The filter fields belong to the same form (P3-T05.b), so the browser also sends the price
+    // slider at its top and an empty spice choice; the server reads both as "no filter".
+    await expect(page).toHaveURL(new RegExp(`/r/${SLUG}\\?q=fattouch(&|$)`));
     await expect(result(page, FATTOUSH)).toHaveCount(1);
     await expect(page.getByTestId('menu-category').first()).toBeHidden();
     await context.close();
