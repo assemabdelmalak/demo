@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06 and the owner's allergen filter change done** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06, the owner's allergen filter change and P3-T07.a done** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -80,8 +80,9 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T05.b Filters | ✅ CI green ([CI 307](https://github.com/assemabdelmalak/demo/actions/runs/48993557388), [Docker 261](https://github.com/assemabdelmalak/demo/actions/runs/48993557438), [Lighthouse 88](https://github.com/assemabdelmalak/demo/actions/runs/48992030824)) | Done 2026-12-12, see §12; ADR-054 (P3-T05.b section); no migration |
 | P3-T06 PWA and offline | ✅ CI green ([CI 313](https://github.com/assemabdelmalak/demo/actions/runs/48999604966), [Docker 267](https://github.com/assemabdelmalak/demo/actions/runs/48999605093), [Lighthouse 92](https://github.com/assemabdelmalak/demo/actions/runs/48999605141)) | Done 2026-12-12, see §12; ADR-055; no migration |
 | Allergen filter: the owner's change to ADR-054 | ✅ CI green ([CI 316](https://github.com/assemabdelmalak/demo/actions/runs/49002582904), [Docker 270](https://github.com/assemabdelmalak/demo/actions/runs/49002582922), [Lighthouse 93](https://github.com/assemabdelmalak/demo/actions/runs/49002582868)) | Done 2026-12-12, see §12; a dish whose every required choice adds an excluded allergen is listed with a note; no migration |
-| P3-T07.a Analytics ingest and flush | ⬜ next | See §3 |
-| P3-T07.b → P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
+| P3-T07.a Analytics ingest and flush | ✅ CI green ([CI 319](https://github.com/assemabdelmalak/demo/actions/runs/49006324618), [Docker 273](https://github.com/assemabdelmalak/demo/actions/runs/49006324670), [Lighthouse 95](https://github.com/assemabdelmalak/demo/actions/runs/49006324712)) | Done 2026-12-12, see §12; ADR-056 (P3-T07.a); migration `0015` |
+| P3-T07.b The phone's events | ⬜ next | See §3 |
+| P3-T08 → security review → docs pass and PR | ⬜ | In the plan's order |
 
 ### Phase 2 tasks
 
@@ -133,15 +134,13 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, P3-T06):** lint, typecheck, format and build pass. Unit
-tests: 1937 (shared 1057, console 299, diner 185, api 137, ui 86, config 67, worker 48, db 43,
-mail 10, storage 3, api-client 2). Integration: api 281, db 96, worker 28, storage 8, config 2 of 4
-(the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: 162 in CI, all
-passed, with the 4 new offline, home-screen and first-load tests (not runnable in the agent's
-container: no browser can be downloaded). The 4 visual reference pictures did not change. New
-dev dependencies `serwist` 9.6.0 and `esbuild` 0.28.2 (diner only); the API is unchanged, so its
-image is still 243 MB of 250. No migration (the last is `0014`). CI, Docker and Lighthouse green
-on the code head.
+**Last verified numbers (2026-12-12, P3-T07.a):** lint, typecheck, format, i18n check and build
+pass. Unit tests: 1952 (shared 1072, console 299, diner 185, api 137, ui 86, config 67, worker 48,
+db 43, mail 10, storage 3, api-client 2). Integration: api 289, db 97, worker 34, storage 8,
+config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in CI
+only (no browser can be downloaded in the agent's container); nothing on the pages changed. No
+new dependency; the API image is still 243 MB of 250, the worker's 221 MB. Migration `0015` (the
+last). CI, Docker and Lighthouse green on the code head.
 
 ---
 
@@ -150,8 +149,22 @@ on the code head.
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **P3-T07.a Analytics ingest and flush.** As the plan says (`docs/plans/phase-03-plan.md`,
-   P3‑T07, ADR-056). Notes from P3-T06 for this and later tasks:
+1. **P3-T07.b The phone's events.** As the plan says (`docs/plans/phase-03-plan.md`, P3‑T07 .b,
+   ADR-056). Notes from P3-T07.a:
+   - The route is `POST /v1/public/events` on the API host (API §3): `{ restaurantId, events }`,
+     1 to 50 events, each `{ id: uuid made on the phone, type, occurredAt, locale?, … }`; the
+     per-type fields are `menuEventInputSchema` in `packages/shared/src/analytics.ts`. Send it
+     with `navigator.sendBeacon` as a `text/plain` `Blob` of the JSON (no preflight); the browser
+     sends the `rm_dev` cookie, which the menu pages already ensure. Keep an event's `id` when
+     sending it again from `localStorage`: the API counts it once.
+   - `scan` is counted once per device, restaurant and local day by the API, so the phone may send
+     it on every QR open. Send `search` with the raw query (up to 200 characters) and the number
+     of results; the API trims it. Send `filter` only when the diner changes a filter, with the
+     whole filter state.
+   - The answer is `202 { accepted }` (a beacon never reads it); `401 DEVICE_REQUIRED` without the
+     cookie, `429` past 10 sends a minute per phone, so batch: every 10 s and on
+     `visibilitychange` to hidden, as the plan says.
+   Notes from P3-T06 for this and later tasks:
    - Offline, the phone shows saved pages (ADR-055). P3-T07.b's `track()` must not count a page
      shown from the saved copy as a new `scan` or `menu_view` before it is sent; `html[data-saved-at]`
      marks such a page, and `connectivity()` (`apps/diner/src/lib/connectivity.client.ts`) says
@@ -167,7 +180,7 @@ are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
      `e2e/diner.offline.spec.ts` holds a 285 KB ceiling
      (`FIRST_LOAD_JS_CEILING`); P3-T08 brings the page under 130 KB and lowers it.
 2. Then, one per session, in the plan's order:
-   P3-T07.b → P3-T08 →
+   P3-T08 →
    security review of Phase 3 → docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
    Notes from P3-T03 for those tasks:
    - Prices go through `formatPrice(minor, snapshot.restaurant.currency, lbpRate, locale)`
@@ -305,7 +318,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0014` are applied; the next is `0015`). A generated migration may get
+  migration (`0000`–`0015` are applied; the next is `0016`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -390,7 +403,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-054 written, ADR-055 and ADR-056 to come, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-056 written, ADR-056 still to get its P3-T07.b part, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -423,6 +436,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Dish allergens, bottom button, sold-out rule (ADR-052, P3-T04.b) | allergen section `apps/diner/src/components/dish-allergens.tsx` (sheet, dish page, folded in the Preview's rows), option impact lines in `components/dish-choices.tsx` with `optionImpact` in `lib/dish-detail.ts`; bottom button rule `lib/dish-cta.ts` (`dishCta`, `PHASE_3_FEATURES`); required choice run out `unfillableRequiredGroups`, `requiredChoiceSoldOut` in `packages/shared/src/menu/selection.ts`, applied in `menuAvailability(answer, snapshot)`; sheet slide keyframes in `packages/ui/src/styles/tokens.css`, classes in `packages/ui/src/components/sheet.tsx`; tests `selection.test.ts`, `menu-availability.test.ts`, `dish-cta.test.ts`, `dish-detail.test.ts`, `e2e/diner.dish.spec.ts` |
 | Menu search (ADR-054, P3-T05.a) | matching `packages/shared/src/search/` (`normalize.ts`, `arabizi.ts`, `synonyms.ts`, `search.ts`: `buildSearchIndex`, `searchMenu`, `highlightParts`), exported as `@radd/shared/search`; the diner's `apps/diner/src/components/menu-search.tsx` (provider, field, results), `dish-row-view.tsx` (row shared with results), dish list `lib/menu-search.ts` (`menuSearchDishes`), the bar in `category-tabs.tsx` and CSS in `app/globals.css` (`[data-search-bar]`), `searchResultLinkId` in `lib/dish-link.ts`; tests `normalize.test.ts`, `search.test.ts`, `menu-search.test.ts`, `e2e/diner.search.spec.ts` |
 | Menu filters (ADR-054, P3-T05.b; ALLERGEN_SAFETY §4) | rules `packages/shared/src/search/filters.ts` (`filterFacts`, `allergenFit`, `filterMenu`, `parseMenuFilters`, `menuFilterParams`, `priceSliderRange`); the diner's chips and results in `apps/diner/src/components/menu-search.tsx` (`MenuFilterChips`), options in `lib/menu-filters.ts`, facts on each dish from `lib/menu-search.ts`, CSS `[data-filters]` in `app/globals.css`; tests `filters.test.ts` (shared), `packages/db/src/seed/filters.test.ts` (Beit Tayta), `menu-filters.test.ts`, `e2e/diner.filters.spec.ts` |
+| Menu analytics ingest and flush (ADR-056, P3-T07.a) | rules and stream record `packages/shared/src/analytics.ts`; route `apps/api/src/analytics/` (`menu-events.controller.ts`, `menu-events.service.ts` with the Lua dedupe-and-append script, `menu-event-scopes.ts`, `beacon-body.ts` for `text/plain`); queries `packages/db/src/menu-events-queries.ts`, migration `0015_menu_events_partitions.sql`; flush `apps/worker/src/analytics/` (`menu-events-flusher.ts`, `events-flush.processor.ts`, `events-flush.module.ts`); tests `packages/shared/src/analytics.test.ts`, `apps/api/test/events.int.test.ts`, `apps/worker/test/events-flush.int.test.ts` |
 | Offline menu and home screen (ADR-055, P3-T06) | service worker `apps/diner/sw/sw.ts` (bundled by `apps/diner/scripts/build-sw.mjs` into `public/sw.js`, git-ignored), saving rules `apps/diner/src/lib/saved-menus.ts` (`planSave`, `forgetUrl`, `isSavablePath`, `injectSavedAt`); the page's request `components/save-for-offline.tsx` (from `menu-view.tsx`), registration `components/service-worker-setup.tsx`; offline check `lib/connectivity.ts` and `connectivity.client.ts`, banner `components/offline-banner.tsx`, saved-menu line in `dish-allergens.tsx` and `menu-search.tsx` with CSS `[data-saved-note]` in `app/globals.css`; offline page `app/offline/page.tsx` with `components/saved-menus-list.tsx`; manifest `app/r/[slug]/manifest.webmanifest/route.ts` with `lib/manifest.ts`; tests `saved-menus.test.ts`, `connectivity.test.ts`, `manifest.test.ts`, `e2e/diner.offline.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
@@ -974,6 +988,19 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - The browser test for the 2-second update (`e2e/diner.live.spec.ts`) ran only in CI.
   - CI found that the adapter's unawaited Valkey commands could fail as unhandled rejections when
     an app is stopped at once; `catchCommandErrors` now catches and logs them.
+- **New in P3-T07.a** (ADR-056):
+  - The stream is capped at about 200,000 entries: if the worker stops for a long time at a busy
+    hour, the oldest events are trimmed before they are stored. P10's monitoring should alert on
+    the `events.flush` job failing.
+  - A worker that dies between storing and acknowledging a batch may store it twice. P8's rollups
+    should count distinct devices, not rows, where it matters.
+  - The API keeps each menu's dish list for 15 s, so events about a dish published seconds ago may
+    be dropped.
+  - A pushed commit mixes two concerns: `e0b95c7` carries the API route as well as the worker's
+    flush (the API commit was refused by the message check and its files went into the next
+    commit). Pushed history is not rewritten.
+  - The plan's single "ingest then flush within 15 s" test is two tests, one per app (ADR-056
+    deviations).
 
 ## 11. Owner: what only you can do
 
@@ -1024,6 +1051,21 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — P3-T07.a analytics ingest and flush · branch `claude/p3-t07a-analytics-ingest`
+- **Result:** `phase/03-diner-menu` fast-forwarded to this work. ADR-056 written (P3-T07.a part);
+  API §3 (`POST /events`), §8 and the Phase 3 error codes updated.
+- **Built:** the event rules in `@radd/shared` (`a21f3f2`); migration `0015` with
+  `worker_ensure_menu_events_partitions()` for `app_worker` only, and the analytics queries
+  (`fcf1bb9`); `POST /v1/public/events` and the worker's `events.flush` every 10 s (`e0b95c7`).
+  Phones need the device cookie; each event is checked against the live menu; a resent batch and
+  a daily scan count once; no IP address or user agent is kept; a search keeps only the trimmed
+  query and the result count.
+- **Tests:** unit 1952 (+15: shared `analytics.test.ts` 14, `queues.test.ts` +1); integration api 289 (+8
+  `events.int.test.ts`; authorisation matrix +1 row), db 97 (+1), worker 34 (+6
+  `events-flush.int.test.ts`). The outbox test's running worker now leaves the flush out, like
+  the other no-analytics worker tests.
+- **CI:** [CI 319](https://github.com/assemabdelmalak/demo/actions/runs/49006324618), [Docker 273](https://github.com/assemabdelmalak/demo/actions/runs/49006324670), [Lighthouse 95](https://github.com/assemabdelmalak/demo/actions/runs/49006324712) on `e0b95c7`.
 
 ### 2026-12-12 — the owner's allergen filter change · branch `claude/p3-allergen-filter-loosen`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. The owner asked to loosen the two
