@@ -128,6 +128,8 @@ export function CategoryTabs({
                   <Link
                     href={href}
                     scroll={false}
+                    // Every category is a fresh page from the API: fetch the one tapped, not all.
+                    prefetch={false}
                     aria-current={isActive ? 'page' : undefined}
                     data-active={isActive}
                     className={tabClass(isActive)}

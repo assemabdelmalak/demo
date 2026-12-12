@@ -108,25 +108,20 @@ test.describe.serial('diner menu page and layouts @smoke', () => {
     await world.owner.close();
   });
 
-  test("the page wears the restaurant's theme, Rooftop being dark", async ({
+  // The diner pages share the API's anonymous rate limit in CI (one address for every worker),
+  // so each test here opens as few pages as it can.
+  test("one list in the restaurant's theme: every category shows, and a tab jumps to it", async ({
     page,
     expectAccessible,
   }) => {
     await page.goto(`/r/${world.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(world.name);
+    // Rooftop is the dark preset.
     await expect(page.locator('[data-preset="rooftop"]')).toHaveAttribute(
       'data-color-scheme',
       'dark',
     );
     await expect(page.getByRole('group', { name: dinerText('language.label') })).toBeVisible();
-    await expectAccessible();
-  });
-
-  test('one list: every category shows, and a tab jumps to its category', async ({
-    page,
-    expectAccessible,
-  }) => {
-    await page.goto(`/r/${world.slug}`);
     await expect(page.locator('[data-layout="list"]')).toBeVisible();
     await expect(page.getByTestId('menu-category')).toHaveCount(CATEGORIES.length);
     await expect(page.getByTestId('menu-dish')).toHaveCount(
@@ -158,11 +153,19 @@ test.describe.serial('diner menu page and layouts @smoke', () => {
     expect(Math.round(box?.y ?? -1)).toBe(0);
   });
 
-  test('one list: the underline follows the scroll', async ({ page }) => {
+  test('one list: the underline follows the scroll, and the tabs are 44 px and work by keyboard', async ({
+    page,
+  }) => {
     await page.goto(`/r/${world.slug}`);
     const tabs = page.getByTestId('category-tabs');
+    const links = tabs.getByRole('link');
+    await expect(links).toHaveCount(CATEGORIES.length);
+    for (const link of await links.all()) {
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
     const first = category(0);
     const second = category(1);
+    const last = category(2);
     await page.getByRole('heading', { level: 2, name: second.name }).evaluate((heading) => {
       heading.scrollIntoView({ block: 'start' });
     });
@@ -177,16 +180,6 @@ test.describe.serial('diner menu page and layouts @smoke', () => {
       'aria-current',
       'true',
     );
-  });
-
-  test('every tab is a 44 px tap target, and the tabs work by keyboard', async ({ page }) => {
-    await page.goto(`/r/${world.slug}`);
-    const links = page.getByTestId('category-tabs').getByRole('link');
-    await expect(links).toHaveCount(CATEGORIES.length);
-    for (const link of await links.all()) {
-      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    }
-    const last = category(2);
     await links.last().focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`#category-${last.id}$`));
