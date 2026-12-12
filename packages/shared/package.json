@@ -25,6 +25,11 @@
       "types": "./dist/menu/selection.d.ts",
       "default": "./dist/menu/selection.js"
     },
+    "./search": {
+      "@radd/source": "./src/search/index.ts",
+      "types": "./dist/search/index.d.ts",
+      "default": "./dist/search/index.js"
+    },
     "./errors": {
       "@radd/source": "./src/errors.ts",
       "types": "./dist/errors.d.ts",
