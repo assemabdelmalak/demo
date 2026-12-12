@@ -19,7 +19,7 @@ import { RedisEmitterPublisher } from '@radd/shared/realtime-publisher';
 
 import { createApp } from '../src/app.factory';
 import { signDinerDevice } from '../src/public/diner-device-cookie';
-import { DinerGateway } from '../src/realtime/diner-gateway';
+import { DinerGateway, MAIN_NAMESPACE_REFUSAL } from '../src/realtime/diner-gateway';
 import { DINER_SOCKET_LIMIT } from '../src/realtime/diner-handshake';
 import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
 import { testEnv } from './support/env';
@@ -334,6 +334,30 @@ describe.skipIf(!runtime.ready)('the diners’ live connection (P3-T09, ADR-053)
     ];
     for (const [name, auth, headers, code] of cases) {
       expect(await connect(phone(auth, headers)), name).toEqual({ refused: code });
+    }
+  });
+
+  it('refuses every connection to the main namespace, with or without a cookie (security review of Phase 3, L1)', async () => {
+    const main = (headers: Record<string, string>) => {
+      const socket = io(url, {
+        extraHeaders: headers,
+        transports: ['websocket'],
+        reconnection: false,
+        forceNew: true,
+        autoConnect: false,
+      });
+      sockets.push(socket);
+      return socket;
+    };
+    const attempts: Record<string, string>[] = [
+      {},
+      { origin: 'https://evil.example' },
+      { origin: DINER, cookie: deviceCookie() },
+    ];
+    for (const headers of attempts) {
+      expect(await connect(main(headers)), JSON.stringify(headers)).toEqual({
+        refused: MAIN_NAMESPACE_REFUSAL,
+      });
     }
   });
 

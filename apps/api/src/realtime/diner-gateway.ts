@@ -24,6 +24,9 @@ import { checkDinerHandshake, DINER_SOCKET_LIMIT } from './diner-handshake';
 /** Socket.IO's path on the API's own host (API §7). */
 export const SOCKET_PATH = '/socket.io';
 
+/** The refusal of every connection to the main namespace `/`. */
+export const MAIN_NAMESPACE_REFUSAL = 'NAMESPACE_NOT_ALLOWED';
+
 /** What the handshake proved, kept on the socket. */
 export interface DinerSocketData {
   deviceId: string;
@@ -90,9 +93,23 @@ export class DinerGateway implements OnApplicationBootstrap, BeforeApplicationSh
       cors: { origin: [dinerOrigin], credentials: true },
       // Notifications are small (8 KB cap, ADR-028); nothing larger is ever accepted.
       maxHttpBufferSize: 16_384,
+      // A connection that joins no namespace (every handshake refused) is closed after this
+      // rather than Socket.IO's 45 s: phones join `/diner` at once (security review of Phase 3).
+      connectTimeout: 10_000,
       adapter: createAdapter(pub, sub),
     });
     this.io = io;
+
+    // The main namespace always exists in Socket.IO and would take anyone, with no cookie, from
+    // any site, and keep them connected (security review of Phase 3, L1). Nothing is sent there
+    // and nothing may wait there.
+    io.of('/').use((_socket, next) => {
+      next(
+        Object.assign(new Error(MAIN_NAMESPACE_REFUSAL), {
+          data: { code: MAIN_NAMESPACE_REFUSAL },
+        }),
+      );
+    });
 
     const limiter = new SlidingWindowThrottlerStorage(this.valkey, 'rl:');
     io.of('/diner').use((socket, next) => {
