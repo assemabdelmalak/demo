@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06, the owner's allergen filter change, P3-T07.a, P3-T07.b, P3-T08.a and P3-T08.b done (every build task); security review next** |
+| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06, the owner's allergen filter change, P3-T07.a, P3-T07.b, P3-T08.a, P3-T08.b (every build task) and the security review done; docs pass, acceptance audit and Phase 3 PR next** |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -84,8 +84,8 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T07.b The phone's events | ✅ CI green ([CI 324](https://github.com/assemabdelmalak/demo/actions/runs/49012140530), [Docker 278](https://github.com/assemabdelmalak/demo/actions/runs/49012140594), [Lighthouse 98](https://github.com/assemabdelmalak/demo/actions/runs/49010644255)) | Done 2026-12-12, see §12; ADR-056 (P3-T07.b); no migration |
 | P3-T08.a Speed: first JavaScript, preconnect, photo priority, Lighthouse on a table page | ✅ CI green ([CI 330](https://github.com/assemabdelmalak/demo/actions/runs/49017272024), [Docker 284](https://github.com/assemabdelmalak/demo/actions/runs/49017272031), [Lighthouse 103](https://github.com/assemabdelmalak/demo/actions/runs/49017272062)) | Done 2026-12-12, see §12; ADR-057; no migration. Two budgets (130 KB, LCP 2.0 s) left to the owner (§11) |
 | P3-T08.b Accessibility: axe on every diner screen, text size A / A+ / A++ | ✅ CI green ([CI 339](https://github.com/assemabdelmalak/demo/actions/runs/49027292995), [Docker 293](https://github.com/assemabdelmalak/demo/actions/runs/49027292988), [Lighthouse 108](https://github.com/assemabdelmalak/demo/actions/runs/49024162577)) | Done 2026-12-12, see §12; ADR-058; no migration |
-| Security review of Phase 3 | ⬜ next | See §3 |
-| Docs pass, acceptance audit, Phase 3 PR | ⬜ | After the security review |
+| Security review of Phase 3 | ✅ CI green ([CI 342](https://github.com/assemabdelmalak/demo/actions/runs/49030614909), [Docker 296](https://github.com/assemabdelmalak/demo/actions/runs/49030614925), [Lighthouse 110](https://github.com/assemabdelmalak/demo/actions/runs/49030614952)) | Done 2026-12-12, see §12; report `docs/SECURITY_REVIEW_P3.md`; ADR-049, ADR-053, ADR-056 amended; no migration |
+| Docs pass, acceptance audit, Phase 3 PR | ⬜ next | See §3 |
 
 ### Phase 2 tasks
 
@@ -154,12 +154,14 @@ unchanged. Migration `0015` (the last). CI, Docker and Lighthouse green on the c
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **Security review of Phase 3.** As the plan says (`docs/plans/phase-03-plan.md`, "Security
-   review of Phase 3"): the new public routes (tables, restaurants, devices, events, revalidate,
-   the `/diner` namespace), the device cookie, the client-address header from the diner's server,
-   what the service worker keeps, injection through restaurant text on the diner, and that no
-   diner personal data reaches logs, Sentry or analytics. Report in `docs/SECURITY_REVIEW_P3.md`,
-   in the shape of `docs/SECURITY_REVIEW_P2.md`. Notes from P3-T08 for it and the docs pass:
+1. **Docs pass, acceptance audit and Phase 3 PR** (Demo checkpoint P3). Open the pull request
+   from `phase/03-diner-menu` to `master` and do not merge it: the owner reviews and merges.
+   Notes from the security review of Phase 3 (`docs/SECURITY_REVIEW_P3.md`):
+   - The API now limits new diner devices to `DINER_NEW_DEVICES_PER_MINUTE` (default 30) per
+     address a minute. Any local run of the browser tests or Lighthouse must start the API with
+     `DINER_NEW_DEVICES_PER_MINUTE=10000` (§6), as CI does, or later tests get no device cookie.
+   - The low items L2 to L8 are in §10; none blocks the PR.
+   Notes from P3-T08 for it:
    - Keep the menu's first JavaScript under the 180 KB ceiling in `e2e/diner.offline.spec.ts`
      (ADR-057): a new client library on the menu goes through `import()` or not at all, and
      `@radd/shared` stays `"sideEffects": false`. The diner has no TanStack Query.
@@ -174,8 +176,7 @@ are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
      (`apps/diner/src/lib/saved-menus.ts`) allows it and `MenuView` lists it in `saveUrls`.
    - Text in the diner uses the type tokens (`text-body`, …), never a pixel size, so it follows the
      diner's text size.
-2. Then the docs pass, acceptance audit and Phase 3 PR (Demo checkpoint P3).
-   Notes from P3-T03 for those tasks:
+   Notes from P3-T03 for it:
    - Prices go through `formatPrice(minor, snapshot.restaurant.currency, lbpRate, locale)`
      (`@radd/shared`, ADR-051) into `<Price primary secondary>`; `previewMenu(snapshot, locale,
      lbpRate)` already does it. The rate comes from `getAvailability(restaurantId)?.lbpRate`
@@ -273,7 +274,7 @@ Browser tests (when console or diner behaviour changes):
 ```bash
 pnpm build
 node infra/scripts/mail-catcher.mjs &                                    # stands in for Mailpit
-(cd apps/api && node --enable-source-maps --env-file=../../.env dist/main.js &)
+(cd apps/api && DINER_NEW_DEVICES_PER_MINUTE=10000 node --enable-source-maps --env-file=../../.env dist/main.js &)  # every test is a new phone
 (cd apps/worker && node --enable-source-maps --env-file=../../.env dist/main.js &)
 (pnpm --filter @radd/console start &) ; (pnpm --filter @radd/diner start &)
 E2E_NO_WEBSERVER=1 E2E_API_URL=http://localhost:4000 pnpm test:e2e
@@ -1022,6 +1023,25 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     cut, but the first screen shows fewer dishes. Pictures, icons and tap targets do not grow.
   - The text size journey and the new axe checks ran only in CI (no browser in the container).
 
+- **New in the security review of Phase 3** (details in `docs/SECURITY_REVIEW_P3.md`):
+  - L2: Valkey has no memory limit and no alert; a full Valkey stops rate limits, live updates and
+    sessions together. P10: set `maxmemory`, keep `noeviction`, alert at 70%.
+  - L3: event dedupe keys live 2 days; about 25 hours would do for event IDs (scan keys need the
+    2 days). With P8's analytics retention.
+  - L4: the API and the diner's server trust `CLIENT_IP_HEADER` (as Phase 1 and 2); reached
+    without Cloudflare, a caller also dodges the new per-address limits. P10's firewall rule or
+    Cloudflare Tunnel.
+  - L5: anyone can inflate a restaurant's anonymous analytics counts within the limits. P8's
+    reports should say they are counts of anonymous phones.
+  - L6: past 30 new phones a minute behind one mobile address (carrier NAT), a phone gets no
+    device cookie: the menu loads, live updates fall back to polling, its analytics wait. Revisit
+    the number with P10's load test.
+  - L7: raw Socket.IO transport connections are bounded only by the 10 s timeout; a WAF rule on
+    `/socket.io/` in P10.
+  - L8: table codes appear unmasked in request logs. Mask them in P4, when a code lets a phone
+    join a table's order.
+  - Browser tests and Lighthouse ran only in CI (no browser in the container).
+
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
@@ -1080,6 +1100,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-12 — Security review of Phase 3 · branch `claude/p3-security-review`
+- **Result:** no High finding; no diner personal data reaches logs, Sentry or analytics, and
+  nothing let one restaurant see or change another's data. Two Medium and one Low finding, all
+  fixed with tests that failed before; seven Low items listed for later (§10). Report:
+  `docs/SECURITY_REVIEW_P3.md`. `phase/03-diner-menu` fast-forwarded to this work.
+- **Fixed:** M1, anyone could mint device cookies, each a fresh 300-a-minute bucket (a burst of
+  400 from one address minted 300): one address now gets at most 30 new devices a minute,
+  `DINER_NEW_DEVICES_PER_MINUTE`, and CI's browser tests and Lighthouse run the API with 10000
+  (`1862b41`). M2, analytics from many devices could fill Valkey, which never evicts (about
+  219 MB per device over two days at full rate; 70 cookies on one address kept 3,500 events a
+  minute): one address now keeps at most 3,000 events a minute (`eef6a02`). L1, Socket.IO's main
+  namespace accepted anyone from any origin (200 of 200 connections held): it now refuses every
+  connection, and the handshake timeout is 10 s (`0f6b7f4`).
+- **Docs:** the report; ADR-049, ADR-053 and ADR-056 amended; API.md §2, §3, §7 and §8;
+  DEPLOYMENT on the new setting; §6's browser-test command.
+- **Tests:** unit 1973 (unchanged); integration api 292 (+3, one per finding), db 97, worker 34,
+  storage 8, config 2 of 4 (the usual PostgreSQL 17 pair); Playwright in CI only.
+- **CI:** [CI 342](https://github.com/assemabdelmalak/demo/actions/runs/49030614909), [Docker 296](https://github.com/assemabdelmalak/demo/actions/runs/49030614925), [Lighthouse 110](https://github.com/assemabdelmalak/demo/actions/runs/49030614952) (on `0f6b7f4`, the last code change; later commits only touched docs).
 
 ### 2026-12-12 — P3-T08.b accessibility · branch `claude/p3-t08b-accessibility`
 - **Result:** `phase/03-diner-menu` fast-forwarded to this work. Every Phase 3 build task is done;
