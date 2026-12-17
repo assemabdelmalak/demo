@@ -50,7 +50,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P0 | Foundation | ✅ merged to `master` ([PR #1](https://github.com/assemabdelmalak/demo/pull/1)), owner sign-off 2026-11-10 |
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
-| **P3** | **Diner menu PWA** | **🟨 building on `phase/03-diner-menu`: plan approved 2026-12-12 ([PR #5](https://github.com/assemabdelmalak/demo/pull/5), all six defaults); P3-T01.a, P3-T01.b, P3-T03, P3-T02.a, P3-T02.b, P3-T02.c, P3-T04.a, P3-T04.b, P3-T09, P3-T05.a, P3-T05.b, P3-T06, the owner's allergen filter change, P3-T07.a, P3-T07.b, P3-T08.a, P3-T08.b (every build task), the security review and the docs pass and acceptance audit done; [PR #6](https://github.com/assemabdelmalak/demo/pull/6) to `master` open for the owner (Demo checkpoint P3), not merged** |
+| P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ⬜ |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
@@ -85,7 +85,7 @@ its design decisions (ADR-049 to ADR-056) are binding. Each ADR is written into
 | P3-T08.a Speed: first JavaScript, preconnect, photo priority, Lighthouse on a table page | ✅ CI green ([CI 330](https://github.com/assemabdelmalak/demo/actions/runs/49017272024), [Docker 284](https://github.com/assemabdelmalak/demo/actions/runs/49017272031), [Lighthouse 103](https://github.com/assemabdelmalak/demo/actions/runs/49017272062)) | Done 2026-12-12, see §12; ADR-057; no migration. Two budgets (130 KB, LCP 2.0 s) left to the owner (§11) |
 | P3-T08.b Accessibility: axe on every diner screen, text size A / A+ / A++ | ✅ CI green ([CI 339](https://github.com/assemabdelmalak/demo/actions/runs/49027292995), [Docker 293](https://github.com/assemabdelmalak/demo/actions/runs/49027292988), [Lighthouse 108](https://github.com/assemabdelmalak/demo/actions/runs/49024162577)) | Done 2026-12-12, see §12; ADR-058; no migration |
 | Security review of Phase 3 | ✅ CI green ([CI 342](https://github.com/assemabdelmalak/demo/actions/runs/49030614909), [Docker 296](https://github.com/assemabdelmalak/demo/actions/runs/49030614925), [Lighthouse 110](https://github.com/assemabdelmalak/demo/actions/runs/49030614952)) | Done 2026-12-12, see §12; report `docs/SECURITY_REVIEW_P3.md`; ADR-049, ADR-053, ADR-056 amended; no migration |
-| Docs pass, acceptance audit, Phase 3 PR | ✅ CI green ([CI 350](https://github.com/assemabdelmalak/demo/actions/runs/49035816041), [Docker 304](https://github.com/assemabdelmalak/demo/actions/runs/49035815997), [CodeQL 57](https://github.com/assemabdelmalak/demo/actions/runs/49035816034)) | Done 2026-12-12, see §12; audit `docs/ACCEPTANCE_P3.md`; [PR #6](https://github.com/assemabdelmalak/demo/pull/6) waits for the owner |
+| Docs pass, acceptance audit, Phase 3 PR | ✅ CI green ([CI 350](https://github.com/assemabdelmalak/demo/actions/runs/49035816041), [Docker 304](https://github.com/assemabdelmalak/demo/actions/runs/49035815997), [CodeQL 57](https://github.com/assemabdelmalak/demo/actions/runs/49035816034)) | Done 2026-12-12, see §12; audit `docs/ACCEPTANCE_P3.md`; [PR #6](https://github.com/assemabdelmalak/demo/pull/6) merged into `master` 2026-12-17 |
 
 ### Phase 2 tasks
 
@@ -154,10 +154,14 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
-1. **Owner: review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6)** (Phase 3,
-   Demo checkpoint P3). Not a session task. A session that finds PR #6 not yet merged into
-   `master` does nothing else and says so.
-2. **Phase 4 plan** (after the merge): plan mode first (CLAUDE §2.2), the plan in
+1. ~~**Owner: review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6)**~~
+   (Phase 3, Demo checkpoint P3): merged into `master` on 2026-12-17 with the owner's approval.
+2. **Owner: decide when the design overhaul happens.** Not a session task. At the Phase 3 merge
+   (2026-12-17) the owner said the whole UI, theme, fonts and design need an overhaul. Nothing
+   about it is decided yet: its scope, and whether it comes before or after Phase 4, are open for
+   the owner (§11). Until the owner decides, a session does no design work and does not start the
+   Phase 4 plan; it says so and stops.
+3. **Phase 4 plan** (once the owner has decided item 2 and says go): plan mode first (CLAUDE §2.2), the plan in
    `docs/plans/phase-04-plan.md` in its own pull request to `master`, like PR #5; no building
    until the owner approves it. Then `phase/04-table-sessions` from `origin/master`.
    The notes below are from Phase 3 for any later work on the diner.
@@ -240,10 +244,10 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** `phase/03-diner-menu` holds all of Phase 3 (P3-T01.a to P3-T08.b, the
-  security review and the docs pass) and is the current copy of this file. [PR #6](https://github.com/assemabdelmalak/demo/pull/6) asks to merge
-  it into `master`; once the owner merges it, `master` is the current copy and Phase 4 starts
-  from it.
+- **Right now:** Phase 3 is merged into `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6), 2026-12-17), so `master` is the
+  current copy of this file. `phase/03-diner-menu` is finished: do not push to it. The next
+  branch (Phase 4, or the design overhaul if the owner puts it first) starts from
+  `origin/master`.
 
 ## 5. Start of every session (2 minutes)
 
@@ -1055,15 +1059,24 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - The demo pictures could not be copied into `docs/demo/phase-03/` from the container (the
     artifact download host is not reachable, as in Phase 2); they are in the `demo-screens`
     artifact of the PR's CI run for 14 days. A session with access can add them.
+- **New at the Phase 3 merge (2026-12-17):**
+  - The owner said the whole UI, theme, fonts and design need an overhaul. Scope and timing are
+    open (§3, §11). Every console and diner screen built so far may change, so the visual
+    reference pictures (`e2e/diner.rows.spec.ts-snapshots/`), the demo screens and the theme
+    presets and type tokens in `packages/ui` will need remaking with it; Lighthouse and axe
+    must still pass after it.
 
 ## 11. Owner: what only you can do
 
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6) (Phase 3, Demo checkpoint P3):** the walk-through is in the PR and in
-  `OWNER_CHECKLIST.md` §8; the pictures are in the `demo-screens` file of its CI run. Phase 4
-  starts only after the merge.
+- **Design overhaul (said at the Phase 3 merge, 2026-12-17):** you noted that the whole UI,
+  theme, fonts and design need an overhaul. Still open for you: what it covers, and whether it
+  comes before or after Phase 4. No session starts design work or the Phase 4 plan until you
+  decide.
+
+- ~~**Review and merge PR #6**~~ (Phase 3, Demo checkpoint P3): merged 2026-12-17.
 
 - **Phase 3, P3-T08.b (ADR-058), nothing to decide:** the menu header now has an "Aa" button
   for the text size (A / A+ / A++). It shows the same Latin letters on Arabic pages; say if you
@@ -1118,6 +1131,14 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-17 — Phase 3 merged; design overhaul noted · branch `claude/p3-merged-design-note`
+- **Result:** [PR #6](https://github.com/assemabdelmalak/demo/pull/6) squash-merged into `master` (`27aff9f`) on the owner's approval,
+  after all its checks passed. This docs change goes to `master` in its own small pull request.
+- **Owner's note at the merge:** the whole UI, theme, fonts and design need an overhaul. Recorded
+  in §3 (item 2), §10 and §11 and in PROGRESS "Needs owner". Not scheduled: scope and order
+  against Phase 4 are open for the owner. No design work and no Phase 4 work started.
+- **Tests:** none run (docs only); CI on the docs pull request.
 
 ### 2026-12-12 — Phase 3 docs pass, acceptance audit, PR #6 · branch `claude/p3-docs-pass-pr`
 - **Result:** [PR #6](https://github.com/assemabdelmalak/demo/pull/6) from `phase/03-diner-menu` to `master` is open for the owner; not merged.
