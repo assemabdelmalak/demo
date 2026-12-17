@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 plan written 2026-12-17 (`docs/plans/phase-04-plan.md`, ADR-059 to ADR-065 proposed, 20 sessions, six open questions with defaults) in its own pull request to `master`; waits for the owner's approval, nothing built** |
+| **P4** | **Table sessions and group ordering** | **🟨 plan written 2026-12-17 (`docs/plans/phase-04-plan.md`, ADR-059 to ADR-065 proposed, 20 sessions, six open questions with defaults) in [PR #9](https://github.com/assemabdelmalak/demo/pull/9) to `master`; waits for the owner's approval, nothing built** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -1086,7 +1086,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Approve the Phase 4 plan** (`docs/plans/phase-04-plan.md`, its own pull request to `master`):
+- **Approve the Phase 4 plan** (`docs/plans/phase-04-plan.md`, [PR #9](https://github.com/assemabdelmalak/demo/pull/9) to `master`):
   read it, answer its six open questions or keep the defaults, and merge it. Building starts only
   after the merge.
 

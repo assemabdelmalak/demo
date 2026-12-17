@@ -15,7 +15,7 @@ Phase 3 — Diner menu PWA: **merged into `master`** ([PR #6](https://github.com
 
 ## Needs owner
 
-- [ ] **Approve the Phase 4 plan** ([`docs/plans/phase-04-plan.md`](plans/phase-04-plan.md), its own pull request to `master`): six open questions with defaults (the design overhaul's timing, closing a table before bills exist, "the bill" as a waiter call, diners' names, no new dependencies, tables open to join). Building starts after the merge.
+- [ ] **Approve the Phase 4 plan** ([`docs/plans/phase-04-plan.md`](plans/phase-04-plan.md), [PR #9](https://github.com/assemabdelmalak/demo/pull/9) to `master`): six open questions with defaults (the design overhaul's timing, closing a table before bills exist, "the bill" as a waiter call, diners' names, no new dependencies, tables open to join). Building starts after the merge.
 - [ ] **Design overhaul (the owner, 2026-12-17):** the whole UI, theme, fonts and design need an overhaul. Its timing is the Phase 4 plan's question 1 (default: Phase 4 first, then the overhaul as its own short phase). Open: what it covers. No design work starts until the owner describes it.
 - [x] **Review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6) (Phase 3, Demo checkpoint P3):** merged 2026-12-17. Still optional: Arabic letters on the text-size button (Latin now).
 - [x] **Speed budgets (P3-T08.a, ADR-057):** the owner chose on 2026-12-12 to measure the photo time on a really slowed connection; it paints at 1.5 s there and 2.0 s is now a hard limit. The first JavaScript (173 KB; Next.js and React alone are about 132 KB) keeps a 180 KB ceiling rather than 130 KB.
