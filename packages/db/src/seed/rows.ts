@@ -175,6 +175,7 @@ export function buildTenantRows(
       name: SEED_RESTAURANT.name,
       city: SEED_RESTAURANT.city,
       theme: { ...SEED_RESTAURANT.theme },
+      menuLayout: SEED_RESTAURANT.menuLayout,
       timezone: 'Asia/Beirut',
       defaultLocale: SEED_RESTAURANT.defaultLocale,
       enabledLocales: [...SEED_RESTAURANT.enabledLocales],

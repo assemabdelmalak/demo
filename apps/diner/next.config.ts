@@ -24,7 +24,8 @@ const SECURITY_HEADERS = [
 
 /**
  * A menu preview's token is its only credential (ADR-041): never sent on as a referrer, never
- * indexed. (Next sets its own Cache-Control on dynamic pages: `no-store` for this one.)
+ * indexed. (Next sets its own Cache-Control on dynamic pages: `no-store` for this one.) A table's
+ * printed code gets the same: it names one table, and P4 lets whoever holds it join that table.
  */
 export const PREVIEW_HEADERS = [
   { key: 'Referrer-Policy', value: 'no-referrer' },
@@ -42,10 +43,18 @@ const config: NextConfig = {
     Promise.resolve([
       { source: '/:path*', headers: SECURITY_HEADERS },
       { source: '/preview/:path*', headers: PREVIEW_HEADERS },
+      { source: '/t/:path*', headers: PREVIEW_HEADERS },
+      // The service worker (P3-T06): checked for a new version on every visit, never kept stale.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
     ]),
 };
 
-const withIntl = createNextIntlPlugin('./src/i18n/request.ts');
+const withIntl = createNextIntlPlugin({
+  requestConfig: './src/i18n/request.ts',
+  experimental: {
+    messages: { path: './messages', format: 'json', locales: 'infer', precompile: true },
+  },
+});
 
 // Browser source maps are generated and uploaded only when the image build receives
 // SENTRY_AUTH_TOKEN as a BuildKit secret (docker.yml, default branch). They are deleted after

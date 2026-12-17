@@ -24,6 +24,7 @@ import {
   menuSnapshotSchema,
   type MenuVersionList,
   type PublishMenuResult,
+  snapshotMenuLayout,
   uuidv7,
 } from '@radd/shared';
 
@@ -266,7 +267,12 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
 
     const after = await draft(a, rid);
     expect(after).toMatchObject({ restaurantStatus: 'live', unpublishedChanges: false });
-    expect(after.draft.diff).toEqual({ added: [], removed: [], priceChanges: [] });
+    expect(after.draft.diff).toEqual({
+      layout: null,
+      added: [],
+      removed: [],
+      priceChanges: [],
+    });
 
     // Nothing changed since: refused, and nothing is written, sent or revalidated.
     const nothing = await a.client.post(`${base(rid)}/menu/publish`, {}, key());
@@ -360,6 +366,47 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
     });
   });
 
+  it('publishes the menu layout: named in the diff, in the snapshot only when not the default (ADR-050)', async () => {
+    const a = await owner('layout');
+    const { rid } = await restaurant(a, [{ en: 'Hummus', price: 500 }]);
+    const v1 = await publish(a, rid);
+    expect(v1.diff.layout).toBeNull();
+    // One list is the default and is left out, which is how every older version reads too.
+    const [first] = await query<{ has: boolean }>(
+      `select snapshot->'restaurant' ? 'menuLayout' as has from menu_versions where id = $1`,
+      [v1.version.id],
+    );
+    expect(first).toEqual({ has: false });
+    const old = menuSnapshotSchema.parse((await publicVersion(rid, 1)).json());
+    expect(snapshotMenuLayout(old)).toBe('list');
+
+    const chosen = await a.client.patch(
+      `/v1/restaurants/${rid}`,
+      { menuLayout: 'category' },
+      key(),
+    );
+    expect(chosen.statusCode, chosen.body).toBe(200);
+    const summary = await draft(a, rid);
+    expect(summary.unpublishedChanges).toBe(true);
+    expect(summary.draft.diff).toMatchObject({
+      layout: { from: 'list', to: 'category' },
+      added: [],
+      removed: [],
+      priceChanges: [],
+    });
+
+    const v2 = await publish(a, rid);
+    expect(v2.diff.layout).toEqual({ from: 'list', to: 'category' });
+    const current = menuSnapshotSchema.parse((await publicVersion(rid, 2)).json());
+    expect(current.restaurant.menuLayout).toBe('category');
+
+    // Back to one list: the content is v1's again, byte for byte, so its hash is too.
+    await a.client.patch(`/v1/restaurants/${rid}`, { menuLayout: 'list' }, key());
+    const back = await draft(a, rid);
+    expect(back.draft.diff.layout).toEqual({ from: 'category', to: 'list' });
+    expect(back.draft.snapshotHash).toBe(v1.version.snapshotHash);
+  });
+
   it('replays a publish with the same Idempotency-Key, and publishes one change once when sent twice at once', async () => {
     const a = await owner('twice');
     const { rid, items } = await restaurant(a, [{ en: 'Hummus', price: 500 }]);
@@ -424,6 +471,8 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
     });
     const preview = res.json<MenuPreview>();
     expect(preview.expiresAt).toBe(expiresAt);
+    // The rate travels with the draft, so the preview shows the second price line (ADR-051).
+    expect(preview.lbpRate).toBe(89_500);
     expect(Object.keys(preview.snapshot.items)).toEqual([items[0]?.id]);
     // A preview publishes nothing.
     expect(await restaurantRow(rid)).toEqual({ status: 'draft', version: null });

@@ -18,6 +18,7 @@ import { type RealtimePublisher } from '@radd/shared/realtime-publisher';
 import { type ObjectStorage } from '@radd/storage';
 
 import { AdminModule } from './admin/admin.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { AssetsModule } from './assets/assets.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule, type AuthModuleOptions } from './auth/auth.module';
@@ -38,6 +39,7 @@ import { OrganizationsModule } from './organizations/organizations.module';
 import { OutboxModule } from './outbox/outbox.module';
 import { PublicModule } from './public/public.module';
 import { QueuesModule } from './queues/queues.module';
+import { RealtimeModule } from './realtime/realtime.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { StaffModule, type StaffModuleOptions } from './staff/staff.module';
 import { StorageModule } from './storage/storage.module';
@@ -136,11 +138,13 @@ export class AppModule {
           dinerRevalidator: options.dinerRevalidator,
         }),
         PublicModule,
+        AnalyticsModule,
         TablesModule,
         AssetsModule,
         StaffModule.register(options.staff),
         AdminModule,
         HealthModule,
+        RealtimeModule,
         ...(options.imports ?? []),
       ],
       providers: [

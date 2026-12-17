@@ -35,6 +35,8 @@ export interface NewPreview {
   id: string;
   token: string;
   snapshot: MenuSnapshotContent;
+  /** The restaurant's rate now, shown with the draft's prices (ADR-051). */
+  lbpRate: number;
   createdByUserId: string;
   now?: Date;
 }
@@ -64,7 +66,7 @@ export class MenuPreviewStore {
       expiresAt,
       createdByUserId: preview.createdByUserId,
     };
-    const shown: MenuPreview = { expiresAt, snapshot: preview.snapshot };
+    const shown: MenuPreview = { expiresAt, snapshot: preview.snapshot, lbpRate: preview.lbpRate };
     await this.valkey
       .multi()
       .set(tokenKey(link.token), JSON.stringify(shown), 'EX', MENU_PREVIEW_TTL_SECONDS)

@@ -1,0 +1,11 @@
+{
+  "extends": "@radd/config/tsconfig/base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["./*.ts", "../src/lib/saved-menus.ts"]
+}

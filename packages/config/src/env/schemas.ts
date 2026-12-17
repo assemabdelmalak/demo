@@ -36,7 +36,8 @@ const publicUrls = {
 /**
  * Header the edge proxy sets to the real client IP (`cf-connecting-ip` behind Cloudflare).
  * Unset: use the socket address. Forwarding headers are never trusted otherwise (ADR-016). The
- * console passes this one header on when it relays a shared tablet's calls (ADR-026, P2-T11.c).
+ * console passes this one header on when it relays a shared tablet's calls (ADR-026, P2-T11.c),
+ * and the diner's server on its calls to the public routes (ADR-049).
  */
 const clientIpHeader = z.preprocess(
   (value) => (value === '' ? undefined : typeof value === 'string' ? value.toLowerCase() : value),
@@ -133,6 +134,12 @@ export const apiEnvSchema = z
     ...whatsapp,
     API_PORT: port.default(4000),
     CLIENT_IP_HEADER: clientIpHeader,
+    /**
+     * New diner device cookies one address may be given a minute (security review of Phase 3,
+     * M1). Leave it at 30 outside the browser tests, which open many fresh phones from one
+     * address.
+     */
+    DINER_NEW_DEVICES_PER_MINUTE: positiveInt.default(30),
     /** Keys the HMAC that turns IPs and IDs into Valkey key fragments. */
     ACTOR_HASH_SECRET: requiredString,
     BETTER_AUTH_SECRET: requiredString,
@@ -195,6 +202,7 @@ export const dinerEnvSchema = z
     ...publicUrls,
     ...dinerPublicEnvSchema.shape,
     DINER_REVALIDATE_SECRET: requiredString,
+    CLIENT_IP_HEADER: clientIpHeader,
     ...tracing,
   })
   .superRefine(refineSecrets(['DINER_REVALIDATE_SECRET', 'TRACE_SAMPLING_SECRET']));

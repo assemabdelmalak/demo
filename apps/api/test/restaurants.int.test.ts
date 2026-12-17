@@ -120,6 +120,7 @@ describe.skipIf(!runtime.ready)('restaurant settings (P2-T01, ADR-037)', () => {
       // Plan open question 2: diners order, staff approve.
       orderingMode: 'diner_with_approval',
       theme: { preset: 'zaatar' },
+      menuLayout: 'list',
       openingHours: [],
       timezone: 'Asia/Beirut',
       slugChangedAt: null,
@@ -228,6 +229,31 @@ describe.skipIf(!runtime.ready)('restaurant settings (P2-T01, ADR-037)', () => {
     expect(cleared.json()).toMatchObject({ phone: null, description: null });
   });
 
+  it('saves the menu layout and audits the change (ADR-050)', async () => {
+    const a = await owner('layout');
+    const { id } = await restaurant(a);
+    const res = await patch(a, id, { menuLayout: 'category' });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ menuLayout: 'category' });
+    expect(await query('select menu_layout from restaurants where id = $1', [id])).toEqual([
+      { menu_layout: 'category' },
+    ]);
+    expect((await a.client.get(`/v1/restaurants/${id}`)).json()).toMatchObject({
+      menuLayout: 'category',
+    });
+    expect(await audits('restaurant.update', id)).toEqual([
+      {
+        before: { menuLayout: 'list' },
+        after: { menuLayout: 'category' },
+        actor_id: a.userId,
+        restaurant_id: id,
+      },
+    ]);
+    // The same layout again changes and audits nothing.
+    expect((await patch(a, id, { menuLayout: 'category' })).statusCode).toBe(200);
+    expect(await audits('restaurant.update', id)).toHaveLength(1);
+  });
+
   it('refuses each invalid setting and changes nothing', async () => {
     const a = await owner('invalid');
     const { id } = await restaurant(a, { defaultLocale: 'ar' });
@@ -240,6 +266,7 @@ describe.skipIf(!runtime.ready)('restaurant settings (P2-T01, ADR-037)', () => {
       ['local WhatsApp number', { whatsappNumber: '70 123 456' }, 'whatsappNumber'],
       ['unknown timezone', { timezone: 'Mars/Olympus' }, 'timezone'],
       ['unknown preset', { theme: { preset: 'neon' } }, 'theme.preset'],
+      ['unknown menu layout', { menuLayout: 'tabs' }, 'menuLayout'],
       [
         'overlapping hours',
         {

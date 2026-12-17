@@ -147,6 +147,21 @@ describe('parseEnv', () => {
     expect(result.env.SUPER_ADMIN_EMAILS).toEqual(['a@radd.test', 'b@radd.test']);
   });
 
+  it.each(['api', 'console', 'diner'] as const)(
+    "reads %s's client address header as a lower-case header name, unset when empty",
+    (app) => {
+      const set = parseEnv(app, { ...example, CLIENT_IP_HEADER: 'CF-Connecting-IP' });
+      if (!set.ok) throw new Error('expected valid env');
+      expect(set.env.CLIENT_IP_HEADER).toBe('cf-connecting-ip');
+      const unset = parseEnv(app, { ...example, CLIENT_IP_HEADER: '' });
+      if (!unset.ok) throw new Error('expected valid env');
+      expect(unset.env.CLIENT_IP_HEADER).toBeUndefined();
+      expect(issuesFor(app, { ...example, CLIENT_IP_HEADER: 'bad header' })).toEqual([
+        expect.objectContaining({ key: 'CLIENT_IP_HEADER' }),
+      ]);
+    },
+  );
+
   it('needs the console and diner addresses, which decide the allowed origins (ADR-045)', () => {
     const keys = issuesFor('api', {
       ...example,

@@ -9,6 +9,7 @@ import { Logger } from 'nestjs-pino';
 import { QUEUE_NAMES } from '@radd/shared';
 
 import { registerBullBoard } from './admin/bull-board';
+import { registerBeaconBodies } from './analytics/beacon-body';
 import { type AppModuleOptions, AppModule } from './app.module';
 import { AuditService } from './audit/audit.service';
 import { SignInLockout } from './auth/address-limits';
@@ -31,6 +32,7 @@ import { genRequestId, REQUEST_ID_HEADER } from './common/request-id';
 import { type ApiEnv } from './config/env.module';
 import { IDEMPOTENCY_HEADER, IDEMPOTENT_REPLAYED_HEADER } from './idempotency/idempotent.decorator';
 import { buildOpenApiDocument, DOCS_PATH } from './openapi/document';
+import { PUBLIC_ROUTES_PREFIX, readDinerDevice } from './public/diner-device-cookie';
 import { QueueProducer } from './queues/queue-producer';
 
 export const API_PREFIX = 'v1';
@@ -97,6 +99,24 @@ export async function createApp(
     logger: new NestLogger('AuthBridge'),
     pinSessions: app.get(PinSessionGate),
   });
+
+  // After the auth bridge, so a signed-in user still counts as themselves: on the diner's routes a
+  // genuine `rm_dev` cookie makes the caller its device for the rate limiter, not its address,
+  // because a whole dining room shares one Wi-Fi address (CLAUDE §3.7, ADR-049).
+  fastify.addHook('onRequest', (request, _reply, done) => {
+    if (
+      request.url.startsWith(PUBLIC_ROUTES_PREFIX) &&
+      !request.principal?.userId &&
+      !request.principal?.deviceId
+    ) {
+      const deviceId = readDinerDevice(request.headers.cookie, env.DEVICE_COOKIE_SECRET);
+      if (deviceId) request.principal = { ...request.principal, deviceId };
+    }
+    done();
+  });
+
+  // The analytics beacon may send its JSON as `text/plain` (ADR-056).
+  registerBeaconBodies(fastify);
 
   // After the auth bridge: its root hook resolves the session this plugin's guard reads (ADR-027).
   const queues = app.get(QueueProducer);

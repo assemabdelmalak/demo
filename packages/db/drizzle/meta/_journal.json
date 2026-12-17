@@ -92,6 +92,27 @@
       "when": 1796933511174,
       "tag": "0012_public_availability",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797030524146,
+      "tag": "0013_public_table_lookup",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797037997117,
+      "tag": "0014_menu_layout",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797096946184,
+      "tag": "0015_menu_events_partitions",
+      "breakpoints": true
     }
   ]
 }

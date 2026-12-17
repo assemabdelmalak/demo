@@ -15,7 +15,7 @@ import {
 
 const RID = '0190a000-0000-7000-8000-000000000001';
 const stats = { items: 12, categories: 3, unconfirmedAllergenItems: 0, missingTranslations: 0 };
-const noDiff = { added: [], removed: [], priceChanges: [] };
+const noDiff = { layout: null, added: [], removed: [], priceChanges: [] };
 const version = {
   id: '0190a000-0000-7000-8000-0000000000aa',
   version: 3,
@@ -70,6 +70,7 @@ describe('draftIsEmpty and diffIsEmpty', () => {
     expect(diffIsEmpty({ ...noDiff, removed: [{ id: version.id, name: { en: 'Hummus' } }] })).toBe(
       false,
     );
+    expect(diffIsEmpty({ ...noDiff, layout: { from: 'list', to: 'category' } })).toBe(false);
   });
 });
 

@@ -9,6 +9,7 @@ import {
   MAX_PRICE_MINOR,
   moneyInputValue,
   parseMoney,
+  sumMinor,
   westernDigits,
 } from './money.js';
 
@@ -244,5 +245,29 @@ describe('moneyInputValue', () => {
 describe('westernDigits', () => {
   it('turns Arabic-Indic and Persian digits into 0–9 and leaves the rest', () => {
     expect(westernDigits('١٢٣ ۴۵۶ abc 789')).toBe('123 456 abc 789');
+  });
+});
+
+describe('sumMinor', () => {
+  it('adds whole amounts, and an empty list is 0', () => {
+    expect(sumMinor([650, 300, 250])).toBe(1200);
+    expect(sumMinor([])).toBe(0);
+    expect(sumMinor(new Set([100, -40]))).toBe(60);
+  });
+
+  it('refuses a fraction, a non-number or a total past the safe range', () => {
+    expect(() => sumMinor([650, 0.5])).toThrow(RangeError);
+    expect(() => sumMinor([Number.NaN])).toThrow(RangeError);
+    expect(() => sumMinor([Number.MAX_SAFE_INTEGER, 1])).toThrow('Amount out of range');
+  });
+
+  it('is the same total in any order, and matches adding with bigint', () => {
+    fc.assert(
+      fc.property(fc.array(signedIn('USD'), { maxLength: 30 }), (amounts) => {
+        const exact = amounts.reduce((sum, amount) => sum + BigInt(amount), 0n);
+        expect(BigInt(sumMinor(amounts))).toBe(exact);
+        expect(sumMinor([...amounts].reverse())).toBe(sumMinor(amounts));
+      }),
+    );
   });
 });

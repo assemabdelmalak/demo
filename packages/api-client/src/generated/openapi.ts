@@ -692,6 +692,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/tables/{qrToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicResolveController_table"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/restaurants/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicResolveController_restaurant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicResolveController_device"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MenuEventsController_ingest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/tables": {
         parameters: {
             query?: never;
@@ -1216,6 +1280,8 @@ export interface components {
                 preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                 primaryColor?: string;
             };
+            /** @enum {string} */
+            menuLayout: "list" | "category";
             logoAssetId: string | null;
             coverAssetId: string | null;
             logo: {
@@ -1305,6 +1371,8 @@ export interface components {
                 preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                 primaryColor?: string;
             };
+            /** @enum {string} */
+            menuLayout?: "list" | "category";
             logoAssetId?: string | null;
             coverAssetId?: string | null;
         };
@@ -2248,6 +2316,12 @@ export interface components {
                 missingTranslations: number;
             };
             diff: {
+                layout: {
+                    /** @enum {string} */
+                    from: "list" | "category";
+                    /** @enum {string} */
+                    to: "list" | "category";
+                } | null;
                 added: {
                     /** Format: uuid */
                     id: string;
@@ -2306,6 +2380,12 @@ export interface components {
                     missingTranslations: number;
                 };
                 diff: {
+                    layout: {
+                        /** @enum {string} */
+                        from: "list" | "category";
+                        /** @enum {string} */
+                        to: "list" | "category";
+                    } | null;
                     added: {
                         /** Format: uuid */
                         id: string;
@@ -2427,6 +2507,8 @@ export interface components {
                     preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                     primaryColor?: string;
                 };
+                /** @enum {string} */
+                menuLayout?: "list" | "category";
                 timezone: string;
                 locales: ("en" | "ar" | "fr")[];
                 /** @enum {string} */
@@ -2638,6 +2720,8 @@ export interface components {
                         preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
                         primaryColor?: string;
                     };
+                    /** @enum {string} */
+                    menuLayout?: "list" | "category";
                     timezone: string;
                     locales: ("en" | "ar" | "fr")[];
                     /** @enum {string} */
@@ -2786,6 +2870,105 @@ export interface components {
                     };
                 }[];
             };
+            lbpRate: number;
+        };
+        PublicTableDto: {
+            restaurant: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: {
+                    [key: string]: string;
+                };
+                logo: {
+                    width: number;
+                    height: number;
+                    thumbhash: string | null;
+                    variants: {
+                        /** @enum {string} */
+                        format: "avif" | "webp";
+                        width: number;
+                        key: string;
+                    }[];
+                } | null;
+                theme: {
+                    /** @enum {string} */
+                    preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
+                    primaryColor?: string;
+                };
+                timezone: string;
+                locales: ("en" | "ar" | "fr")[];
+                /** @enum {string} */
+                defaultLocale: "en" | "ar" | "fr";
+            };
+            menuVersion: number;
+            openStatus: {
+                isOpen: boolean;
+                closesAt: string | null;
+                opensAt: {
+                    day: number;
+                    time: string;
+                } | null;
+            } | null;
+            table: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+                area: {
+                    [key: string]: string;
+                } | null;
+            };
+        };
+        PublicRestaurantDto: {
+            restaurant: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: {
+                    [key: string]: string;
+                };
+                logo: {
+                    width: number;
+                    height: number;
+                    thumbhash: string | null;
+                    variants: {
+                        /** @enum {string} */
+                        format: "avif" | "webp";
+                        width: number;
+                        key: string;
+                    }[];
+                } | null;
+                theme: {
+                    /** @enum {string} */
+                    preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
+                    primaryColor?: string;
+                };
+                timezone: string;
+                locales: ("en" | "ar" | "fr")[];
+                /** @enum {string} */
+                defaultLocale: "en" | "ar" | "fr";
+            };
+            menuVersion: number;
+            openStatus: {
+                isOpen: boolean;
+                closesAt: string | null;
+                opensAt: {
+                    day: number;
+                    time: string;
+                } | null;
+            } | null;
+        };
+        DinerDeviceDto: {
+            /** Format: uuid */
+            deviceId: string;
+        };
+        MenuEventBatchDto: {
+            /** Format: uuid */
+            restaurantId: string;
+            events: unknown[];
+        };
+        MenuEventBatchResultDto: {
+            accepted: number;
         };
         DiningFloorDto: {
             areas: {
@@ -3023,7 +3206,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -4953,6 +5136,169 @@ export interface operations {
             };
             /** @description `PREVIEW_EXPIRED` */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicResolveController_table: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qrToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTableDto"];
+                };
+            };
+            /** @description `TABLE_NOT_FOUND`, or `NOT_FOUND` for a restaurant that is not live */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_INACTIVE` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicResolveController_restaurant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicRestaurantDto"];
+                };
+            };
+            /** @description No live restaurant has this link */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicResolveController_device: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DinerDeviceDto"];
+                };
+            };
+            /** @description `RATE_LIMITED`: 30 new devices an address a minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuEventsController_ingest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuEventBatchDto"];
+                "text/plain": components["schemas"]["MenuEventBatchDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuEventBatchResultDto"];
+                };
+            };
+            /** @description `DEVICE_REQUIRED`: no genuine `rm_dev` cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 10 requests per device, or 3,000 kept events per address, a minute */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

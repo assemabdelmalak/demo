@@ -33,6 +33,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     trace: 'retain-on-failure',
+    // The diner's service worker (P3-T06) would answer later tests from what earlier ones saved;
+    // only the offline tests turn it on (e2e/diner.offline.spec.ts).
+    serviceWorkers: 'block',
     launchOptions,
   },
   projects: [

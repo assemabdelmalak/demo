@@ -72,6 +72,11 @@ describe('parseQueuePayload', () => {
     expect(() => parseQueuePayload('outbox.dispatch', { ids: [1] })).toThrow();
   });
 
+  it('takes an empty analytics flush tick and nothing else (ADR-056)', () => {
+    expect(parseQueuePayload('events.flush', {})).toEqual({});
+    expect(() => parseQueuePayload('events.flush', { events: [] })).toThrow();
+  });
+
   it('accepts an invitation email and refuses anything that could carry a code', () => {
     const job = {
       template: 'invitation',

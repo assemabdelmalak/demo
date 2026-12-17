@@ -14,11 +14,14 @@ describe('Price', () => {
   it('isolates both amounts with <bdi> so digits stay in order inside RTL text', () => {
     const html = renderToStaticMarkup(<Price primary="$6.50" secondary="580,000 ل.ل." />);
     expect(html).toContain('<bdi class="font-semibold text-ink">$6.50</bdi>');
-    expect(html).toContain('580,000 ل.ل.</bdi>');
+    expect(html).toContain('<bdi class="text-caption text-muted">580,000 ل.ل.</bdi>');
   });
 
-  it('omits the secondary amount when not given', () => {
+  it('omits the secondary amount when not given or null (rate unknown)', () => {
     expect(renderToStaticMarkup(<Price primary="$6.50" />).match(/<bdi/g)).toHaveLength(1);
+    expect(
+      renderToStaticMarkup(<Price primary="$6.50" secondary={null} />).match(/<bdi/g),
+    ).toHaveLength(1);
   });
 });
 

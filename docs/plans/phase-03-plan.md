@@ -1,7 +1,8 @@
 # Phase 3 — Diner menu PWA: plan
 
-**Waiting for the owner's approval** (written 2026-12-11). Nothing in Phase 3 is built until the
-owner approves this plan. Work then follows the task order below, one sub-task per session.
+**Approved by the owner on 2026-12-12** (written 2026-12-11; all six defaults kept; merged as
+[PR #5](https://github.com/assemabdelmalak/demo/pull/5)). Work follows the task order below, one
+sub-task per session, on `phase/03-diner-menu`.
 
 ## Context
 
@@ -133,7 +134,7 @@ The next ADR number is 049.
      page (`/r/[slug]/d/[dishId]`, also reached from `/t/…`).
 2. **ADR-050 The menu page and the owner's layout.**
    - New column `restaurants.menu_layout` (`list` | `category`, default `list`; migration
-     `0013`), edited in a "Menu layout" part of Settings, owners and managers only, with a small
+     `0014`; `0013` went to P3‑T01.a's table lookup), edited in a "Menu layout" part of Settings, owners and managers only, with a small
      picture of each choice. It is published in the snapshot as `restaurant.menuLayout`; a
      snapshot without it (v1 everywhere today) reads as `list`, so `MENU_SNAPSHOT_SCHEMA` stays 1.
      Like every setting except the rate, it reaches diners at the next publish (ADR-037).
@@ -146,7 +147,9 @@ The next ADR number is 049.
      answer, not the snapshot: sold-out dishes stay in place at 50 % opacity with "Not available
      today"; a category closed by its schedule shows its hours instead of its dishes.
    - The status line uses a pure `isOpenNow(openingHours, timezone, now)` in `packages/shared`
-     (past-midnight closing included), shared with the console.
+     (past-midnight closing included), shared with the console. *(Built in P3‑T01.a as
+     `openStatusAt(hours, timezone, at)` in `packages/shared/src/open-status.ts`, which also
+     says when it closes or next opens; the resolve routes return its answer as `openStatus`.)*
    - **Theme:** preset → CSS variables, the owner's primary colour, Rooftop as the dark preset.
      The font, corner and dark-switch fields of DM §3 stay unasked for.
    - **Images:** `<picture>` with AVIF then WebP from the snapshot's keys and `CDN_PUBLIC_URL`;
@@ -184,7 +187,7 @@ The next ADR number is 049.
    - The page reads the availability answer on load (and on focus, and after reconnecting), then
      listens for changes. Default: a **small public part of the realtime gateway is built now**:
      the API gains Socket.IO with the Redis adapter and the `/diner` namespace with the
-     public-only handshake of API §5 (`{ deviceToken, restaurantId }`), which joins
+     public-only handshake of API §5 (`{ deviceToken, restaurantId }`; built with the device cookie, ADR-053), which joins
      `restaurant:{rid}:public` and nothing else. The phone applies `menu.availability_changed`
      and the new rate at once, and on `menu.published` reloads to the new version. Participants,
      `session:{sid}` rooms and the `/staff` namespace (with its `Origin` check) stay in P4‑T03.
@@ -237,7 +240,7 @@ The next ADR number is 049.
 
 One sub-task per session: 16 sessions, 17 if P3‑T02.b splits. P3‑T03 (money) moves before P3‑T02 because the
 dish rows need its secondary price. P3‑T09 is new: live availability on the diner, which no
-IMPLEMENTATION_PLAN task names (ARCH §6.1 step 4 describes it). New migrations start at `0013`.
+IMPLEMENTATION_PLAN task names (ARCH §6.1 step 4 describes it). New migrations start at `0013` (P3‑T01.a took it; `menu_layout` is `0014`).
 Every diner screen is checked in en and ar at 360 px, keyboard only, with axe.
 
 ### P3‑T01 Routing and data loading (split .a API · .b diner)
@@ -272,7 +275,7 @@ Every diner screen is checked in en and ar at 360 px, keyboard only, with axe.
 
 ### P3‑T02 Menu layout and theming (split .a setting · .b menu page)
 
-- **.a The owner's setting.** Migration `0013` (`menu_layout`), DTO and `PATCH` field, the
+- **.a The owner's setting.** Migration `0014` (`menu_layout`), DTO and `PATCH` field, the
   Settings section, the snapshot field and its reader default, the seed (Beit Tayta stays
   `list`; the seed's second run still writes nothing), the publish diff names the change.
   - Tests: integration (the setting saved, audited, published, read back as `list` from an old
@@ -281,7 +284,11 @@ Every diner screen is checked in en and ar at 360 px, keyboard only, with axe.
   switch, sticky tabs with scroll-spy, both layouts, dish rows (name, two-line description, tag
   icons, price block, thumbnail), the unavailable state, the footer with the rate disclosure and
   links; theming with the Rooftop dark preset; the Preview page moves to these components. May
-  split into header and tabs, then rows and footer, if it grows past a session.
+  split into header and tabs, then rows and footer, if it grows past a session. *(Split on
+  2026-12-12: P3-T02.b built the header, status line, language switch, tabs with scroll-spy,
+  both layouts, theme and images; **P3-T02.c** does the dish rows, the unavailable state, the
+  footer, the Preview on these components, the restaurant's default language, the visual
+  snapshots and the CLS check.)*
   - Tests: unit `isOpenNow` (past midnight, the restaurant's timezone, a day off); Playwright
     visual snapshots of both layouts in ar and en at 360 px (the reference pictures are made on
     CI's Linux machine, where the browser runs); CLS < 0.05 on font and image load; axe.

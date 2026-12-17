@@ -1,20 +1,39 @@
 import { io, type ManagerOptions, type Socket, type SocketOptions } from 'socket.io-client';
 
-/** Every realtime event shares this envelope (API §7). */
-export interface EventEnvelope<TType extends string = string, TData = unknown> {
+/**
+ * Every realtime event shares this envelope (API §7): the same shape as `realtimeEnvelopeSchema`
+ * in `@radd/shared`, which the outbox emits (ADR-028). `eventId` is the outbox row's ID, so a
+ * listener drops an event delivered twice.
+ */
+export interface EventEnvelope<TType extends string = string, TPayload = Record<string, unknown>> {
+  eventId: string;
   type: TType;
-  at: string;
-  /** Present on session events; a gap means the client must resync from REST (ARCH §8). */
-  sessionVersion?: number;
-  data: TData;
+  aggregate: { type: string; id: string };
+  occurredAt: string;
+  payload: TPayload;
 }
 
 /**
- * Server → client events per namespace. Empty until P4-T03 adds the gateway; listing events here
- * keeps emitters and listeners type-checked on both sides.
+ * Server → client events per namespace. `/diner` carries the restaurant's public room since
+ * P3-T09 (ADR-053); P4-T03 adds the session events and the `/staff` namespace's. Payloads are
+ * described by `REALTIME_EVENT_PAYLOADS` in `@radd/shared`.
  */
+export interface DinerServerEvents {
+  'menu.availability_changed': (
+    event: EventEnvelope<
+      'menu.availability_changed',
+      { itemIds: string[]; optionIds: string[]; available: boolean }
+    >,
+  ) => void;
+  'menu.published': (event: EventEnvelope<'menu.published', { version: number }>) => void;
+  'restaurant.settings_changed': (
+    event: EventEnvelope<
+      'restaurant.settings_changed',
+      { restaurantId: string; fields: 'lbpRate'[]; lbpRate: number }
+    >,
+  ) => void;
+}
 /* eslint-disable @typescript-eslint/no-generated-empty-object-type -- empty until P4-T03 adds events */
-export type DinerServerEvents = Record<never, (event: EventEnvelope) => void>;
 export type DinerClientEvents = Record<never, never>;
 export type StaffServerEvents = Record<never, (event: EventEnvelope) => void>;
 export type StaffClientEvents = Record<never, never>;

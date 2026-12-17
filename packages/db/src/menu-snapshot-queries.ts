@@ -101,6 +101,7 @@ export async function loadSnapshotDraft(
       logo: image(restaurant.logoAssetId),
       cover: image(restaurant.coverAssetId),
       theme: restaurant.theme,
+      menuLayout: restaurant.menuLayout,
       timezone: restaurant.timezone,
       enabledLocales: restaurant.enabledLocales,
       defaultLocale: restaurant.defaultLocale,

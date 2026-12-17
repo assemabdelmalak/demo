@@ -4,12 +4,13 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { type ReactNode } from 'react';
 
-import { ApiProvider } from '@radd/api-client/react';
 import { loadPublicEnv } from '@radd/config/env';
 import { dirFor, type UiLocale } from '@radd/shared/i18n';
 import { DirectionProvider } from '@radd/ui';
 
 import { PublicEnvScript } from '@/components/public-env-script';
+import { ServiceWorkerSetup } from '@/components/service-worker-setup';
+import { textSizeScript } from '@/lib/text-size';
 
 import './globals.css';
 
@@ -39,21 +40,48 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffffff' };
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
+/**
+ * `sheet` is the dish sheet over the menu (`@sheet`, P3-T04.a): empty unless a dish was opened
+ * from a menu page.
+ */
+export default async function RootLayout({
+  children,
+  sheet,
+}: {
+  children: ReactNode;
+  sheet: ReactNode;
+}) {
   const locale = (await getLocale()) as UiLocale;
   const env = loadPublicEnv('diner');
   return (
+    // The service worker adds `data-saved-at` (a saved copy) or `data-requested` (the offline page)
+    // to `<html>` before React runs (P3-T06), so React must not warn about them.
     <html
+      suppressHydrationWarning
       lang={locale}
       dir={dirFor(locale)}
       className={`${readexLatin.variable} ${readexArabic.variable}`}
     >
+      <head>
+        {/* The diner's text size, A / A+ / A++ (ADR-058), set before anything paints. */}
+        <script dangerouslySetInnerHTML={{ __html: textSizeScript() }} />
+        {/* Opened early (P3-T08): pictures come from the CDN, and the API takes the device
+            handshake, the live connection and the menu events, all with the device cookie. */}
+        <link rel="preconnect" href={new URL(env.NEXT_PUBLIC_CDN_URL).origin} />
+        <link
+          rel="preconnect"
+          href={new URL(env.NEXT_PUBLIC_API_URL).origin}
+          crossOrigin="use-credentials"
+        />
+      </head>
       <body className="min-h-dvh antialiased">
         <PublicEnvScript env={env} />
+        <ServiceWorkerSetup />
         <NextIntlClientProvider>
-          <ApiProvider baseUrl={env.NEXT_PUBLIC_API_URL}>
-            <DirectionProvider dir={dirFor(locale)}>{children}</DirectionProvider>
-          </ApiProvider>
+          <DirectionProvider dir={dirFor(locale)}>
+            {children}
+            {sheet}
+          </DirectionProvider>
         </NextIntlClientProvider>
       </body>
     </html>

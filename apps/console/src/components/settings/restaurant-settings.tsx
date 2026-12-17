@@ -6,6 +6,7 @@ import { ChargesSection } from './charges-section';
 import { ExchangeRateSection } from './exchange-rate-section';
 import { ImagesSection } from './images-section';
 import { LanguagesSection } from './languages-section';
+import { MenuLayoutSection } from './menu-layout-section';
 import { OpeningHoursSection } from './opening-hours-section';
 import { OrderingSection } from './ordering-section';
 import { ProfileSection } from './profile-section';
@@ -37,6 +38,7 @@ export function RestaurantSettings({
       <ChargesSection {...props} />
       <ExchangeRateSection {...props} />
       <OrderingSection {...props} />
+      <MenuLayoutSection {...props} />
       <ThemeSection {...props} />
     </div>
   );

@@ -4,6 +4,7 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "@radd/source": "./src/index.ts",
@@ -14,6 +15,21 @@
       "@radd/source": "./src/i18n.ts",
       "types": "./dist/i18n.d.ts",
       "default": "./dist/i18n.js"
+    },
+    "./money": {
+      "@radd/source": "./src/money/index.ts",
+      "types": "./dist/money/index.d.ts",
+      "default": "./dist/money/index.js"
+    },
+    "./menu/selection": {
+      "@radd/source": "./src/menu/selection.ts",
+      "types": "./dist/menu/selection.d.ts",
+      "default": "./dist/menu/selection.js"
+    },
+    "./search": {
+      "@radd/source": "./src/search/index.ts",
+      "types": "./dist/search/index.d.ts",
+      "default": "./dist/search/index.js"
     },
     "./errors": {
       "@radd/source": "./src/errors.ts",

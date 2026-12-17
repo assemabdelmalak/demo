@@ -24,6 +24,14 @@ export type LbpRoundingStep = (typeof LBP_ROUNDING_STEPS)[number];
 export const LBP_ROUNDING_MODES = ['nearest', 'up'] as const;
 export type LbpRoundingMode = (typeof LBP_ROUNDING_MODES)[number];
 
+/**
+ * How diners see the menu (ADR-050): every category on one page (`list`, the default) or one
+ * category at a time (`category`). The owner chooses; diners get no switch.
+ */
+export const MENU_LAYOUTS = ['list', 'category'] as const;
+export type MenuLayout = (typeof MENU_LAYOUTS)[number];
+export const DEFAULT_MENU_LAYOUT: MenuLayout = 'list';
+
 /** Tax and service charge, in basis points: 3000 = 30 %. */
 export const MAX_CHARGE_BPS = 3_000;
 
@@ -152,6 +160,11 @@ export const restaurantOrderingSettingsSchema = z.strictObject({
 
 export const restaurantThemeSettingsSchema = z.strictObject({ theme: restaurantThemeSchema });
 
+/** Menu layout (ADR-050). Like every setting but the rate, diners see it at the next publish. */
+export const restaurantMenuLayoutSettingsSchema = z.strictObject({
+  menuLayout: z.enum(MENU_LAYOUTS),
+});
+
 /**
  * Logo and cover (P2-T02.c): an uploaded image of the organisation that the worker has made
  * `ready`, or null for none. The API checks the asset; the database keeps it in the organisation.
@@ -167,6 +180,7 @@ const settingsShape = {
   ...restaurantChargeSettingsSchema.shape,
   ...restaurantOrderingSettingsSchema.shape,
   ...restaurantThemeSettingsSchema.shape,
+  ...restaurantMenuLayoutSettingsSchema.shape,
   ...restaurantImageSettingsSchema.shape,
 };
 
@@ -291,6 +305,7 @@ export const restaurantDetailSchema = restaurantSchema.extend({
   requireStaffApproval: z.boolean(),
   lockNewJoinersDefault: z.boolean(),
   theme: z.object({ preset: z.enum(THEME_PRESETS), primaryColor: z.string().optional() }),
+  menuLayout: z.enum(MENU_LAYOUTS),
   logoAssetId: z.uuid().nullable(),
   coverAssetId: z.uuid().nullable(),
   /** The logo as diners will see it; null when there is none. */

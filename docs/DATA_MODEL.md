@@ -119,6 +119,8 @@ cover_asset_id             uuid null → assets.id
 theme                      jsonb not null default '{"preset":"zaatar"}'
                            -- { preset, primaryColor? } (ADR-037: `restaurantThemeSchema`; fontPair?,
                            --   cornerStyle?: 'soft'|'sharp' and dark?: boolean wait for a task that needs them)
+menu_layout                text not null default 'list'      -- 'list' | 'category' (ADR-050, migration 0014):
+                           --   every category on one page, or one at a time; the owner chooses
 timezone                   text not null default 'Asia/Beirut'
 default_locale             locale not null default 'en'      -- ADR-009
 enabled_locales            locale[] not null default '{en,ar}'
@@ -694,7 +696,8 @@ key text pk, scope text, response jsonb, status_code int, created_at  -- TTL 24h
   "restaurant": { "id": "…", "slug": "beit-tayta", "name": {"ar":"…","en":"…"}, "description": {…}, "address": {…},
                   "city": "Beirut", "phone": "…", "whatsappNumber": "…", "instagramHandle": "…",
                   "logo": { "width": 800, "height": 800, "thumbhash": "…", "variants": [ { "format": "webp", "width": 320, "key": "…" } ] },
-                  "cover": null, "theme": {…}, "timezone": "Asia/Beirut",
+                  "cover": null, "theme": {…}, "menuLayout": "category", // only when not 'list' (ADR-050)
+                  "timezone": "Asia/Beirut",
                   "locales": ["en","ar"], "defaultLocale": "en",
                   "currency": { "base": "USD", "showSecondary": true, "rounding": {"step":5000,"mode":"nearest"} },
                   "service": { "bps": 1000, "label": {…} }, "tax": { "bps": 1100, "inclusive": true, "appliesToService": true },

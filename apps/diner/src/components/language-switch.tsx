@@ -14,8 +14,17 @@ function persistLocale(locale: UiLocale): void {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${String(ONE_YEAR_SECONDS)}; samesite=lax`;
 }
 
-/** "EN / ع" segmented control (UX §6.1). The choice is a cookie, so it survives the next visit. */
-export function LanguageSwitch() {
+/**
+ * "EN / ع" segmented control (UX §6.1). The choice is a cookie, so it survives the next visit.
+ * A menu passes the languages its restaurant publishes (`languageOptions`); elsewhere both show.
+ */
+export function LanguageSwitch({
+  locales = OPTIONS,
+  className,
+}: {
+  locales?: readonly UiLocale[];
+  className?: string;
+} = {}) {
   const t = useTranslations('language');
   const current = useLocale();
   const router = useRouter();
@@ -33,9 +42,9 @@ export function LanguageSwitch() {
     <div
       role="group"
       aria-label={t('label')}
-      className="inline-flex rounded-chip border border-line p-0.5"
+      className={cn('inline-flex rounded-chip border border-line p-0.5', className)}
     >
-      {OPTIONS.map((locale) => (
+      {locales.map((locale) => (
         <button
           key={locale}
           type="button"

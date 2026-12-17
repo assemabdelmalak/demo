@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_LOCALE, dirFor, isLocale, resolveUiLocale, withFallbackMessages } from './i18n.js';
+import {
+  DEFAULT_LOCALE,
+  dirFor,
+  isLocale,
+  type Messages,
+  resolveUiLocale,
+  withFallbackMessages,
+} from './i18n.js';
 
 describe('resolveUiLocale (ADR-009: always English first)', () => {
   it('defaults to English with no input', () => {
@@ -52,5 +59,14 @@ describe('withFallbackMessages', () => {
       home: { title: 'Radd Menu', tagline: 'امسح الرمز لتصفّح القائمة والطلب' },
       nav: { back: 'Back' },
     });
+  });
+
+  it('keeps a precompiled message whole: an array is a message, not a group (P3-T08)', () => {
+    // next-intl's precompile turns `Up to {count} chillies` into an array like this.
+    const en = { spice: { upTo: ['Up to ', ['count'], ' chillies'] } } as unknown as Messages;
+    const ar = { spice: { upTo: ['حتى ', ['count']] } } as unknown as Messages;
+    const merged = withFallbackMessages(en, ar);
+    expect(merged.spice).toEqual({ upTo: ['حتى ', ['count']] });
+    expect(Array.isArray((merged.spice as Messages).upTo)).toBe(true);
   });
 });

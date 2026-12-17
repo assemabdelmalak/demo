@@ -31,6 +31,7 @@
     "@radd/storage": "workspace:*",
     "@react-pdf/renderer": "4.9.2",
     "@sentry/nestjs": "11.23.0",
+    "@socket.io/redis-adapter": "8.3.0",
     "better-auth": "1.7.18",
     "bullmq": "6.3.17",
     "fastify": "5.12.7",
@@ -43,6 +44,7 @@
     "react": "19.3.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
+    "socket.io": "4.8.4",
     "uqr": "0.1.3",
     "zod": "4.6.7"
   },
@@ -54,6 +56,7 @@
     "@types/react": "19.3.0",
     "eslint": "10.16.0",
     "notepack.io": "3.0.1",
+    "socket.io-client": "4.8.4",
     "typescript": "5.9.3",
     "unplugin-swc": "2.0.0",
     "vite": "8.3.4",

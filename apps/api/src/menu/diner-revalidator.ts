@@ -1,5 +1,7 @@
 import { type LoggerService } from '@nestjs/common';
 
+import { type MenuRevalidateBody } from '@radd/shared';
+
 /** How long a publish waits for the diner before giving up on revalidating it (ADR-041). */
 export const REVALIDATE_TIMEOUT_MS = 2_000;
 
@@ -27,7 +29,7 @@ export class HttpDinerRevalidator extends DinerRevalidator {
       const response = await fetch(new URL('/api/revalidate', this.dinerUrl), {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-revalidate-secret': this.secret },
-        body: JSON.stringify({ tags }),
+        body: JSON.stringify({ tags: [...tags] } satisfies MenuRevalidateBody),
         // The secret goes to the diner app's own address only, never on to wherever a redirect
         // points (security review of Phase 2).
         redirect: 'error',

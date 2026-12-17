@@ -102,18 +102,20 @@ Allergen states always pair colour with an icon and text.
 - **Menu layout** (a restaurant setting, owner 2026-12-11; the owner chooses, diners get no switch):
   - **One list** (default): every category on one scrolling page; tapping a tab scrolls to it.
   - **One category at a time:** only the chosen category is shown; tapping a tab switches to it, the first category opens, and the selected tab has the `primary` underline. Search still covers every category.
-- **Search** is an icon in the tab row. It expands into a full-width field with filter chips:
-  - dietary chips
-  - "Exclude allergens…" (opens a sheet with the 14 allergens)
-  - max price slider
-  - spice
+- **Search** is an icon in the tab row. It expands into a full-width field with filter chips under the bar (P3-T05.b, ADR-054):
+  - dietary chips (vegetarian, vegan, pescatarian, halal; only those some dish fits)
+  - "Exclude allergens" (opens a panel in place with the 14 allergens and the severe-allergy reminder; the chip then reads "Excluding 2")
+  - max price slider (cheapest to dearest dish, round steps; its top is "Any price")
+  - spice (any, not spicy, up to 1 chilli, up to 2)
+  - With a filter on, the results take the menu's place even with nothing typed. Excluding allergens follows ALLERGEN_SAFETY §4: the matches, then a folded "Not confirmed (ask staff)" group with its count, then a line saying how many dishes were hidden. "Clear filters" resets them. With no JavaScript the chips' fields go with the search form ("Show dishes").
+  - As the diner types, the results take the menu's place, best first, with the matching words highlighted in the name and description (either script); a dish found by its name in another language shows that name under its own. Nothing found says so and offers "Clear the search" and "Back to the full menu". Close or Escape ends the search. It also works with no JavaScript (the field's form sends `?q=`). ADR-054.
 - **Dish row:**
   - Text column: name (600), 2-line description (`muted`), tags as small icons (vegan leaf, chilli ×n, star for chef pick).
   - Price block at the end edge: base currency on top, secondary currency below in `muted` 13 px.
   - Thumbnail 84×84 at the end edge.
   - Unavailable dishes show at 50% opacity with the chip "Not available today".
 - **Footer:**
-  - LBP rate disclosure: "Prices in USD. LBP at 89,500 per $1 (set by the restaurant today)."
+  - LBP rate disclosure: "Prices in USD. LBP at 89,500 per $1, set by the restaurant." (the mirror sentence for a menu priced in LBP; shown only when the second price line is, ADR-051).
   - Allergen notice link, privacy link.
 
 ### 6.3 Dish sheet
@@ -201,6 +203,16 @@ Allergen states always pair colour with an icon and text.
 - **Invalid or regenerated QR:** "This QR code is no longer active. Please ask your server."
 - **Restaurant suspended:** "This menu isn't available right now."
 - **Session closed:** a thank-you screen with the receipt and a 5-star rating.
+
+**As built in Phase 3** (every diner screen at 360 px in English and Arabic, keyboard only, with axe; ADR-049 to ADR-058):
+- **Table entry and menu:** the header, status line ("Table 12 · Open until 23:30"; nothing about opening hours when the restaurant entered none), language switch (only the menu's languages; the restaurant's default language applies until the diner switches) and the owner's layout, one list or one category at a time (ADR-050). No table pill or Join yet: tables and joining come with P4.
+- **Dish rows:** as above, except that an unavailable dish keeps its name, description and price at full opacity in the muted colour (50 % failed contrast); its photo and icons fade. A dish whose required choice has run out also shows "Not available today"; a category closed by its schedule shows its hours (ADR-050, ADR-052).
+- **Search and filters:** results best match first, not grouped by category; search and filters also work without JavaScript (`?q=` and the form's fields) (ADR-054).
+- **Dish sheet:** a sheet over the menu, and a page of its own from a link, a reload or with no JavaScript. Options show their rule, their price change and, under each option, its allergen impact in words ("Adds: Milk", "Allergen impact of this option not confirmed") instead of a tooltip, which a phone cannot open. An optional single choice has "None"; a sold-out option is greyed out. No quantity, note or bottom button yet: "Add to my order" and "Join table to order" come with P4, "Ask about this dish" with P7 (plan question 2, ADR-052).
+- **Offline:** the banner reads "You're offline — showing the saved menu. Saved 14:05." (no ordering exists to come back), and every allergen section of a saved page adds "This saved menu may be out of date. Please ask staff." Offline, a dish opens as its own page (ADR-055).
+- **Text size:** the A / A+ / A++ choice sits behind a button in the menu header, not an overflow menu (there is none) (ADR-058).
+- **Footer:** the allergen notice, the rate line, links to the allergen notice and the privacy page (both drafts for the owner), and "Powered by Radd" (the owner's choice, 2026-12-12).
+- **Budgets (§10):** Lighthouse on a seeded `/t/{token}` fails below performance 0.9, accessibility 0.95, above CLS 0.05 or TBT 200 ms, and above LCP 2.0 s on a really slowed connection (1.5 s measured); the simulated LCP (2.1 to 3.0 s) is a warning. First JavaScript is 173 KB gzipped under a 180 KB ceiling instead of 130 KB: Next and React alone are about 132 KB (the owner's choice, ADR-057). Two font files (Latin and Arabic) are loaded, not subset further (ADR-058).
 
 ## 7. Console screens (summary — build with shadcn/ui)
 

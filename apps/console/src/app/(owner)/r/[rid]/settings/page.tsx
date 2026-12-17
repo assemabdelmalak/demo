@@ -13,8 +13,9 @@ export const generateMetadata = () => pageMetadata('nav.settings');
 
 /**
  * Restaurant settings (P2-T01.c): profile, logo and cover (P2-T02.c), opening hours, languages,
- * currency and charges, the exchange rate, ordering and theme. Owners and managers may change
- * all of it (`restaurant.update`; uploading needs `assets.manage`, which both have).
+ * currency and charges, the exchange rate, ordering, the menu layout (P3-T02.a) and theme.
+ * Owners and managers may change all of it (`restaurant.update`; uploading needs
+ * `assets.manage`, which both have).
  */
 export default async function SettingsPage({ params }: { params: Promise<{ rid: string }> }) {
   const { rid } = await params;

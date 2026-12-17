@@ -175,6 +175,20 @@ test.describe('restaurant setup @smoke', () => {
       .click();
     await saved(page, () => save(ordering).click());
 
+    // Menu layout (ADR-050): one list by default; the owner picks one category at a time, and the
+    // hint under the choice follows it.
+    const layout = page.locator('section#layout');
+    await expect(
+      layout.getByRole('radio', { name: text('settings.layout.layouts.list') }),
+    ).toBeChecked();
+    await expect(layout.getByText(text('settings.layout.hints.list'))).toBeVisible();
+    await layout.getByRole('radio', { name: text('settings.layout.layouts.category') }).click();
+    await expect(layout.getByText(text('settings.layout.hints.category'))).toBeVisible();
+    await expectAccessible();
+    await expectNoHorizontalScroll(page);
+    const layoutSave = await saved(page, () => save(layout).click());
+    expect(await layoutSave.json()).toMatchObject({ menuLayout: 'category' });
+
     // The menu link changes once, after a warning, and then stays.
     const newSlug = `${slug}-new`;
     const address = profile.getByLabel(text('settings.profile.slug'), { exact: true });
@@ -218,6 +232,9 @@ test.describe('restaurant setup @smoke', () => {
     );
     await expect(
       ordering.getByRole('radio', { name: text('settings.ordering.modes.diner_direct') }),
+    ).toBeChecked();
+    await expect(
+      layout.getByRole('radio', { name: text('settings.layout.layouts.category') }),
     ).toBeChecked();
   });
 });

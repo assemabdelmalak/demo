@@ -6,6 +6,8 @@ dist
 coverage
 playwright-report
 test-results
+# Built from apps/diner/sw/sw.ts (P3-T06).
+apps/diner/public/sw.js
 .lighthouseci
 # Specs are hand-edited prose; keep their formatting as written.
 docs

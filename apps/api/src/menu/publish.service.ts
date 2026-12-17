@@ -6,6 +6,7 @@ import {
   type DbHandle,
   type MenuVersionRow,
   MenuVersionsRepository,
+  RestaurantsRepository,
   publishMenuVersion,
   summarizeDraft,
   withSnapshotTransaction,
@@ -213,7 +214,9 @@ export class PublishService {
     const token = newPreviewToken();
     return withSnapshotTransaction(this.handle.db, actor.organizationId, async () => {
       const draft = await buildDraftSnapshot(restaurantId);
-      if (!draft) throw restaurantNotFound();
+      // The rate is not part of a snapshot (it is live, ADR-037); the preview keeps today's.
+      const settings = await new RestaurantsRepository().findDetail(restaurantId);
+      if (!draft || !settings) throw restaurantNotFound();
       const others = (await this.previews.open(restaurantId)).filter((link) => link.id !== id);
       // Two links made at the same instant can both pass this check; the cap is a guard against
       // a runaway client, not an exact count.
@@ -228,6 +231,7 @@ export class PublishService {
         id,
         token,
         snapshot: draft.content,
+        lbpRate: settings.lbpRate,
         createdByUserId: actor.userId,
       });
     });

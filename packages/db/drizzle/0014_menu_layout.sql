@@ -1,0 +1,2 @@
+ALTER TABLE "restaurants" ADD COLUMN "menu_layout" text DEFAULT 'list' NOT NULL;--> statement-breakpoint
+ALTER TABLE "restaurants" ADD CONSTRAINT "restaurants_menu_layout_check" CHECK ("restaurants"."menu_layout" in ('list', 'category'));

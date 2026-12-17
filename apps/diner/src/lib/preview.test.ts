@@ -19,11 +19,23 @@ const snapshot = {
     name: { en: 'Beit Radd', ar: 'بيت رد' },
     defaultLocale: 'en',
     timezone: 'Asia/Beirut',
-    currency: { base: 'USD' },
+    currency: { base: 'USD', showSecondary: true, rounding: { step: 5000, mode: 'nearest' } },
   },
   categories: [
-    { id: CAT, name: { en: 'Mezze', ar: 'مازة' }, description: null, itemIds: [SALAD, GRILL] },
-    { id: EMPTY_CAT, name: { en: 'Gone' }, description: null, itemIds: ['missing'] },
+    {
+      id: CAT,
+      name: { en: 'Mezze', ar: 'مازة' },
+      description: null,
+      schedule: [{ days: [1, 2, 3, 4, 5], from: '12:00', to: '16:00' }],
+      itemIds: [SALAD, GRILL],
+    },
+    {
+      id: EMPTY_CAT,
+      name: { en: 'Gone' },
+      description: null,
+      schedule: null,
+      itemIds: ['missing'],
+    },
   ],
   items: {
     [SALAD]: {
@@ -32,6 +44,10 @@ const snapshot = {
       description: { en: 'Crisp vegetables' },
       price: 650,
       variants: [],
+      image: { width: 1200, height: 900, thumbhash: null, variants: [] },
+      diets: ['vegetarian', 'vegan'],
+      tags: ['chef_pick', 'new'],
+      spice: 2,
       allergens: {
         confirmedAt: '2026-12-01T10:00:00.000Z',
         statuses: statuses({ sesame: 'free', gluten: 'contains', milk: 'may_contain' }),
@@ -47,6 +63,10 @@ const snapshot = {
         { id: 'v1', name: { en: 'Small', ar: 'صغير' }, price: 900, default: true },
         { id: 'v2', name: { en: 'Large', ar: 'كبير' }, price: 1400, default: false },
       ],
+      image: null,
+      diets: ['halal'],
+      tags: [],
+      spice: null,
       allergens: { confirmedAt: null, statuses: statuses(), notes: {} },
     },
   },
@@ -54,28 +74,66 @@ const snapshot = {
 
 describe('previewMenu', () => {
   it('lists categories and dishes in menu order, in the reader language with a fallback', () => {
-    const menu = previewMenu(snapshot, 'ar');
+    const menu = previewMenu(snapshot, 'ar', null);
     expect(menu.restaurantName).toBe('بيت رد');
     expect(menu.sections.map((section) => section.name)).toEqual(['مازة']);
     expect(menu.sections[0]?.dishes.map((dish) => dish.name)).toEqual(['فتوش', 'Shish taouk']);
     expect(menu.sections[0]?.dishes[0]?.description).toBe('Crisp vegetables');
   });
 
+  it('gives each dish its photo and tag icons, and each category its serving hours', () => {
+    const [section] = previewMenu(snapshot, 'en', null).sections;
+    const [salad, grill] = section?.dishes ?? [];
+    expect(section?.schedule).toEqual([{ days: [1, 2, 3, 4, 5], from: '12:00', to: '16:00' }]);
+    expect(salad?.tags).toEqual({ vegan: true, spice: 2, chefPick: true });
+    expect(salad?.image?.width).toBe(1200);
+    // No spice level is no chilli; halal and "new" have no icon of their own.
+    expect(grill?.tags).toEqual({ vegan: false, spice: 0, chefPick: false });
+    expect(grill?.image).toBeNull();
+  });
+
   it('leaves out a category with no dish to show', () => {
-    expect(previewMenu(snapshot, 'en').sections).toHaveLength(1);
+    expect(previewMenu(snapshot, 'en', null).sections).toHaveLength(1);
   });
 
   it('shows one price, or one per size with its name', () => {
-    const [salad, grill] = previewMenu(snapshot, 'en').sections[0]?.dishes ?? [];
-    expect(salad?.prices).toEqual([{ label: null, amount: '$6.50' }]);
+    const [salad, grill] = previewMenu(snapshot, 'en', null).sections[0]?.dishes ?? [];
+    expect(salad?.prices).toEqual([{ label: null, primary: '$6.50', secondary: null }]);
     expect(grill?.prices).toEqual([
-      { label: 'Small', amount: '$9.00' },
-      { label: 'Large', amount: '$14.00' },
+      { label: 'Small', primary: '$9.00', secondary: null },
+      { label: 'Large', primary: '$14.00', secondary: null },
     ]);
   });
 
+  it('adds the pounds under each price at the live rate, rounded to the step (ADR-051)', () => {
+    const [salad, grill] = previewMenu(snapshot, 'ar', 89_500).sections[0]?.dishes ?? [];
+    expect(salad?.prices).toEqual([{ label: null, primary: '$6.50', secondary: '580,000 ل.ل.' }]);
+    expect(grill?.prices.map((price) => price.secondary)).toEqual([
+      '805,000 ل.ل.',
+      '1,255,000 ل.ل.',
+    ]);
+    expect(previewMenu(snapshot, 'en', 89_500).rateDisclosure).toEqual({
+      base: 'USD',
+      rate: '89,500',
+    });
+  });
+
+  it('shows the base price alone, with no rate line, when hidden or the rate is unknown', () => {
+    expect(previewMenu(snapshot, 'en', null).rateDisclosure).toBeNull();
+    const hidden = {
+      ...snapshot,
+      restaurant: {
+        ...snapshot.restaurant,
+        currency: { ...snapshot.restaurant.currency, showSecondary: false },
+      },
+    } as MenuSnapshotContent;
+    const menu = previewMenu(hidden, 'en', 89_500);
+    expect(menu.rateDisclosure).toBeNull();
+    expect(menu.sections[0]?.dishes[0]?.prices[0]?.secondary).toBeNull();
+  });
+
   it('groups confirmed allergens as ALLERGEN_SAFETY §4 orders them', () => {
-    const salad = previewMenu(snapshot, 'en').sections[0]?.dishes[0];
+    const salad = previewMenu(snapshot, 'en', null).sections[0]?.dishes[0];
     if (salad?.allergens.kind !== 'confirmed') throw new Error('expected confirmed allergens');
     expect(salad.allergens.groups.map((group) => group.status)).toEqual([
       'contains',
@@ -89,7 +147,7 @@ describe('previewMenu', () => {
   });
 
   it('treats a dish with no confirmation as never confirmed, whatever its statuses say', () => {
-    const grill = previewMenu(snapshot, 'en').sections[0]?.dishes[1];
+    const grill = previewMenu(snapshot, 'en', null).sections[0]?.dishes[1];
     expect(grill?.allergens).toEqual({ kind: 'never' });
   });
 });

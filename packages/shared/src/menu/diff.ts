@@ -1,11 +1,14 @@
+import { type MenuLayout } from '../dto/restaurants.js';
 import { type LocalizedText } from '../localized-text.js';
-import { type MenuSnapshotContent, snapshotItemsInOrder } from './snapshot.js';
+import { type MenuSnapshotContent, snapshotItemsInOrder, snapshotMenuLayout } from './snapshot.js';
 
 /**
  * What a publish changes for diners, shown in the publish dialog (P2-T08.b): dishes added and
- * removed, and every price that changed, in menu order.
+ * removed, every price that changed, in menu order, and a new menu layout (ADR-050).
  */
 export interface SnapshotDiff {
+  /** The owner chose another layout; null when it stays, and before the first version. */
+  layout: { from: MenuLayout; to: MenuLayout } | null;
   added: { id: string; name: LocalizedText }[];
   removed: { id: string; name: LocalizedText }[];
   priceChanges: {
@@ -29,7 +32,17 @@ export function diffSnapshots(
   const beforeById = new Map(before.map((item) => [item.id, item]));
   const afterIds = new Set(after.map((item) => item.id));
 
-  const diff: SnapshotDiff = { added: [], removed: [], priceChanges: [] };
+  const layoutBefore = previous ? snapshotMenuLayout(previous) : null;
+  const layoutAfter = snapshotMenuLayout(next);
+  const diff: SnapshotDiff = {
+    layout:
+      layoutBefore !== null && layoutBefore !== layoutAfter
+        ? { from: layoutBefore, to: layoutAfter }
+        : null,
+    added: [],
+    removed: [],
+    priceChanges: [],
+  };
   for (const item of after) {
     const old = beforeById.get(item.id);
     if (!old) {

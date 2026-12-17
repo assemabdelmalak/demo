@@ -2,11 +2,15 @@ import {
   ALLERGEN_CODES,
   type AllergenCode,
   type AllergenStatus,
-  formatMoney,
+  type AvailabilitySchedule,
+  type Currency,
+  formatLbpRate,
+  formatPrice,
   type Locale,
   type LocalizedText,
   type MenuSnapshotContent,
   menuPreviewTokenSchema,
+  type SnapshotImage,
 } from '@radd/shared';
 
 /** The four groups a dish's allergens are listed in, in the order ALLERGEN_SAFETY §4 gives. */
@@ -23,12 +27,26 @@ export type PreviewAllergens =
       notes: { allergen: AllergenCode; text: string }[];
     };
 
+/** The small icons after a dish's description (UX §6.2): vegan leaf, a chilli per spice level, star. */
+export interface DishTags {
+  vegan: boolean;
+  /** 0 when not spicy, else 1 to 3 chillies. */
+  spice: number;
+  chefPick: boolean;
+}
+
 export interface PreviewDish {
   id: string;
   name: string;
   description: string | null;
-  /** One price with no label, or one per size with the size's name. */
-  prices: { label: string | null; amount: string }[];
+  /** The dish's photo, if it has one; the row shows no empty box without it. */
+  image: SnapshotImage | null;
+  tags: DishTags;
+  /**
+   * One price with no label, or one per size with the size's name: the base currency, and the
+   * other one when the restaurant shows it and the rate is known (ADR-051).
+   */
+  prices: { label: string | null; primary: string; secondary: string | null }[];
   allergens: PreviewAllergens;
 }
 
@@ -36,13 +54,24 @@ export interface PreviewSection {
   id: string;
   name: string;
   description: string | null;
+  /** When the category is served; null means whenever the restaurant is (ADR-042). */
+  schedule: AvailabilitySchedule | null;
   dishes: PreviewDish[];
+}
+
+/** "Prices in USD. LBP at 89,500 per $1…" (UX §6.2), shown whenever a second price line is. */
+export interface RateDisclosure {
+  base: Currency;
+  /** LBP per $1, grouped with Western digits: "89,500". */
+  rate: string;
 }
 
 export interface PreviewMenu {
   restaurantName: string;
   timezone: string;
   sections: PreviewSection[];
+  /** Null when no second price line shows (hidden by the restaurant, or the rate unknown). */
+  rateDisclosure: RateDisclosure | null;
 }
 
 /** Whether a path segment can be a preview token at all, so a stray URL never reaches the API. */
@@ -87,18 +116,24 @@ function previewAllergens(
 }
 
 /**
- * What the Phase 2 preview page lists (a plain list; P3-T02 gives it the real layout): every
+ * What the menu and preview pages list: every
  * category with its dishes in menu order, names in the reader's language, prices in the base
- * currency, and each dish's allergens in AS §4's groups.
+ * currency with the other one under them at `lbpRate` (ADR-051; null when the live rate could not
+ * be read, so only the base price shows), and each dish's allergens in AS §4's groups.
  */
-export function previewMenu(snapshot: MenuSnapshotContent, locale: Locale): PreviewMenu {
+export function previewMenu(
+  snapshot: MenuSnapshotContent,
+  locale: Locale,
+  lbpRate: number | null,
+): PreviewMenu {
   const { restaurant } = snapshot;
   const fallback = restaurant.defaultLocale;
-  const money = (minor: number) => formatMoney(minor, restaurant.currency.base, locale);
+  const money = (minor: number) => formatPrice(minor, restaurant.currency, lbpRate, locale);
   const sections = snapshot.categories.map((category) => ({
     id: category.id,
     name: pickText(category.name, locale, fallback),
     description: pickText(category.description, locale, fallback) || null,
+    schedule: category.schedule,
     dishes: category.itemIds.flatMap((id) => {
       const item = snapshot.items[id];
       if (!item) return [];
@@ -106,14 +141,20 @@ export function previewMenu(snapshot: MenuSnapshotContent, locale: Locale): Prev
         item.variants.length > 0
           ? item.variants.map((variant) => ({
               label: pickText(variant.name, locale, fallback),
-              amount: money(variant.price),
+              ...money(variant.price),
             }))
-          : [{ label: null, amount: money(item.price) }];
+          : [{ label: null, ...money(item.price) }];
       return [
         {
           id: item.id,
           name: pickText(item.name, locale, fallback),
           description: pickText(item.description, locale, fallback) || null,
+          image: item.image,
+          tags: {
+            vegan: item.diets.includes('vegan'),
+            spice: Math.max(0, item.spice ?? 0),
+            chefPick: item.tags.includes('chef_pick'),
+          },
           prices,
           allergens: previewAllergens(item.allergens, locale, fallback),
         },
@@ -124,7 +165,19 @@ export function previewMenu(snapshot: MenuSnapshotContent, locale: Locale): Prev
     restaurantName: pickText(restaurant.name, locale, fallback),
     timezone: restaurant.timezone,
     sections: sections.filter((section) => section.dishes.length > 0),
+    rateDisclosure: rateDisclosure(snapshot, lbpRate),
   };
+}
+
+/** The rate line for a menu, or null when it shows no second price line. */
+export function rateDisclosure(
+  snapshot: MenuSnapshotContent,
+  lbpRate: number | null,
+): RateDisclosure | null {
+  const { currency } = snapshot.restaurant;
+  return currency.showSecondary && lbpRate !== null
+    ? { base: currency.base, rate: formatLbpRate(lbpRate) }
+    : null;
 }
 
 /** A date or time as a diner reads it, in the restaurant's time zone, always in Western digits. */
@@ -138,4 +191,19 @@ export function formatPreviewDate(
     timeZone,
     ...(style === 'date' ? { dateStyle: 'medium' } : { timeStyle: 'short' }),
   }).format(new Date(iso));
+}
+
+/** One dish of a published menu as the dish page shows it, or null when the menu has no such dish. */
+export function findDish(
+  snapshot: MenuSnapshotContent,
+  dishId: string,
+  locale: Locale,
+  lbpRate: number | null,
+): PreviewDish | null {
+  if (!Object.hasOwn(snapshot.items, dishId)) return null;
+  for (const section of previewMenu(snapshot, locale, lbpRate).sections) {
+    const dish = section.dishes.find((candidate) => candidate.id === dishId);
+    if (dish) return dish;
+  }
+  return null;
 }

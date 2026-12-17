@@ -77,6 +77,7 @@ const restaurantColumns = {
   logoAssetId: restaurants.logoAssetId,
   coverAssetId: restaurants.coverAssetId,
   theme: restaurants.theme,
+  menuLayout: restaurants.menuLayout,
   timezone: restaurants.timezone,
   defaultLocale: restaurants.defaultLocale,
   enabledLocales: restaurants.enabledLocales,

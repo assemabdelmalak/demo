@@ -100,3 +100,32 @@
     }
   }
 }
+
+/*
+ * Sheets slide in from their edge over --duration-sheet (UX §5). `start` and `end` sheets pick
+ * left or right by the page's direction, so in Arabic a start sheet comes from the right.
+ * Reduced motion shortens it to nothing (above).
+ */
+@keyframes sheet-in-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes sheet-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes sheet-overlay-in {
+  from {
+    opacity: 0;
+  }
+}

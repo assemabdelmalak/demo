@@ -1,13 +1,21 @@
 name: Lighthouse
 
-# Diner performance budget (UX §10). Warn-only until P3-T08 enforces it on /t/[token] with seed data.
+# Diner performance budget (UX §10), enforced since P3-T08.a: a table's menu (`/t/[token]`) over
+# the seed's Beit Tayta, with the API it reads from, audited twice (ADR-057). Lighthouse's
+# simulated mobile network: the performance score, TBT and CLS fail the run; LCP only warns there,
+# because the simulation counts every script fetched before the first photo paints. A really
+# slowed connection and processor (the owner's choice, 2026-12-12): LCP over 2.0 s fails the run.
+# The accessibility score warns until P3-T08.b (axe on every diner screen) makes it fail too.
 on:
   push:
     paths:
       - apps/diner/**
+      - apps/api/**
       - packages/ui/**
       - packages/shared/**
-      - lighthouserc.json
+      - packages/db/src/seed/**
+      - lighthouserc*.json
+      - .github/workflows/lighthouse.yml
   workflow_dispatch:
 
 permissions:
@@ -20,22 +28,64 @@ env:
 jobs:
   diner:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+      - name: Start local infrastructure
+        run: docker compose -f infra/docker-compose.dev.yml up -d --wait --wait-timeout 180
       - run: cp .env.example .env
-      - run: pnpm turbo run build --filter=@radd/diner
-      - name: Start the diner
+      - run: pnpm turbo run build --filter=@radd/diner --filter=@radd/api --filter=@radd/db
+      - name: Apply database migrations and seed Beit Tayta
         run: |
+          node --env-file=.env apps/api/dist/migrate.js
+          node --env-file=.env packages/db/dist/seed/main.js
+      - name: Start the API and the diner
+        env:
+          # Each Lighthouse run is a fresh phone from one address (security review of Phase 3, M1).
+          DINER_NEW_DEVICES_PER_MINUTE: '10000'
+        run: |
+          (cd apps/api && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../api.log 2>&1 &)
           (nohup pnpm --filter @radd/diner start > diner.log 2>&1 &)
-          for _ in $(seq 1 60); do curl -sf http://localhost:3000/healthz > /dev/null && exit 0; sleep 1; done
-          cat diner.log; exit 1
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:4000/v1/health/live > /dev/null && curl -sf http://localhost:3000/healthz > /dev/null && exit 0
+            sleep 1
+          done
+          echo "API or diner did not start"; cat api.log diner.log; exit 1
+      # Table 1's printed code, read from the database (the seed derives it from a secret).
+      - name: Find table 1's menu address
+        run: |
+          token=$(docker compose -f infra/docker-compose.dev.yml exec -T postgres \
+            psql -U postgres -d radd -tAc "select qr_token from dining_tables where label = '1' limit 1")
+          test -n "$token" || { echo "The seed has no table 1"; exit 1; }
+          echo "MENU_URL=http://localhost:3000/t/$token" >> "$GITHUB_ENV"
       - name: Lighthouse CI
-        run: pnpm dlx @lhci/cli@0.15.1 autorun
+        run: pnpm dlx @lhci/cli@0.15.1 autorun --collect.url="$MENU_URL"
+      - name: What decided the numbers
+        if: always()
+        run: node scripts/lighthouse-summary.mjs
+      # The owner's choice (ADR-057): the photo time measured on a really slowed connection and
+      # processor (Chrome's own throttling: 562 ms latency, 1.4 Mbps down, 4x CPU), where LCP
+      # must stay under 2.0 s, besides Lighthouse's simulation above.
+      - name: Keep the simulated reports apart
+        if: always()
+        run: mv .lighthouseci .lighthouseci-simulated
+      - name: Lighthouse CI on a really slowed connection
+        if: always()
+        run: >-
+          pnpm dlx @lhci/cli@0.15.1 autorun --config=lighthouserc.real-network.json
+          --collect.url="$MENU_URL"
+      - name: What decided the real-network numbers
+        if: always()
+        run: node scripts/lighthouse-summary.mjs .lighthouseci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: lighthouse
-          path: .lighthouseci/
+          path: |
+            .lighthouseci/
+            .lighthouseci-simulated/
+            .lighthouseci-real-network/
+            api.log
+            diner.log
           retention-days: 14

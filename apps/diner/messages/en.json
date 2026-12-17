@@ -24,32 +24,172 @@
       "ar": "العربية"
     }
   },
+  "textSize": {
+    "label": "Text size",
+    "short": {
+      "base": "A",
+      "large": "A+",
+      "largest": "A++"
+    },
+    "name": {
+      "base": "Normal text",
+      "large": "Large text",
+      "largest": "Largest text"
+    }
+  },
   "preview": {
     "title": "Menu preview",
-    "eyebrow": "Radd",
     "banner": "Preview, not published",
     "bannerBody": "Only people with this link can see this. Diners still see the published menu. The link stops working at {time}.",
-    "empty": "This menu has no dishes yet.",
     "ended": {
       "title": "This preview has ended",
       "body": "Preview links work for one hour, or until they are cancelled. Make a new one with the Preview button on the menu screen."
-    },
-    "allergens": {
-      "title": "Allergens",
-      "stamp": "Confirmed by {restaurant} on {date}",
-      "contains": "Contains",
-      "mayContain": "May contain (traces)",
-      "notPresent": "Not present (confirmed)",
-      "notConfirmed": "Not confirmed — ask staff",
-      "separator": ", ",
-      "note": "{restaurant}'s note on {allergen}: {note}",
-      "never": "Allergen information not confirmed by the restaurant — please ask staff",
-      "footer": "Kitchens handle many ingredients. If you have a severe allergy, please tell your server before ordering."
     }
   },
   "notFound": {
     "title": "Page not found",
     "body": "This link doesn't lead to a menu. Scan the table code again or ask a member of staff.",
     "home": "Go to the start"
+  },
+  "allergens": {
+    "title": "Allergens",
+    "stamp": "Confirmed by {restaurant} on {date}",
+    "contains": "Contains",
+    "mayContain": "May contain (traces)",
+    "notPresent": "Not present (confirmed)",
+    "notConfirmed": "Not confirmed — ask staff",
+    "separator": ", ",
+    "note": "{restaurant}'s note on {allergen}: {note}",
+    "never": "Allergen information not confirmed by the restaurant — please ask staff",
+    "footer": "Kitchens handle many ingredients. If you have a severe allergy, please tell your server before ordering.",
+    "savedNote": "This saved menu may be out of date. Please ask staff."
+  },
+  "menu": {
+    "categories": "Menu sections",
+    "empty": "This menu has no dishes yet.",
+    "status": {
+      "table": "Table {label}",
+      "openUntil": "Open until {time}",
+      "openNow": "Open now",
+      "closed": "Closed now · browsing only"
+    },
+    "dish": {
+      "back": "Back to the menu",
+      "sizes": "Sizes",
+      "vegan": "Vegan",
+      "spice": "Spicy: {level} of 3",
+      "chefPick": "Chef's pick",
+      "soldOut": "Not available today",
+      "notNow": "Not available now",
+      "close": "Close",
+      "ingredients": "Key ingredients",
+      "canRemove": "can remove"
+    },
+    "dishGone": {
+      "title": "This dish isn't on the menu any more",
+      "body": "The menu has changed since this link was made.",
+      "back": "See the menu"
+    },
+    "qrInactive": {
+      "title": "This QR code is no longer active",
+      "body": "Please ask your server."
+    },
+    "unavailable": {
+      "title": "This menu isn't available right now",
+      "body": "Please ask a member of staff."
+    },
+    "retry": {
+      "title": "The menu didn't load",
+      "body": "It is being updated. Please try again in a moment.",
+      "action": "Try again"
+    },
+    "rate": {
+      "usd": "Prices in USD. LBP at {rate} per $1, set by the restaurant.",
+      "lbp": "Prices in LBP. US dollars at {rate} LBP per $1, set by the restaurant."
+    },
+    "closed": {
+      "title": "Not served right now",
+      "hours": "Served {days}, {from}–{to}",
+      "everyDay": "every day",
+      "separator": ", "
+    },
+    "footer": {
+      "links": "About this menu",
+      "allergenNotice": "Allergen notice",
+      "privacy": "Privacy",
+      "poweredBy": "Powered by Radd"
+    },
+    "options": {
+      "optional": "Optional",
+      "upTo": "Up to {max}",
+      "exactly": "Choose {count}",
+      "between": "Choose {min} to {max}",
+      "required": "Required",
+      "none": "None",
+      "price": "Price with your choices",
+      "adds": "Adds: {allergens}",
+      "impactNotConfirmed": "Allergen impact of this option not confirmed",
+      "separator": ", "
+    },
+    "previewAllergens": "Allergens",
+    "search": {
+      "open": "Search the menu",
+      "label": "Search dishes",
+      "placeholder": "Search dishes, e.g. fattoush",
+      "close": "Close",
+      "title": "Search results",
+      "count": "{count, plural, =0 {No dishes found} one {{n} dish found} other {{n} dishes found}}",
+      "nothing": "Nothing on the menu matches “{query}”.",
+      "clear": "Clear the search",
+      "back": "Back to the full menu"
+    },
+    "filters": {
+      "title": "Filters",
+      "diet": {
+        "vegetarian": "Vegetarian",
+        "vegan": "Vegan",
+        "pescatarian": "Pescatarian",
+        "halal": "Halal"
+      },
+      "avoid": "{count, plural, =0 {Exclude allergens} other {Excluding {n}}}",
+      "avoidLegend": "Allergens to exclude",
+      "avoidHint": "Only dishes the restaurant has confirmed free of what you choose are listed. If you have a severe allergy, please tell your server before ordering.",
+      "price": "Price",
+      "anyPrice": "Any price",
+      "upTo": "Up to {price}",
+      "spice": "Spice",
+      "spiceAny": "Any spice level",
+      "spiceUpTo": "{level, select, 0 {Not spicy} 1 {Up to 1 chilli} other {Up to 2 chillies}}",
+      "show": "Show dishes",
+      "clear": "Clear filters",
+      "nothing": "No dishes match these filters.",
+      "notConfirmed": "Not confirmed (ask staff): {count, plural, one {{n} dish} other {{n} dishes}}",
+      "hidden": "{count, plural, one {{n} dish is} other {{n} dishes are}} hidden because the restaurant says they contain or may contain what you excluded.",
+      "everyChoiceAdds": "Every choice for this dish contains something you excluded.",
+      "extrasAdd": "An optional extra contains something you excluded."
+    }
+  },
+  "offline": {
+    "title": "You're offline",
+    "body": "Connect to the internet to see the menu. Menus you opened before are saved on this phone.",
+    "saved": "Saved on this phone",
+    "savedAt": "Saved {time}",
+    "none": "No menu is saved on this phone yet.",
+    "retry": "Try again",
+    "banner": "You're offline — showing the saved menu.",
+    "bannerSaved": "Saved {time}."
+  },
+  "allergenNotice": {
+    "title": "Allergen information",
+    "body1": "Allergen information on this menu comes only from the restaurant, which confirms each dish itself.",
+    "body2": "When a dish says “Not confirmed — ask staff”, the restaurant has not confirmed it. Please ask before ordering.",
+    "body3": "Kitchens handle many ingredients and recipes can change. If you have a severe allergy, please tell your server before ordering."
+  },
+  "privacy": {
+    "title": "Privacy",
+    "body1": "You don't need an account or a phone number to read this menu.",
+    "body2": "Your phone keeps two small cookies from this menu: the language you chose, and an anonymous number for your device.",
+    "body3": "The restaurant sees anonymous counts of what diners view and ask about, to improve its menu. They are not linked to your name.",
+    "body4": "Questions? Please ask the restaurant's staff."
   }
 }

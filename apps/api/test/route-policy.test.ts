@@ -92,6 +92,9 @@ describe('route access policies (ADR-024)', () => {
     expect(publicRoutes.map((route) => route.name).sort()).toEqual([
       'HealthController.live',
       'HealthController.ready',
+      // The phone's analytics (ADR-056): only with a genuine device cookie, limited per device;
+      // events naming anything but the restaurant's current menu are dropped.
+      'MenuEventsController.ingest',
       // The current version of a live restaurant's menu, read through `withPublic` (RLS shows no
       // other version), and a draft preview behind a random 32-byte token in Valkey (ADR-041).
       // What diners cannot order right now: IDs only, of a live restaurant's published menu,
@@ -99,6 +102,12 @@ describe('route access policies (ADR-024)', () => {
       'PublicMenuController.liveAvailability',
       'PublicMenuController.preview',
       'PublicMenuController.version',
+      // The diner's lookups and device cookie (ADR-049): a live restaurant's published profile by
+      // its link, an active table by its printed code (through `public_table_by_qr_token`), and
+      // a signed anonymous device ID that only keys the rate limiter.
+      'PublicResolveController.device',
+      'PublicResolveController.restaurant',
+      'PublicResolveController.table',
       // The members a shared tablet may switch to (ADR-044): only with that device's own cookie,
       // refused like a failed switch otherwise; staff and kitchen with a PIN, no email or user ID.
       'StaffDevicesController.members',

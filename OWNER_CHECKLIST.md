@@ -163,11 +163,16 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 7. Switch to Arabic and repeat one of these: the layout turns right-to-left and every label is Arabic.
 8. On the pull request, check that every CI job is green.
 
-**P3**
-1. Scan a table QR. Time it: is the menu visible in under 2 seconds?
-2. Switch language. Search "fatoush". Open the Fattoush dish.
-3. Check the allergen section on Vine leaves says "not confirmed".
-4. Turn on airplane mode: the menu should still work.
+**P3** — Staging does not exist yet, so run it locally (the commands are in the pull request) or look at the menu pictures on the pull request (CI's `demo-screens` file, English and Arabic). Your phone must be on the same network as the computer running it.
+1. **Scan:** in the console (Tables), print a Beit Tayta table code and scan it with your S24. Time it: is the menu visible in under 2 seconds? It opens in English.
+2. **Move around:** tap the category tabs; switch to Arabic and back. Try the text size button (A, A+, A++) for bigger text.
+3. **Search:** search "fatoush" (also try "فتوش"). Open Fattoush, choose Halloumi and see the price change; read the allergens and the "Confirmed by Beit Tayta on …" line.
+4. **Not confirmed:** open Vine leaves: the allergen section says it is not confirmed and to ask staff.
+5. **Filter:** in search, choose "Exclude allergens" and Tree nuts: Muhammara and Kibbeh are gone, and Vine leaves sits under "Not confirmed (ask staff)".
+6. **Layout:** in Settings, choose "One category at a time", publish, and reload the phone: one category shows at a time. Switch it back and publish again if you prefer the list.
+7. **Sold out:** in the console, mark a dish sold out ("86") with the menu open on the phone: it greys out within 2 seconds. Switch it back on.
+8. **Offline:** after the menu has loaded once, turn on airplane mode and reload: the menu and its dishes still open, with the offline banner and the "may be out of date" line under allergens.
+9. On the pull request, check that every CI job is green, Lighthouse included.
 
 **P4** — With 3–4 phones at "Table 5":
 1. Everyone joins. Two people share a hummus. Everyone adds items and sends.

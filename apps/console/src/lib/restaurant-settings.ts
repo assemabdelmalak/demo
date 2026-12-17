@@ -9,6 +9,7 @@ import {
   type OpeningHours,
   restaurantChargeSettingsSchema,
   restaurantLanguageSettingsSchema,
+  restaurantMenuLayoutSettingsSchema,
   restaurantOrderingSettingsSchema,
   restaurantProfileSettingsSchema,
   restaurantSettingsIssues,
@@ -43,6 +44,7 @@ export const SETTINGS_SECTIONS = [
   'charges',
   'rate',
   'ordering',
+  'layout',
   'theme',
 ] as const;
 
@@ -305,6 +307,20 @@ export function orderingToForm(restaurant: RestaurantDetail): OrderingForm {
 
 export const orderingResolver = inputResolver<OrderingForm, OrderingForm>(
   orderingSchema,
+  (form) => form,
+);
+
+// ── Menu layout ───────────────────────────────────────────────────────────────────────────
+
+/** One list or one category at a time (ADR-050); the form sends exactly what it holds. */
+export type MenuLayoutForm = ReturnType<typeof restaurantMenuLayoutSettingsSchema.parse>;
+
+export function menuLayoutToForm(restaurant: RestaurantDetail): MenuLayoutForm {
+  return { menuLayout: restaurant.menuLayout };
+}
+
+export const menuLayoutResolver = inputResolver<MenuLayoutForm, MenuLayoutForm>(
+  restaurantMenuLayoutSettingsSchema,
   (form) => form,
 );
 

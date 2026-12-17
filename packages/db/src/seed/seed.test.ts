@@ -231,7 +231,9 @@ describe('Beit Tayta seed data (SEED_DATA)', () => {
       taxRateBps: 1_100,
       serviceChargeBps: 1_000,
       orderingMode: 'diner_with_approval',
+      menuLayout: 'list',
     });
+    expect(rows.restaurants[0]?.menuLayout).toBe('list');
     expect(SEED_MEMBERS.map((member) => [member.role, member.email, member.pin])).toEqual([
       ['owner', 'owner@beit-tayta.test', undefined],
       ['manager', 'manager@beit-tayta.test', undefined],
