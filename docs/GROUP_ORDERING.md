@@ -24,14 +24,18 @@ The goal: a table of friends orders together from their own phones, everyone can
 
 | Mode | Diner can add items? | Who sends to kitchen | Use case |
 |---|---|---|---|
-| `browse_only` | No | — | Menu only. No sessions. The "Join table" UI is hidden. Waiter calls remain available (they need a lightweight session). |
+| `browse_only` | No | — | **Default for a new restaurant** (the owner, 2026-12-18; ADR-066). Menu only. No sessions. The "Join table" UI is hidden. Waiter calls remain available (they need a lightweight session). |
 | `staff_entry` | No | Staff (in the staff app, per participant) | Waiter takes the order but diners still get a live per-person tab on their phones |
-| `diner_with_approval` | Yes | Diner sends → staff approves | **Default for pilots.** Human-in-the-loop, protects against pranks |
+| `diner_with_approval` | Yes | Diner sends → staff approves | **Recommended for pilots** (the owner turns it on). Human-in-the-loop, protects against pranks |
 | `diner_direct` | Yes | Diner sends → goes straight to kitchen | Trusted venues, cafés |
 
 In `browse_only`, a scan creates a session only when the diner uses a waiter-call button.
 
 Changing the mode affects **new** sessions. Live sessions keep `ordering_mode_snapshot`.
+
+A new restaurant also starts with group ordering off (`group_ordering_enabled = false`). With
+ordering on and group ordering off, each phone at a table orders on its own (the owner,
+2026-12-18; built in P4-T08.c).
 
 ---
 

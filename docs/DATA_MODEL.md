@@ -134,8 +134,8 @@ tax_inclusive              boolean not null default true
 tax_applies_to_service     boolean not null default true
 service_charge_bps         integer not null default 0        -- the API allows 0–3000 for tax and service
 service_charge_label       jsonb LocalizedText null
-ordering_mode              ordering_mode not null default 'diner_with_approval'  -- 0007, GROUP_ORDERING §2
-group_ordering_enabled     boolean not null default true
+ordering_mode              ordering_mode not null default 'browse_only'  -- 0007, GROUP_ORDERING §2; default since 0017 (ADR-066)
+group_ordering_enabled     boolean not null default false               -- default since 0017 (ADR-066)
 require_staff_approval     boolean not null default true
 lock_new_joiners_default   boolean not null default false
 ai_assistant_enabled       boolean not null default true
