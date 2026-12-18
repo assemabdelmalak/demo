@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { ORDERING_MODES, type OrderingMode } from '@radd/shared';
 
-import { dishCta, type DishCtaInput, type DinerSeat, PHASE_3_FEATURES } from './dish-cta';
+import {
+  dishCta,
+  type DishCtaInput,
+  type DinerSeat,
+  PHASE_3_FEATURES,
+  PHASE_4_FEATURES,
+} from './dish-cta';
 import { type DishState } from './menu-availability';
 
 const ON = { ordering: true, assistant: true };
@@ -62,6 +68,16 @@ describe('dishCta', () => {
     for (const input of every.filter((each) => each.features === PHASE_3_FEATURES)) {
       expect(dishCta(input)).toEqual({ kind: 'none' });
     }
+  });
+
+  it('in Phase 4, offers only to join or add at a table where diners order, never to ask', () => {
+    const phase4 = (input: Partial<DishCtaInput>) => cta({ features: PHASE_4_FEATURES, ...input });
+    expect(phase4({ seat: NOT_JOINED })).toBe('join');
+    expect(phase4({})).toBe('add');
+    expect(phase4({ seat: NOT_JOINED, dishState: 'soldOut' })).toBe('none');
+    expect(phase4({ seat: NO_TABLE })).toBe('none');
+    expect(phase4({ orderingMode: 'staff_entry', seat: NOT_JOINED })).toBe('none');
+    expect(phase4({ orderingMode: 'browse_only', seat: NOT_JOINED })).toBe('none');
   });
 
   it('only ever offers to add or join a dish that is available, at a table where diners order', () => {

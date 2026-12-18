@@ -39,7 +39,8 @@ const inputClass = 'size-5 shrink-0 accent-primary';
  * and is announced. A choice changes nothing beyond this sheet: ordering comes in P4.
  *
  * `children` (the allergen section) sit between the options and the price, which stays at the
- * bottom of the sheet as its sticky last line.
+ * bottom of the sheet as its sticky last line. `action` (the bottom button, `DishCtaButton`) goes
+ * under the price in that line, or last when the dish has no choices (it then brings its own).
  */
 export function DishChoices({
   dishId,
@@ -52,6 +53,7 @@ export function DishChoices({
   locale,
   text,
   children,
+  action,
 }: {
   dishId: string;
   selectable: SelectableDish;
@@ -63,6 +65,7 @@ export function DishChoices({
   locale: Locale;
   text: DishChoicesText;
   children?: ReactNode;
+  action?: ReactNode;
 }) {
   const [selection, setSelection] = useState(initial);
   const chosen = new Set(selection.optionIds);
@@ -166,15 +169,20 @@ export function DishChoices({
       })}
       {children}
       {hasChoices ? (
-        <div
-          className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3"
-          aria-live="polite"
-          data-testid="dish-price"
-        >
-          <span className="text-body font-semibold">{text.price}</span>
-          <Price primary={price.primary} secondary={price.secondary} />
+        <div className="sticky bottom-0 -mx-4 flex flex-col gap-3 border-t border-line bg-surface px-4 py-3">
+          <div
+            className="flex items-center justify-between gap-3"
+            aria-live="polite"
+            data-testid="dish-price"
+          >
+            <span className="text-body font-semibold">{text.price}</span>
+            <Price primary={price.primary} secondary={price.secondary} />
+          </div>
+          {action}
         </div>
-      ) : null}
+      ) : (
+        action
+      )}
     </>
   );
 }

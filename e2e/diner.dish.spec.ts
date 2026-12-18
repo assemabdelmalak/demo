@@ -167,8 +167,9 @@ test.describe("the allergen section and the options' allergens @smoke", () => {
     await expect(allergens.getByTestId('allergens-footer')).toHaveText(
       dinerText('allergens.footer'),
     );
-    // No order, join or ask button in Phase 3: the close button is the sheet's only one.
-    await expect(sheet.getByTestId('dish-details')).toHaveAttribute('data-cta', 'none');
+    // Away from a table there is nothing to join or order, and asking comes with the assistant
+    // (Phase 7): the close button is the sheet's only one.
+    await expect(sheet.getByTestId('dish-cta')).toHaveAttribute('data-cta', 'none');
     await expect(sheet.getByRole('button')).toHaveCount(1);
     await expectAccessible();
   });
