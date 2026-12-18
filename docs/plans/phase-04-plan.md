@@ -1,8 +1,8 @@
 # Phase 4 — Table sessions and group ordering: plan
 
-**Written 2026-12-17 for the owner's approval.** Nothing is built until the owner approves it by
-merging its pull request. Work then follows the task order below, one sub-task per session, on
-`phase/04-table-sessions`.
+**Approved by the owner on 2026-12-18** (written 2026-12-17; all six defaults kept; merged as
+[PR #9](https://github.com/assemabdelmalak/demo/pull/9)). Work follows the task order below, one
+sub-task per session, on `phase/04-table-sessions`.
 
 ## Context
 
@@ -392,6 +392,9 @@ and design tokens in `packages/ui`, with no one-off colours, fonts or sizes, so 
 overhaul can change them in one place (open question 1).
 
 ## Open questions (answered with defaults; say if you want a different choice)
+
+**Owner, 2026-12-18:** plan approved with all six defaults ("Go ahead plan approved"). The plan
+is approved when this pull request is merged.
 
 **Owner decisions:**
 
