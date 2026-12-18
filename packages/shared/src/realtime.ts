@@ -22,6 +22,28 @@ export const dinerPublicHandshakeSchema = z.strictObject({ restaurantId: z.uuid(
 export type DinerPublicHandshake = z.infer<typeof dinerPublicHandshakeSchema>;
 
 /**
+ * What a phone that joined a table sends to `/diner` (ADR-060): the participant token from the join
+ * answer. It counts only with the same phone's `rm_dev` cookie, like on the REST routes, and joins
+ * the session's room and the restaurant's public room.
+ */
+export const dinerParticipantHandshakeSchema = z.strictObject({
+  token: z.string().min(1).max(1_000),
+});
+export type DinerParticipantHandshake = z.infer<typeof dinerParticipantHandshakeSchema>;
+
+/**
+ * What the console sends to `/staff` (ADR-060): the restaurant whose rooms it wants. Who is asking
+ * comes from the session cookie (and, for a shared tablet, its device cookie), never from here.
+ */
+export const staffHandshakeSchema = z.strictObject({ restaurantId: z.uuid() });
+export type StaffHandshake = z.infer<typeof staffHandshakeSchema>;
+
+/** How often a participant's phone says it is still there (`presence.ping`, GROUP_ORDERING §9). */
+export const PRESENCE_PING_INTERVAL_MS = 25_000;
+/** A participant counts as online for this long after their last ping. */
+export const PRESENCE_ONLINE_MS = 60_000;
+
+/**
  * Why the gateway refused a connection, in the `connect_error`'s `data.code`. A refused socket
  * does not reconnect by itself; the phone then re-reads the menu on a timer instead.
  */
@@ -30,14 +52,27 @@ export const REALTIME_REFUSALS = [
   'ORIGIN_NOT_ALLOWED',
   /** No genuine `rm_dev` cookie: the phone must ask `POST /v1/public/devices` first. */
   'DEVICE_REQUIRED',
-  /** The handshake is not `{ restaurantId }`. */
+  /** The handshake is not one of the namespace's shapes. */
   'HANDSHAKE_INVALID',
-  /** No live restaurant has this ID. */
+  /** No live restaurant has this ID (on `/staff`: none the caller is a member of). */
   'RESTAURANT_NOT_FOUND',
   /** Too many connections from this device in the last minute. */
   'RATE_LIMITED',
   /** The check could not be made (the database is unreachable); trying later may work. */
   'UNAVAILABLE',
+  // Since P4-T03.a (ADR-060), appended so the earlier codes keep their meaning:
+  /** `/diner`: the token is not genuine, has expired, or was given to another phone. */
+  'PARTICIPANT_TOKEN_REQUIRED',
+  /** `/diner`: the person still waits for the host's yes; the phone asks again once let in. */
+  'PARTICIPANT_PENDING',
+  /** `/diner`: the person left, was removed or turned away. */
+  'PARTICIPANT_NOT_ACTIVE',
+  /** `/diner`: the table's session has ended. */
+  'SESSION_CLOSED',
+  /** `/staff`: nobody is signed in (or a tablet's PIN session came without its device cookie). */
+  'UNAUTHENTICATED',
+  /** `/staff`: a member of the restaurant whose role sees neither the floor nor the kitchen. */
+  'FORBIDDEN',
 ] as const;
 export type RealtimeRefusal = (typeof REALTIME_REFUSALS)[number];
 
