@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a done, next P4-T03.a** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a and P4-T03.a done, next P4-T03.b** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -68,6 +68,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | Task | State | Notes |
 |---|---|---|
 | P4-T02.a Join flow: the API | ✅ CI green ([CI 380](https://github.com/assemabdelmalak/demo/actions/runs/50329619092), [Docker 328](https://github.com/assemabdelmalak/demo/actions/runs/50329619122), [Lighthouse 117](https://github.com/assemabdelmalak/demo/actions/runs/50329618950)) | Done 2026-12-18, see §12; ADR-059; migration `0016` (the worker may append outbox events) |
+| P4-T03.a The live session channel: the API's side | ✅ CI green ([CI 384](https://github.com/assemabdelmalak/demo/actions/runs/50339325234), [Docker 332](https://github.com/assemabdelmalak/demo/actions/runs/50339325201), [Lighthouse 119](https://github.com/assemabdelmalak/demo/actions/runs/50339325305)) | Done 2026-12-18, see §12; ADR-060; no migration |
 
 ### Phase 3 tasks
 
@@ -164,10 +165,10 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T03.a The live session channel: the API's side** (ADR-060). Details in
-   `docs/plans/phase-04-plan.md`. Read the notes from P4-T02.a under "Earlier items and notes"
+1. **P4-T03.b The live session channel: the clients** (ADR-060). Details in
+   `docs/plans/phase-04-plan.md`. Read the notes from P4-T03.a under "Earlier items and notes"
    below first.
-2. Then, one per session, in the plan's order: P4-T03.b → P4-T04 → P4-T02.b →
+2. Then, one per session, in the plan's order: P4-T04 → P4-T02.b →
    P4-T05.a → P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b → P4-T09.a → P4-T09.b → P4-T10 →
    P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review of Phase 4 → docs pass, acceptance audit
    and Phase 4 PR (Demo checkpoint P4).
@@ -178,7 +179,31 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
-0. **Notes from P4-T02.a (join flow API, ADR-059) for the next tasks:**
+0. **Notes from P4-T03.a (the live session channel, ADR-060) for the next tasks:**
+   - **P4-T03.b, the phone:** connect to `/diner` with `{ token }` (the join answer's token) and
+     the browser's own `rm_dev` cookie; `createDinerSocket` in `@radd/api-client` is typed for
+     the session events and `presence.ping`. The connection itself counts as a ping; send
+     `presence.ping` every `PRESENCE_PING_INTERVAL_MS` (25 s) after that. A refusal's `data.code` says why:
+     `PARTICIPANT_PENDING` (poll `GET …/participants/me`, connect once `active`),
+     `PARTICIPANT_NOT_ACTIVE`, `SESSION_CLOSED`, `PARTICIPANT_TOKEN_REQUIRED` (token expired or
+     another phone). A refused socket does not reconnect by itself. A disconnect with reason
+     `io server disconnect` means the server dropped it (expiry, or the 5-minute re-check):
+     re-read over REST before trying again.
+   - **P4-T03.b, the console:** a signed-in browser connects to the API's `/staff` directly
+     (WebSockets fine) with `{ restaurantId }`. A tablet with a PIN session must connect to the
+     **console's own** `/socket.io` with `transports: ['polling']` and `addTrailingSlash: false`
+     (the relay refuses WebSockets and the trailing-slash path). The relay is unit-tested and the
+     API side is tested with a polling, no-Origin connection; **no test yet goes through the real
+     Next.js route**: add one in P4-T03.b's browser tests. The kitchen role gets only the kitchen
+     room, which has no events until the kitchen tasks emit them.
+   - **P4-T04:** `SessionPresence.online(sessionId)` (exported by `RealtimeModule`) answers who
+     pinged in the last 60 s, for the state route.
+   - **P4-T12:** call `RealtimeGateway.evictParticipant(sessionId, participantId)` after a leave
+     or remove commits, and for every participant when a session closes; the 5-minute re-check
+     is only a backstop.
+   - Rooms come only from the handshake: there is no `staff.subscribe` (API §7 updated).
+
+1. **Notes from P4-T02.a (join flow API, ADR-059) for the next tasks:**
    - **The next migration is `0017`**, not `0016` as the plan's P4-T05.a says: `0016` lets the
      worker append outbox events (`GRANT INSERT ON outbox_events TO app_worker`).
    - The participant token is `v1.<claims>.<HMAC>` (not a JWT), cookie `rm_pt`; read and check it
@@ -284,8 +309,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** Phase 4 is being built on `phase/04-table-sessions` (P4-T02.a pushed it,
-  fast-forwarded to `claude/p4-t02a-join-api`). Start the next session from the newer of the two.
+- **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
+  `claude/p4-t03a-session-channel` by P4-T03.a. Start the next session from the newer of the two.
 
 ## 5. Start of every session (2 minutes)
 
@@ -504,6 +529,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T03.a:**
+  - A tablet's live connection goes through the console by long-polling. With more than one API
+    instance, Engine.IO's polling requests must reach the same instance (sticky sessions on the
+    load balancer, or one API instance): a P10 deployment item.
+  - A participant who leaves or is removed keeps hearing the table for up to 5 minutes until
+    P4-T12 calls `evictParticipant`; a closed session the same.
+  - A staff member whose role changes keeps their rooms until the next 5-minute re-check.
 
 - **New in P4-T02.a:**
   - If Valkey refuses the 120-second timeout job when someone asks to join a locked table, the
@@ -1179,6 +1212,29 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-18 — P4-T03.a the live session channel, the API's side · branch `claude/p4-t03a-session-channel`
+- **Result:** ADR-060 built. The gateway (renamed `RealtimeGateway`) lets a phone that joined a
+  table connect to `/diner` with its participant token (same phone only); it hears its own
+  table's session events and the restaurant's public ones, and nothing else. People still
+  waiting, removed or at a closed table are refused with a reason. `/staff` lets signed-in
+  members of the restaurant in with the console's cookies: owner, manager and staff get the floor
+  and kitchen rooms, kitchen members the kitchen room. A shared tablet's PIN session counts only
+  with its device cookie, so the console relays Socket.IO long-polling at its own `/socket.io`.
+  Presence (`presence.ping`, online for 60 s) is kept in Valkey. Sockets drop at token expiry
+  and on a 5-minute re-check; `evictParticipant` drops one participant at once (for P4-T12).
+  `resolveAuthSession` is now shared by the HTTP hook and the socket. Typed events in
+  `@radd/api-client`. No migration.
+- **Owner:** nothing new.
+- **Tests:** unit 2004 (shared 1084, console 304, diner 205, api 151, ui 86, config 68, worker 48, db 43, mail 10, storage 3, api-client 2); integration api 311, db 98, worker 37, storage 8,
+  config 2 of 4 (the two PostgreSQL 17 checks fail locally by design). New: `realtime-sessions.int` (9:
+  room isolation, events under 1 s, every refusal, presence, eviction, kitchen-only, the tablet with
+  and without its device cookie and over polling), `participant-handshake` (5), `staff-handshake` (4),
+  `socket-relay` (5). The auth, staff and authz suites pass after the session-reading refactor.
+- **CI:** [CI 384](https://github.com/assemabdelmalak/demo/actions/runs/50339325234),
+  [Docker 332](https://github.com/assemabdelmalak/demo/actions/runs/50339325201),
+  [Lighthouse 119](https://github.com/assemabdelmalak/demo/actions/runs/50339325305) on this
+  branch; the same commit on `phase/04-table-sessions`. The API image is still 243 MB of 250.
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
 

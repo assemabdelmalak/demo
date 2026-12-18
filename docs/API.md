@@ -278,12 +278,15 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
 
 - **Connection.** Endpoint `wss://api.<domain>/socket.io`.
 - **Namespaces:**
-  - `/diner` — auth `{ token: participantToken }` (P4-T03), or, for public availability only, ✅ `{ restaurantId }` with the genuine `rm_dev` device cookie sent by the browser (P3-T09, ADR-053). The public handshake checks, in order: `Origin` (when sent) is the diner's, the device cookie, the auth shape, 30 connections / device / min, a live restaurant; a refusal's `data.code` is one of `ORIGIN_NOT_ALLOWED`, `DEVICE_REQUIRED`, `HANDSHAKE_INVALID`, `RESTAURANT_NOT_FOUND`, `RATE_LIMITED`, `UNAVAILABLE`. It joins `restaurant:{rid}:public` only.
+  - `/diner`, two handshake shapes, both with the genuine `rm_dev` device cookie sent by the browser and an `Origin` (when sent) that is the diner's:
+    - ✅ `{ restaurantId }` for public availability (P3-T09, ADR-053). Checks, in order: `Origin`, the device cookie, the auth shape, 30 connections / device / min, a live restaurant. Joins `restaurant:{rid}:public` only.
+    - ✅ `{ token }`, the participant token from the join answer (P4-T03.a, ADR-060). Checks, in order: `Origin`, the device cookie, the auth shape, a genuine unexpired token given to this same device, the same 30 / device / min, and the person's standing now. Joins `session:{sid}` and `restaurant:{rid}:public`. Someone still waiting for the host's yes is refused (`PARTICIPANT_PENDING`) and connects once let in. The socket is dropped when the token expires, and the person's standing is read again every 5 minutes.
+  - ✅ `/staff` — `{ restaurantId }` with the console's cookies (P4-T03.a, ADR-060). Checks, in order: `Origin` (when sent) is the console's, the auth shape, a signed-in member read as on every HTTP route (a shared tablet's PIN session only with its device cookie), 30 connections / member / min, membership of the restaurant's organisation (a PIN session: only its device's), and a role that sees the floor or the kitchen. Joins `restaurant:{rid}:staff` with `session.read` and `restaurant:{rid}:kitchen` with `kitchen.read`; a kitchen member gets the kitchen room only. Re-checked every 5 minutes. A tablet with a PIN session connects through the console's own address, `https://app.<domain>/socket.io` with `transports: ['polling']` and `addTrailingSlash: false`, which relays long-polling only.
+  - A refusal's `data.code` is one of `REALTIME_REFUSALS`: `ORIGIN_NOT_ALLOWED`, `DEVICE_REQUIRED`, `HANDSHAKE_INVALID`, `RESTAURANT_NOT_FOUND` (on `/staff`: also not a member), `RATE_LIMITED`, `UNAVAILABLE`, `PARTICIPANT_TOKEN_REQUIRED`, `PARTICIPANT_PENDING`, `PARTICIPANT_NOT_ACTIVE`, `SESSION_CLOSED`, `UNAUTHENTICATED`, `FORBIDDEN`. A socket the server drops sees the disconnect reason `io server disconnect` and re-reads over REST to learn why.
   - The main namespace `/` refuses every connection with `NAMESPACE_NOT_ALLOWED`, and a handshake not finished in 10 s is dropped (security review of Phase 3, L1).
-  - `/staff` — cookie auth
 - **Client → server messages:**
-  - `presence.ping` every 25 s
-  - `staff.subscribe { restaurantId, rooms:['staff','kitchen'] }`
+  - ✅ `presence.ping` every 25 s, from a participant's socket only; a participant is online for 60 s after their last ping (Valkey `presence:session:{sid}`, `SessionPresence`).
+  - Nothing else. Rooms come from the handshake, never from a message (`staff.subscribe` is dropped, ADR-060).
   - All mutations go through REST.
 - **Server → client events:**
   - Session events are listed in GROUP_ORDERING §9.
@@ -295,7 +298,7 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
   ```
   { "eventId": "...", "type": "...", "aggregate": { "type": "...", "id": "..." }, "occurredAt": "...", "payload": {...} }
   ```
-  `eventId` is the outbox row's ID, for dropping duplicates. Session events carry `sessionVersion`, the session's version after the change (P4-T02.a, ADR-059). Types are in `packages/api-client/src/events.ts` (`DinerServerEvents` for the public room, ADR-053).
+  `eventId` is the outbox row's ID, for dropping duplicates. Session events carry `sessionVersion`, the session's version after the change (P4-T02.a, ADR-059). Types are in `packages/api-client/src/events.ts` (`DinerServerEvents`, `DinerClientEvents`, `StaffServerEvents`; ADR-053, ADR-060).
 
 ## 8. Rate limits (Valkey sliding window; keyed by device, participant or user — never IP alone)
 
