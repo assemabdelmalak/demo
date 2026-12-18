@@ -71,6 +71,8 @@ function item(overrides: Partial<SessionItemView> = {}): SessionItemView {
     roundId: null,
     shares: [],
     flags: [],
+    priceChangedFromMinor: null,
+    rejectionReason: null,
     ...overrides,
   };
 }
@@ -191,10 +193,38 @@ describe('refusalReason', () => {
         },
       ],
     });
-    expect(refusalReason(read, { status: 'rejected', roundId })).toBe('No more lamb tonight');
-    expect(refusalReason(read, { status: 'accepted', roundId })).toBeNull();
-    expect(refusalReason(read, { status: 'rejected', roundId: null })).toBeNull();
-    expect(refusalReason(read, { status: 'rejected', roundId: uuidv7() })).toBeNull();
+    const line = { rejectionReason: null };
+    expect(refusalReason(read, { ...line, status: 'rejected', roundId })).toBe(
+      'No more lamb tonight',
+    );
+    expect(refusalReason(read, { ...line, status: 'accepted', roundId })).toBeNull();
+    expect(refusalReason(read, { ...line, status: 'rejected', roundId: null })).toBeNull();
+    expect(refusalReason(read, { ...line, status: 'rejected', roundId: uuidv7() })).toBeNull();
+  });
+
+  it('prefers the line’s own reason to its round’s (P4-T08.a)', () => {
+    const roundId = uuidv7();
+    const read = state({
+      rounds: [
+        {
+          id: roundId,
+          number: 1,
+          status: 'partially_accepted',
+          submittedAt: '2026-12-18T17:10:00.000Z',
+          decidedAt: '2026-12-18T17:11:00.000Z',
+          rejectionReason: 'Kitchen closing',
+        },
+      ],
+    });
+    expect(
+      refusalReason(read, { status: 'rejected', roundId, rejectionReason: ' Out of lamb ' }),
+    ).toBe('Out of lamb');
+    expect(refusalReason(read, { status: 'rejected', roundId, rejectionReason: '  ' })).toBe(
+      'Kitchen closing',
+    );
+    expect(
+      refusalReason(read, { status: 'accepted', roundId, rejectionReason: 'Out of lamb' }),
+    ).toBeNull();
   });
 });
 

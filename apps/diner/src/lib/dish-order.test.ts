@@ -171,6 +171,8 @@ function draft(overrides: Partial<SessionItemView> = {}): SessionItemView {
     roundId: null,
     shares: [],
     flags: [],
+    priceChangedFromMinor: null,
+    rejectionReason: null,
     ...overrides,
   };
 }

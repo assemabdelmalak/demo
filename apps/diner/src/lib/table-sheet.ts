@@ -43,14 +43,18 @@ export function counts(item: Pick<SessionItemView, 'status'>): boolean {
 }
 
 /**
- * Why a line was not accepted, as staff gave it. The round carries the reason (P4-T08.a adds one
- * per line); a voided line, or one with no reason, has none.
+ * Why a line was not accepted, as staff gave it: the line's own reason (P4-T08.a), else its
+ * round's when staff turned the whole round down with one. A voided line, or one with no reason,
+ * has none.
  */
 export function refusalReason(
   state: Pick<SessionState, 'rounds'>,
-  item: Pick<SessionItemView, 'status' | 'roundId'>,
+  item: Pick<SessionItemView, 'status' | 'roundId' | 'rejectionReason'>,
 ): string | null {
-  if (item.status !== 'rejected' || item.roundId === null) return null;
+  if (item.status !== 'rejected') return null;
+  const own = item.rejectionReason?.trim();
+  if (own) return own;
+  if (item.roundId === null) return null;
   const round = state.rounds.find((entry) => entry.id === item.roundId);
   const reason = round?.rejectionReason?.trim();
   return reason ? reason : null;
