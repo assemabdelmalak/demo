@@ -20,6 +20,7 @@ import { ImageProcessProcessor } from './processors/image-process.processor';
 import { LogoPngProcessor } from './processors/logo-png.processor';
 import { NoopProcessor } from './processors/noop.processor';
 import { NotifyEmailProcessor } from './processors/notify-email.processor';
+import { SessionJoinTimeoutProcessor } from './processors/session-join-timeout.processor';
 import { StorageModule } from './storage/storage.module';
 import { createWorkerConnection, WORKER_VALKEY } from './valkey';
 
@@ -27,7 +28,13 @@ import { createWorkerConnection, WORKER_VALKEY } from './valkey';
  * Queues that have a processor in this phase; the rest gain one as their features land.
  * `outbox.dispatch` is registered by `OutboxModule`, `events.flush` by `EventsFlushModule`.
  */
-const PROCESSED_QUEUES = ['noop', 'notify.email', 'image.process', 'image.logo_png'] as const;
+const PROCESSED_QUEUES = [
+  'noop',
+  'notify.email',
+  'image.process',
+  'image.logo_png',
+  'sessions.join_timeout',
+] as const;
 
 export interface WorkerModuleOptions {
   /** Replaces the configured mail adapter, e.g. with a `MemoryMailer` in tests. */
@@ -86,6 +93,7 @@ export class WorkerModule implements OnApplicationShutdown {
         NotifyEmailProcessor,
         ImageProcessProcessor,
         LogoPngProcessor,
+        SessionJoinTimeoutProcessor,
       ],
       exports: [HeartbeatService, ProbeServer],
     };
