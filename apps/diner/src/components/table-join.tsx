@@ -8,6 +8,7 @@ import { type OrderingMode, type PublicSessionSummary } from '@radd/shared';
 import { type TableOrderingProps } from '@/components/table-ordering';
 import { TablePill } from '@/components/table-pill';
 import { seatStore } from '@/lib/seat';
+import { afterLoadWhenIdle } from '@/lib/when-idle';
 
 export interface TableJoinProps {
   qrToken: string;
@@ -20,19 +21,32 @@ export interface TableJoinProps {
   apiUrl: string;
 }
 
-/** The joining code, loaded after the page is interactive and only on a table's page (ADR-061). */
+/**
+ * The joining code, loaded only on a table's page and only when needed (ADR-061): at once when
+ * the diner asks to join, or, for a phone that joined this table before, once the page has loaded
+ * and the phone is idle. A diner who only reads the menu never downloads it.
+ */
 const loadOrdering = () => import('./table-ordering');
 
 /**
  * The table's place on its menu (P4-T02.b, GROUP_ORDERING §4): the pill with the people at the
  * table, and joining. The page's first JavaScript holds only this and the pill; the join sheet,
  * the waiting screen, the host's prompts and the live session (`useTableSession` and its socket)
- * come with `import()` once the menu is interactive. A tap on the pill before then opens the join
- * sheet as soon as they arrive. A browse-only restaurant shows no pill: nobody joins there (GO §2).
+ * come with `import()` when the diner taps the pill (or a dish sheet's "Join table to order"),
+ * and the join sheet opens as soon as they arrive. A browse-only restaurant shows no pill: nobody joins there (GO §2).
  */
+/** Whether this phone kept a ticket for this table (`table-join.ts` keeps it; read cheaply here). */
+function joinedBefore(qrToken: string): boolean {
+  try {
+    return window.localStorage.getItem(`radd.table.${qrToken}`) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function TableJoin(props: TableJoinProps) {
   const t = useTranslations('table');
-  const { orderingMode, summary, label } = props;
+  const { orderingMode, summary, label, qrToken } = props;
   const [Ordering, setOrdering] = useState<ComponentType<TableOrderingProps> | null>(null);
   const [openFirst, setOpenFirst] = useState(false);
 
@@ -44,29 +58,46 @@ export function TableJoin(props: TableJoinProps) {
     };
   }, [orderingMode]);
 
+  const [wanted, setWanted] = useState(false);
+
   useEffect(() => {
     if (orderingMode === 'browse_only') return;
-    let gone = false;
     // A dish sheet's "Join table to order" before the joining code arrived.
     let seen = seatStore.asks();
-    const stop = seatStore.subscribe(() => {
+    return seatStore.subscribe(() => {
       if (seatStore.asks() !== seen) {
         seen = seatStore.asks();
         setOpenFirst(true);
+        setWanted(true);
       }
     });
-    loadOrdering()
-      .then((module) => {
-        if (!gone) setOrdering(() => module.TableOrdering);
-      })
-      .catch(() => {
-        // Offline: the pill stays; ordering needs the connection anyway (ADR-061).
-      });
+  }, [orderingMode]);
+
+  useEffect(() => {
+    if (orderingMode === 'browse_only') return;
+    let gone = false;
+    const load = () => {
+      loadOrdering()
+        .then((module) => {
+          if (!gone) setOrdering(() => module.TableOrdering);
+        })
+        .catch(() => {
+          // Offline: the pill stays; ordering needs the connection anyway (ADR-061).
+        });
+    };
+    if (wanted) {
+      load();
+      return () => {
+        gone = true;
+      };
+    }
+    if (!joinedBefore(qrToken)) return;
+    const cancel = afterLoadWhenIdle(load);
     return () => {
       gone = true;
-      stop();
+      cancel();
     };
-  }, [orderingMode]);
+  }, [orderingMode, wanted, qrToken]);
 
   if (orderingMode === 'browse_only') return null;
   if (Ordering) return <Ordering {...props} openFirst={openFirst} />;
@@ -75,9 +106,10 @@ export function TableJoin(props: TableJoinProps) {
       label={label}
       people={summary?.participants ?? []}
       action={t('join')}
-      state="loading"
+      state="out"
       onPress={() => {
         setOpenFirst(true);
+        setWanted(true);
       }}
     />
   );
