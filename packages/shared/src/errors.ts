@@ -126,6 +126,12 @@ export const ERROR_CATALOGUE = {
   ITEM_NOT_DRAFT: { status: 409, title: 'This line was already sent' },
   /** A line can only move to someone active at the same table. */
   MOVE_TARGET_INVALID: { status: 409, title: 'That person is not at this table' },
+
+  // Shared lines (P4-T06, ADR-062; GROUP_ORDERING §5.2)
+  /** A split that leaves out the line's owner: the owner always shares their own line. */
+  SHARE_OWNER_REQUIRED: { status: 422, title: 'The person who added the dish must share it' },
+  /** A sharer who is not active at this table (gone, waiting, turned away or unknown). */
+  SHARE_TARGET_INVALID: { status: 409, title: 'Someone in this split is not at this table' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;
