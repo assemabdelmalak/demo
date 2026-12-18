@@ -76,6 +76,19 @@ export function logoPngKey(organizationId: string, assetId: string): string {
   return `${organizationId}/${assetId}/logo.png`;
 }
 
+/**
+ * `sessions.join_timeout` (ADR-059): a join request on a locked table, queued with a delay of
+ * `JOIN_APPROVAL_TIMEOUT_SECONDS`. The worker turns it away if it is still waiting and is still the
+ * same request (`requestedAt` is the participant's `joined_at` when it was made; a later request
+ * from the same phone starts a new clock).
+ */
+export const sessionJoinTimeoutPayloadSchema = z.strictObject({
+  organizationId: z.uuid(),
+  sessionId: z.uuid(),
+  participantId: z.uuid(),
+  requestedAt: z.iso.datetime({ offset: true }),
+});
+
 /** `notify.email`: one variant per template sent through the queue. */
 export const notifyEmailPayloadSchema = z.discriminatedUnion('template', [
   invitationEmailJobSchema,
@@ -166,6 +179,11 @@ export const QUEUES = {
     concurrency: 1,
     payload: notYetDefined,
     description: 'abandon idle sessions, flag long ones (every 5 min)',
+  }),
+  'sessions.join_timeout': queue({
+    concurrency: 4,
+    payload: sessionJoinTimeoutPayloadSchema,
+    description: 'turn away a join request nobody answered in 120 s (delayed job)',
   }),
   'db.maintenance': queue({
     concurrency: 1,

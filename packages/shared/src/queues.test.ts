@@ -30,6 +30,7 @@ describe('queue registry', () => {
         'notify.whatsapp',
         'outbox.dispatch',
         'sessions.housekeeping',
+        'sessions.join_timeout',
         'subscriptions.reminders',
       ].sort(),
     );
@@ -65,6 +66,22 @@ describe('parseQueuePayload', () => {
       delayMs: 0,
     });
     expect(() => parseQueuePayload('noop', { message: '' })).toThrow();
+  });
+
+  it('takes a join request to time out and nothing else (ADR-059)', () => {
+    const job = {
+      organizationId: uuidv7(),
+      sessionId: uuidv7(),
+      participantId: uuidv7(),
+      requestedAt: '2026-12-18T14:00:00.123+00:00',
+    };
+    expect(parseQueuePayload('sessions.join_timeout', job)).toEqual(job);
+    expect(() =>
+      parseQueuePayload('sessions.join_timeout', { ...job, displayName: 'Rami' }),
+    ).toThrow();
+    expect(() =>
+      parseQueuePayload('sessions.join_timeout', { ...job, requestedAt: 'x' }),
+    ).toThrow();
   });
 
   it('takes an empty outbox tick and nothing else', () => {

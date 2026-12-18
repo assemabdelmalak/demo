@@ -13,7 +13,9 @@ import {
   realtimeRooms,
   menuAvailabilityChangedPayloads,
   menuPublishedPayloadSchema,
+  participantLeftPayloadSchema,
   restaurantSettingsChangedPayloadSchema,
+  sessionUpdatedPayloadSchema,
 } from './realtime.js';
 
 const ID = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
@@ -215,6 +217,40 @@ describe('menu.availability_changed (P2-T09, ADR-042)', () => {
     expect(schema.safeParse({ itemIds: many, optionIds: [], available: true }).success).toBe(false);
     expect(schema.safeParse({ itemIds: [id(1)], optionIds: [], available: true }).success).toBe(
       true,
+    );
+  });
+});
+
+describe('session event payloads (ADR-059)', () => {
+  const sessionId = '0190c2a1-0000-7000-8000-000000000001';
+  const participant = {
+    id: '0190c2a1-0000-7000-8000-000000000002',
+    displayName: 'Maya',
+    color: '#17BEBB',
+    emoji: null,
+    role: 'guest',
+    status: 'removed',
+    isReady: false,
+    locale: 'en',
+    joinedAt: '2026-12-18T12:00:00.000Z',
+    addedByStaff: false,
+  };
+  const base = { sessionId, sessionVersion: 3, at: '2026-12-18T12:02:00.000Z' };
+
+  it('says why a person left, from the known reasons only', () => {
+    expect(
+      participantLeftPayloadSchema.safeParse({ ...base, participant, reason: 'timed_out' }).success,
+    ).toBe(true);
+    expect(
+      participantLeftPayloadSchema.safeParse({ ...base, participant, reason: 'bored' }).success,
+    ).toBe(false);
+  });
+
+  it('carries the version after the change, never zero', () => {
+    const updated = { ...base, status: 'open', isLocked: true, hostParticipantId: null };
+    expect(sessionUpdatedPayloadSchema.safeParse(updated).success).toBe(true);
+    expect(sessionUpdatedPayloadSchema.safeParse({ ...updated, sessionVersion: 0 }).success).toBe(
+      false,
     );
   });
 });

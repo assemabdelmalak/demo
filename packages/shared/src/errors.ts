@@ -96,6 +96,18 @@ export const ERROR_CATALOGUE = {
   // Diner analytics (P3-T07.a, ADR-056)
   /** A diner route that counts per device was called without a genuine `rm_dev` cookie. */
   DEVICE_REQUIRED: { status: 401, title: 'A device cookie is required' },
+
+  // Table sessions (P4-T02.a, ADR-059)
+  /** No participant token, or one that is forged, expired or another phone's. */
+  PARTICIPANT_TOKEN_REQUIRED: { status: 401, title: 'Join the table first' },
+  /** The token's person is waiting for the table's yes, left, or was removed or turned away. */
+  PARTICIPANT_NOT_ACTIVE: { status: 403, title: 'You are not at this table right now' },
+  /** Only the table's host (or staff) may do this. */
+  HOST_ONLY: { status: 403, title: 'Only the host of the table can do this' },
+  /** The table has as many people as a session allows. */
+  SESSION_FULL: { status: 409, title: 'This table is full' },
+  /** The person was not waiting to join: already let in, turned away or gone. */
+  NOT_PENDING: { status: 409, title: 'This person is no longer waiting to join' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

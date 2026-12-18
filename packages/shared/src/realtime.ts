@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+import { SESSION_STATUSES } from './enums.js';
+import { PARTICIPANT_EXIT_REASONS, participantViewSchema } from './sessions.js';
+
 // Realtime notifications (ARCHITECTURE §8, ADR-028). Postgres is the source of truth: an event
 // only tells a client that something changed; the client then reads the REST snapshot. Delivery
 // is at least once, so listeners de-duplicate by `eventId`. The API's Socket.IO gateway delivers
@@ -161,11 +164,64 @@ export function menuAvailabilityChangedPayloads(change: {
   return payloads;
 }
 
+// ── Session events (GROUP_ORDERING §9, ADR-059) ─────────────────────────────────────────────
+// Every one names its session and the session's version after the change, so a listener applies
+// `version + 1`, ignores older ones and re-reads the state on a gap. They go to the session's room
+// and the restaurant's staff room. P4-T03.a lets phones and tablets into those rooms.
+
+const sessionEventBase = {
+  sessionId: z.uuid(),
+  /** `table_sessions.version` after this change. */
+  sessionVersion: z.int().min(1),
+  at: z.iso.datetime(),
+};
+
+/** `session.opened` (staff room): the first person joined a table that had no live session. */
+export const sessionOpenedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  tableId: z.uuid(),
+});
+export type SessionOpenedPayload = z.infer<typeof sessionOpenedPayloadSchema>;
+
+/** `session.updated`: the session's status, lock or host changed. */
+export const sessionUpdatedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  status: z.enum(SESSION_STATUSES),
+  isLocked: z.boolean(),
+  hostParticipantId: z.uuid().nullable(),
+});
+export type SessionUpdatedPayload = z.infer<typeof sessionUpdatedPayloadSchema>;
+
+/**
+ * `participant.joined` (someone is in), `participant.updated` (renamed, ready, new emoji or
+ * language, became host) and `participant.join_requested` (waiting for the host's or staff's yes
+ * on a locked table).
+ */
+export const participantPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  participant: participantViewSchema,
+});
+export type ParticipantPayload = z.infer<typeof participantPayloadSchema>;
+
+/** `participant.left`: left, removed, turned away, or not answered in time. */
+export const participantLeftPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  participant: participantViewSchema,
+  reason: z.enum(PARTICIPANT_EXIT_REASONS),
+});
+export type ParticipantLeftPayload = z.infer<typeof participantLeftPayloadSchema>;
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
   'menu.published': menuPublishedPayloadSchema,
   'menu.availability_changed': menuAvailabilityChangedPayloadSchema,
+  'session.opened': sessionOpenedPayloadSchema,
+  'session.updated': sessionUpdatedPayloadSchema,
+  'participant.joined': participantPayloadSchema,
+  'participant.updated': participantPayloadSchema,
+  'participant.join_requested': participantPayloadSchema,
+  'participant.left': participantLeftPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 
