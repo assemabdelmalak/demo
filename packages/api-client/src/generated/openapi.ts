@@ -740,6 +740,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/tables/{qrToken}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/participants/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicSessionsController_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["PublicSessionsController_updateMe"];
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/participants/{pid}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/participants/{pid}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_deny"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_lock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_unlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/events": {
         parameters: {
             query?: never;
@@ -2918,6 +3014,20 @@ export interface components {
                     [key: string]: string;
                 } | null;
             };
+            /** @enum {string} */
+            orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                isLocked: boolean;
+                participantCount: number;
+                participants: {
+                    color: string;
+                    initial: string;
+                }[];
+            } | null;
         };
         PublicRestaurantDto: {
             restaurant: {
@@ -2961,6 +3071,131 @@ export interface components {
         DinerDeviceDto: {
             /** Format: uuid */
             deviceId: string;
+        };
+        JoinTableBodyDto: {
+            displayName: string;
+            /** @enum {string} */
+            locale: "en" | "ar";
+            emoji?: string;
+        };
+        JoinTableResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                /** Format: date-time */
+                openedAt: string;
+            };
+            participant: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+            };
+            token: string;
+            pendingUntil: string | null;
+        };
+        MyParticipantDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                /** Format: date-time */
+                openedAt: string;
+            };
+            participant: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+            };
+            pendingUntil: string | null;
+        };
+        UpdateMyParticipantBodyDto: {
+            displayName?: string;
+            emoji?: string | null;
+            isReady?: boolean;
+            /** @enum {string} */
+            locale?: "en" | "ar";
+        };
+        SessionParticipantResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                /** Format: date-time */
+                openedAt: string;
+            };
+            participant: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+            };
+        };
+        SessionViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "open" | "bill_requested" | "closed" | "abandoned";
+            version: number;
+            isLocked: boolean;
+            hostParticipantId: string | null;
+            /** @enum {string} */
+            orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+            /** Format: date-time */
+            openedAt: string;
         };
         MenuEventBatchDto: {
             /** Format: uuid */
@@ -3206,7 +3441,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -5252,6 +5487,406 @@ export interface operations {
             };
             /** @description `RATE_LIMITED`: 30 new devices an address a minute */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qrToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinTableBodyDto"];
+            };
+        };
+        responses: {
+            /** @description This phone was already at the table */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinTableResultDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinTableResultDto"];
+                };
+            };
+            /** @description Waiting for the host */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinTableResultDto"];
+                };
+            };
+            /** @description `DEVICE_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_NOT_FOUND`, or `NOT_FOUND` when not live */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `ORDERING_DISABLED` (browse only), `SESSION_FULL` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_INACTIVE` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 5 joins per device per minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyParticipantDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`: not a person of this session */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_updateMe: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMyParticipantBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyParticipantDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_approve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionParticipantResultDto"];
+                };
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOT_PENDING` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_deny: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionParticipantResultDto"];
+                };
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOT_PENDING` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_lock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionViewDto"];
+                };
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_unlock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionViewDto"];
+                };
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };

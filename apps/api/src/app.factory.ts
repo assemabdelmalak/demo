@@ -34,6 +34,7 @@ import { IDEMPOTENCY_HEADER, IDEMPOTENT_REPLAYED_HEADER } from './idempotency/id
 import { buildOpenApiDocument, DOCS_PATH } from './openapi/document';
 import { PUBLIC_ROUTES_PREFIX, readDinerDevice } from './public/diner-device-cookie';
 import { QueueProducer } from './queues/queue-producer';
+import { participantOf, sessionIdFromUrl } from './sessions/participant-token.guard';
 
 export const API_PREFIX = 'v1';
 
@@ -111,6 +112,10 @@ export async function createApp(
     ) {
       const deviceId = readDinerDevice(request.headers.cookie, env.DEVICE_COOKIE_SECRET);
       if (deviceId) request.principal = { ...request.principal, deviceId };
+      // On a session's routes, the participant of that session (ADR-059): its own bucket.
+      const sessionId = sessionIdFromUrl(request.url);
+      const claims = sessionId ? participantOf(request, sessionId, env).claims : undefined;
+      if (claims) request.principal = { ...request.principal, participantId: claims.pid };
     }
     done();
   });

@@ -108,6 +108,17 @@ describe('route access policies (ADR-024)', () => {
       'PublicResolveController.device',
       'PublicResolveController.restaurant',
       'PublicResolveController.table',
+      // Joining a table (ADR-059): only with a genuine device cookie, five a device a minute; the
+      // organisation comes from the table's code. Every session route needs the participant
+      // token for that session together with the same device's cookie, and checks in the
+      // session's transaction that the person is still there; the host's controls need the host.
+      'PublicSessionsController.approve',
+      'PublicSessionsController.deny',
+      'PublicSessionsController.join',
+      'PublicSessionsController.lock',
+      'PublicSessionsController.me',
+      'PublicSessionsController.unlock',
+      'PublicSessionsController.updateMe',
       // The members a shared tablet may switch to (ADR-044): only with that device's own cookie,
       // refused like a failed switch otherwise; staff and kitchen with a PIN, no email or user ID.
       'StaffDevicesController.members',

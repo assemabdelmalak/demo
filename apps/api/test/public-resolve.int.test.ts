@@ -223,8 +223,11 @@ describe.skipIf(!runtime.ready)('public resolve routes and the device cookie (P3
       const { rid, slug, t12 } = await liveRestaurant(client);
       const res = await get(`/v1/public/tables/${t12.qrToken}`);
       expect(res.statusCode, res.body).toBe(200);
-      expect(res.headers['cache-control']).toBe('public, max-age=15');
+      // Who is at the table changes by the second (ADR-059).
+      expect(res.headers['cache-control']).toBe('no-store');
       const body = res.json<PublicTable>();
+      expect(body.orderingMode).toBe('diner_with_approval');
+      expect(body.session).toBeNull();
       expect(body.table).toEqual({
         id: t12.id,
         label: '12',
