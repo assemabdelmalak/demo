@@ -27,6 +27,10 @@ import {
   type MemberRole,
   realtimeRooms,
   type RealtimeEnvelope,
+  type SessionState,
+  sessionStateEnded,
+  sessionStateSchema,
+  SessionStore,
   uuidv7,
 } from '@radd/shared';
 
@@ -522,21 +526,36 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
         remoteAddress: who.ip,
       });
 
-    /** What a phone shows of its table, kept the way the diner's store will keep it. */
+    const stateOf = (who: Phone, sid: string) =>
+      app.inject({
+        method: 'GET',
+        url: `/v1/public/sessions/${sid}/state`,
+        headers: { origin: DINER, cookie: `${who.cookie}; rm_pt=${who.token ?? ''}` },
+        remoteAddress: who.ip,
+      });
+
+    /** A fresh read of the table, as `who` sees it. */
+    async function truthFor(who: Phone, sid: string): Promise<SessionState> {
+      const res = await stateOf(who, sid);
+      expect(res.statusCode, res.body).toBe(200);
+      return sessionStateSchema.parse(res.json());
+    }
+
+    /** What a phone shows of its table. */
     interface Shown {
       version: number;
       isLocked: boolean;
       myName: string;
     }
 
-    /** A real Socket.IO client with a short reconnection delay, through `openSessionChannel`. */
+    /**
+     * A phone as the diner's `useTableSession` runs it (P4-T04): a real Socket.IO client with a
+     * short reconnection delay, through `openSessionChannel`, into a `SessionStore` filled by
+     * `GET …/state` and by events.
+     */
     function phoneChannel(who: Phone, joined: JoinTableResult) {
       const sid = joined.session.id;
-      const shown: Shown = {
-        version: joined.session.version,
-        isLocked: joined.session.isLocked,
-        myName: joined.participant.displayName,
-      };
+      const store = new SessionStore();
       const statuses: LiveStatus[] = [];
       let rereads = 0;
       const socket = createDinerSocket(url, {
@@ -552,36 +571,40 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
         version: joined.session.version,
         reread: async () => {
           rereads += 1;
-          const res = await me(who, sid);
-          if (res.statusCode === 410 || res.statusCode === 403) return null;
+          const res = await stateOf(who, sid);
+          if ([401, 403, 410].includes(res.statusCode)) {
+            store.end();
+            return null;
+          }
           if (res.statusCode !== 200) throw new Error(`re-read answered ${String(res.statusCode)}`);
-          const read = res.json<MyParticipant>();
-          if (read.participant.status !== 'active') return null;
-          shown.isLocked = read.session.isLocked;
-          shown.myName = read.participant.displayName;
-          shown.version = read.session.version;
+          const read = sessionStateSchema.parse(res.json());
+          store.replace(read);
+          if (sessionStateEnded(read)) {
+            store.end();
+            return null;
+          }
           return read.session.version;
         },
         onEvent: (type, envelope) => {
-          const payload = envelope.payload as {
-            sessionVersion?: number;
-            isLocked?: boolean;
-            participant?: { id: string; displayName: string };
-          };
-          if (payload.sessionVersion !== undefined) shown.version = payload.sessionVersion;
-          if (type === 'session.updated' && payload.isLocked !== undefined) {
-            shown.isLocked = payload.isLocked;
-          }
-          if (type === 'participant.updated' && payload.participant?.id === joined.participant.id) {
-            shown.myName = payload.participant.displayName;
-          }
+          if (store.receive(type, envelope) === 'reread') void channel.feed.resync();
         },
         onStatus: (status) => statuses.push(status),
       });
       closers.push(() => {
         channel.close();
       });
-      return { socket, channel, shown, statuses, rereads: () => rereads };
+      const shown = (): Shown | undefined => {
+        const state = store.getSnapshot().state;
+        const mine = state?.participants.find((p) => p.id === joined.participant.id);
+        return state && mine
+          ? {
+              version: state.session.version,
+              isLocked: state.session.isLocked,
+              myName: mine.displayName,
+            }
+          : undefined;
+      };
+      return { socket, channel, store, shown, statuses, rereads: () => rereads };
     }
 
     const last = (statuses: LiveStatus[]) => statuses.at(-1)?.state;
@@ -611,7 +634,7 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
         5_000,
       );
       const truth = (await me(rami, sid)).json<MyParticipant>();
-      expect(live.shown).toEqual({
+      expect(live.shown()).toEqual({
         version: truth.session.version,
         isLocked: true,
         myName: 'Rami K.',
@@ -623,8 +646,8 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
       expect((await asPhone(rami, 'POST', `/v1/public/sessions/${sid}/unlock`)).statusCode).toBe(
         200,
       );
-      await until(() => (live.shown.isLocked ? undefined : true));
-      expect(live.shown.version).toBe(truth.session.version + 1);
+      await until(() => (live.shown()?.isLocked ? undefined : true));
+      expect(live.shown()?.version).toBe(truth.session.version + 1);
       expect(live.rereads()).toBe(before);
     });
 
@@ -651,6 +674,7 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
       await sleep(600);
       expect(live.socket.connected).toBe(false);
       expect(live.channel.feed.active).toBe(false);
+      expect(live.store.getSnapshot().ended).toBe(true);
     });
 
     it('gives the floor a fresh read after a lost connection', async () => {
@@ -701,6 +725,172 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
       await until(() => (resyncs >= 2 && last(statuses) === 'live' ? true : undefined), 5_000);
       expect(shown).toEqual(await openTables());
       expect(shown).toHaveLength(2);
+    });
+
+    it('reads the whole table at one version (GET …/state, API §6)', async () => {
+      const r = await liveRestaurant('state');
+      const rami = await phone();
+      const joined = await join(rami, r.t5.qrToken);
+      const sid = joined.session.id;
+      const nour = await phone();
+      const nourJoined = await join(nour, r.t5.qrToken, 'Nour');
+      expect(nourJoined.participant.status).toBe('active');
+      // Rami's phone pinged; Nour's never connected.
+      await app.get(SessionPresence).touch(sid, joined.participant.id);
+
+      const read = await truthFor(rami, sid);
+      expect(read.session).toMatchObject({
+        id: sid,
+        status: 'open',
+        version: nourJoined.session.version,
+        isLocked: false,
+        hostParticipantId: joined.participant.id,
+      });
+      expect(read.me).toEqual({ participantId: joined.participant.id });
+      expect(read.participants.map((p) => [p.displayName, p.role, p.status, p.online])).toEqual([
+        ['Rami', 'host', 'active', true],
+        ['Nour', 'guest', 'active', false],
+      ]);
+      expect(read).toMatchObject({ items: [], rounds: [], waiterCalls: [], billSummary: null });
+      // Nour's phone reads the same table, as Nour.
+      const asNour = await truthFor(nour, sid);
+      expect(asNour.me).toEqual({ participantId: nourJoined.participant.id });
+      expect({ ...asNour, me: read.me }).toEqual(read);
+
+      // Someone waiting for the host's yes reads nothing; once let in, they read the table.
+      expect((await asPhone(rami, 'POST', `/v1/public/sessions/${sid}/lock`)).statusCode).toBe(200);
+      const maya = await phone();
+      const mayaJoined = await join(maya, r.t5.qrToken, 'Maya');
+      expect(mayaJoined.participant.status).toBe('pending_approval');
+      expect((await stateOf(maya, sid)).statusCode).toBe(403);
+      expect((await truthFor(rami, sid)).participants.map((p) => p.status)).toEqual([
+        'active',
+        'active',
+        'pending_approval',
+      ]);
+      const approved = await asPhone(
+        rami,
+        'POST',
+        `/v1/public/sessions/${sid}/participants/${mayaJoined.participant.id}/approve`,
+      );
+      expect(approved.statusCode, approved.body).toBe(200);
+      expect((await truthFor(maya, sid)).participants).toHaveLength(3);
+
+      // A token copied to another phone, or no token, reads nothing.
+      const thief = await phone();
+      expect((await stateOf({ ...thief, token: rami.token }, sid)).statusCode).toBe(401);
+      expect((await stateOf({ ...rami, token: '' }, sid)).statusCode).toBe(401);
+
+      // Someone removed is gone from everyone's read and reads nothing themselves.
+      await query(`update session_participants set status = 'removed' where id = $1`, [
+        nourJoined.participant.id,
+      ]);
+      expect((await stateOf(nour, sid)).statusCode).toBe(403);
+      expect((await truthFor(rami, sid)).participants.map((p) => p.displayName)).toEqual([
+        'Rami',
+        'Maya',
+      ]);
+
+      // A closed table reads nothing.
+      await query(`update table_sessions set status = 'closed', closed_at = now() where id = $1`, [
+        sid,
+      ]);
+      expect((await stateOf(rami, sid)).statusCode).toBe(410);
+    });
+
+    it('keeps three phones on the same table through 50 random changes (fuzz)', async () => {
+      const r = await liveRestaurant('fuzz');
+      const people = [await phone(), await phone(), await phone()];
+      const [host, ...guests] = people as [Phone, Phone, Phone];
+      const hostJoined = await join(host, r.t5.qrToken, 'Host');
+      const sid = hostJoined.session.id;
+      const joins = [hostJoined];
+      for (const [index, guest] of guests.entries()) {
+        joins.push(await join(guest, r.t5.qrToken, `Guest ${String(index + 1)}`));
+      }
+      const lives = people.map((who, index) => phoneChannel(who, joins[index] as JoinTableResult));
+      await until(
+        () => (lives.every((live) => last(live.statuses) === 'live') ? true : undefined),
+        5_000,
+      );
+
+      // A seeded generator, so a failure can be replayed from the seed in its message.
+      const seed = Date.now() % 2_147_483_647 || 1;
+      let next = seed;
+      const random = (n: number) => {
+        next = (next * 48_271) % 2_147_483_647;
+        return next % n;
+      };
+      const names = ['Rami', 'Maya', 'Nour', 'Karim', 'Lea', 'Tayta', 'Jad', 'Rita'];
+      const emojis = ['🌶', '🍋', '🫒', '🧆', null];
+      let locked = false;
+      const latecomers: { who: Phone; id: string }[] = [];
+      let made = 0;
+      while (made < 50) {
+        const who = people[random(3)] as Phone;
+        const choice = random(6);
+        let res;
+        if (choice === 0) {
+          res = await asPhone(who, 'PATCH', `/v1/public/sessions/${sid}/participants/me`, {
+            displayName: `${names[random(names.length)] ?? 'Rami'} ${String(made)}`,
+          });
+        } else if (choice === 1) {
+          res = await asPhone(who, 'PATCH', `/v1/public/sessions/${sid}/participants/me`, {
+            emoji: emojis[random(emojis.length)] ?? null,
+          });
+        } else if (choice === 2) {
+          res = await asPhone(who, 'PATCH', `/v1/public/sessions/${sid}/participants/me`, {
+            isReady: random(2) === 0,
+          });
+        } else if (choice === 3) {
+          res = await asPhone(
+            host,
+            'POST',
+            `/v1/public/sessions/${sid}/${locked ? 'unlock' : 'lock'}`,
+          );
+          locked = !locked;
+        } else if (choice === 4 && latecomers.length < 6) {
+          // Someone else scans the table's code: in at once, or waiting while it is locked.
+          const late = await phone();
+          const result = await join(late, r.t5.qrToken, `Late ${String(made)}`);
+          expect(result.participant.status).toBe(locked ? 'pending_approval' : 'active');
+          if (result.participant.status === 'pending_approval') {
+            latecomers.push({ who: late, id: result.participant.id });
+          }
+          made += 1;
+          continue;
+        } else {
+          const waiting = latecomers.pop();
+          if (!waiting) continue;
+          res = await asPhone(
+            host,
+            'POST',
+            `/v1/public/sessions/${sid}/participants/${waiting.id}/${random(2) === 0 ? 'approve' : 'deny'}`,
+          );
+        }
+        expect(res.statusCode, `seed ${String(seed)}: ${res.body}`).toBe(200);
+        made += 1;
+      }
+
+      const truth = await truthFor(host, sid);
+      const withoutPresence = (state: SessionState | null) =>
+        state && {
+          ...state,
+          me: undefined,
+          participants: state.participants.map(({ online: _online, ...rest }) => rest),
+        };
+      await until(
+        () =>
+          lives.every((live) => live.store.version === truth.session.version) ? true : undefined,
+        5_000,
+      );
+      for (const live of lives) {
+        expect(withoutPresence(live.store.getSnapshot().state), `seed ${String(seed)}`).toEqual(
+          withoutPresence(truth),
+        );
+      }
+      // Every change came as an event: one read per phone, on connecting.
+      expect(lives.map((live) => live.rereads())).toEqual([1, 1, 1]);
     });
   });
 });
