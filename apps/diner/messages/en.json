@@ -276,7 +276,38 @@
       "saved": "{name} changed",
       "removed": "{name} removed from your order",
       "removeFailed": "Couldn't remove it. Try again.",
-      "gone": "This line was already sent or removed."
+      "gone": "This line was already sent or removed.",
+      "share": "Share",
+      "shareLabel": "Share {name}",
+      "shared": "{name} shared",
+      "unshared": "{name} is yours alone again",
+      "sharedBadge": "Shared · your part {part}",
+      "sharedWith": "Shared: {people}",
+      "sharedWithMe": "Shared with you",
+      "addedBy": "Added by {name} · your part {part}"
+    },
+    "share": {
+      "title": "Share {name}",
+      "description": "Choose who shares this dish. You're always in.",
+      "people": "People at the table",
+      "you": "{name} (you)",
+      "alwaysIn": "Always in",
+      "custom": "Custom portions",
+      "portions": "Portions for {name}",
+      "less": "One portion less for {name}",
+      "more": "One portion more for {name}",
+      "partLabel": "{name}'s part: {part}",
+      "nobody": "Nobody else is at the table yet.",
+      "save": "Save",
+      "stop": "Stop sharing",
+      "problem": {
+        "SHARE_TARGET_INVALID": "Someone you chose has left the table. Check who shares it and try again.",
+        "ITEM_NOT_DRAFT": "This dish was already sent or removed.",
+        "SESSION_NOT_OPEN": "This table is no longer taking changes.",
+        "NOT_AT_TABLE": "You're no longer at this table.",
+        "RATE_LIMITED": "Too many changes at once. Wait a moment and try again.",
+        "FAILED": "Couldn't save. Check your connection and try again."
+      }
     }
   }
 }

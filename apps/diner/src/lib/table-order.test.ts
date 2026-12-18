@@ -7,6 +7,7 @@ const handle = (): TableOrderHandle => ({
   add: vi.fn(),
   edit: vi.fn(),
   remove: vi.fn(),
+  share: vi.fn(),
 });
 
 describe('TableOrderStore', () => {

@@ -1,4 +1,5 @@
 import {
+  type ItemShareInput,
   type SessionItemView,
   type SessionState,
   sessionItemRemovedResultSchema,
@@ -7,7 +8,8 @@ import {
 import { type OrderLineRequest, type PricedOrderLine } from '@radd/shared/ordering/order-line';
 
 import { draftProblem } from './dish-order';
-import { type DraftAnswer, type TableOrderHandle } from './table-order';
+import { shareProblem } from './share-draft';
+import { type DraftAnswer, type ShareAnswer, type TableOrderHandle } from './table-order';
 
 /**
  * The phone's draft-item calls (P4-T05.b, ADR-062, API §3) and the handle the dish sheet adds
@@ -77,20 +79,21 @@ async function problemCode(res: Response): Promise<string | null> {
   }
 }
 
-type Sent<T> = { ok: true; value: T } | { ok: false; answer: DraftAnswer & { ok: false } };
+type Sent<T, P> = { ok: true; value: T } | { ok: false; answer: { ok: false; problem: P } };
 
-async function send<T>(
+async function send<T, P extends string>(
   fetchImpl: FetchImpl,
   url: string,
   init: RequestInit,
   read: (json: unknown) => T | null,
-): Promise<Sent<T>> {
+  problemOf: (status: number, code: string | null) => P,
+): Promise<Sent<T, P | 'FAILED'>> {
   try {
     const res = await fetchImpl(url, { credentials: 'include', cache: 'no-store', ...init });
     if (!res.ok) {
       return {
         ok: false,
-        answer: { ok: false, problem: draftProblem(res.status, await problemCode(res)) },
+        answer: { ok: false, problem: problemOf(res.status, await problemCode(res)) },
       };
     }
     const value = read(await res.json());
@@ -141,6 +144,7 @@ export function draftHandle({
           body: JSON.stringify({ menuItemId: request.menuItemId, ...fields(request) }),
         },
         readItem,
+        draftProblem,
       );
       if (!sent.ok) return sent.answer;
       // Shown now, whether or not the table's event has come yet.
@@ -166,6 +170,7 @@ export function draftHandle({
           body: JSON.stringify(fields(request)),
         },
         readItem,
+        draftProblem,
       );
       if (!sent.ok) {
         shown.cancel();
@@ -188,12 +193,38 @@ export function draftHandle({
           const parsed = sessionItemRemovedResultSchema.safeParse(json);
           return parsed.success ? parsed.data : null;
         },
+        draftProblem,
       );
       if (!sent.ok) {
         shown.cancel();
         return sent.answer;
       }
       shown.confirm(sent.value.session.version);
+      return { ok: true };
+    },
+
+    async share(itemId, shares: ItemShareInput[]): Promise<ShareAnswer> {
+      const shown = optimistic((current) => {
+        const item = current.items.find((entry) => entry.id === itemId);
+        return item ? withItem(current, { ...item, shares }) : current;
+      });
+      const sent = await send(
+        fetchImpl,
+        `${items}/${encodeURIComponent(itemId)}/shares`,
+        {
+          method: 'PUT',
+          headers: { ...JSON_HEADERS, 'idempotency-key': newKey() },
+          body: JSON.stringify({ shares }),
+        },
+        readItem,
+        shareProblem,
+      );
+      shown.cancel();
+      if (!sent.ok) return sent.answer;
+      // The server's split (sorted and reduced) replaces the phone's guess.
+      optimistic((current) => withItem(current, sent.value.item)).confirm(
+        sent.value.session.version,
+      );
       return { ok: true };
     },
   };

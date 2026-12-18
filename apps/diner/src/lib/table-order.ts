@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-import { type SessionState } from '@radd/shared';
+import { type ItemShareInput, type SessionState } from '@radd/shared';
 import { type OrderLineRequest, type PricedOrderLine } from '@radd/shared/ordering/order-line';
 
 import { type DraftProblem } from './dish-order';
+import { type ShareProblem } from './share-draft';
 
 /**
  * The joined table's order, as the dish sheet reaches it (P4-T05.b). The sheet opens at the dish's
@@ -15,6 +16,9 @@ import { type DraftProblem } from './dish-order';
 
 /** A change the server answered, or why it did not take it. */
 export type DraftAnswer = { ok: true } | { ok: false; problem: DraftProblem };
+
+/** A split the server answered, or why it did not take it. */
+export type ShareAnswer = { ok: true } | { ok: false; problem: ShareProblem };
 
 export interface TableOrderHandle {
   /** The table as the phone shows it now (with its own changes still on their way). */
@@ -28,11 +32,16 @@ export interface TableOrderHandle {
   edit(itemId: string, request: OrderLineRequest, line: PricedOrderLine): Promise<DraftAnswer>;
   /** Takes one of one's own drafts off the order, at once, and back on a refusal. */
   remove(itemId: string): Promise<DraftAnswer>;
+  /**
+   * Sets who shares one of one's own drafts (P4-T06), at once, and back on a refusal; an empty
+   * list stops sharing it.
+   */
+  share(itemId: string, shares: ItemShareInput[]): Promise<ShareAnswer>;
 }
 
 /** What the table's page says after a change, for its live region ("Fattoush added"). */
 export interface DraftNotice {
-  kind: 'added' | 'saved' | 'removed';
+  kind: 'added' | 'saved' | 'removed' | 'shared' | 'unshared';
   /** The dish's name in the reader's language. */
   name: string;
   /** Counts the notices, so the same words twice are announced twice. */

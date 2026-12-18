@@ -261,6 +261,64 @@ describe('draftHandle', () => {
     await expect(handle.remove(mine.id)).resolves.toEqual({ ok: true });
     expect(store.getSnapshot().state?.items).toEqual([]);
   });
+
+  it('shows a split at once, sends it whole, and keeps the server’s split (P4-T06)', async () => {
+    const mine = item();
+    const read = state([mine]);
+    const store = setup(read);
+    const NOUR = uuidv7();
+    const split = [
+      { participantId: NOUR, weight: 1 },
+      { participantId: ME, weight: 1 },
+    ];
+    const stored = { ...mine, shares: [...split].reverse() };
+    let answer: (res: Response) => void = () => undefined;
+    const fetchImpl = vi.fn<typeof fetch>(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const handle = draftHandle({
+      apiUrl: API,
+      sessionId: read.session.id,
+      state: read,
+      optimistic: (apply) => store.optimistic(apply),
+      fetchImpl,
+      newKey: () => 'share-key',
+    });
+    const pending = handle.share(mine.id, split);
+    expect(store.getSnapshot().state?.items[0]?.shares).toEqual(split);
+    const [url, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(url).toBe(`${API}/v1/public/sessions/${read.session.id}/items/${mine.id}/shares`);
+    expect(init?.method).toBe('PUT');
+    expect(JSON.parse(init?.body as string)).toEqual({ shares: split });
+    expect(new Headers(init?.headers).get('idempotency-key')).toBe('share-key');
+    answer(Response.json({ session: { ...read.session, version: 8 }, item: stored }));
+    await expect(pending).resolves.toEqual({ ok: true });
+    expect(store.getSnapshot().state?.items).toEqual([stored]);
+  });
+
+  it('takes a refused split back and says why', async () => {
+    const mine = item({ shares: [] });
+    const read = state([mine]);
+    const store = setup(read);
+    const handle = draftHandle({
+      apiUrl: API,
+      sessionId: read.session.id,
+      state: read,
+      optimistic: (apply) => store.optimistic(apply),
+      fetchImpl: () =>
+        Promise.resolve(Response.json({ code: 'SHARE_TARGET_INVALID' }, { status: 409 })),
+    });
+    await expect(
+      handle.share(mine.id, [
+        { participantId: ME, weight: 1 },
+        { participantId: uuidv7(), weight: 1 },
+      ]),
+    ).resolves.toEqual({ ok: false, problem: 'SHARE_TARGET_INVALID' });
+    expect(store.getSnapshot().state?.items).toEqual([mine]);
+  });
 });
 
 describe('editedItem', () => {
