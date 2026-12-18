@@ -8,6 +8,7 @@ import { type UiLocale } from '@radd/shared/i18n';
 import { MenuMessage } from '@/components/menu-message';
 import { MenuView } from '@/components/menu-view';
 import { TableJoin } from '@/components/table-join';
+import { unorderableItemIds } from '@/lib/dish-order';
 import { menuAvailability } from '@/lib/menu-availability';
 import { getAvailability, getSnapshot, getTable, MenuRetryError } from '@/lib/menu-data.server';
 import { pickText } from '@/lib/preview';
@@ -64,13 +65,15 @@ export default async function TablePage({ params, searchParams }: Props) {
     const t = await getTranslations('menu.unavailable');
     return <MenuMessage title={t('title')} body={t('body')} testId="menu-unavailable" />;
   }
+  const live = menuAvailability(availability, loaded.snapshot);
+  const lbpRate = availability?.lbpRate ?? null;
   return (
     <MenuView
       snapshot={loaded.snapshot}
       locale={(await getLocale()) as UiLocale}
       openStatus={openStatus}
-      lbpRate={availability?.lbpRate ?? null}
-      availability={menuAvailability(availability, loaded.snapshot)}
+      lbpRate={lbpRate}
+      availability={live}
       path={`/t/${encodeURIComponent(qrToken)}`}
       category={c}
       query={q}
@@ -84,6 +87,14 @@ export default async function TablePage({ params, searchParams }: Props) {
           orderingMode={table.value.orderingMode}
           summary={table.value.session}
           apiUrl={loadPublicEnv('diner').NEXT_PUBLIC_API_URL}
+          order={{
+            slug: restaurant.slug,
+            currency: loaded.snapshot.restaurant.currency,
+            lbpRate,
+            defaultLocale: restaurant.defaultLocale,
+            unavailableItemIds: unorderableItemIds(loaded.snapshot, live),
+            unavailableOptionIds: [...live.soldOutOptionIds],
+          }}
         />
       }
     />

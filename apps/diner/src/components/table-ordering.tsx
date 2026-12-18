@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { type SubmitEvent, useEffect, useRef, useState } from 'react';
+import { type SubmitEvent, useEffect, useMemo, useRef, useState } from 'react';
 
 import { participantInitial, type SessionStateParticipant } from '@radd/shared';
 import { type UiLocale } from '@radd/shared/i18n';
@@ -17,8 +17,10 @@ import {
   SheetTitle,
 } from '@radd/ui';
 
-import { type TableJoinProps } from '@/components/table-join';
+import { MyDrafts } from '@/components/my-drafts';
+import { type TableJoinProps, type TableOrderInfo } from '@/components/table-join';
 import { TablePill } from '@/components/table-pill';
+import { draftHandle } from '@/lib/draft-items';
 import { menuFeed } from '@/lib/menu-feed';
 import { seatStore } from '@/lib/seat';
 import {
@@ -38,6 +40,7 @@ import {
   saveTicket,
   WAITING_POLL_MS,
 } from '@/lib/table-join';
+import { tableOrder } from '@/lib/table-order';
 import { useTableSession } from '@/lib/table-session';
 
 export interface TableOrderingProps extends TableJoinProps {
@@ -64,7 +67,7 @@ function firstPhase(qrToken: string, sessionId: string | undefined): JoinPhase {
  * brings the same person back (ADR-059).
  */
 export function TableOrdering(props: TableOrderingProps) {
-  const { qrToken, label, orderingMode, summary, apiUrl, openFirst } = props;
+  const { qrToken, label, orderingMode, summary, apiUrl, openFirst, order } = props;
   const t = useTranslations('table');
   const router = useRouter();
   const locale = useLocale() as UiLocale;
@@ -191,6 +194,7 @@ export function TableOrdering(props: TableOrderingProps) {
         sessionId={phase.sessionId}
         token={phase.token}
         label={label}
+        order={order}
         onEnded={() => {
           forgetTicket(qrToken);
           setPhase({ kind: 'out' });
@@ -397,12 +401,14 @@ function JoinedTable({
   sessionId,
   token,
   label,
+  order,
   onEnded,
 }: {
   apiUrl: string;
   sessionId: string;
   token: string;
   label: string;
+  order: TableOrderInfo;
   onEnded: () => void;
 }) {
   const t = useTranslations('table');
@@ -441,6 +447,23 @@ function JoinedTable({
   }, [ended]);
 
   const state = table.state;
+
+  // The dish sheet adds and changes this phone's lines through the table's live session.
+  const handle = useMemo(
+    () => draftHandle({ apiUrl, sessionId, state, optimistic: table.optimistic }),
+    [apiUrl, sessionId, state, table.optimistic],
+  );
+  const detachRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    detachRef.current = tableOrder.attach(handle);
+  }, [handle]);
+  useEffect(
+    () => () => {
+      detachRef.current?.();
+    },
+    [],
+  );
+
   const active = state?.participants.filter((person) => person.status === 'active') ?? [];
   const me = state?.participants.find((person) => person.id === state.me.participantId);
   const isHost = state !== null && state.session.hostParticipantId === state.me.participantId;
@@ -467,6 +490,7 @@ function JoinedTable({
           ))}
         </section>
       ) : null}
+      <MyDrafts handle={handle} order={order} />
     </div>
   );
 }

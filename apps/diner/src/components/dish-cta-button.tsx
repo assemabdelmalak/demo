@@ -15,7 +15,8 @@ import { seatStore, useSeat } from '@/lib/seat';
  *
  * - **join** ("Join table to order"): closes the sheet and asks the table page to open its join
  *   sheet (P4-T02.b);
- * - **add** ("Add to my order"): comes with adding dishes (P4-T05.b), so nothing shows yet;
+ * - **add** ("Add to my order"): `DishChoices` shows it with the quantity (P4-T05.b), so nothing
+ *   shows here;
  * - **ask** (the assistant, Phase 7) and **none**: nothing.
  *
  * `data-cta` names the button the diner gets, for tests. `inBar` puts the button inside the

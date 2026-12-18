@@ -26,6 +26,11 @@
       "types": "./dist/menu/selection.d.ts",
       "default": "./dist/menu/selection.js"
     },
+    "./ordering/order-line": {
+      "@radd/source": "./src/ordering/order-line.ts",
+      "types": "./dist/ordering/order-line.d.ts",
+      "default": "./dist/ordering/order-line.js"
+    },
     "./search": {
       "@radd/source": "./src/search/index.ts",
       "types": "./dist/search/index.d.ts",

@@ -168,6 +168,32 @@
       "hidden": "{count, plural, one {{n} dish is} other {{n} dishes are}} hidden because the restaurant says they contain or may contain what you excluded.",
       "everyChoiceAdds": "Every choice for this dish contains something you excluded.",
       "extrasAdd": "An optional extra contains something you excluded."
+    },
+    "order": {
+      "add": "Add to my order · {price}",
+      "save": "Save changes · {price}",
+      "adding": "Adding…",
+      "saving": "Saving…",
+      "quantity": "Quantity",
+      "less": "One less",
+      "more": "One more",
+      "leaveOut": "Leave out",
+      "without": "No {name}",
+      "note": "Note for the kitchen",
+      "noteHint": "Optional. {used} of {max} characters.",
+      "problem": {
+        "SESSION_NOT_OPEN": "This table isn't taking orders now. Ask a staff member for help.",
+        "ORDERING_DISABLED": "Ordering from the phone isn't on at this table. A staff member will take your order.",
+        "QTY_RANGE": "Choose between 1 and {max}.",
+        "NOTE_TOO_LONG": "Keep the note to {max} characters or fewer.",
+        "ITEM_UNAVAILABLE": "This dish or one of your choices is no longer available.",
+        "SCHEDULE_CLOSED": "This dish isn't served at this time.",
+        "OPTION_RULES": "Check your choices: some are missing or no longer available.",
+        "ITEM_NOT_DRAFT": "This line was already sent or removed, so it can no longer be changed.",
+        "RATE_LIMITED": "Too many changes. Wait a minute and try again.",
+        "NOT_AT_TABLE": "You're no longer at this table. Join again to order.",
+        "FAILED": "That didn't go through. Check your connection and try again."
+      }
     }
   },
   "offline": {
@@ -235,6 +261,22 @@
       "approve": "Let in",
       "deny": "Not now",
       "failed": "That didn't go through. Try again."
+    },
+    "drafts": {
+      "title": "My order",
+      "change": "Change",
+      "changeLabel": "Change {name}",
+      "remove": "Remove",
+      "removeLabel": "Remove {name}",
+      "quantity": "{count} ×",
+      "without": "No {name}",
+      "unavailable": "No longer available",
+      "unavailableHint": "Change or remove it before sending.",
+      "added": "{name} added to your order",
+      "saved": "{name} changed",
+      "removed": "{name} removed from your order",
+      "removeFailed": "Couldn't remove it. Try again.",
+      "gone": "This line was already sent or removed."
     }
   }
 }

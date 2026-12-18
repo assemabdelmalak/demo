@@ -81,6 +81,10 @@ export function useTableSession({ apiUrl, sessionId, token, onEvent }: TableSess
   const resyncRef = useRef<() => void>(() => undefined);
   const onEventRef = useRef(onEvent);
   const [store] = useState(() => new SessionStore());
+  // The same function for the life of the store, so a handle built on it stays the same.
+  const [optimistic] = useState(
+    () => (apply: (state: SessionState) => SessionState) => store.optimistic(apply),
+  );
   const snapshot: SessionStoreSnapshot = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
@@ -109,6 +113,6 @@ export function useTableSession({ apiUrl, sessionId, token, onEvent }: TableSess
     ...snapshot,
     status: socket.status,
     retry: socket.retry,
-    optimistic: (apply: (state: SessionState) => SessionState) => store.optimistic(apply),
+    optimistic,
   };
 }

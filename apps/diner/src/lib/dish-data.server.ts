@@ -2,6 +2,7 @@ import { type OrderingMode, type RestaurantTheme } from '@radd/shared';
 import { type UiLocale } from '@radd/shared/i18n';
 
 import { type DishDetail, dishDetail } from '@/lib/dish-detail';
+import { dishOrderMenu, type DishOrderData } from '@/lib/dish-order';
 import { dishState, type DishState, menuAvailability } from '@/lib/menu-availability';
 import {
   getAvailability,
@@ -28,6 +29,12 @@ export interface DishPageData {
   restaurantName: string;
   timeZone: string;
   theme: RestaurantTheme;
+  /**
+   * What adding this dish to one's order needs (P4-T05.b): the dish's part of the published
+   * menu, which the phone checks the line against before it asks (`validateOrderLine`), and what
+   * the kitchen switched off right now. Null when the dish is not listed on the menu.
+   */
+  order: DishOrderData | null;
 }
 
 /**
@@ -60,6 +67,7 @@ export async function loadDish(
   );
   if (!detail) return null;
   const state = dishState(dishId, availability);
+  const orderMenu = dishOrderMenu(loaded.snapshot, dishId);
   return {
     restaurantId: restaurant.id,
     detail,
@@ -70,5 +78,13 @@ export async function loadDish(
     restaurantName: pickText(restaurant.name, locale, restaurant.defaultLocale),
     timeZone: restaurant.timezone,
     theme: loaded.snapshot.restaurant.theme,
+    order: orderMenu
+      ? {
+          menu: orderMenu,
+          unavailableItemIds: availability.soldOutItemIds.has(dishId) ? [dishId] : [],
+          unavailableOptionIds: [...availability.soldOutOptionIds],
+          defaultLocale: restaurant.defaultLocale,
+        }
+      : null,
   };
 }

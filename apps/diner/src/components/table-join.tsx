@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { type ComponentType, useEffect, useState } from 'react';
 
 import { type OrderingMode, type PublicSessionSummary } from '@radd/shared';
+import { type Locale } from '@radd/shared/i18n';
+import { type CurrencyDisplay } from '@radd/shared/money';
 
 import { type TableOrderingProps } from '@/components/table-ordering';
 import { TablePill } from '@/components/table-pill';
@@ -19,6 +21,20 @@ export interface TableJoinProps {
   /** The table's live session as anyone with its code sees it; null when nobody joined. */
   summary: PublicSessionSummary | null;
   apiUrl: string;
+  /** What the phone's own order shows (P4-T05.b): prices, and what the kitchen switched off. */
+  order: TableOrderInfo;
+}
+
+export interface TableOrderInfo {
+  /** The restaurant's address name, for a draft's "Change" link to its dish. */
+  slug: string;
+  currency: CurrencyDisplay;
+  lbpRate: number | null;
+  defaultLocale: Locale;
+  /** Dishes that cannot be ordered now (switched off, run out or out of hours). */
+  unavailableItemIds: string[];
+  /** Options switched off now. */
+  unavailableOptionIds: string[];
 }
 
 /**

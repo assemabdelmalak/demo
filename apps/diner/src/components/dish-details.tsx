@@ -27,16 +27,19 @@ const PHOTO_SIZES = '(min-width: 28rem) 28rem, 100vw';
  * heading: the page's `h1`, or the sheet's announced title.
  *
  * The bottom button (`DishCtaButton`) is worked out on the phone, which knows whether the diner
- * sits at a table; the quantity, the note and "Add to my order" arrive with P4-T05.b (ADR-052).
+ * sits at a table; joined there, the sheet adds the dish to their order (P4-T05.b, ADR-052).
  */
 export async function DishDetails({
   data,
   locale,
   title,
+  editItemId = null,
 }: {
   data: DishPageData;
   locale: UiLocale;
   title: ReactNode;
+  /** One's own draft to change (`?item=` on the sheet's address, P4-T05.b). */
+  editItemId?: string | null;
 }) {
   const t = await getTranslations('menu');
   const { detail, state, orderingMode, disclosure, restaurantName, timeZone } = data;
@@ -160,6 +163,19 @@ export async function DishDetails({
           impactNotConfirmed: t('options.impactNotConfirmed'),
           rules: Object.fromEntries(detail.groups.map((group) => [group.id, ruleText(group.rule)])),
         }}
+        {...(data.order
+          ? {
+              order: {
+                data: data.order,
+                orderingMode,
+                dishState: state,
+                dishName: dish.name,
+                restaurantId: data.restaurantId,
+                apiUrl: publicEnv.NEXT_PUBLIC_API_URL,
+                editItemId,
+              },
+            }
+          : {})}
         action={
           <DishCtaButton
             orderingMode={orderingMode}
