@@ -6,6 +6,8 @@ import {
   joinTableResultSchema,
   moveSessionItemBodySchema,
   myParticipantSchema,
+  sendRoundBodySchema,
+  sendRoundResultSchema,
   sessionItemParamsSchema,
   sessionItemRemovedResultSchema,
   sessionItemResultSchema,
@@ -35,3 +37,5 @@ export class SessionItemParamsDto extends createZodDto(sessionItemParamsSchema) 
 export class SessionItemResultDto extends createZodDto(sessionItemResultSchema) {}
 export class SessionItemRemovedResultDto extends createZodDto(sessionItemRemovedResultSchema) {}
 export class SetItemSharesBodyDto extends createZodDto(setItemSharesBodySchema) {}
+export class SendRoundBodyDto extends createZodDto(sendRoundBodySchema) {}
+export class SendRoundResultDto extends createZodDto(sendRoundResultSchema) {}

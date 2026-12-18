@@ -42,6 +42,7 @@ import {
   realtimeRooms,
   type SessionItemView,
   type SessionParticipantResult,
+  type SessionRoundView,
   type SessionState,
   type SessionView,
   type UiLocale,
@@ -80,7 +81,9 @@ export type PendingEvent =
   | { kind: 'participant'; type: 'joined' | 'updated' | 'join_requested'; row: ParticipantRow }
   | { kind: 'left'; row: ParticipantRow; reason: ParticipantExitReason }
   | { kind: 'item'; item: SessionItemView }
-  | { kind: 'item_removed'; itemId: string };
+  | { kind: 'item_removed'; itemId: string }
+  /** A round was sent (P4-T08.a): to the table and staff, and the kitchen when it is accepted. */
+  | { kind: 'round'; round: SessionRoundView; items: SessionItemView[]; kitchen: boolean };
 
 /** What `inSession` hands its callback: the locked session and the caller's person in it. */
 export interface SessionScope {
@@ -575,6 +578,16 @@ export class SessionsService {
             aggregate,
             rooms: [sessionRoom, staffRoom],
             payload: { ...base, itemId: event.itemId },
+          };
+          break;
+        case 'round':
+          input = {
+            type: 'round.submitted',
+            aggregate,
+            rooms: event.kitchen
+              ? [sessionRoom, staffRoom, realtimeRooms.restaurantKitchen(session.restaurantId)]
+              : [sessionRoom, staffRoom],
+            payload: { ...base, round: event.round, items: event.items },
           };
           break;
       }

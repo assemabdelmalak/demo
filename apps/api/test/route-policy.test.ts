@@ -116,6 +116,10 @@ describe('route access policies (ADR-024)', () => {
       'PublicSessionItemsController.remove',
       'PublicSessionItemsController.share',
       'PublicSessionItemsController.update',
+      // Sending a round (ADR-063): the same token and device, the person still at the table, the
+      // lines checked and priced again by the server; only the host sends everyone's ready
+      // drafts, and never the drafts of someone who is not ready; one send a person in 10 s.
+      'PublicSessionRoundsController.send',
       // Joining a table (ADR-059): only with a genuine device cookie, five a device a minute; the
       // organisation comes from the table's code. Every session route needs the participant
       // token for that session together with the same device's cookie, and checks in the

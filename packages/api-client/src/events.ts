@@ -92,6 +92,20 @@ export interface SessionItemView {
   roundId: string | null;
   shares: { participantId: string; weight: number }[];
   flags: ('unavailable' | 'price_changed')[];
+  /** The total before a send re-priced the line, until it is confirmed (P4-T08.a); else null. */
+  priceChangedFromMinor: number | null;
+  /** Why staff did not accept the line; null unless it is `rejected`. */
+  rejectionReason: string | null;
+}
+
+/** A round as `sessionRoundViewSchema` in `@radd/shared` describes it. */
+export interface SessionRoundView {
+  id: string;
+  number: number;
+  status: 'pending_approval' | 'accepted' | 'partially_accepted' | 'rejected';
+  submittedAt: string;
+  decidedAt: string | null;
+  rejectionReason: string | null;
 }
 
 type ParticipantEvent<T extends string> = (
@@ -129,6 +143,13 @@ interface SessionEvents {
   /** A draft taken off the order. */
   'item.removed': (
     event: EventEnvelope<'item.removed', SessionEventBase & { itemId: string }>,
+  ) => void;
+  /** A round was sent (P4-T08.a): the round and its lines as they are now. */
+  'round.submitted': (
+    event: EventEnvelope<
+      'round.submitted',
+      SessionEventBase & { round: SessionRoundView; items: SessionItemView[] }
+    >,
   ) => void;
 }
 

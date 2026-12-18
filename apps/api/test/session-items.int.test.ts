@@ -351,6 +351,8 @@ describe.skipIf(!runtime.ready)('draft items at a table (P4-T05.a, ADR-062)', ()
       roundId: null,
       shares: [],
       flags: [],
+      priceChangedFromMinor: null,
+      rejectionReason: null,
     });
     expect(item.optionsSnapshot.map((o) => [o.name.en, o.priceDeltaMinor])).toEqual([
       ['Pomegranate', 50],

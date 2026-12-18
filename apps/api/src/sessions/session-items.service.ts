@@ -31,6 +31,7 @@ import {
   menuSnapshotSchema,
   normalizeShares,
   type OrderingMode,
+  type OrderLineContext,
   type OrderLineMenu,
   type OrderLineRequest,
   type PricedOrderLine,
@@ -300,27 +301,7 @@ export class SessionItemsService {
     session: SessionRow,
     request: OrderLineRequest,
   ): Promise<PricedOrderLine> {
-    const ordering = await findRestaurantOrdering(tx, session.restaurantId);
-    // A mode change applies to new sessions (ADR-065), but a restaurant that turned ordering off
-    // takes no more lines from a table that is still open.
-    const orderingMode: OrderingMode =
-      !ordering || ordering.orderingMode === 'browse_only' ? 'browse_only' : session.orderingMode;
-    const menu = ordering?.publishedMenuVersionId
-      ? await this.menu(tx, ordering.publishedMenuVersionId)
-      : EMPTY_MENU;
-    const off = await listSwitchedOffMenuIds(tx, session.restaurantId);
-    const result = validateOrderLine(
-      {
-        sessionStatus: session.status,
-        orderingMode,
-        actor: 'diner',
-        menu,
-        unavailableItemIds: new Set(off.itemIds),
-        unavailableOptionIds: new Set(off.optionIds),
-        at: new Date(),
-      },
-      request,
-    );
+    const result = validateOrderLine(await this.lineContext(tx, session), request);
     if (!result.ok) {
       throw new DomainError(result.code, {
         extensions:
@@ -330,6 +311,32 @@ export class SessionItemsService {
       });
     }
     return result.line;
+  }
+
+  /**
+   * What the order-line rule checks a diner's line against now: the session's mode (or
+   * `browse_only` once the restaurant turned ordering off), the current published menu and the
+   * live 86 sets. A send checks every line against one context (P4-T08.a).
+   */
+  async lineContext(tx: DbTransaction, session: SessionRow): Promise<OrderLineContext> {
+    const ordering = await findRestaurantOrdering(tx, session.restaurantId);
+    // A mode change applies to new sessions (ADR-065), but a restaurant that turned ordering off
+    // takes no more lines from a table that is still open.
+    const orderingMode: OrderingMode =
+      !ordering || ordering.orderingMode === 'browse_only' ? 'browse_only' : session.orderingMode;
+    const menu = ordering?.publishedMenuVersionId
+      ? await this.menu(tx, ordering.publishedMenuVersionId)
+      : EMPTY_MENU;
+    const off = await listSwitchedOffMenuIds(tx, session.restaurantId);
+    return {
+      sessionStatus: session.status,
+      orderingMode,
+      actor: 'diner',
+      menu,
+      unavailableItemIds: new Set(off.itemIds),
+      unavailableOptionIds: new Set(off.optionIds),
+      at: new Date(),
+    };
   }
 
   /** A published version, parsed once per process. */

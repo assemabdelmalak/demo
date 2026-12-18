@@ -725,6 +725,10 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'PUT /v1/public/sessions/:sid/items/:itemId/shares', method: 'PUT', url: () => `/v1/public/sessions/${uuidv7()}/items/${uuidv7()}/shares`,
           body: () => ({ shares: [] }),
           expected: [401, 401, 401, 401, 401, 401, 401] },
+        // Sending a round (ADR-063) needs the same token.
+        { name: 'POST /v1/public/sessions/:sid/rounds', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/rounds`,
+          body: () => ({ mode: 'mine' }),
+          expected: [401, 401, 401, 401, 401, 401, 401] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },
         { name: 'GET /v1/health/live', method: 'GET', url: () => '/v1/health/live',
