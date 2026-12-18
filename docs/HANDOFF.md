@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| P4 | Table sessions and group ordering | ⬜ |
+| **P4** | **Table sessions and group ordering** | **🟨 plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); nothing built yet, next P4-T02.a** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -151,20 +151,34 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 
 ## 3. Next up (in this order, one per session)
 
-Use the universal prompt in §0; Phase 3 tasks have no per-task prompt file. Details for each task
-are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
+Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
+are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
+
+1. **P4-T02.a Join flow: the API.** Create `phase/04-table-sessions` from
+   `origin/master` first and push it; details in `docs/plans/phase-04-plan.md` (the task list,
+   then ADR-059). Read the notes under "Earlier items and notes" below first.
+2. Then, one per session, in the plan's order: P4-T03.a → P4-T03.b → P4-T04 → P4-T02.b →
+   P4-T05.a → P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b → P4-T09.a → P4-T09.b → P4-T10 →
+   P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review of Phase 4 → docs pass, acceptance audit
+   and Phase 4 PR (Demo checkpoint P4).
+
+**Owner, 2026-12-18:** approved the Phase 4 plan with all six defaults. So Phase 4 is built first
+on the current design, using only the shared components and tokens, and the design overhaul gets
+its own plan once the owner describes it.
+
+**Earlier items and notes:**
 
 1. ~~**Owner: review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6)**~~
    (Phase 3, Demo checkpoint P3): merged into `master` on 2026-12-17 with the owner's approval.
-2. **Owner: decide when the design overhaul happens.** Not a session task. At the Phase 3 merge
-   (2026-12-17) the owner said the whole UI, theme, fonts and design need an overhaul. Nothing
-   about it is decided yet: its scope, and whether it comes before or after Phase 4, are open for
-   the owner (§11). Until the owner decides, a session does no design work and does not start the
-   Phase 4 plan; it says so and stops.
-3. **Phase 4 plan** (once the owner has decided item 2 and says go): plan mode first (CLAUDE §2.2), the plan in
-   `docs/plans/phase-04-plan.md` in its own pull request to `master`, like PR #5; no building
-   until the owner approves it. Then `phase/04-table-sessions` from `origin/master`.
-   The notes below are from Phase 3 for any later work on the diner.
+2. **Owner: decide when the design overhaul happens.** At the Phase 3 merge (2026-12-17) the
+   owner said the whole UI, theme, fonts and design need an overhaul. Later that day the owner
+   asked for the Phase 4 plan ("Start the Phase 4 plan"); the plan's open question 1 now carries
+   the overhaul's timing. Its scope is still open (§11). No session does design work until the
+   owner describes it.
+3. ~~**Phase 4 plan**~~: written 2026-12-17 in `docs/plans/phase-04-plan.md`, approved and merged
+   2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults).
+   The notes below are from Phase 3 for any later work on the diner (the Phase 4 plan's "Carried
+   in" list repeats the ones Phase 4 needs).
    Notes from the security review of Phase 3 (`docs/SECURITY_REVIEW_P3.md`):
    - The API now limits new diner devices to `DINER_NEW_DEVICES_PER_MINUTE` (default 30) per
      address a minute. Any local run of the browser tests or Lighthouse must start the API with
@@ -204,9 +218,6 @@ are in `docs/plans/phase-03-plan.md` (approved 2026-12-12).
 
 Later phases, task by task (titles from `IMPLEMENTATION_PLAN.md`; each phase starts with its own plan):
 
-- **P4** device identity · join flow · realtime gateway · session state · draft items · shared
-  items · table bar · rounds · staff live floor · kitchen display · waiter calls · lifecycle ·
-  staff-entry mode · group-ordering E2E suite.
 - **P5** billing engine · bill API and diner tab · staff bill and payments · close and receipts ·
   daily report.
 - **P6** `packages/ai` foundation · import pipeline · import wizard · translation · allergen
@@ -247,7 +258,8 @@ demo checkpoint (CLAUDE §2.5).
 - **Right now:** Phase 3 is merged into `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6), 2026-12-17), so `master` is the
   current copy of this file. `phase/03-diner-menu` is finished: do not push to it. The next
   branch (Phase 4, or the design overhaul if the owner puts it first) starts from
-  `origin/master`.
+  `origin/master`. The Phase 4 plan is merged ([PR #9](https://github.com/assemabdelmalak/demo/pull/9)); P4-T02.a creates
+  `phase/04-table-sessions` from `origin/master`.
 
 ## 5. Start of every session (2 minutes)
 
@@ -1071,10 +1083,12 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
+- ~~**Approve the Phase 4 plan**~~: approved 2026-12-18 with all six defaults ([PR #9](https://github.com/assemabdelmalak/demo/pull/9)).
+
 - **Design overhaul (said at the Phase 3 merge, 2026-12-17):** you noted that the whole UI,
-  theme, fonts and design need an overhaul. Still open for you: what it covers, and whether it
-  comes before or after Phase 4. No session starts design work or the Phase 4 plan until you
-  decide.
+  theme, fonts and design need an overhaul. Its timing is settled: Phase 4 first on the current
+  design, then the overhaul as its own short phase (Phase 4 plan, question 1, 2026-12-18). Still open for
+  you: what it covers. No session starts design work until you describe it.
 
 - ~~**Review and merge PR #6**~~ (Phase 3, Demo checkpoint P3): merged 2026-12-17.
 
@@ -1131,6 +1145,19 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-17 — Phase 4 plan · branch `claude/p4-plan`
+- **Result:** `docs/plans/phase-04-plan.md` written in plan mode from the specs and `master`
+  (`27aff9f`), in the Phase 3 plan's format: seven design decisions (ADR-059 to ADR-065, written
+  into DECISIONS by the tasks that build them), 18 build sub-tasks plus the security review and
+  the docs pass (20 sessions), the carried notes from Phases 2 and 3, six open questions with
+  defaults. P4-T01 (device identity) was built in P3-T01.a; its one leftover goes to P4-T02.a.
+  [PR #9](https://github.com/assemabdelmalak/demo/pull/9); the owner approved it with all six defaults on 2026-12-18 ("Go ahead plan
+  approved") and it was merged into `master`. PR #7 was merged separately first; this branch took
+  `master` in (identical text) and Vite 8.3.7 (PR #8) for the audit check.
+- **Owner:** asked for the plan on 2026-12-17 ("Start the Phase 4 plan") while the design
+  overhaul's timing was open; the plan's question 1 carries it.
+- **Tests:** none run (docs only); CI on the pull request.
 
 ### 2026-12-17 — Phase 3 merged; design overhaul noted · branch `claude/p3-merged-design-note`
 - **Result:** [PR #6](https://github.com/assemabdelmalak/demo/pull/6) squash-merged into `master` (`27aff9f`) on the owner's approval,
