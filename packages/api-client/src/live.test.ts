@@ -133,6 +133,10 @@ describe('versionStep and sessionVersionOf', () => {
     expect(versionStep(4, 4)).toBe('stale');
     expect(versionStep(4, 2)).toBe('stale');
     expect(versionStep(4, 6)).toBe('gap');
+    // A change's second event, with the version its first one gave (P4-T04).
+    expect(versionStep(4, 4, true)).toBe('apply');
+    expect(versionStep(4, 3, true)).toBe('stale');
+    expect(versionStep(4, 5, true)).toBe('apply');
   });
 
   it('reads the session and version of a session event only', () => {
@@ -176,6 +180,26 @@ describe('SessionFeed', () => {
     expect(applied).toEqual([4, 5]);
     expect(live.version).toBe(5);
     expect(reread).not.toHaveBeenCalled();
+  });
+
+  it('applies every event of one change, but none of a version a re-read covered', async () => {
+    const { live, applied, types } = feed(3);
+    // One change, two events with the same version (a join that makes someone host).
+    live.receive('participant.joined', event(4, SID, 'participant.joined'));
+    live.receive('session.updated', event(4, SID, 'session.updated'));
+    expect(types).toEqual(['participant.joined', 'session.updated']);
+    expect(applied).toEqual([4, 4]);
+
+    // A re-read at version 5 covers every event of 5, even ones that arrive after it.
+    await live.resync();
+    const again = feed(5);
+    again.live.receive('session.updated', event(5, SID, 'session.updated'));
+    expect(again.applied).toEqual([]);
+    await again.live.resync();
+    again.live.receive('session.updated', event(5, SID, 'session.updated'));
+    again.live.receive('participant.updated', event(6));
+    again.live.receive('session.updated', event(6, SID, 'session.updated'));
+    expect(again.applied).toEqual([6, 6]);
   });
 
   it('drops other sessions’ events and passes events without a version straight through', () => {

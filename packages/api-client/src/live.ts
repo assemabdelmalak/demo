@@ -64,7 +64,14 @@ const CLIENT_DISCONNECT = 'io client disconnect';
 /** Where an event stands against the version a client holds. */
 export type VersionStep = 'apply' | 'stale' | 'gap';
 
-export function versionStep(held: number, incoming: number): VersionStep {
+/**
+ * One change can send several events, all with the version after it (a join that makes someone
+ * host sends `participant.joined` and `session.updated`, P4-T04). So an event of the version held
+ * applies too while that version's batch is open: the client reached it by applying an event of
+ * it, not by a re-read, which already covers every event of the version it read.
+ */
+export function versionStep(held: number, incoming: number, batchOpen = false): VersionStep {
+  if (incoming === held && batchOpen) return 'apply';
   if (incoming <= held) return 'stale';
   return incoming === held + 1 ? 'apply' : 'gap';
 }
@@ -146,6 +153,8 @@ type FeedState = 'live' | 'rereading' | 'waiting' | 'ended';
  */
 export class SessionFeed {
   private held: number;
+  /** `held` came from applying an event, so more events of that version may follow. */
+  private batchOpen = false;
   private state: FeedState = 'live';
   private queue: QueuedEvent[] = [];
   private running: Promise<void> | undefined;
@@ -240,7 +249,11 @@ export class SessionFeed {
     }
     this.failures = 0;
     // A re-read never takes the phone back to an older version than events already gave it.
-    this.held = Math.max(this.held, read);
+    if (read >= this.held) {
+      this.held = read;
+      // The read covers every event of its version.
+      this.batchOpen = false;
+    }
     this.state = 'live';
     this.drain();
     // `drain` may have found another gap and started a re-read.
@@ -248,11 +261,12 @@ export class SessionFeed {
   }
 
   private step(event: QueuedEvent): void {
-    switch (versionStep(this.held, event.version)) {
+    switch (versionStep(this.held, event.version, this.batchOpen)) {
       case 'stale':
         return;
       case 'apply':
         this.held = event.version;
+        this.batchOpen = true;
         this.options.onEvent(event.type, event.envelope);
         return;
       case 'gap':
@@ -506,7 +520,8 @@ export function openStaffChannel(socket: StaffSocket, options: StaffChannelOptio
       const held = versions.get(named.sessionId);
       versions.set(named.sessionId, Math.max(held ?? 0, named.version));
       if (held !== undefined) {
-        const step = versionStep(held, named.version);
+        // Staff versions come only from events, so one equal to the last is the same change's.
+        const step = versionStep(held, named.version, true);
         if (step === 'stale') return;
         if (step === 'gap') void resync();
       }
