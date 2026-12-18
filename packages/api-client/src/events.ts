@@ -13,12 +13,8 @@ export interface EventEnvelope<TType extends string = string, TPayload = Record<
   payload: TPayload;
 }
 
-/**
- * Server → client events per namespace. `/diner` carries the restaurant's public room since
- * P3-T09 (ADR-053); P4-T03 adds the session events and the `/staff` namespace's. Payloads are
- * described by `REALTIME_EVENT_PAYLOADS` in `@radd/shared`.
- */
-export interface DinerServerEvents {
+/** The public room's events (P3-T09, ADR-053). */
+interface PublicEvents {
   'menu.availability_changed': (
     event: EventEnvelope<
       'menu.availability_changed',
@@ -33,9 +29,81 @@ export interface DinerServerEvents {
     >,
   ) => void;
 }
-/* eslint-disable @typescript-eslint/no-generated-empty-object-type -- empty until P4-T03 adds events */
-export type DinerClientEvents = Record<never, never>;
-export type StaffServerEvents = Record<never, (event: EventEnvelope) => void>;
+
+/**
+ * What every session event carries (GROUP_ORDERING §9): apply `sessionVersion` = last + 1, ignore
+ * older ones, and re-read `GET …/state` on a gap.
+ */
+export interface SessionEventBase {
+  sessionId: string;
+  sessionVersion: number;
+  at: string;
+}
+
+/** A person at the table, as `participantViewSchema` in `@radd/shared` describes them. */
+export interface ParticipantView {
+  id: string;
+  displayName: string;
+  color: string;
+  emoji: string | null;
+  role: 'host' | 'guest';
+  status: 'active' | 'left' | 'removed' | 'pending_approval';
+  isReady: boolean;
+  locale: string;
+  joinedAt: string;
+  addedByStaff: boolean;
+}
+
+type ParticipantEvent<T extends string> = (
+  event: EventEnvelope<T, SessionEventBase & { participant: ParticipantView }>,
+) => void;
+
+/** The session room's events (ADR-059, ADR-060), heard by the table and by the floor. */
+interface SessionEvents {
+  'session.updated': (
+    event: EventEnvelope<
+      'session.updated',
+      SessionEventBase & {
+        status: 'open' | 'bill_requested' | 'closed' | 'abandoned';
+        isLocked: boolean;
+        hostParticipantId: string | null;
+      }
+    >,
+  ) => void;
+  'participant.joined': ParticipantEvent<'participant.joined'>;
+  'participant.updated': ParticipantEvent<'participant.updated'>;
+  'participant.join_requested': ParticipantEvent<'participant.join_requested'>;
+  'participant.left': (
+    event: EventEnvelope<
+      'participant.left',
+      SessionEventBase & {
+        participant: ParticipantView;
+        reason: 'left' | 'removed' | 'denied' | 'timed_out';
+      }
+    >,
+  ) => void;
+}
+
+/**
+ * Server → client events per namespace; payloads are described by `REALTIME_EVENT_PAYLOADS` in
+ * `@radd/shared`. A phone with only `{ restaurantId }` hears the public events; with its
+ * participant token, its table's session events too (ADR-060).
+ */
+export type DinerServerEvents = PublicEvents & SessionEvents;
+
+/** A participant's phone may say it is still there, every 25 s; nothing else is listened to. */
+export interface DinerClientEvents {
+  'presence.ping': () => void;
+}
+
+/** The floor's staff room: every table's session events, and tables opening. */
+export type StaffServerEvents = SessionEvents & {
+  'session.opened': (
+    event: EventEnvelope<'session.opened', SessionEventBase & { tableId: string }>,
+  ) => void;
+  'restaurant.settings_changed': PublicEvents['restaurant.settings_changed'];
+};
+/* eslint-disable @typescript-eslint/no-generated-empty-object-type -- the console sends nothing */
 export type StaffClientEvents = Record<never, never>;
 /* eslint-enable @typescript-eslint/no-generated-empty-object-type */
 
