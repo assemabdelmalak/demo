@@ -58,7 +58,7 @@ The console sends `x-radd-locale: en|ar` on API and auth requests. The API uses 
 | ✅ `GET /restaurants/{id}/availability` | `{ version, unavailableItemIds, unavailableOptionIds, closedCategoryIds, closedItemIds, lbpRate, at }` | P2-T09, ADR-042. `Cache-Control: public, max-age=10`. Only dishes and options of the published `version`, in menu order; closed categories and dishes from their schedules now, in the restaurant's timezone. `404 NOT_FOUND` (`no-store`) when the restaurant is not live. Deviation: `version` and `closedItemIds` added. |
 | ✅ `POST /tables/{qrToken}/join` | Body `{ displayName, locale, emoji? }` → `{ session, participant, token, pendingUntil }` | P4-T02.a, ADR-059. Needs `rm_dev` (`401 DEVICE_REQUIRED`); no `Idempotency-Key` (the same phone joining again changes nothing). Opens the session if none is live (one per table, E1). `201` new person, `200` this phone's person again, `202` `pending_approval` on a locked table (turned away after 120 s with no answer). `409 ORDERING_DISABLED` in `browse_only` (waiter calls go through `/tables/{qrToken}/waiter-calls`), `409 SESSION_FULL` at 20 people in or waiting. Sets `rm_pt`. `no-store`. |
 | `POST /tables/{qrToken}/waiter-calls` | Waiter call without joining | Rate-limited per device |
-| `GET /sessions/{sid}/state` | Full session state (see §6) | Participant auth |
+| ✅ `GET /sessions/{sid}/state` | Full session state (see §6) | P4-T04, ADR-061. Active only (`403 PARTICIPANT_NOT_ACTIVE`, `410 SESSION_CLOSED`); one version (session row read `FOR SHARE`). `no-store`. |
 | ✅ `GET /sessions/{sid}/participants/me` | `{ session, participant, pendingUntil }`, whatever this phone's status | P4-T02.a |
 | ✅ `PATCH /sessions/{sid}/participants/me` | `{ displayName?, emoji?, isReady?, locale? }` → `{ session, participant, pendingUntil }` | P4-T02.a. Active only. |
 | `POST /sessions/{sid}/participants/me/leave` | Leave | |
@@ -273,6 +273,8 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
   "billSummary": { "totalMinor","paidMinor","dueMinor","currency" }
 }
 ```
+
+✅ P4-T04, ADR-061 (`sessionStateSchema`). `participants` lists everyone but people removed or turned away, in joining order; `online` is a ping in the last 60 s. `items` leaves out removed lines, ordered by ID. `billSummary` is `null` until Phase 5, and `flags` is empty until lines are checked against the live menu (P4-T05.b, P4-T08.a).
 
 ## 7. Socket.IO
 

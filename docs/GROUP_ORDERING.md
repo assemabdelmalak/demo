@@ -338,6 +338,8 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 - If it is lower or equal, ignore it.
 - If it is greater than `localVersion + 1`, refetch `GET /sessions/{sid}/state`.
 - On every reconnect, refetch state.
+- One change can send several events with the same version (a newcomer who becomes host sends `participant.joined` and `session.updated`): apply each of them (ADR-061).
+- `round.submitted` and `round.decided` carry the round and its lines whole (`{ round, items }`) rather than item IDs and decisions, so the phone needs no read after a send (ADR-061).
 
 ---
 
