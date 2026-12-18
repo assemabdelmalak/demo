@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a and P4-T05.b done, next P4-T06** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b and P4-T06 done, next P4-T07** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -75,6 +75,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T04.b Ordering off by default (the owner, 2026-12-18) | ✅ CI green ([CI 402](https://github.com/assemabdelmalak/demo/actions/runs/50373554222), [Docker 350](https://github.com/assemabdelmalak/demo/actions/runs/50373554174), [Lighthouse 126](https://github.com/assemabdelmalak/demo/actions/runs/50373527811)) | Done 2026-12-18, see §12; ADR-066; migration `0017` (column defaults only) |
 | P4-T05.a Draft items: the API | ✅ CI green ([CI 405](https://github.com/assemabdelmalak/demo/actions/runs/50380398506), [Docker 353](https://github.com/assemabdelmalak/demo/actions/runs/50380398503), [Lighthouse 128](https://github.com/assemabdelmalak/demo/actions/runs/50380398575)) | Done 2026-12-18, see §12; ADR-062; migration `0018` (names and station kept on lines) |
 | P4-T05.b Draft items: the phone | ✅ CI green ([CI 409](https://github.com/assemabdelmalak/demo/actions/runs/50386627410), [Docker 357](https://github.com/assemabdelmalak/demo/actions/runs/50386627435), [Lighthouse 131](https://github.com/assemabdelmalak/demo/actions/runs/50386627486)) | Done 2026-12-18, see §12; ADR-062 (P4-T05.b section); no migration, no new dependency |
+| P4-T06 Shared items | ✅ CI green ([CI 413](https://github.com/assemabdelmalak/demo/actions/runs/50397651167), [Docker 361](https://github.com/assemabdelmalak/demo/actions/runs/50397651577), [Lighthouse 133](https://github.com/assemabdelmalak/demo/actions/runs/50397651245)) | Done 2026-12-18, see §12; ADR-062 (P4-T06 section); no migration, no new dependency |
 
 ### Phase 3 tasks
 
@@ -171,11 +172,11 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T06 Shared items.** Details in `docs/plans/phase-04-plan.md` (P4-T06, ADR-062 in
-   `docs/DECISIONS.md`). Read "Notes from P4-T05.b" and "Notes from P4-T05.a" under "Earlier
-   items and notes" below first.
+1. **P4-T07 Table bar and Table sheet.** Details in `docs/plans/phase-04-plan.md` (P4-T07,
+   GROUP_ORDERING §11, UX §6.5). Read "Notes from P4-T06", "Notes from P4-T05.b" and "Notes
+   from P4-T02.b" under "Earlier items and notes" below first.
 2. Then, one per session, in the plan's order:
-   P4-T07 → P4-T08.a → P4-T08.b →
+   P4-T08.a → P4-T08.b →
    **P4-T08.c Group ordering off: each phone orders on its own** (the owner, 2026-12-18; see
    below) → P4-T09.a → P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
    of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
@@ -207,6 +208,26 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T06 (shared items, ADR-062) for the next tasks:**
+   - **P4-T07 (Table sheet):** "My order" now has **Share** on each own line (the sheet is
+     `apps/diner/src/components/share-sheet.tsx`, its rules `apps/diner/src/lib/share-draft.ts`)
+     and a second temporary list, **Shared with you** (`shared-with-me`, other people's drafts
+     this person shares, read only). Move both into the Table sheet: the Mine tab keeps the
+     Share button and the shared badge (`draft-shared`); the Table tab shows a shared line under
+     each sharer with their part (`partOfLine` / `shareFraction` in `@radd/shared`). Keep the
+     test IDs or update `e2e/diner.share.spec.ts`. The money of each part is Phase 5's: the
+     running total in the bar may count a shared line by its fraction, but only with the
+     billing engine's exact allocation (`packages/shared/billing`, P5-T01), so until then show
+     the owner's full lines and say the total is before sharing, or leave shared lines out of it.
+   - **P4-T08.a (send):** a shared line is sent with its owner's drafts; the sharers' own
+     "ready" does not matter for it (GO §5.3 sends drafts by owner).
+   - **P4-T08.c (group ordering off):** hide **Share** and refuse `PUT …/shares` when the table
+     orders "each phone on its own" (nothing checks the flag yet).
+   - **P4-T09.b / P4-T10 (staff):** staff may change a split at any time before payment (GO §6);
+     the query `replaceItemShares` and `normalizeShares` are ready for a staff route.
+   - **P4-T12 (leave and remove):** a person who leaves stays on the splits they were in (their
+     share stays theirs, E3); the share route only refuses adding someone who is no longer active.
 
 0. **Notes from P4-T05.b (draft items, the phone, ADR-062) for the next tasks:**
    - **Every phone task at a table:** the joined table's session is shared with the dish sheet
@@ -679,6 +700,16 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T06:**
+  - Someone who leaves the table stays on the splits they were in until the owner saves the
+    split again: the sheet lists only people at the table now and starts without the leaver, so
+    a save drops them, and the server refuses a split that names them (`SHARE_TARGET_INVALID`).
+    P4-T12 (leave and remove) decides whether a leaver's share moves to the owner by itself.
+  - The phone shows each person's part as a fraction only; no per-part amount until the billing
+    engine (Phase 5) allocates shared lines exactly.
+  - With group ordering off a table can still share lines until P4-T08.c.
+  - Browser tests ran only in CI (no Playwright browser in the container).
 
 - **New in P4-T05.b:**
   - "No longer available" is worked out on the phone from the page's sold-out sets, which the
@@ -1405,6 +1436,28 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-18 — P4-T06 shared items · branch `claude/p4-t06-shared-items`
+- **Result:** ADR-062 (P4-T06 section). The owner of a draft can share it with others at the
+  table: `PUT /v1/public/sessions/{sid}/items/{itemId}/shares` (API §3) sets the whole split,
+  equal or in custom portions (whole weights 1 to 20); the owner is always in, every sharer must
+  be active at the table, only the owner changes it (a sharer cannot leave a share), only while a
+  draft and the table open; an empty list stops sharing. Each change bumps the version once,
+  sends `item.upserted` with the split and is audited. Two new error codes
+  (`SHARE_OWNER_REQUIRED`, `SHARE_TARGET_INVALID`). On the phone, **Share** on each own line
+  opens **Share with…** (people, custom portions, each part previewed, Stop sharing); a shared
+  line shows the sharers' colours and "Shared · your part ⅓"; lines others share with the
+  person show under **Shared with you**. Messages in en and ar. OpenAPI regenerated. No
+  migration, no new dependency.
+- **Tests:** unit 2177 (+51: shared 1164 with `shares.test.ts` 31; diner 273 with
+  `share-draft.test.ts` 19 and 2 in `draft-items.test.ts`; api 151). Integration, local: api 330
+  (+6, `session-item-shares.int.test.ts`; one new row in the authorization matrix), db 98, worker
+  37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 192
+  passed (+2: the new `diner.share.spec.ts`, three phones, en and ar). [CI 413](https://github.com/assemabdelmalak/demo/actions/runs/50397651167), [Docker 361](https://github.com/assemabdelmalak/demo/actions/runs/50397651577), [Lighthouse 133](https://github.com/assemabdelmalak/demo/actions/runs/50397651245).
+- **Deviations:** fractions only, no money per part (Phase 5's billing engine); staff changes
+  to a split come with the staff screens; "Shared with you" is a temporary list until P4-T07;
+  group ordering off does not hide sharing yet (P4-T08.c).
+- **Owner:** nothing new to decide.
 
 ### 2026-12-18 — P4-T05.b draft items, the phone · branch `claude/p4-t05b-draft-phone`
 - **Result:** ADR-062 (P4-T05.b section). At a joined table where diners order, the dish sheet
