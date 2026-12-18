@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b and P4-T04.b done, next P4-T05.a** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b and P4-T05.a done, next P4-T05.b** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -73,6 +73,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T04 The session state route and the diner's session store | ✅ CI green ([CI 392](https://github.com/assemabdelmalak/demo/actions/runs/50355541933), [Docker 340](https://github.com/assemabdelmalak/demo/actions/runs/50355541937), [Lighthouse 122](https://github.com/assemabdelmalak/demo/actions/runs/50355541792)) | Done 2026-12-18, see §12; ADR-061; no migration; `useTableSession` mounted by P4-T02.b |
 | P4-T02.b The join flow: the phone's screens | ✅ CI green ([CI 398](https://github.com/assemabdelmalak/demo/actions/runs/50365621636), [Docker 346](https://github.com/assemabdelmalak/demo/actions/runs/50365621584), [Lighthouse 125](https://github.com/assemabdelmalak/demo/actions/runs/50365621528)) | Done 2026-12-18, see §12; ADR-059 (P4-T02.b section); no migration, no new dependency |
 | P4-T04.b Ordering off by default (the owner, 2026-12-18) | ✅ CI green ([CI 402](https://github.com/assemabdelmalak/demo/actions/runs/50373554222), [Docker 350](https://github.com/assemabdelmalak/demo/actions/runs/50373554174), [Lighthouse 126](https://github.com/assemabdelmalak/demo/actions/runs/50373527811)) | Done 2026-12-18, see §12; ADR-066; migration `0017` (column defaults only) |
+| P4-T05.a Draft items: the API | ✅ CI green ([CI 405](https://github.com/assemabdelmalak/demo/actions/runs/50380398506), [Docker 353](https://github.com/assemabdelmalak/demo/actions/runs/50380398503), [Lighthouse 128](https://github.com/assemabdelmalak/demo/actions/runs/50380398575)) | Done 2026-12-18, see §12; ADR-062; migration `0018` (names and station kept on lines) |
 
 ### Phase 3 tasks
 
@@ -169,11 +170,11 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T05.a Draft items: the API.** Details in `docs/plans/phase-04-plan.md` (P4-T05, then
-   ADR-062). Its migration is **`0018`**, not `0016` as the plan says. Read the notes under
-   "Earlier items and notes" below first.
+1. **P4-T05.b Draft items: the phone.** Details in `docs/plans/phase-04-plan.md` (P4-T05 .b,
+   ADR-062 in `docs/DECISIONS.md`). Read "Notes from P4-T05.a" and "Notes from P4-T02.b" under
+   "Earlier items and notes" below first. No migration is expected.
 2. Then, one per session, in the plan's order:
-   P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b →
+   P4-T06 → P4-T07 → P4-T08.a → P4-T08.b →
    **P4-T08.c Group ordering off: each phone orders on its own** (the owner, 2026-12-18; see
    below) → P4-T09.a → P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
    of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
@@ -205,6 +206,33 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T05.a (draft items, the API, ADR-062) for the next tasks:**
+   - **P4-T05.b (the phone):** the routes are `POST/PATCH/DELETE /v1/public/sessions/{sid}/items[/{itemId}]`
+     and `POST …/{itemId}/move` (API §3), each with an `Idempotency-Key`; keep the same key for a
+     retry of the same add, since the line remembers it (E12). Answers carry `{ session, item }`
+     (remove: `{ session, itemId }`): pass `session.version` to the store's `confirm()`. The
+     events `item.upserted` and `item.removed` already have reducers (`session-state.ts`) and
+     typed client events. Run `validateOrderLine` (`@radd/shared`, `ordering/`) on the phone
+     before asking, with the menu the phone already has; it needs `OrderLineMenu` (the
+     published snapshot fits) and the live 86 sets. `OPTION_RULES` answers carry `issues[]` with
+     the same codes as `validateOptionSelection` plus `unknown_ingredient`,
+     `ingredient_not_removable` and `duplicate_ingredient`. Mind the diner's 180 KB budget: import
+     the rule from a small module (a `./ordering` subpath export may help) or load it with
+     `import()`.
+   - **P4-T05.b, "No longer available" flag:** line `flags` are still always empty. The plan puts
+     the flag on a draft after an 86 in P4-T05.b: it can be worked out on the phone from the
+     live sold-out events, or by the state route (`toSessionItemView` in
+     `packages/db/src/session-item-queries.ts`).
+   - **P4-T06 (shares):** `move` already adds the new owner to a shared line's sharers
+     (`addItemShare`); `listItemShares` reads them. The view's `shares` come from
+     `session_item_shares`.
+   - **P4-T08.a (send):** use `validateOrderLine` again for each line at send time; lines keep
+     their price from the last add or edit, so compare with the current version for E6
+     (`PRICE_CHANGED`). The line row also holds `kitchen_station_id` and its name for the kitchen
+     screens (P4-T09); there is no foreign key on purpose.
+   - **P4-T10 (staff add for a table):** the rule already takes `actor: 'staff'` (any mode but
+     `browse_only`).
 
 0. **Notes from P4-T04.b (ordering off by default, ADR-066) for the next tasks:**
    - **Any test that builds a restaurant through the API and then joins, adds or sends** must
@@ -410,10 +438,9 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t04b-ordering-off` by P4-T04.b. Start the next session from the newer of the two.
-  (`claude/p4-t05a-draft-items` holds the same commits as `claude/p4-t04b-ordering-off`: P4-T04.b
-  pushed there by mistake under the wrong name and could not delete it. Ignore it; P4-T05.a can
-  reuse the name.)
+  `claude/p4-t05a-draft-api` by P4-T05.a. Start the next session from the newer of the two.
+  (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
+  ignore it.)
 
 ## 5. Start of every session (2 minutes)
 
@@ -632,6 +659,20 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T05.a:**
+  - A line is priced again on every edit from the menu as it is then, but a line nobody edits
+    keeps the price it was added with until the send checks it (P4-T08.a, E6). Until P4-T08.a the
+    table can show an old price for a while after the owner publishes a new one.
+  - The `item.upserted` event carries the whole line. A dish with very long names in three
+    languages and many options could come near the 8 KB event limit; a test checks a heavy line
+    fits, but a line over the limit would fail its request rather than be cut.
+  - A dish deleted in the console but still in the published menu can be added until the next
+    publish (the same rule the menu's sold-out list follows since P3-T09).
+  - Line `flags` are empty until P4-T05.b, so a draft whose dish was 86'd after it was added
+    does not say so yet; the send (P4-T08.a) refuses it.
+  - Browser tests did not run locally (no Playwright browser in the container); this task added
+    none.
 
 - **New in P4-T02.b:**
   - The browser tests for joining (`e2e/diner.join.spec.ts`) ran only in CI: the agent's
@@ -1334,6 +1375,27 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-18 — P4-T05.a draft items, the API · branch `claude/p4-t05a-draft-api`
+- **Result:** ADR-062. People at a table can add a dish to the shared draft, change it (size,
+  quantity, options, left-out ingredients, note), take it off and hand it to someone else at the
+  table, through `/v1/public/sessions/{sid}/items` (API §3). One shared rule,
+  `validateOrderLine` (`packages/shared/src/ordering/`), checks every line against the current
+  published menu, its schedules (Beirut time by default) and the live 86 state, and prices it on
+  the server; the phone's body has no price. Each change bumps the table's version once, tells the
+  table and the staff (`item.upserted`, `item.removed`) and is audited without the note's words.
+  A twice-sent add makes one line even after the idempotency record expired (E12). Migration
+  `0018_order_line_names` keeps the size's name, the left-out ingredients' names and the kitchen
+  station on each line, so deleting a station or an ingredient leaves open lines readable. Eight
+  new error codes (API §3). OpenAPI regenerated; typed item events in `@radd/api-client`. No new
+  dependency.
+- **Tests:** unit 2104 (+32: shared 1134 with `order-line.test.ts` 31 and one realtime payload
+  test). Integration, local: api 324 (new `session-items.int.test.ts`, 7 tests; 4 new rows in the
+  authorization matrix), db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17
+  checks). Browser tests ran in CI only.
+- **Owner:** nothing new to decide. Choices made by default and recorded in ADR-062: a restaurant
+  that turns ordering off stops new lines even at tables already open; a line keeps its price
+  until it is edited or sent; rule breaks answer `422`, availability and state `409`.
 
 ### 2026-12-18 — P4-T04.b ordering off by default · branch `claude/p4-t04b-ordering-off`
 - **Result:** ADR-066. The owner's answer "No ordering is off by default unless we explicitly
