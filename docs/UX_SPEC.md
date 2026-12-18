@@ -157,6 +157,7 @@ Allergen states always pair colour with an icon and text.
     - Served (grey)
     - Not accepted (red, with reason)
   - **Send confirmation** is a full sheet: list of items, total, warnings, and the "Send to the kitchen" button.
+- **As built in P4-T07** (ADR-061): the bar shows "Table 12", the person's dish count and their own lines' total; a shared dish counts in full for the person who added it until the bill (Phase 5) splits it, and the Table tab says so. The sheet has **Mine** and **Table** (Bill comes with Phase 5). Mine holds the drafts (Change, Remove, Share), "I'm ready to order", the sent lines and "Shared with you"; Table holds "3 of 4 ready", the host's "Ask before letting new people in", and each person's lines and subtotal. "Not accepted" also covers a line staff voided after accepting it. People waiting to be let in stay under the table's pill. Sending comes with P4-T08.b.
 
 ### 6.6 Bill
 

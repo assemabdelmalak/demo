@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b and P4-T06 done, next P4-T07** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06 and P4-T07 done, next P4-T08.a** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -76,6 +76,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T05.a Draft items: the API | ✅ CI green ([CI 405](https://github.com/assemabdelmalak/demo/actions/runs/50380398506), [Docker 353](https://github.com/assemabdelmalak/demo/actions/runs/50380398503), [Lighthouse 128](https://github.com/assemabdelmalak/demo/actions/runs/50380398575)) | Done 2026-12-18, see §12; ADR-062; migration `0018` (names and station kept on lines) |
 | P4-T05.b Draft items: the phone | ✅ CI green ([CI 409](https://github.com/assemabdelmalak/demo/actions/runs/50386627410), [Docker 357](https://github.com/assemabdelmalak/demo/actions/runs/50386627435), [Lighthouse 131](https://github.com/assemabdelmalak/demo/actions/runs/50386627486)) | Done 2026-12-18, see §12; ADR-062 (P4-T05.b section); no migration, no new dependency |
 | P4-T06 Shared items | ✅ CI green ([CI 413](https://github.com/assemabdelmalak/demo/actions/runs/50397651167), [Docker 361](https://github.com/assemabdelmalak/demo/actions/runs/50397651577), [Lighthouse 133](https://github.com/assemabdelmalak/demo/actions/runs/50397651245)) | Done 2026-12-18, see §12; ADR-062 (P4-T06 section); no migration, no new dependency |
+| P4-T07 The table bar and the Table sheet | ✅ CI green ([CI 417](https://github.com/assemabdelmalak/demo/actions/runs/50406466335), [Docker 365](https://github.com/assemabdelmalak/demo/actions/runs/50406466287), [Lighthouse 136](https://github.com/assemabdelmalak/demo/actions/runs/50406466285)) | Done 2026-12-18, see §12; ADR-061 (P4-T07 section); no migration, no new dependency, no API change |
 
 ### Phase 3 tasks
 
@@ -172,11 +173,11 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T07 Table bar and Table sheet.** Details in `docs/plans/phase-04-plan.md` (P4-T07,
-   GROUP_ORDERING §11, UX §6.5). Read "Notes from P4-T06", "Notes from P4-T05.b" and "Notes
-   from P4-T02.b" under "Earlier items and notes" below first.
+1. **P4-T08.a Rounds: the API.** Details in `docs/plans/phase-04-plan.md` (P4-T08, ADR-063,
+   GROUP_ORDERING §5.3). Read "Notes from P4-T07", "Notes from P4-T06" and "Notes from
+   P4-T05.a" under "Earlier items and notes" below first.
 2. Then, one per session, in the plan's order:
-   P4-T08.a → P4-T08.b →
+   P4-T08.b →
    **P4-T08.c Group ordering off: each phone orders on its own** (the owner, 2026-12-18; see
    below) → P4-T09.a → P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
    of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
@@ -208,6 +209,31 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T07 (the table bar and the Table sheet, ADR-061) for the next tasks:**
+   - **Where things are:** the bar and the sheet are `apps/diner/src/components/table-bar.tsx`
+     (mounted by `JoinedTable` in `table-ordering.tsx`); the lines are in `my-drafts.tsx`
+     (`MineLists`, `DraftLine`, `OrderLine`, `SharedLine`, `LineStatus`); the pure rules (chips,
+     totals, readiness, the Table tab's groups, what the live region says) in
+     `apps/diner/src/lib/table-sheet.ts`; "I'm ready" and the host's lock in
+     `lib/table-actions.ts`. The six chips are `StatusChip` in `@radd/ui` (tones `draft`,
+     `waiting`, `kitchen`, `ready`, `served`, `refused`); the staff screens should use it too.
+   - **P4-T08.a (send):** a rejected line shows its round's `rejectionReason` for now
+     (`refusalReason`); give each line its own reason in the item view and switch
+     `refusalReason` to it. The chips and the announcements for sent lines are unit-tested only:
+     no browser test has seen a line leave `draft` yet.
+   - **P4-T08.b (send, the phone):** put **Send my order** at the bottom of the Mine tab (under
+     the ready switch's card or the drafts), and the host's **Send everyone's ready orders** in
+     the Table tab next to "1 of 2 ready" (`readiness`). The send confirmation is a full sheet
+     (UX §6.5). Extend `e2e/diner.table.spec.ts` to watch a line go Waiting → In the kitchen and
+     the other phone hear it (`table-notice`), and the fuzz with sends.
+   - **P4-T08.c (each phone on its own):** hide the Table tab, the ready switch and the host's
+     lock when group ordering is off (the sheet keeps Mine only).
+   - **The running total** is each person's own lines in full, before service, tax and any
+     split; the Table tab says so. Phase 5 replaces it with the billing engine's parts.
+   - **Tests that look for a line** must open the sheet first: `openTableSheet(page, 'mine' |
+     'table')` and `closeTableSheet(page)` in `e2e/diner-helpers.ts`. A dish link on the menu
+     needs the sheet closed.
 
 0. **Notes from P4-T06 (shared items, ADR-062) for the next tasks:**
    - **P4-T07 (Table sheet):** "My order" now has **Share** on each own line (the sheet is
@@ -479,7 +505,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t05b-draft-phone` by P4-T05.b. Start the next session from the newer of the two.
+  `claude/p4-t07-table-bar` by P4-T07. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -700,6 +726,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T07:**
+  - Only the Draft chip has been seen in a browser: lines leave `draft` only once rounds exist
+    (P4-T08). The other five chips, the refusal reason and their announcements are unit-tested.
+  - The running total counts a shared dish in full for the person who added it; the parts come
+    with the billing engine (Phase 5). The sheet says so in words.
+  - The live region moves into the sheet while it is open (the sheet hides the page from screen
+    readers); a message that arrives exactly as the sheet opens or closes may not be read out.
+  - Browser tests ran only in CI (no Playwright browser in the container).
 
 - **New in P4-T06:**
   - Someone who leaves the table stays on the splits they were in until the owner saves the
@@ -1436,6 +1471,34 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-18 — P4-T07 the table bar and the Table sheet · branch `claude/p4-t07-table-bar`
+- **Result:** ADR-061 (P4-T07 section). Once a phone is at the table, a bar sits at the bottom
+  of the menu: the people's avatars (five, then "+n"), "Table 12", how many dishes are on the
+  person's order and their running total before service and tax. Tapping it opens the **Table
+  sheet**: **Mine** has the person's drafts with Change, Remove and Share (moved from the
+  temporary list under the menu), **I'm ready to order**, the sent lines with their status and
+  "Shared with you"; **Table** shows "1 of 2 ready", the host's **Ask before letting new people
+  in** (the lock had no screen until now), and everyone in join order (the person first) with
+  their lines, the lines they share with their part, and their subtotal. Six status chips (Draft,
+  Waiting for approval, In the kitchen, Ready, Served, Not accepted) are a new shared
+  `StatusChip` in `@radd/ui`, for the staff screens too. One live region says the person's own
+  changes and what others changed that concerns them (a line's new status, someone ready,
+  joining, leaving). Messages in en and ar. No migration, no new dependency, no API change; the
+  first JavaScript is unchanged (all of it loads only at a table).
+- **Tests:** unit 2196 (+19: diner 289 with `table-sheet.test.ts` 17; ui 89 with 3 for
+  `StatusChip`). Integration, local: api 330, db 98, worker 37, storage 8, config 2 of 4 (the 2
+  known PostgreSQL-17 checks). E2E in CI: 196 passed, none flaky (new `diner.table.spec.ts`: two phones and a
+  seeded three-phone fuzz in en and ar, with axe and reference pictures of both tabs saved from
+  CI 416; the draft and share tests now open the sheet). [CI 417](https://github.com/assemabdelmalak/demo/actions/runs/50406466335), [Docker 365](https://github.com/assemabdelmalak/demo/actions/runs/50406466287), [Lighthouse 136](https://github.com/assemabdelmalak/demo/actions/runs/50406466285).
+- **Fix on the way:** CI 416's axe check failed on the bar's button (its label did not contain
+  the words it shows, WCAG 2.5.3); the button now takes its name from its own words, and the
+  table test runs axe with the sheet closed too.
+- **Deviations:** only the Draft chip can be seen in a browser until rounds exist (P4-T08), the
+  other chips and their announcements are unit-tested; a shared dish counts in full for the
+  person who added it until the billing engine (Phase 5); the people waiting to be let in stay
+  under the pill, where the host sees them without opening the sheet.
+- **Owner:** nothing new to decide.
 
 ### 2026-12-18 — P4-T06 shared items · branch `claude/p4-t06-shared-items`
 - **Result:** ADR-062 (P4-T06 section). The owner of a draft can share it with others at the
