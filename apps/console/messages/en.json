@@ -607,7 +607,7 @@
         "diner_direct": "Diners order directly"
       },
       "modeHints": {
-        "browse_only": "Diners browse the menu and staff take orders.",
+        "browse_only": "Diners browse the menu and staff take orders. Every new restaurant starts here.",
         "staff_entry": "Staff enter each order, and every diner sees their own tab on their phone.",
         "diner_with_approval": "Orders reach the kitchen once a staff member accepts them. Right for most restaurants.",
         "diner_direct": "Orders go straight to the kitchen. For cafés and trusted venues."

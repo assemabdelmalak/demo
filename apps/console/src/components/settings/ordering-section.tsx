@@ -16,7 +16,10 @@ import {
   type RestaurantDetail,
 } from '@/lib/restaurant-settings';
 
-/** How diners order (GROUP_ORDERING §2). Nothing reads these until Phase 4. */
+/**
+ * How diners order (GROUP_ORDERING §2). A new restaurant starts as a menu only, with group
+ * ordering off, until the owner turns them on here (ADR-066).
+ */
 export function OrderingSection({
   restaurant,
   onSaved,
