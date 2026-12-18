@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b and P4-T05.a done, next P4-T05.b** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a and P4-T05.b done, next P4-T06** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -74,6 +74,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T02.b The join flow: the phone's screens | ✅ CI green ([CI 398](https://github.com/assemabdelmalak/demo/actions/runs/50365621636), [Docker 346](https://github.com/assemabdelmalak/demo/actions/runs/50365621584), [Lighthouse 125](https://github.com/assemabdelmalak/demo/actions/runs/50365621528)) | Done 2026-12-18, see §12; ADR-059 (P4-T02.b section); no migration, no new dependency |
 | P4-T04.b Ordering off by default (the owner, 2026-12-18) | ✅ CI green ([CI 402](https://github.com/assemabdelmalak/demo/actions/runs/50373554222), [Docker 350](https://github.com/assemabdelmalak/demo/actions/runs/50373554174), [Lighthouse 126](https://github.com/assemabdelmalak/demo/actions/runs/50373527811)) | Done 2026-12-18, see §12; ADR-066; migration `0017` (column defaults only) |
 | P4-T05.a Draft items: the API | ✅ CI green ([CI 405](https://github.com/assemabdelmalak/demo/actions/runs/50380398506), [Docker 353](https://github.com/assemabdelmalak/demo/actions/runs/50380398503), [Lighthouse 128](https://github.com/assemabdelmalak/demo/actions/runs/50380398575)) | Done 2026-12-18, see §12; ADR-062; migration `0018` (names and station kept on lines) |
+| P4-T05.b Draft items: the phone | ✅ CI green ([CI 409](https://github.com/assemabdelmalak/demo/actions/runs/50386627410), [Docker 357](https://github.com/assemabdelmalak/demo/actions/runs/50386627435), [Lighthouse 131](https://github.com/assemabdelmalak/demo/actions/runs/50386627486)) | Done 2026-12-18, see §12; ADR-062 (P4-T05.b section); no migration, no new dependency |
 
 ### Phase 3 tasks
 
@@ -170,11 +171,11 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T05.b Draft items: the phone.** Details in `docs/plans/phase-04-plan.md` (P4-T05 .b,
-   ADR-062 in `docs/DECISIONS.md`). Read "Notes from P4-T05.a" and "Notes from P4-T02.b" under
-   "Earlier items and notes" below first. No migration is expected.
+1. **P4-T06 Shared items.** Details in `docs/plans/phase-04-plan.md` (P4-T06, ADR-062 in
+   `docs/DECISIONS.md`). Read "Notes from P4-T05.b" and "Notes from P4-T05.a" under "Earlier
+   items and notes" below first.
 2. Then, one per session, in the plan's order:
-   P4-T06 → P4-T07 → P4-T08.a → P4-T08.b →
+   P4-T07 → P4-T08.a → P4-T08.b →
    **P4-T08.c Group ordering off: each phone orders on its own** (the owner, 2026-12-18; see
    below) → P4-T09.a → P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
    of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
@@ -206,6 +207,25 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T05.b (draft items, the phone, ADR-062) for the next tasks:**
+   - **Every phone task at a table:** the joined table's session is shared with the dish sheet
+     (and any other route over the table page) through `tableOrder`
+     (`apps/diner/src/lib/table-order.ts`): `useTableOrder().handle` gives the state and
+     `add`/`edit`/`remove`; the requests live in `apps/diner/src/lib/draft-items.ts`. Add new
+     actions (share, ready, send) to the handle the same way: show the change with
+     `optimistic()`, `cancel()` on a refusal, `confirm(version)` on the answer.
+   - **P4-T06 (shares):** the "Share with…" sheet can sit next to **Change** and **Remove** on
+     each line of `MyDrafts` (`apps/diner/src/components/my-drafts.tsx`) until P4-T07 moves the
+     lines into the Table sheet.
+   - **P4-T07 (Table sheet):** `MyDrafts` is a temporary list under the menu; replace it with the
+     Table sheet's **Mine** tab and keep its test IDs or update `e2e/diner.draft.spec.ts`. Add the
+     plan's three-phone browser fuzz there, once a phone shows everyone's lines (it was moved
+     from P4-T04 to P4-T05.b and now to P4-T07).
+   - **P4-T08.a / P4-T08.b (send):** the server's line `flags` are still empty; the phone works
+     out "No longer available" from the page's live sold-out sets (`draftUnavailable` in
+     `apps/diner/src/lib/dish-order.ts`). Keep the send button off while any of the person's
+     drafts is flagged, and let the send's own check (E5) stay the final word.
 
 0. **Notes from P4-T05.a (draft items, the API, ADR-062) for the next tasks:**
    - **P4-T05.b (the phone):** the routes are `POST/PATCH/DELETE /v1/public/sessions/{sid}/items[/{itemId}]`
@@ -438,7 +458,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t05a-draft-api` by P4-T05.a. Start the next session from the newer of the two.
+  `claude/p4-t05b-draft-phone` by P4-T05.b. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -660,6 +680,16 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P4-T05.b:**
+  - "No longer available" is worked out on the phone from the page's sold-out sets, which the
+    menu's live updates refresh; a phone that lost its live connection shows the flag only after
+    it reconnects. The server's line `flags` are still empty; the send (P4-T08.a) refuses such a
+    line anyway.
+  - The browser test for adding a dish failed once in CI on its first try (the page had no title
+    for a moment after the dish sheet closed, so the accessibility check failed) and passed on
+    retry. The test now waits for the page's title before that check.
+  - Browser tests ran only in CI (no Playwright browser in the container).
+
 - **New in P4-T05.a:**
   - A line is priced again on every edit from the menu as it is then, but a line nobody edits
     keeps the price it was added with until the send checks it (P4-T08.a, E6). Until P4-T08.a the
@@ -669,8 +699,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     fits, but a line over the limit would fail its request rather than be cut.
   - A dish deleted in the console but still in the published menu can be added until the next
     publish (the same rule the menu's sold-out list follows since P3-T09).
-  - Line `flags` are empty until P4-T05.b, so a draft whose dish was 86'd after it was added
-    does not say so yet; the send (P4-T08.a) refuses it.
+  - ~~Line `flags` are empty until P4-T05.b~~ The phone now shows "No longer available" on such
+    a draft (P4-T05.b); the server's `flags` stay empty and the send (P4-T08.a) refuses it.
   - Browser tests did not run locally (no Playwright browser in the container); this task added
     none.
 
@@ -685,7 +715,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 - **New in P4-T04:**
   - The plan's browser fuzz (three browser contexts) still runs as an integration test; it moves
-    to P4-T05.b, when a phone can make changes (P4-T02.b mounts the store for real).
+    to P4-T07, when a phone shows everyone's lines (P4-T05.b).
 
 - **New in P4-T03.b:**
   - The live clients are written and tested but no screen uses them yet (P4-T04, P4-T09, P4-T10).
@@ -1375,6 +1405,22 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-18 — P4-T05.b draft items, the phone · branch `claude/p4-t05b-draft-phone`
+- **Result:** ADR-062 (P4-T05.b section). At a joined table where diners order, the dish sheet
+  now has the quantity, "No {ingredient}" boxes, a note and **Add to my order · {price}**; the
+  phone checks the line with `validateOrderLine` before sending. The person's own lines show in a
+  temporary "My order" list under the menu with **Change** (the dish sheet again, "Save changes")
+  and **Remove**; a short live message says what happened. A line whose dish or option the kitchen
+  switched off shows "No longer available" within seconds. `add_to_cart` is counted. Messages in
+  en and ar. No migration, no new dependency, no API change.
+- **Tests:** unit 2126 (+22: diner 252). Integration, local: api 324, db 98, worker 37, storage 8,
+  config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 189 passed, 1 flaky (the new
+  draft test on English phone failed once on the page title during the accessibility check, then
+  passed; the test now waits for the title). [CI 409](https://github.com/assemabdelmalak/demo/actions/runs/50386627410), [Docker 357](https://github.com/assemabdelmalak/demo/actions/runs/50386627435), [Lighthouse 131](https://github.com/assemabdelmalak/demo/actions/runs/50386627486).
+- **Deviations:** the list is temporary until the Table sheet (P4-T07); the three-phone browser
+  fuzz moves to P4-T07.
+- **Owner:** nothing new to decide.
 
 ### 2026-12-18 — P4-T05.a draft items, the API · branch `claude/p4-t05a-draft-api`
 - **Result:** ADR-062. People at a table can add a dish to the shared draft, change it (size,
