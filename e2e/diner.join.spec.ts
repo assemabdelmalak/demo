@@ -251,7 +251,7 @@ test.describe.serial('joining a table from the phone @smoke', () => {
     await join(page, world.dish.label, 'Maya');
     await expect(pill(page)).toHaveAttribute('data-join', 'host');
 
-    // Once joined, the dish sheet offers no join any more (adding comes with P4-T05.b).
+    // Once joined, the dish sheet offers to add instead (P4-T05.b, `diner.draft.spec.ts`).
     await page.getByRole('link', { name: pick(HUMMUS), exact: true }).click();
     await expect(dishSheet.getByTestId('dish-cta')).toHaveAttribute('data-cta', 'add');
     await expect(
