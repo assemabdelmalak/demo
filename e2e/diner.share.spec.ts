@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 
 import { API_URL, localeOf, signUpOwner } from './console-helpers';
-import { dinerText } from './diner-helpers';
+import { dinerText, openTableSheet } from './diner-helpers';
 import { expect, test } from './fixtures';
 
 /**
@@ -106,8 +106,10 @@ async function joinTable(page: Page, name: string) {
   await expect(page.getByTestId('joined-table')).toHaveAttribute('data-live', 'live');
 }
 
-const myLine = (page: Page) => page.getByTestId('my-drafts').getByTestId('draft-line').first();
-const sharedLines = (page: Page) => page.getByTestId('shared-with-me').getByTestId('shared-line');
+const myLine = (page: Page) =>
+  page.getByTestId('table-sheet').getByTestId('my-drafts').getByTestId('draft-line').first();
+const sharedLines = (page: Page) =>
+  page.getByTestId('table-sheet').getByTestId('shared-with-me').getByTestId('shared-line');
 
 /** Opens "Share with…" on the hummus line. */
 async function openShare(page: Page) {
@@ -198,6 +200,7 @@ test.describe.serial('sharing a dish at the table @smoke', () => {
       await expect(dish).toBeVisible();
       await dish.getByTestId('dish-add').click();
       await expect(dish).toBeHidden();
+      await openTableSheet(page);
       await expect(myLine(page)).toBeVisible();
       await expect(myLine(page).getByTestId('draft-shared')).toHaveCount(0);
       await expect(page).toHaveTitle(new RegExp(pick(NAME)));
@@ -225,6 +228,7 @@ test.describe.serial('sharing a dish at the table @smoke', () => {
 
       // Nour and Lina see it under "Shared with you", added by Rami, a third theirs.
       for (const other of [second.page, third.page]) {
+        await openTableSheet(other);
         await expect(sharedLines(other)).toHaveCount(1, { timeout: LIVE_WITHIN_MS });
         await expect(
           other.getByRole('heading', { name: dinerText('table.drafts.sharedWithMe') }),
@@ -235,6 +239,15 @@ test.describe.serial('sharing a dish at the table @smoke', () => {
         );
         // A sharer cannot take themselves off: their phone offers no share button for it.
         await expect(sharedLines(other).getByRole('button')).toHaveCount(0);
+        // The Table tab lists the hummus under Rami, and under each sharer with their part.
+        const table = await openTableSheet(other, 'table');
+        const groups = table.getByTestId('person-group');
+        const groupOf = (name: string) =>
+          groups.filter({ has: other.getByTestId('person-name').filter({ hasText: name }) });
+        await expect(groups).toHaveCount(3);
+        await expect(groupOf(rami).getByTestId('order-line')).toHaveCount(1);
+        await expect(groupOf(nour).getByTestId('shared-owner')).toHaveAttribute('data-part', '⅓');
+        await openTableSheet(other, 'mine');
       }
 
       // Custom portions: Rami takes two, Nour and Lina one each.
@@ -257,6 +270,7 @@ test.describe.serial('sharing a dish at the table @smoke', () => {
       // The split is the server's: a reload keeps it.
       await second.page.reload();
       await expect(second.page.getByTestId('joined-table')).toHaveAttribute('data-live', 'live');
+      await openTableSheet(second.page);
       await expect(sharedLines(second.page).getByTestId('shared-owner')).toHaveText(
         dinerText('table.drafts.addedBy', { name: rami, part: '¼' }),
       );

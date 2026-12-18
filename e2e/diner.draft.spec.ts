@@ -7,6 +7,7 @@ import {
   dinerText,
   FIRST_LOAD_JS_CEILING,
   firstLoadJsBytes,
+  openTableSheet,
   watchMenuEvents,
 } from './diner-helpers';
 import { expect, test } from './fixtures';
@@ -17,7 +18,8 @@ import { expect, test } from './fixtures';
  * optional protein and fried bread the diner may leave out, ordering on, two tables. A diner
  * joins, adds Fattoush with chicken, without the bread, two of them and a note; changes it to
  * one with halloumi; and removes it. At the other table, a draft is flagged "No longer
- * available" once the kitchen switches the dish off, with no reload.
+ * available" once the kitchen switches the dish off, with no reload. The lines are in the
+ * Table sheet's Mine tab, opened from the table bar (P4-T07).
  */
 
 const CONSOLE_URL = process.env.E2E_CONSOLE_URL ?? 'http://localhost:3001';
@@ -79,7 +81,8 @@ async function openFattoush(page: Page) {
 const withPrice = (key: string) =>
   new RegExp(`^${dinerText(key, { price: '' }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 
-const lines = (page: Page) => page.getByTestId('my-drafts').getByTestId('draft-line');
+const lines = (page: Page) =>
+  page.getByTestId('table-sheet').getByTestId('my-drafts').getByTestId('draft-line');
 
 test.describe.serial('adding dishes to one’s order from the phone @smoke', () => {
   test.beforeAll(async ({ browser }, testInfo) => {
@@ -186,8 +189,13 @@ test.describe.serial('adding dishes to one’s order from the phone @smoke', () 
 
     await expect(sheet).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/t/${world.order.qrToken}$`));
+    await expect(page.getByTestId('draft-notice')).toHaveText(
+      dinerText('table.drafts.added', { name: pick(FATTOUSH) }),
+    );
+    await expect(page.getByTestId('table-bar-button')).toHaveAttribute('data-count', '2');
+    const order = await openTableSheet(page);
     await expect(
-      page.getByRole('heading', { name: dinerText('table.drafts.title') }),
+      order.getByRole('heading', { name: dinerText('table.drafts.title') }),
     ).toBeVisible();
     await expect(lines(page)).toHaveCount(1);
     const line = lines(page).first();
@@ -218,6 +226,7 @@ test.describe.serial('adding dishes to one’s order from the phone @smoke', () 
     // The line is the server's: a reload keeps it.
     await page.reload();
     await expect(page.getByTestId('joined-table')).toHaveAttribute('data-live', 'live');
+    await openTableSheet(page);
     await expect(lines(page)).toHaveCount(1);
 
     // Change it: one, with halloumi instead.
@@ -239,6 +248,7 @@ test.describe.serial('adding dishes to one’s order from the phone @smoke', () 
     await save.click();
 
     await expect(sheet).toBeHidden();
+    await openTableSheet(page);
     await expect(lines(page)).toHaveCount(1);
     await expect(lines(page).first().getByTestId('draft-quantity')).toHaveText(
       dinerText('table.drafts.quantity', { count: '1' }),
@@ -258,11 +268,14 @@ test.describe.serial('adding dishes to one’s order from the phone @smoke', () 
       .click();
     await expect(lines(page)).toHaveCount(0);
     await expect(page.getByTestId('my-drafts')).toBeHidden();
+    await expect(page.getByTestId('mine-empty')).toBeVisible();
     await expect(page.getByTestId('draft-notice')).toHaveText(
       dinerText('table.drafts.removed', { name: pick(FATTOUSH) }),
     );
     await page.reload();
     await expect(page.getByTestId('joined-table')).toHaveAttribute('data-live', 'live');
+    await expect(page.getByTestId('table-bar-button')).toHaveAttribute('data-count', '0');
+    await openTableSheet(page);
     await expect(lines(page)).toHaveCount(0);
   });
 
@@ -273,6 +286,7 @@ test.describe.serial('adding dishes to one’s order from the phone @smoke', () 
     const sheet = await openFattoush(page);
     await sheet.getByTestId('dish-add').click();
     await expect(sheet).toBeHidden();
+    await openTableSheet(page);
     const line = lines(page).first();
     await expect(line).toHaveAttribute('data-unavailable', 'false');
 

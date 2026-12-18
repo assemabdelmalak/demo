@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { type APIRequestContext, type Page } from '@playwright/test';
+import { type APIRequestContext, expect, type Page } from '@playwright/test';
 
 import { localeOf } from './console-helpers';
 
@@ -77,4 +77,28 @@ export async function firstLoadJsBytes(
         .reduce((sum, entry) => sum + (entry as PerformanceResourceTiming).encodedBodySize, 0),
     scripts,
   );
+}
+
+/**
+ * Opens the table's order (P4-T07) from the table bar at the bottom of the menu, on its **Mine**
+ * or **Table** tab, and returns the sheet.
+ */
+export async function openTableSheet(page: Page, tab: 'mine' | 'table' = 'mine') {
+  const sheet = page.getByTestId('table-sheet');
+  if (!(await sheet.isVisible())) {
+    await page.getByTestId('table-bar-button').click();
+    await expect(sheet).toBeVisible();
+  }
+  const trigger = sheet.getByTestId(`tab-${tab}`);
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-selected', 'true');
+  return sheet;
+}
+
+/** Closes the table's order, back to the menu. */
+export async function closeTableSheet(page: Page) {
+  const sheet = page.getByTestId('table-sheet');
+  if (!(await sheet.isVisible())) return;
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
 }
