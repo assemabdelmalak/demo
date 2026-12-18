@@ -17,7 +17,7 @@ import {
   SheetTitle,
 } from '@radd/ui';
 
-import { MyDrafts } from '@/components/my-drafts';
+import { TableBar } from '@/components/table-bar';
 import { type TableJoinProps, type TableOrderInfo } from '@/components/table-join';
 import { TablePill } from '@/components/table-pill';
 import { draftHandle } from '@/lib/draft-items';
@@ -392,8 +392,8 @@ function initialOf(person: Pick<SessionStateParticipant, 'emoji' | 'displayName'
 }
 
 /**
- * The phone at its table (ADR-061): the live session (`useTableSession`) behind the pill, and the
- * host's prompts for people waiting to be let in. Its socket also carries the menu's live events
+ * The phone at its table (ADR-061): the live session (`useTableSession`) behind the pill, the
+ * host's prompts for people waiting to be let in, and the table bar with its Table sheet (P4-T07). Its socket also carries the menu's live events
  * (`menuFeed`), so `LiveMenu` closes its own while this is mounted.
  */
 function JoinedTable({
@@ -490,7 +490,14 @@ function JoinedTable({
           ))}
         </section>
       ) : null}
-      <MyDrafts handle={handle} order={order} />
+      <TableBar
+        apiUrl={apiUrl}
+        sessionId={sessionId}
+        label={label}
+        handle={handle}
+        order={order}
+        optimistic={table.optimistic}
+      />
     </div>
   );
 }

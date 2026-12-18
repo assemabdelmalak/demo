@@ -308,6 +308,49 @@
         "RATE_LIMITED": "Too many changes at once. Wait a moment and try again.",
         "FAILED": "Couldn't save. Check your connection and try again."
       }
+    },
+    "bar": {
+      "table": "Table {label}",
+      "label": "Table {label}: {count, plural, =0 {nothing on your order yet} one {{n} dish on your order} other {{n} dishes on your order}}, {total} so far before service and tax. Open the table's order"
+    },
+    "order": {
+      "title": "Table {label}",
+      "description": "Totals are before service and tax.",
+      "mine": "Mine",
+      "table": "Table",
+      "ready": "I'm ready to order",
+      "readyHint": "Once you're ready, your table can send your dishes along with theirs.",
+      "failed": "That didn't go through. Try again.",
+      "sent": "Sent",
+      "empty": "Nothing on your order yet. Open a dish on the menu to add it.",
+      "readyCount": "{ready} of {of} ready",
+      "you": "{name} (you)",
+      "host": "Host",
+      "isReady": "Ready",
+      "notReady": "Not ready yet",
+      "left": "Left the table",
+      "nothing": "No dishes yet",
+      "subtotal": "Subtotal",
+      "sharedNote": "A shared dish counts in full for the person who added it until the bill splits it.",
+      "sharedFrom": "Added by {name} · part {part}",
+      "reason": "Reason: {reason}",
+      "lock": "Ask before letting new people in",
+      "lockHint": "New people wait until you or a staff member lets them in."
+    },
+    "status": {
+      "draft": "Draft",
+      "waiting": "Waiting for approval",
+      "kitchen": "In the kitchen",
+      "ready": "Ready",
+      "served": "Served",
+      "notAccepted": "Not accepted"
+    },
+    "said": {
+      "line": "{name}: {status}",
+      "ready": "{name} is ready to order",
+      "notReady": "{name} is no longer ready",
+      "joined": "{name} joined the table",
+      "left": "{name} left the table"
     }
   }
 }

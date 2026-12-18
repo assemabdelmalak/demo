@@ -3,7 +3,6 @@ import {
   MAX_SHARE_WEIGHT,
   partOfLine,
   type SessionItemView,
-  type SessionState,
   shareFraction,
 } from '@radd/shared';
 
@@ -97,18 +96,6 @@ export function partText(
   participantId: string,
 ): string | null {
   return partOfLine(item, participantId)?.text ?? null;
-}
-
-/** Other people's drafts that this phone's person shares, for "Shared with you". */
-export function sharedWithMe(state: Pick<SessionState, 'me' | 'items'> | null): SessionItemView[] {
-  if (!state) return [];
-  const me = state.me.participantId;
-  return state.items.filter(
-    (item) =>
-      item.status === 'draft' &&
-      item.participantId !== me &&
-      item.shares.some((share) => share.participantId === me),
-  );
 }
 
 /**

@@ -9,7 +9,6 @@ import {
   previewParts,
   setCustom,
   setWeight,
-  sharedWithMe,
   shareProblem,
   sharesToSend,
   toggle,
@@ -104,7 +103,7 @@ describe('the share sheet’s choices', () => {
   });
 });
 
-describe('parts and lines shared with me', () => {
+describe('parts of a shared line', () => {
   it('reads my part of a line', () => {
     const shared = line(RAMI, [
       { participantId: RAMI, weight: 1 },
@@ -114,33 +113,6 @@ describe('parts and lines shared with me', () => {
     expect(partText(shared, NOUR)).toBe('⅓');
     expect(partText(line(RAMI), RAMI)).toBe('1');
     expect(partText(line(RAMI), NOUR)).toBeNull();
-  });
-
-  it('lists other people’s drafts that I share, and nothing else', () => {
-    const mine = line(NOUR, [
-      { participantId: NOUR, weight: 1 },
-      { participantId: RAMI, weight: 1 },
-    ]);
-    const theirsShared = line(RAMI, [
-      { participantId: RAMI, weight: 1 },
-      { participantId: NOUR, weight: 1 },
-    ]);
-    const theirsSent = line(
-      RAMI,
-      [
-        { participantId: RAMI, weight: 1 },
-        { participantId: NOUR, weight: 1 },
-      ],
-      'accepted',
-    );
-    const theirsAlone = line(LINA);
-    expect(
-      sharedWithMe({
-        me: { participantId: NOUR },
-        items: [mine, theirsShared, theirsSent, theirsAlone],
-      }),
-    ).toEqual([theirsShared]);
-    expect(sharedWithMe(null)).toEqual([]);
   });
 });
 
