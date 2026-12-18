@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { type Page } from '@playwright/test';
+import { type APIRequestContext, type Page } from '@playwright/test';
 
 import { localeOf } from './console-helpers';
 
@@ -48,4 +48,33 @@ export function watchMenuEvents(page: Page) {
     types: () => events.map((event) => event.type),
     send: () => page.evaluate(() => window.dispatchEvent(new Event('pagehide'))),
   };
+}
+
+/**
+ * The first JavaScript a diner page downloads, compressed. P3-T08.a brought the menu's from about
+ * 233 KB to about 173 KB (ADR-057). UX §10's 130 KB is below what React and Next's router need on
+ * their own (about 132 KB), so this ceiling holds what was reached until the owner settles the
+ * budget. A table page keeps to it too: its ordering code loads later, with `import()` (ADR-061).
+ */
+export const FIRST_LOAD_JS_CEILING = 180_000;
+
+/** The compressed bytes of the scripts a page's HTML names, as the phone downloaded them. */
+export async function firstLoadJsBytes(
+  page: Page,
+  request: APIRequestContext,
+  path: string,
+): Promise<number> {
+  const html = await (await request.get(path)).text();
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((match) => match[1]);
+  if (scripts.length === 0) throw new Error(`${path} names no scripts`);
+  await page.goto(path);
+  await page.waitForLoadState('load');
+  return page.evaluate(
+    (srcs) =>
+      performance
+        .getEntriesByType('resource')
+        .filter((entry) => srcs.some((src) => entry.name.endsWith(src ?? '')))
+        .reduce((sum, entry) => sum + (entry as PerformanceResourceTiming).encodedBodySize, 0),
+    scripts,
+  );
 }
