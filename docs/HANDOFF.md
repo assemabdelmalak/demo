@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b and P4-T04 done, next P4-T02.b** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04 and P4-T02.b done, next P4-T04.b** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -70,7 +70,8 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T02.a Join flow: the API | ✅ CI green ([CI 380](https://github.com/assemabdelmalak/demo/actions/runs/50329619092), [Docker 328](https://github.com/assemabdelmalak/demo/actions/runs/50329619122), [Lighthouse 117](https://github.com/assemabdelmalak/demo/actions/runs/50329618950)) | Done 2026-12-18, see §12; ADR-059; migration `0016` (the worker may append outbox events) |
 | P4-T03.a The live session channel: the API's side | ✅ CI green ([CI 384](https://github.com/assemabdelmalak/demo/actions/runs/50339325234), [Docker 332](https://github.com/assemabdelmalak/demo/actions/runs/50339325201), [Lighthouse 119](https://github.com/assemabdelmalak/demo/actions/runs/50339325305)) | Done 2026-12-18, see §12; ADR-060; no migration |
 | P4-T03.b The live session channel: the clients | ✅ CI green ([CI 388](https://github.com/assemabdelmalak/demo/actions/runs/50345901454), [Docker 335](https://github.com/assemabdelmalak/demo/actions/runs/50345898737), [Lighthouse 121](https://github.com/assemabdelmalak/demo/actions/runs/50345900042)) | Done 2026-12-18, see §12; ADR-060 (P4-T03.b section); hooks written, not yet mounted |
-| P4-T04 The session state route and the diner's session store | ✅ CI green ([CI 392](https://github.com/assemabdelmalak/demo/actions/runs/50355541933), [Docker 340](https://github.com/assemabdelmalak/demo/actions/runs/50355541937), [Lighthouse 122](https://github.com/assemabdelmalak/demo/actions/runs/50355541792)) | Done 2026-12-18, see §12; ADR-061; no migration; `useTableSession` written, not yet mounted |
+| P4-T04 The session state route and the diner's session store | ✅ CI green ([CI 392](https://github.com/assemabdelmalak/demo/actions/runs/50355541933), [Docker 340](https://github.com/assemabdelmalak/demo/actions/runs/50355541937), [Lighthouse 122](https://github.com/assemabdelmalak/demo/actions/runs/50355541792)) | Done 2026-12-18, see §12; ADR-061; no migration; `useTableSession` mounted by P4-T02.b |
+| P4-T02.b The join flow: the phone's screens | ✅ CI green ([CI 398](https://github.com/assemabdelmalak/demo/actions/runs/50365621636), [Docker 346](https://github.com/assemabdelmalak/demo/actions/runs/50365621584), [Lighthouse 125](https://github.com/assemabdelmalak/demo/actions/runs/50365621528)) | Done 2026-12-18, see §12; ADR-059 (P4-T02.b section); no migration, no new dependency |
 
 ### Phase 3 tasks
 
@@ -167,13 +168,13 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T02.b The join flow: the phone's screens** (ADR-059). Details in
-   `docs/plans/phase-04-plan.md`. Read the notes from P4-T04 and P4-T03.b under "Earlier items
-   and notes" below first.
+1. **P4-T04.b Ordering off by default** (the owner, 2026-12-18; see below). Read the notes from
+   P4-T02.b under "Earlier items and notes" first: the join tests set ordering on explicitly.
 2. Then, one per session, in the plan's order:
-   **P4-T04.b Ordering off by default** (the owner, 2026-12-18; see below) → P4-T05.a → P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b → P4-T09.a → P4-T09.b → P4-T10 →
-   P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review of Phase 4 → docs pass, acceptance audit
-   and Phase 4 PR (Demo checkpoint P4).
+   P4-T05.a → P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b →
+   **P4-T08.c Group ordering off: each phone orders on its own** (the owner, 2026-12-18; see
+   below) → P4-T09.a → P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
+   of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
 
 **Owner, 2026-12-18 (ordering off by default):** asked what "group ordering off" should do, the
 owner answered: "No ordering is off by default unless we explicitly turn it on". Today both are
@@ -185,14 +186,54 @@ them on per restaurant in the console's ordering settings. Existing restaurants 
 have; the seeded demo restaurant turns both on explicitly so tests and demos still order. Check
 the console's ordering section shows the new defaults and that a new restaurant's tables answer
 `409 ORDERING_DISABLED` until ordering is switched on. The plan's P4-T05.a migration becomes
-`0018`. Still open (§11): what a table does when an owner turns ordering on but leaves group
-ordering off; until the owner says, it keeps today's behaviour (one group per table).
+`0018`.
+
+**Owner, 2026-12-18 (ordering on, group ordering off):** asked what a table should do when a
+restaurant turns ordering on but leaves group ordering off, the owner answered: "Each phone on its
+own". As passed on with the answer: each diner orders privately, nobody at the table sees the
+others' items, no dish is split, and staff see separate orders, each marked with the table
+number. Today a table with group ordering off still behaves as one group. **P4-T08.c** (new,
+after the rounds, before the staff screens of P4-T09.a, so they are built knowing it) builds it
+when `group_ordering_enabled` is false. A suggestion for that session, to settle in its ADR: keep
+one live session per table (E1), so the table code, the staff floor and the bill stay as they
+are, and change what each phone sees and does: each person's own items only (no Table tab in the
+Table sheet, no shared items from P4-T06), each phone sends its own round with only its own
+items and needs no one else's "ready", no host, lock or approval at the join, and staff see each
+round with the table number and the person's name. Tests: two phones at one table with group
+ordering off never see each other's items, and staff get two separate orders for that table.
+P4-T05.a to P4-T08.b: keep the per-person choices easy to switch on the flag; nothing to build for
+it before P4-T08.c.
 
 **Owner, 2026-12-18:** approved the Phase 4 plan with all six defaults. So Phase 4 is built first
 on the current design, using only the shared components and tokens, and the design overhaul gets
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T02.b (the phone's join screens, ADR-059) for the next tasks:**
+   - **P4-T04.b:** new restaurants will start with ordering off. `e2e/diner.join.spec.ts` already
+     turns ordering on for its own restaurant (`orderingMode: 'diner_with_approval'`), but check
+     every other browser test that builds a restaurant through the API and then joins or expects
+     a table pill. A `browse_only` table shows no pill and no join button at all
+     (`table-join.tsx`).
+   - **P4-T05.b (adding dishes):** the dish sheet's bottom button is `DishCtaButton`
+     (`apps/diner/src/components/dish-cta-button.tsx`), which reads where the diner sits from the
+     seat store (`apps/diner/src/lib/seat.ts`). Its `add` case renders nothing yet: put the
+     "Add to my order" button there. The joined table's live session is `JoinedTable` in
+     `table-ordering.tsx` (the only place `useTableSession` is mounted); the dish sheet is a
+     separate route over the table page, so share the session through a store as `seat.ts` does.
+   - **P4-T05.b, the browser fuzz:** the plan's fuzz with three browser contexts (asked by P4-T04)
+     needs changes a phone can make; the only ones today are joins and approvals. Add it once
+     phones add dishes. Until then the three-phone fuzz runs as an integration test.
+   - **P4-T07 (Table sheet):** the host has no switch yet to lock or unlock the table
+     (`POST …/lock`, `…/unlock` exist): a table starts locked only from the restaurant's "lock new
+     joiners" setting. The Table sheet is the natural place for it; the plan names no task.
+     People waiting to be let in show under the host's pill (`join-requests`); move them into the
+     Table sheet if it fits better.
+   - **Every task:** the join token and session are kept on the phone in `localStorage`
+     (`radd.table.{qrToken}`), with the name (`radd.diner.name`). A phone at the table never holds
+     two sockets: `menuFeed` (`apps/diner/src/lib/menu-feed.ts`) passes the menu's live events from
+     the participant socket to `LiveMenu`.
 
 0. **Notes from P4-T04 (the state route and the session store, ADR-061) for the next tasks:**
    - **P4-T02.b:** after a join (or for a phone already `active`), load `useTableSession`
@@ -361,7 +402,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t04-session-state` by P4-T04. Start the next session from the newer of the two.
+  `claude/p4-t02b-join-screens` by P4-T02.b. Start the next session from the newer of the two.
 
 ## 5. Start of every session (2 minutes)
 
@@ -581,11 +622,18 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P4-T02.b:**
+  - The browser tests for joining (`e2e/diner.join.spec.ts`) ran only in CI: the agent's
+    container could not download Playwright's browser this session.
+  - A waiting phone asks every 3 s whether it was let in, up to 40 times in the 120 s; with many
+    waiting phones this is extra load. The live channel refuses waiting people today, so polling
+    is the simple way; a later task can let a waiting phone listen instead.
+  - The participant token sits in `localStorage`. It is useless without the same phone's
+    HttpOnly `rm_dev` cookie, but a script injected into the page could read it.
+
 - **New in P4-T04:**
-  - The session store and `useTableSession` are tested (unit, and integration with real sockets)
-    but no page mounts them until P4-T02.b, so no browser has run them yet.
-  - The plan's browser fuzz (three browser contexts) runs as an integration test for now; the
-    browser version comes with P4-T02.b.
+  - The plan's browser fuzz (three browser contexts) still runs as an integration test; it moves
+    to P4-T05.b, when a phone can make changes (P4-T02.b mounts the store for real).
 
 - **New in P4-T03.b:**
   - The live clients are written and tested but no screen uses them yet (P4-T04, P4-T09, P4-T10).
@@ -1214,9 +1262,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
 - ~~**Approve the Phase 4 plan**~~: approved 2026-12-18 with all six defaults ([PR #9](https://github.com/assemabdelmalak/demo/pull/9)).
 
-- **Phase 4, P4-T02.a (ADR-059), one small question:** a restaurant can switch "group ordering"
-  off while keeping ordering on. Today that changes nothing: everyone at the table still joins the
-  same group. Say what it should do (for example, each phone orders on its own) before P4-T05.
+- ~~**Phase 4, P4-T02.a (ADR-059), group ordering off with ordering on**~~: answered
+  2026-12-18, "Each phone on its own"; built in P4-T08.c (§3).
 
 - **Design overhaul (said at the Phase 3 merge, 2026-12-17):** you noted that the whole UI,
   theme, fonts and design need an overhaul. Its timing is settled: Phase 4 first on the current
@@ -1276,6 +1323,37 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-18 — P4-T02.b the join flow, the phone's screens · branch `claude/p4-t02b-join-screens`
+- **Result:** ADR-059 (P4-T02.b section). A table page (`/t/{qrToken}`) shows the table's pill
+  under the header ("Table 4 · 2 people" with the active people's colours); only that small part
+  is in the first JavaScript, the rest loads with `import()` when the diner taps it (or right after
+  the page loads for a phone that joined before): loading it on every visit pushed Lighthouse's
+  blocking time to 237 ms, over its 200 ms limit. Pressing it opens the join sheet:
+  a name kept on the phone, an optional emoji, "Join table 4", and the line that no account or
+  phone number is needed. A locked table's newcomer waits ("Waiting for your table", checked every
+  3 s) until the host taps "Let in", or sees "Ask your table to let you in" after "Not now" or
+  120 s. Once in, the pill says "You're in as …" and stays live through `useTableSession` (first
+  page to mount it); the participant socket carries the menu's live events too, so `LiveMenu`
+  closes its own (`menu-feed.ts`). A reload keeps the phone at the table; an expired token joins
+  again with the kept name. The dish sheet's button now follows the real seat
+  (`PHASE_4_FEATURES`): "Join table to order" at a table where diners order, which opens the join
+  sheet; nothing yet for "add" (P4-T05.b). Messages in en and ar. No migration, no new dependency.
+- **Owner:** answered (relayed during this session) what a table does with ordering on and group
+  ordering off: "Each phone on its own". Recorded in §3 as a new step, P4-T08.c, after the rounds
+  and before the staff screens; ADR-059 updated. No code changed for it.
+- **Deviations:** the pending screen and the host's prompt are a view in the join sheet and a list
+  under the host's pill; no lock switch on the phone yet (noted for P4-T07); the browser fuzz moves
+  to P4-T05.b, when phones can make changes.
+- **Tests:** unit 2072 (shared 1102, console 307, diner 230, api 151, ui 86, config 68, worker 48,
+  db 43, api-client 24, mail 10, storage 3). New: `table-join.test.ts` (12), `seat.test.ts` (2),
+  `menu-feed.test.ts` (3), one more `dish-cta.test.ts` case (Phase 4 features).
+  `e2e/diner.join.spec.ts` (Playwright, en and ar): two phones join one table and see each other
+  live, a reload keeps the phone in, the dish sheet's "Join table to order", a locked table with
+  the host's yes and no, and the table page's first JavaScript under 180 KB (184 browser tests in CI, 8 new); `diner.dish.spec.ts` now reads the button's state from `dish-cta`. The browser tests ran in
+  CI only (no Playwright browser in the container this session); `pnpm test:int` not run locally
+  (no API change), CI ran it.
+- **CI:** [CI 397](https://github.com/assemabdelmalak/demo/actions/runs/50365616383), [Docker 345](https://github.com/assemabdelmalak/demo/actions/runs/50365616303), [Lighthouse 124](https://github.com/assemabdelmalak/demo/actions/runs/50365616304) on this branch; [CI 398](https://github.com/assemabdelmalak/demo/actions/runs/50365621636), [Docker 346](https://github.com/assemabdelmalak/demo/actions/runs/50365621584), [Lighthouse 125](https://github.com/assemabdelmalak/demo/actions/runs/50365621528) on `phase/04-table-sessions` (the first push's Lighthouse 123 failed on blocking time, 237 ms against 200; fixed by loading the joining code only when asked, now about 60 ms).
 
 ### 2026-12-18 — P4-T04 the session state route and the diner's session store · branch `claude/p4-t04-session-state`
 - **Result:** ADR-061. `GET /v1/public/sessions/{sid}/state` answers the whole table at one
