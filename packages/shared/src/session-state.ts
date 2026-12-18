@@ -5,13 +5,12 @@ import {
   itemUpsertedPayloadSchema,
   participantLeftPayloadSchema,
   participantPayloadSchema,
+  roundPayloadSchema,
   sessionUpdatedPayloadSchema,
 } from './realtime.js';
 import {
   type SessionItemView,
-  sessionItemViewSchema,
   type SessionRoundView,
-  sessionRoundViewSchema,
   type SessionState,
   type SessionStateParticipant,
   type SessionWaiterCallView,
@@ -48,16 +47,8 @@ const eventBase = {
 
 // `item.upserted` and `item.removed` are emitted since P4-T05.a; their schemas live with the
 // other registered events in `realtime.ts`.
-/**
- * `round.submitted` and `round.decided`: the round and its lines as they are now. GROUP_ORDERING §9
- * names only the lines' IDs for a send; the lines themselves let every phone show their new status
- * without a re-read.
- */
-export const roundPayloadSchema = z.object({
-  ...eventBase,
-  round: sessionRoundViewSchema,
-  items: z.array(sessionItemViewSchema),
-});
+// `round.submitted` (P4-T08.a) and `round.decided` (P4-T09.a) carry `roundPayloadSchema`, kept
+// with the other registered events in `realtime.ts`.
 /** `waiter_call.updated`: a call was made, acknowledged or resolved. */
 export const waiterCallUpdatedPayloadSchema = z.object({
   ...eventBase,

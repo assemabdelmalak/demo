@@ -54,6 +54,8 @@ function item(id: string, participantId: string, overrides: Partial<SessionItemV
     roundId: null,
     shares: [],
     flags: [],
+    priceChangedFromMinor: null,
+    rejectionReason: null,
     ...overrides,
   } satisfies SessionItemView;
 }

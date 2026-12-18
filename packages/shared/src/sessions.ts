@@ -266,6 +266,14 @@ export const sessionItemViewSchema = z.object({
   /** Empty: the owner pays it all; otherwise the whole split, the owner among them. */
   shares: z.array(z.object({ participantId: z.uuid(), weight: z.int().min(1).max(20) })),
   flags: z.array(z.enum(SESSION_ITEM_FLAGS)),
+  /**
+   * The line's total before the server re-priced it at a send (GROUP_ORDERING E6, P4-T08.a), until
+   * the person sends it again having seen the new price; null otherwise. Comes with the flag
+   * `price_changed`.
+   */
+  priceChangedFromMinor: z.int().min(0).nullable(),
+  /** Why staff did not accept this line (E7); null unless the line is `rejected`. */
+  rejectionReason: z.string().nullable(),
 });
 export type SessionItemView = z.infer<typeof sessionItemViewSchema>;
 

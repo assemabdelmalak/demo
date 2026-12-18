@@ -132,6 +132,10 @@ export const ERROR_CATALOGUE = {
   SHARE_OWNER_REQUIRED: { status: 422, title: 'The person who added the dish must share it' },
   /** A sharer who is not active at this table (gone, waiting, turned away or unknown). */
   SHARE_TARGET_INVALID: { status: 409, title: 'Someone in this split is not at this table' },
+
+  // Rounds (P4-T08.a, ADR-063). `PRICE_CHANGED` and `ITEM_UNAVAILABLE` above serve too.
+  /** A send with no drafts in it: nothing of this person's, or nobody ready. */
+  NOTHING_TO_SEND: { status: 409, title: 'There is nothing to send' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;
