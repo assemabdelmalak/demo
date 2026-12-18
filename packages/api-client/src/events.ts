@@ -54,6 +54,46 @@ export interface ParticipantView {
   addedByStaff: boolean;
 }
 
+/** A name in each language the menu has, as the line keeps it. */
+type LocalizedName = Partial<Record<'en' | 'ar' | 'fr', string>>;
+
+/** One line of the table's order, as `sessionItemViewSchema` in `@radd/shared` describes it. */
+export interface SessionItemView {
+  id: string;
+  participantId: string;
+  menuItemId: string;
+  variantId: string | null;
+  quantity: number;
+  optionIds: string[];
+  removedIngredientIds: string[];
+  note: string | null;
+  unitPriceMinor: number;
+  optionsPriceMinor: number;
+  lineTotalMinor: number;
+  name: LocalizedName;
+  variantName: LocalizedName | null;
+  optionsSnapshot: {
+    optionId: string;
+    groupId: string;
+    name: LocalizedName;
+    priceDeltaMinor: number;
+  }[];
+  removedIngredients: { ingredientId: string; name: LocalizedName }[];
+  status:
+    | 'draft'
+    | 'pending_approval'
+    | 'accepted'
+    | 'preparing'
+    | 'ready'
+    | 'served'
+    | 'rejected'
+    | 'voided'
+    | 'removed';
+  roundId: string | null;
+  shares: { participantId: string; weight: number }[];
+  flags: ('unavailable' | 'price_changed')[];
+}
+
 type ParticipantEvent<T extends string> = (
   event: EventEnvelope<T, SessionEventBase & { participant: ParticipantView }>,
 ) => void;
@@ -81,6 +121,14 @@ interface SessionEvents {
         reason: 'left' | 'removed' | 'denied' | 'timed_out';
       }
     >,
+  ) => void;
+  /** A line added, changed or moved (P4-T05.a): the whole line, to replace by `id`. */
+  'item.upserted': (
+    event: EventEnvelope<'item.upserted', SessionEventBase & { item: SessionItemView }>,
+  ) => void;
+  /** A draft taken off the order. */
+  'item.removed': (
+    event: EventEnvelope<'item.removed', SessionEventBase & { itemId: string }>,
   ) => void;
 }
 
