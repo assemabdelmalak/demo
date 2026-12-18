@@ -48,8 +48,8 @@ function errorFields(error: unknown) {
  * rooms, participant tokens and `/staff` with its Origin and membership checks are P4-T03.
  */
 @Injectable()
-export class DinerGateway implements OnApplicationBootstrap, BeforeApplicationShutdown {
-  private readonly logger = new Logger(DinerGateway.name);
+export class RealtimeGateway implements OnApplicationBootstrap, BeforeApplicationShutdown {
+  private readonly logger = new Logger(RealtimeGateway.name);
   private io: Server | undefined;
   private readonly subscribers: Redis[] = [];
 

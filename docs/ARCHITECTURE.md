@@ -302,7 +302,7 @@ The seed publishes with the same code (`publishMenuVersion` in `packages/db`). T
 - Transactional outbox. Every state change inserts an `outbox_events` row in the same transaction.
 - The API emits immediately after commit (fast path).
 - The `outbox.dispatch` worker re-emits anything not marked dispatched within 5 s (safety net). It connects as `app_worker` and reaches other tenants' events only through two definer functions granted to it alone.
-- Both emit through `@socket.io/redis-emitter`; each room goes only to its own namespace, and every event carries its outbox ID so clients can drop duplicates. The gateway (`DinerGateway`, Redis adapter) delivers the public room since P3-T09 (ADR-053); the other rooms reach Valkey only until P4-T03 (ADR-028).
+- Both emit through `@socket.io/redis-emitter`; each room goes only to its own namespace, and every event carries its outbox ID so clients can drop duplicates. The gateway (`RealtimeGateway`, Redis adapter) delivers the public room since P3-T09 (ADR-053); the other rooms reach Valkey only until P4-T03 (ADR-028).
 - Connection-state recovery is not available with the classic Redis adapter. The diner page re-reads on reconnect instead (ADR-053); P4-T03 relies on `sessionVersion` gaps for session rooms.
 
 **Scale-out:**
