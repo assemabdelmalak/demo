@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a and P4-T03.a done, next P4-T03.b** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a and P4-T03.b done, next P4-T04** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -69,6 +69,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 |---|---|---|
 | P4-T02.a Join flow: the API | ✅ CI green ([CI 380](https://github.com/assemabdelmalak/demo/actions/runs/50329619092), [Docker 328](https://github.com/assemabdelmalak/demo/actions/runs/50329619122), [Lighthouse 117](https://github.com/assemabdelmalak/demo/actions/runs/50329618950)) | Done 2026-12-18, see §12; ADR-059; migration `0016` (the worker may append outbox events) |
 | P4-T03.a The live session channel: the API's side | ✅ CI green ([CI 384](https://github.com/assemabdelmalak/demo/actions/runs/50339325234), [Docker 332](https://github.com/assemabdelmalak/demo/actions/runs/50339325201), [Lighthouse 119](https://github.com/assemabdelmalak/demo/actions/runs/50339325305)) | Done 2026-12-18, see §12; ADR-060; no migration |
+| P4-T03.b The live session channel: the clients | ✅ CI green ([CI 388](https://github.com/assemabdelmalak/demo/actions/runs/50345901454), [Docker 335](https://github.com/assemabdelmalak/demo/actions/runs/50345898737), [Lighthouse 121](https://github.com/assemabdelmalak/demo/actions/runs/50345900042)) | Done 2026-12-18, see §12; ADR-060 (P4-T03.b section); hooks written, not yet mounted |
 
 ### Phase 3 tasks
 
@@ -165,19 +166,47 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T03.b The live session channel: the clients** (ADR-060). Details in
-   `docs/plans/phase-04-plan.md`. Read the notes from P4-T03.a under "Earlier items and notes"
+1. **P4-T04 The session state route and the diner's session store** (ADR-061). Details in
+   `docs/plans/phase-04-plan.md`. Read the notes from P4-T03.b under "Earlier items and notes"
    below first.
-2. Then, one per session, in the plan's order: P4-T04 → P4-T02.b →
-   P4-T05.a → P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b → P4-T09.a → P4-T09.b → P4-T10 →
+2. Then, one per session, in the plan's order: P4-T02.b →
+   **P4-T04.b Ordering off by default** (the owner, 2026-12-18; see below) → P4-T05.a → P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b → P4-T09.a → P4-T09.b → P4-T10 →
    P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review of Phase 4 → docs pass, acceptance audit
    and Phase 4 PR (Demo checkpoint P4).
+
+**Owner, 2026-12-18 (ordering off by default):** asked what "group ordering off" should do, the
+owner answered: "No ordering is off by default unless we explicitly turn it on". Today both are
+**on** by default: `restaurants.ordering_mode` defaults to `diner_with_approval` and
+`group_ordering_enabled` to `true` (`packages/db/src/schema/restaurants.ts`), and the seed turns
+both on. **P4-T04.b** (new, before P4-T05.a, the first ordering step): migration `0017` makes
+new restaurants start with ordering off (`browse_only`) and group ordering off; the owner turns
+them on per restaurant in the console's ordering settings. Existing restaurants keep what they
+have; the seeded demo restaurant turns both on explicitly so tests and demos still order. Check
+the console's ordering section shows the new defaults and that a new restaurant's tables answer
+`409 ORDERING_DISABLED` until ordering is switched on. The plan's P4-T05.a migration becomes
+`0018`. Still open (§11): what a table does when an owner turns ordering on but leaves group
+ordering off; until the owner says, it keeps today's behaviour (one group per table).
 
 **Owner, 2026-12-18:** approved the Phase 4 plan with all six defaults. So Phase 4 is built first
 on the current design, using only the shared components and tokens, and the design overhaul gets
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T03.b (the live clients, ADR-060) for the next tasks:**
+   - **P4-T04:** mount `useSessionSocket` (`apps/diner/src/lib/use-session-socket.ts`) in the
+     session store with the join answer's token and the version from the state route. Its
+     `reread` must fetch the state, replace the store's state, and return the state's
+     `sessionVersion`, or `null` when the session is gone or the person was removed (the feed then
+     ends). Events arrive already in order, one version at a time; apply them as they come. The
+     hook's `status` (connecting, live, reconnecting, refused with a code, ended) and `retry()` are
+     for the screen. Until the state route exists the integration test re-reads
+     `GET …/participants/me`; switch it to the state route.
+   - **P4-T02.b:** at a table, the phone's participant channel replaces `LiveMenu`'s public
+     socket (it is in the public room too, so sold-out events still arrive); do not open both.
+   - **P4-T09 / P4-T10:** mount `useStaffSocket` (`apps/console/src/lib/use-staff-socket.ts`)
+     with the restaurant in scope and `pinSession` from `me.session.pinSession`; `resync` reads
+     the open sessions and replaces the list. The hook picks the console's relay for a tablet.
 
 0. **Notes from P4-T03.a (the live session channel, ADR-060) for the next tasks:**
    - **P4-T03.b, the phone:** connect to `/diner` with `{ token }` (the join answer's token) and
@@ -310,7 +339,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t03a-session-channel` by P4-T03.a. Start the next session from the newer of the two.
+  `claude/p4-t03b-live-clients` by P4-T03.b. Start the next session from the newer of the two.
 
 ## 5. Start of every session (2 minutes)
 
@@ -530,6 +559,11 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P4-T03.b:**
+  - The live clients are written and tested but no screen uses them yet (P4-T04, P4-T09, P4-T10).
+    Until then a phone at a table still hears only the public sold-out events.
+  - A refused phone or staff screen does not retry by itself; the screen has to offer `retry()`.
+
 - **New in P4-T03.a:**
   - A tablet's live connection goes through the console by long-polling. With more than one API
     instance, Engine.IO's polling requests must reach the same instance (sticky sessions on the
@@ -543,7 +577,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     join still succeeds and only a warning is logged: that person waits until the host or staff
     answer. A sweep for stale requests is a later housekeeping task.
   - A restaurant with group ordering switched off (`group_ordering_enabled = false`) still lets
-    everyone at a table join the same session; what it should do is open for the owner (§11).
+    everyone at a table join the same session. The owner said on 2026-12-18 that ordering is off
+    by default unless turned on (P4-T04.b, §3); what group ordering off does once ordering is on
+    is still open (§11).
 - A tenant-scoped request holds one pooled connection while Better Auth takes a second
   (organisation rename, invitations). Under load the pool of 20 could stall.
 - Two simultaneous organisation creates can exceed the 3-organisation limit; a slug clash in the
@@ -1212,6 +1248,27 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-18 — P4-T03.b the live session channel, the clients · branch `claude/p4-t03b-live-clients`
+- **Result:** ADR-060 (P4-T03.b section). `@radd/api-client` gains the live clients (`live.ts`):
+  the phone's `openSessionChannel` and the console's `openStaffChannel`. Both re-read on every
+  connect, apply session events strictly one version at a time, ignore old or repeated ones,
+  re-read on a gap, queue what arrives during a re-read, and retry with a growing wait. The phone
+  pings presence every 25 s, re-reads before reconnecting after the server drops it, and stops on
+  a refusal or when the re-read says the person is gone. Hooks `useSessionSocket` (diner, loaded
+  with `import()`) and `useStaffSocket` (console, a PIN tablet through the console's relay);
+  neither is mounted yet. The browser test for the tablet's connection through the console's
+  real `/socket.io` route (asked by P4-T03.a) is in `console.team.spec.ts`. No migration, no new
+  outside dependency (`apps/api` uses the workspace's `@radd/api-client` in a test).
+- **Owner:** answered the group-ordering question (relayed during this session): "No ordering is
+  off by default unless we explicitly turn it on". Recorded in §3 with a new Next up item,
+  P4-T04.b, because both are on by default today. No code changed for it in this session.
+- **Tests:** unit 2028 (shared 1084, console 307, diner 205, api 151, ui 86, config 68, worker 48,
+  db 43, api-client 23, mail 10, storage 3); integration api 314, db 98, worker 37, storage 8,
+  config 2 of 4 (the two PostgreSQL 17 checks fail locally by design). New: `live.test.ts` (21),
+  `staff-socket.test.ts` (3), three catch-up tests in `realtime-sessions.int` (passed three runs in
+  a row), the tablet's `/staff` connection in `console.team.spec.ts` (Playwright, CI only).
+- **CI:** [CI 388](https://github.com/assemabdelmalak/demo/actions/runs/50345901454), [Docker 335](https://github.com/assemabdelmalak/demo/actions/runs/50345898737), [Lighthouse 121](https://github.com/assemabdelmalak/demo/actions/runs/50345900042) on this branch; the same commit on `phase/04-table-sessions`.
 
 ### 2026-12-18 — P4-T03.a the live session channel, the API's side · branch `claude/p4-t03a-session-channel`
 - **Result:** ADR-060 built. The gateway (renamed `RealtimeGateway`) lets a phone that joined a
