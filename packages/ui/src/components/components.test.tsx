@@ -9,6 +9,7 @@ import { Button, buttonVariants } from './button.js';
 import { Chip } from './chip.js';
 import { Price } from './price.js';
 import { Skeleton } from './skeleton.js';
+import { StatusChip, type StatusTone } from './status-chip.js';
 
 describe('Price', () => {
   it('isolates both amounts with <bdi> so digits stay in order inside RTL text', () => {
@@ -50,6 +51,28 @@ describe('Chip', () => {
   it('exposes its toggle state through aria-pressed', () => {
     expect(renderToStaticMarkup(<Chip selected>Vegan</Chip>)).toContain('aria-pressed="true"');
     expect(renderToStaticMarkup(<Chip>Vegan</Chip>)).toContain('aria-pressed="false"');
+  });
+});
+
+describe('StatusChip', () => {
+  const tones: StatusTone[] = ['draft', 'waiting', 'kitchen', 'ready', 'served', 'refused'];
+
+  it('names the state in words and marks its tone, and is not a button', () => {
+    const html = renderToStaticMarkup(<StatusChip tone="kitchen">In the kitchen</StatusChip>);
+    expect(html).toContain('In the kitchen');
+    expect(html).toContain('data-tone="kitchen"');
+    expect(html).not.toContain('<button');
+  });
+
+  it('gives every tone its own look', () => {
+    const looks = tones.map((tone) => renderToStaticMarkup(<StatusChip tone={tone}>x</StatusChip>));
+    expect(new Set(looks).size).toBe(tones.length);
+  });
+
+  it('puts white text only on system colours that keep AA contrast with it', () => {
+    for (const colour of ['#a15c00', '#1d5fa8', '#1e7a46', '#5f6b7a', '#b42318']) {
+      expect(contrastRatio('#ffffff', colour)).toBeGreaterThanOrEqual(AA_TEXT);
+    }
   });
 });
 
