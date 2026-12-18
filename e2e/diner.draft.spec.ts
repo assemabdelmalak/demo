@@ -203,6 +203,8 @@ test.describe.serial('adding dishes to one’s order from the phone @smoke', () 
       dinerText('table.drafts.added', { name: pick(FATTOUSH) }),
     );
     await expect(line).toHaveAttribute('data-unavailable', 'false');
+    // Closing the sheet swaps the page title back a moment later; wait for it.
+    await expect(page).toHaveTitle(new RegExp(pick(NAME)));
     await expectAccessible();
 
     // The dish added is counted (`add_to_cart`, ADR-056).
