@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Req,
   Res,
   UseGuards,
@@ -45,6 +46,7 @@ import {
   SessionItemRemovedResultDto,
   SessionItemResultDto,
   SessionParamsDto,
+  SetItemSharesBodyDto,
   UpdateSessionItemBodyDto,
 } from './sessions.dto';
 
@@ -163,6 +165,36 @@ export class PublicSessionItemsController {
   ): Promise<SessionItemResult> {
     await this.prepare(claims, reply);
     return this.items.move(claims, params.itemId, body.toParticipantId);
+  }
+
+  /**
+   * Set who shares one of this person's drafts, and in what portions (GROUP_ORDERING §5.2); an
+   * empty list stops sharing it. The owner must be among the sharers.
+   */
+  @Put(':itemId/shares')
+  @Public()
+  @UseGuards(ParticipantTokenGuard)
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: SessionItemResultDto })
+  @ApiUnauthorizedResponse({ description: '`PARTICIPANT_TOKEN_REQUIRED`' })
+  @ApiForbiddenResponse({ description: ACCESS_ERRORS })
+  @ApiNotFoundResponse({ description: '`NOT_FOUND`: no such line, or it was removed' })
+  @ApiConflictResponse({
+    description:
+      '`SHARE_TARGET_INVALID` (with `participantIds`), `SESSION_NOT_OPEN`, `ITEM_NOT_DRAFT`',
+  })
+  @ApiUnprocessableEntityResponse({ description: '`SHARE_OWNER_REQUIRED`' })
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  @ApiTooManyRequestsResponse({ description: LIMIT })
+  async share(
+    @Param() params: SessionItemParamsDto,
+    @Body() body: SetItemSharesBodyDto,
+    @CurrentParticipant() claims: ParticipantClaims,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<SessionItemResult> {
+    await this.prepare(claims, reply);
+    return this.items.share(claims, params.itemId, body.shares);
   }
 
   /** `no-store`, then the person's limit on changes. */

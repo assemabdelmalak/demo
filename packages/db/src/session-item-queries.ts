@@ -259,6 +259,28 @@ export async function addItemShare(
     .onConflictDoNothing();
 }
 
+/**
+ * Replaces a line's whole split with `shares` (already normalised: the owner in it, or empty to
+ * stop sharing). P4-T06, GROUP_ORDERING §5.2.
+ */
+export async function replaceItemShares(
+  tx: DbExecutor,
+  line: { organizationId: string; restaurantId: string; itemId: string },
+  shares: readonly ItemShare[],
+): Promise<void> {
+  await tx.delete(sessionItemShares).where(eq(sessionItemShares.sessionItemId, line.itemId));
+  if (shares.length === 0) return;
+  await tx.insert(sessionItemShares).values(
+    shares.map((share) => ({
+      organizationId: line.organizationId,
+      restaurantId: line.restaurantId,
+      sessionItemId: line.itemId,
+      participantId: share.participantId,
+      weight: share.weight,
+    })),
+  );
+}
+
 // ── The menu a line is checked against ───────────────────────────────────────────────────────
 
 /** How the restaurant orders now, and the version diners see. */

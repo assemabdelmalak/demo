@@ -11,11 +11,14 @@ import {
   findSessionItemByMutation,
   findSessionParticipant,
   insertDraftLine,
+  type ItemShare,
   listItemShares,
+  listSessionParticipants,
   listSwitchedOffMenuIds,
   moveDraftLine,
   type DraftLineValues,
   removeDraftLine,
+  replaceItemShares,
   type SessionItemRow,
   type SessionRow,
   toSessionItemView,
@@ -24,13 +27,16 @@ import {
 } from '@radd/db';
 import {
   DomainError,
+  type ItemShareInput,
   menuSnapshotSchema,
+  normalizeShares,
   type OrderingMode,
   type OrderLineMenu,
   type OrderLineRequest,
   type PricedOrderLine,
   type SessionItemRemovedResult,
   type SessionItemResult,
+  sameShares,
   validateOrderLine,
 } from '@radd/shared';
 
@@ -220,6 +226,56 @@ export class SessionItemsService {
     });
   }
 
+  /**
+   * `PUT …/items/{itemId}/shares` (P4-T06, GROUP_ORDERING §5.2): the owner sets who shares a draft
+   * and in what portions, or stops sharing it (an empty list). The owner is always among the
+   * sharers (`SHARE_OWNER_REQUIRED`), every sharer is active at this table
+   * (`SHARE_TARGET_INVALID`), and a sharer cannot take themselves off: only the owner changes the
+   * split (`NOT_ITEM_OWNER`), so nobody "escapes" a shared plate. The same split again changes
+   * nothing and sends nothing; weights are stored reduced (2 and 2 is 1 and 1).
+   */
+  async share(
+    claims: ParticipantClaims,
+    itemId: string,
+    shares: readonly ItemShareInput[],
+  ): Promise<SessionItemResult> {
+    return this.sessions.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
+      requireOpen(session);
+      const row = await this.ownDraft(tx, session, me.id, itemId);
+      const normalized = normalizeShares(row.participantId, shares);
+      if (!normalized.ok) throw new DomainError(normalized.code);
+      if (normalized.shares.length > 0) {
+        const active = new Set(
+          (await listSessionParticipants(tx, session.id))
+            .filter((person) => person.status === 'active')
+            .map((person) => person.id),
+        );
+        const strangers = normalized.shares.filter((share) => !active.has(share.participantId));
+        if (strangers.length > 0) {
+          throw new DomainError('SHARE_TARGET_INVALID', {
+            extensions: { participantIds: strangers.map((share) => share.participantId) },
+          });
+        }
+      }
+      const before = await listItemShares(tx, row.id);
+      if (sameShares(before, normalized.shares)) return this.result(tx, session, row);
+
+      await replaceItemShares(
+        tx,
+        { organizationId: claims.oid, restaurantId: session.restaurantId, itemId: row.id },
+        normalized.shares,
+      );
+      const bumped = await bumpTableSession(tx, session.id);
+      const item = toSessionItemView(row, normalized.shares);
+      await this.sessions.publish(tx, bumped, [{ kind: 'item', item }]);
+      await this.record(session, me.id, 'session_item.share', row.id, {
+        before: { shares: auditedShares(before) },
+        after: { shares: auditedShares(normalized.shares) },
+      });
+      return { session: toSessionView(bumped), item };
+    });
+  }
+
   // ── Helpers ─────────────────────────────────────────────────────────────────────────────────
 
   /** The caller's own draft: `404` unknown or removed, `403` someone else's, `409` already sent. */
@@ -366,4 +422,9 @@ function auditedLine(row: SessionItemRow): Record<string, unknown> {
     hasNote: row.note !== null,
     lineTotalMinor: row.lineTotalMinor,
   };
+}
+
+/** A split as the audit log keeps it: who and their weight, never more. */
+function auditedShares(shares: readonly ItemShare[]): { participantId: string; weight: number }[] {
+  return shares.map((share) => ({ participantId: share.participantId, weight: share.weight }));
 }

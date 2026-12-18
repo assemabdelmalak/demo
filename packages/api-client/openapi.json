@@ -4082,6 +4082,98 @@
         ]
       }
     },
+    "/v1/public/sessions/{sid}/items/{itemId}/shares": {
+      "put": {
+        "operationId": "PublicSessionItemsController_share",
+        "parameters": [
+          {
+            "name": "sid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetItemSharesBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionItemResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`PARTICIPANT_TOKEN_REQUIRED`"
+          },
+          "403": {
+            "description": "`PARTICIPANT_NOT_ACTIVE`; `NOT_ITEM_OWNER` for someone else’s line"
+          },
+          "404": {
+            "description": "`NOT_FOUND`: no such line, or it was removed"
+          },
+          "409": {
+            "description": "`SHARE_TARGET_INVALID` (with `participantIds`), `SESSION_NOT_OPEN`, `ITEM_NOT_DRAFT`"
+          },
+          "410": {
+            "description": "`SESSION_CLOSED`"
+          },
+          "422": {
+            "description": "`SHARE_OWNER_REQUIRED`"
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: 60 changes per person per minute"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/v1/public/events": {
       "post": {
         "operationId": "MenuEventsController_ingest",
@@ -17679,6 +17771,39 @@
         ],
         "additionalProperties": false
       },
+      "SetItemSharesBodyDto": {
+        "type": "object",
+        "properties": {
+          "shares": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "participantId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "weight": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                }
+              },
+              "required": [
+                "participantId",
+                "weight"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "shares"
+        ],
+        "additionalProperties": false
+      },
       "MenuEventBatchDto": {
         "type": "object",
         "properties": {
@@ -18860,7 +18985,9 @@
               "SESSION_NOT_OPEN",
               "NOT_ITEM_OWNER",
               "ITEM_NOT_DRAFT",
-              "MOVE_TARGET_INVALID"
+              "MOVE_TARGET_INVALID",
+              "SHARE_OWNER_REQUIRED",
+              "SHARE_TARGET_INVALID"
             ]
           },
           "detail": {

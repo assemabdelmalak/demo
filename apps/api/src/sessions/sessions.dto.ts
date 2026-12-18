@@ -14,6 +14,7 @@ import {
   sessionParticipantResultSchema,
   sessionStateSchema,
   sessionViewSchema,
+  setItemSharesBodySchema,
   updateMyParticipantBodySchema,
   updateSessionItemBodySchema,
 } from '@radd/shared';
@@ -33,3 +34,4 @@ export class MoveSessionItemBodyDto extends createZodDto(moveSessionItemBodySche
 export class SessionItemParamsDto extends createZodDto(sessionItemParamsSchema) {}
 export class SessionItemResultDto extends createZodDto(sessionItemResultSchema) {}
 export class SessionItemRemovedResultDto extends createZodDto(sessionItemRemovedResultSchema) {}
+export class SetItemSharesBodyDto extends createZodDto(setItemSharesBodySchema) {}
