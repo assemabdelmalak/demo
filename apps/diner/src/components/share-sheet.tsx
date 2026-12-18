@@ -69,7 +69,9 @@ export function ShareSheet({
   onSave: (shares: ReturnType<typeof sharesToSend>) => Promise<ShareAnswer>;
 }) {
   const t = useTranslations('table.share');
-  const [choice, setChoice] = useState<ShareChoice>(() => initialChoice(item));
+  const [choice, setChoice] = useState<ShareChoice>(() =>
+    initialChoice(item, new Set(people.map((person) => person.id))),
+  );
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ShareProblem | null>(null);
   const parts = previewParts(choice);

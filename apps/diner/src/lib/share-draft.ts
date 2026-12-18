@@ -22,16 +22,25 @@ export interface ShareChoice {
   custom: boolean;
 }
 
-/** Where the sheet starts: the line's split as it is, or the owner alone. */
+/**
+ * Where the sheet starts: the line's split as it is, or the owner alone. With `present` (the
+ * people at the table now), someone who left is not kept: the sheet cannot show them, and the
+ * server takes no split that names them (`SHARE_TARGET_INVALID`).
+ */
 export function initialChoice(
   item: Pick<SessionItemView, 'participantId' | 'shares'>,
+  present?: ReadonlySet<string>,
 ): ShareChoice {
-  if (item.shares.length === 0) {
+  const shares = item.shares.filter(
+    (share) =>
+      share.participantId === item.participantId || !present || present.has(share.participantId),
+  );
+  if (shares.length <= 1) {
     return { ownerId: item.participantId, chosen: { [item.participantId]: 1 }, custom: false };
   }
   const chosen: Record<string, number> = {};
-  for (const share of item.shares) chosen[share.participantId] = share.weight;
-  const custom = new Set(item.shares.map((share) => share.weight)).size > 1;
+  for (const share of shares) chosen[share.participantId] = share.weight;
+  const custom = new Set(shares.map((share) => share.weight)).size > 1;
   return { ownerId: item.participantId, chosen, custom };
 }
 

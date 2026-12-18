@@ -51,6 +51,18 @@ describe('the share sheet’s choices', () => {
     expect(previewParts(custom)).toEqual({ [RAMI]: '⅔', [NOUR]: '⅓' });
   });
 
+  it('leaves out someone who left the table, so the split can still be saved', () => {
+    const shared = line(RAMI, [
+      { participantId: RAMI, weight: 2 },
+      { participantId: NOUR, weight: 1 },
+      { participantId: LINA, weight: 1 },
+    ]);
+    const choice = initialChoice(shared, new Set([RAMI, NOUR]));
+    expect(Object.keys(choice.chosen)).toEqual([RAMI, NOUR]);
+    expect(choice.custom).toBe(true);
+    expect(initialChoice(shared, new Set([RAMI])).chosen).toEqual({ [RAMI]: 1 });
+  });
+
   it('shares hummus by three in equal parts', () => {
     let choice = initialChoice(line(RAMI));
     choice = toggle(toggle(choice, NOUR), LINA);
