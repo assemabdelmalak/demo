@@ -218,17 +218,25 @@ export async function openTableSession(
   return { session: live, opened: false };
 }
 
-/** A session by ID; `forUpdate` locks its row until the transaction ends. */
+/**
+ * A session by ID; `forUpdate` locks its row until the transaction ends. `forShare` holds off
+ * every change instead (each one bumps the row's version), so a reader's later queries in the same
+ * transaction see the session as it was at this version.
+ */
 export async function findTableSession(
   tx: DbExecutor,
   sessionId: string,
-  { forUpdate = false }: { forUpdate?: boolean } = {},
+  { forUpdate = false, forShare = false }: { forUpdate?: boolean; forShare?: boolean } = {},
 ): Promise<SessionRow | undefined> {
   const query = tx
     .select(sessionColumns)
     .from(tableSessions)
     .where(eq(tableSessions.id, sessionId));
-  const [row] = forUpdate ? await query.for('update') : await query;
+  const [row] = forUpdate
+    ? await query.for('update')
+    : forShare
+      ? await query.for('share')
+      : await query;
   return row;
 }
 

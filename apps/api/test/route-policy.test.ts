@@ -117,6 +117,7 @@ describe('route access policies (ADR-024)', () => {
       'PublicSessionsController.join',
       'PublicSessionsController.lock',
       'PublicSessionsController.me',
+      'PublicSessionsController.state',
       'PublicSessionsController.unlock',
       'PublicSessionsController.updateMe',
       // The members a shared tablet may switch to (ADR-044): only with that device's own cookie,

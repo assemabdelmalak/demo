@@ -17,6 +17,7 @@ import {
   lockDiningTable,
   openTableSession,
   type ParticipantChanges,
+  readSessionStateRest,
   type ParticipantRow,
   type SessionChanges,
   type SessionRow,
@@ -40,6 +41,7 @@ import {
   type PublicSessionSummary,
   realtimeRooms,
   type SessionParticipantResult,
+  type SessionState,
   type SessionView,
   type UiLocale,
 } from '@radd/shared';
@@ -49,6 +51,7 @@ import { API_ENV, type ApiEnv } from '../config/env.module';
 import { DB } from '../db/db.module';
 import { OutboxService } from '../outbox/outbox.service';
 import { QueueProducer } from '../queues/queue-producer';
+import { SessionPresence } from '../realtime/presence';
 import { type ParticipantClaims, signParticipantToken } from './participant-token';
 
 export interface JoinInput {
@@ -106,6 +109,7 @@ export class SessionsService {
     private readonly outbox: OutboxService,
     private readonly audit: AuditService,
     private readonly queues: QueueProducer,
+    private readonly presence: SessionPresence,
   ) {}
 
   // ── Before joining ──────────────────────────────────────────────────────────────────────────
@@ -319,6 +323,39 @@ export class SessionsService {
     );
   }
 
+  /**
+   * `GET …/state` (API §6, ADR-061): everything the phone shows of its table, read at one version.
+   * Only a person at the table reads it; someone still waiting learns where they stand from
+   * `…/participants/me`. The session's row is held with `FOR SHARE`, so no change commits between
+   * the reads and the version matches what was read.
+   */
+  async state(claims: ParticipantClaims): Promise<SessionState> {
+    const read = await this.inSession(
+      claims,
+      { requireActive: true, lock: 'share' },
+      async ({ tx, session, me }) => ({
+        session,
+        me,
+        participants: (await listSessionParticipants(tx, session.id)).filter(
+          (row) => row.status !== 'removed',
+        ),
+        rest: await readSessionStateRest(tx, session.id),
+      }),
+    );
+    // Presence lives in Valkey, outside the transaction: a hint, read after it.
+    const online = new Set(await this.presence.online(read.session.id));
+    const { splitMode, lbpRateSnapshot, ...rest } = read.rest;
+    return {
+      session: { ...toSessionView(read.session), splitMode, lbpRateSnapshot },
+      me: { participantId: read.me.id },
+      participants: read.participants.map((row) => ({
+        ...toParticipantView(row),
+        online: online.has(row.id),
+      })),
+      ...rest,
+    };
+  }
+
   /** `PATCH …/participants/me`: name, emoji, ready, language. Nothing changed, nothing sent. */
   async updateMe(
     claims: ParticipantClaims,
@@ -432,18 +469,23 @@ export class SessionsService {
   }
 
   /**
-   * Runs `fn` in the token's organisation with the session's row locked: `410 SESSION_CLOSED`
+   * Runs `fn` in the token's organisation with the session's row locked (for a change, or `share`
+   * for a read that must see one version): `410 SESSION_CLOSED`
    * once the session ended, `403 PARTICIPANT_NOT_ACTIVE` for a person no longer (or not yet) at
    * the table when the route needs them there. The token's signature and device were checked
    * before (`ParticipantTokenGuard`).
    */
   private async inSession<T>(
     claims: ParticipantClaims,
-    { requireActive }: { requireActive: boolean },
+    { requireActive, lock = 'update' }: { requireActive: boolean; lock?: 'update' | 'share' },
     fn: (scope: { tx: DbTransaction; session: SessionRow; me: ParticipantRow }) => Promise<T>,
   ): Promise<T> {
     return withTenant(this.handle.db, claims.oid, async (tx) => {
-      const session = await findTableSession(tx, claims.sid, { forUpdate: true });
+      const session = await findTableSession(
+        tx,
+        claims.sid,
+        lock === 'update' ? { forUpdate: true } : { forShare: true },
+      );
       if (!session || session.restaurantId !== claims.rid) {
         throw new DomainError('PARTICIPANT_NOT_ACTIVE');
       }

@@ -31,6 +31,7 @@ import {
   type JoinTableResult,
   type MyParticipant,
   type SessionParticipantResult,
+  type SessionState,
   type SessionView,
 } from '@radd/shared';
 
@@ -50,6 +51,7 @@ import {
   SessionParamsDto,
   SessionParticipantParamsDto,
   SessionParticipantResultDto,
+  SessionStateDto,
   SessionViewDto,
   UpdateMyParticipantBodyDto,
 } from './sessions.dto';
@@ -128,6 +130,30 @@ export class PublicSessionsController {
   ): Promise<MyParticipant> {
     void reply.header('cache-control', 'no-store');
     return this.sessions.me(claims);
+  }
+
+  /**
+   * Everything the phone shows of its table, read at one version (API §6, ADR-061): the session,
+   * its people (with who is online), the order's lines, rounds and calls. The phone reads it when
+   * it opens the table, on every reconnection and when it sees a gap in the events' versions.
+   * Only for a person at the table (`403 PARTICIPANT_NOT_ACTIVE` while waiting or once removed).
+   */
+  @Get('sessions/:sid/state')
+  @Public()
+  @UseGuards(ParticipantTokenGuard)
+  @ApiOkResponse({ type: SessionStateDto })
+  @ApiUnauthorizedResponse({ description: '`PARTICIPANT_TOKEN_REQUIRED`' })
+  @ApiForbiddenResponse({
+    description: '`PARTICIPANT_NOT_ACTIVE`: not (or no longer) at the table',
+  })
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  async state(
+    @Param() _params: SessionParamsDto,
+    @CurrentParticipant() claims: ParticipantClaims,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<SessionState> {
+    void reply.header('cache-control', 'no-store');
+    return this.sessions.state(claims);
   }
 
   /** Change this person's name, emoji, ready flag or language; the table sees it at once. */

@@ -697,6 +697,8 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         // A session's routes need its participant token: a signed-in session is no substitute.
         { name: 'GET /v1/public/sessions/:sid/participants/me', method: 'GET', url: () => `/v1/public/sessions/${uuidv7()}/participants/me`,
           expected: [401, 401, 401, 401, 401, 401, 401] },
+        { name: 'GET /v1/public/sessions/:sid/state', method: 'GET', url: () => `/v1/public/sessions/${uuidv7()}/state`,
+          expected: [401, 401, 401, 401, 401, 401, 401] },
         { name: 'PATCH /v1/public/sessions/:sid/participants/me', method: 'PATCH', url: () => `/v1/public/sessions/${uuidv7()}/participants/me`,
           body: () => ({ isReady: true }),
           expected: [401, 401, 401, 401, 401, 401, 401] },

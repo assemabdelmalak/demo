@@ -4,7 +4,12 @@ import {
   ORDERING_MODES,
   PARTICIPANT_ROLES,
   PARTICIPANT_STATUSES,
+  ROUND_STATUSES,
+  SESSION_ITEM_STATUSES,
   SESSION_STATUSES,
+  SPLIT_MODES,
+  WAITER_CALL_STATUSES,
+  WAITER_CALL_TYPES,
 } from './enums.js';
 import { LOCALES, UI_LOCALES } from './i18n.js';
 
@@ -203,3 +208,104 @@ export type PublicSessionSummary = z.infer<typeof publicSessionSummarySchema>;
 /** Why a person left the session, in `participant.left` (GROUP_ORDERING §3.4). */
 export const PARTICIPANT_EXIT_REASONS = ['left', 'removed', 'denied', 'timed_out'] as const;
 export type ParticipantExitReason = (typeof PARTICIPANT_EXIT_REASONS)[number];
+
+// ── The session's state (P4-T04, ADR-061; API §6) ───────────────────────────────────────────────
+
+const localizedName = z.partialRecord(z.enum(LOCALES), z.string());
+
+/** The session as `GET …/state` shows it: its own fields, the split and the locked rate. */
+export const sessionStateSessionSchema = sessionViewSchema.extend({
+  splitMode: z.enum(SPLIT_MODES),
+  /** LBP per USD, locked when the bill is asked for (Phase 5); null until then. */
+  lbpRateSnapshot: z.int().positive().nullable(),
+});
+export type SessionStateSession = z.infer<typeof sessionStateSessionSchema>;
+
+/** A person at the table in the state: as everywhere, plus whether their phone is there now. */
+export const sessionStateParticipantSchema = participantViewSchema.extend({
+  /** Pinged in the last 60 s (ADR-060). A hint for the avatars, never a rule. */
+  online: z.boolean(),
+});
+export type SessionStateParticipant = z.infer<typeof sessionStateParticipantSchema>;
+
+/** Why a line needs a look before it is sent (GROUP_ORDERING E5, E6). */
+export const SESSION_ITEM_FLAGS = ['unavailable', 'price_changed'] as const;
+export type SessionItemFlag = (typeof SESSION_ITEM_FLAGS)[number];
+
+/**
+ * One line of the table's order, a draft or sent (API §6). Prices are the ones copied into the
+ * line when it was added (integers, minor units); names are the dish's and options' as they were.
+ */
+export const sessionItemViewSchema = z.object({
+  id: z.uuid(),
+  participantId: z.uuid(),
+  menuItemId: z.uuid(),
+  variantId: z.uuid().nullable(),
+  quantity: z.int().min(1).max(20),
+  optionIds: z.array(z.uuid()),
+  removedIngredientIds: z.array(z.uuid()),
+  note: z.string().nullable(),
+  unitPriceMinor: z.int().min(0),
+  optionsPriceMinor: z.int(),
+  lineTotalMinor: z.int().min(0),
+  name: localizedName,
+  optionsSnapshot: z.array(
+    z.object({
+      optionId: z.uuid(),
+      groupId: z.uuid(),
+      name: localizedName,
+      priceDeltaMinor: z.int(),
+    }),
+  ),
+  status: z.enum(SESSION_ITEM_STATUSES),
+  roundId: z.uuid().nullable(),
+  /** Empty: the owner pays it all; otherwise the whole split, the owner among them. */
+  shares: z.array(z.object({ participantId: z.uuid(), weight: z.int().min(1).max(20) })),
+  flags: z.array(z.enum(SESSION_ITEM_FLAGS)),
+});
+export type SessionItemView = z.infer<typeof sessionItemViewSchema>;
+
+/** A batch the table sent (GROUP_ORDERING §3.3). */
+export const sessionRoundViewSchema = z.object({
+  id: z.uuid(),
+  number: z.int().min(1),
+  status: z.enum(ROUND_STATUSES),
+  submittedAt: z.iso.datetime(),
+  decidedAt: z.iso.datetime().nullable(),
+  rejectionReason: z.string().nullable(),
+});
+export type SessionRoundView = z.infer<typeof sessionRoundViewSchema>;
+
+/** A call for staff from this table. */
+export const sessionWaiterCallViewSchema = z.object({
+  id: z.uuid(),
+  type: z.enum(WAITER_CALL_TYPES),
+  status: z.enum(WAITER_CALL_STATUSES),
+  createdAt: z.iso.datetime(),
+});
+export type SessionWaiterCallView = z.infer<typeof sessionWaiterCallViewSchema>;
+
+/** The bill's totals (Phase 5); null until bills exist. */
+export const sessionBillSummarySchema = z.object({
+  totalMinor: z.int(),
+  paidMinor: z.int(),
+  dueMinor: z.int(),
+  currency: z.string(),
+});
+export type SessionBillSummary = z.infer<typeof sessionBillSummarySchema>;
+
+/**
+ * `GET /v1/public/sessions/{sid}/state` (API §6): everything a phone at the table shows, read at
+ * one version. People turned away or removed are not in it; people who left are, since what they
+ * ordered stays theirs. Items removed as drafts are not in it.
+ */
+export const sessionStateSchema = z.object({
+  session: sessionStateSessionSchema,
+  me: z.object({ participantId: z.uuid() }),
+  participants: z.array(sessionStateParticipantSchema),
+  items: z.array(sessionItemViewSchema),
+  rounds: z.array(sessionRoundViewSchema),
+  waiterCalls: z.array(sessionWaiterCallViewSchema),
+  billSummary: sessionBillSummarySchema.nullable(),
+});
+export type SessionState = z.infer<typeof sessionStateSchema>;

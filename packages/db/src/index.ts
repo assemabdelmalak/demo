@@ -9,6 +9,7 @@ export * from './public-resolve-queries.js';
 export * from './outbox-queries.js';
 export * from './restaurant-queries.js';
 export * from './session-queries.js';
+export * from './session-state-queries.js';
 export * from './repositories/assets.js';
 export * from './repositories/dining.js';
 export * from './repositories/kitchen-stations.js';

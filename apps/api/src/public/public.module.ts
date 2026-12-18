@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { AvailabilityModule } from '../availability/availability.module';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { MenuPreviewStore } from '../menu/menu-preview.store';
+import { RealtimeModule } from '../realtime/realtime.module';
 import { JoinLimit } from '../sessions/join-limit';
 import { ParticipantTokenGuard } from '../sessions/participant-token.guard';
 import { PublicSessionsController } from '../sessions/public-sessions.controller';
@@ -19,7 +20,7 @@ import { PublicResolveService } from './public-resolve.service';
  * joining a table and the host's controls (ADR-059).
  */
 @Module({
-  imports: [AvailabilityModule],
+  imports: [AvailabilityModule, RealtimeModule],
   controllers: [PublicMenuController, PublicResolveController, PublicSessionsController],
   providers: [
     MenuPreviewStore,

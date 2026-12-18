@@ -772,6 +772,22 @@ export interface paths {
         patch: operations["PublicSessionsController_updateMe"];
         trace?: never;
     };
+    "/v1/public/sessions/{sid}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicSessionsController_state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/sessions/{sid}/participants/{pid}/approve": {
         parameters: {
             query?: never;
@@ -3144,6 +3160,111 @@ export interface components {
                 addedByStaff: boolean;
             };
             pendingUntil: string | null;
+        };
+        SessionStateDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                /** Format: date-time */
+                openedAt: string;
+                /** @enum {string} */
+                splitMode: "by_person" | "equal" | "custom";
+                lbpRateSnapshot: number | null;
+            };
+            me: {
+                /** Format: uuid */
+                participantId: string;
+            };
+            participants: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+                online: boolean;
+            }[];
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+            }[];
+            rounds: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** @enum {string} */
+                status: "pending_approval" | "accepted" | "partially_accepted" | "rejected";
+                /** Format: date-time */
+                submittedAt: string;
+                decidedAt: string | null;
+                rejectionReason: string | null;
+            }[];
+            waiterCalls: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                /** @enum {string} */
+                status: "open" | "acknowledged" | "resolved" | "cancelled";
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+            billSummary: {
+                totalMinor: number;
+                paidMinor: number;
+                dueMinor: number;
+                currency: string;
+            } | null;
         };
         UpdateMyParticipantBodyDto: {
             displayName?: string;
@@ -5675,6 +5796,57 @@ export interface operations {
                 content?: never;
             };
             /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionStateDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`: not (or no longer) at the table */
             403: {
                 headers: {
                     [name: string]: unknown;
