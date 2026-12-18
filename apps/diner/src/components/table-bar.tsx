@@ -111,12 +111,6 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
           type="button"
           className="mx-auto flex h-16 w-full max-w-md items-center gap-3 px-4 text-start hover:bg-line/40"
           aria-haspopup="dialog"
-          aria-label={t('bar.label', {
-            label,
-            count,
-            n: String(count),
-            total: total.primary,
-          })}
           onClick={() => {
             setOpen(true);
           }}
@@ -135,19 +129,23 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
               ) : null}
             </span>
           ) : null}
-          <span className="min-w-0 flex-1 truncate text-small font-semibold" aria-hidden>
+          {/* The button's name is its own words, with what the badge and the total mean for a
+              screen reader: "Table 12, 2 dishes on your order, $13.00 so far, before…". */}
+          <span className="min-w-0 flex-1 truncate text-small font-semibold">
             {t('bar.table', { label })}
+            <span className="sr-only">, </span>
           </span>
           <span
             className="inline-flex min-w-7 items-center justify-center rounded-chip bg-primary px-2 py-0.5 text-caption font-semibold text-on-primary tabular-nums"
-            aria-hidden
             data-testid="table-bar-count"
           >
             {count}
           </span>
-          <span className="font-semibold tabular-nums" aria-hidden data-testid="table-bar-total">
+          <span className="sr-only">{t('bar.dishes', { count })}, </span>
+          <span className="font-semibold tabular-nums" data-testid="table-bar-total">
             <bdi>{total.primary}</bdi>
           </span>
+          <span className="sr-only">{t('bar.soFar')}</span>
         </button>
       </div>
       <Sheet open={open} onOpenChange={setOpen}>

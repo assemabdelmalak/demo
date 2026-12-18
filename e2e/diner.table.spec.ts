@@ -279,6 +279,9 @@ test.describe.serial('the table bar and the Table sheet @smoke', () => {
       await addDish(page, HUMMUS);
       await expect(bar).toHaveAttribute('data-count', '1');
       await expect(page.getByTestId('table-bar-total')).not.toHaveText(nothing ?? '');
+      // The bar's name is its own words (WCAG 2.5.3): checked with the sheet closed.
+      await expect(page).toHaveTitle(new RegExp(pick(NAME)));
+      await expectAccessible();
 
       // Mine: the draft with its chip, and "I'm ready".
       const sheet = await openTableSheet(page);

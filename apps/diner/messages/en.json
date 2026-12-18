@@ -311,7 +311,8 @@
     },
     "bar": {
       "table": "Table {label}",
-      "label": "Table {label}: {count, plural, =0 {nothing on your order yet} one {{n} dish on your order} other {{n} dishes on your order}}, {total} so far before service and tax. Open the table's order"
+      "dishes": "{count, plural, one {dish} other {dishes}} on your order",
+      "soFar": "so far, before service and tax"
     },
     "order": {
       "title": "Table {label}",
