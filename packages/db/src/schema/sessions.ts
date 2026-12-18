@@ -199,6 +199,12 @@ export interface OptionSnapshot {
   priceDeltaMinor: number;
 }
 
+/** A left-out ingredient with its name as it was (P4-T05.a): ingredients are hard-deleted. */
+export interface RemovedIngredientSnapshot {
+  ingredientId: string;
+  name: LocalizedText;
+}
+
 /** Cart drafts and ordered items alike. */
 export const sessionItems = pgTable(
   'session_items',
@@ -224,6 +230,17 @@ export const sessionItems = pgTable(
     lineTotalMinor: money('line_total_minor').notNull(),
     nameSnapshot: localizedText('name_snapshot').notNull(),
     optionsSnapshot: jsonb('options_snapshot').$type<OptionSnapshot[]>().notNull().default([]),
+    // Names kept as they were when the line was added (P4-T05.a, ADR-062): sizes are soft-deleted
+    // but renamed, and ingredients and kitchen stations are hard-deleted, so an open ticket must
+    // never read them from the menu.
+    variantNameSnapshot: localizedText('variant_name_snapshot'),
+    removedIngredientsSnapshot: jsonb('removed_ingredients_snapshot')
+      .$type<RemovedIngredientSnapshot[]>()
+      .notNull()
+      .default([]),
+    /** The dish's station, else its category's; no foreign key, since stations are deleted. */
+    kitchenStationId: uuid('kitchen_station_id'),
+    kitchenStationNameSnapshot: localizedText('kitchen_station_name_snapshot'),
     status: sessionItemStatusEnum('status').notNull().default('draft'),
     statusChangedAt: tstz('status_changed_at'),
     voidedReason: text('voided_reason'),
@@ -255,6 +272,11 @@ export const sessionItems = pgTable(
     index('session_items_round_id_idx').on(t.roundId),
     index('session_items_menu_item_id_idx').on(t.menuItemId),
     index('session_items_variant_id_idx').on(t.variantId),
+    // A retried add with the same Idempotency-Key is one line, even after the key's record in
+    // Valkey expired (GROUP_ORDERING E12).
+    uniqueIndex('session_items_participant_mutation_uq')
+      .on(t.participantId, t.clientMutationId)
+      .where(sql`${t.clientMutationId} is not null`),
     check('session_items_quantity_check', sql`${t.quantity} between 1 and 20`),
     check('session_items_note_check', sql`char_length(${t.note}) <= 140`),
     check('session_items_unit_price_check', sql`${t.unitPriceMinor} >= 0`),

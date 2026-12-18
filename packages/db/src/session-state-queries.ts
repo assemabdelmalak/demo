@@ -16,6 +16,7 @@ import {
   tableSessions,
   waiterCalls,
 } from './schema/sessions.js';
+import { sessionItemColumns, toSessionItemView } from './session-item-queries.js';
 
 /**
  * What `GET /public/sessions/{sid}/state` reads besides the session and its people (P4-T04,
@@ -48,23 +49,7 @@ export async function readSessionStateRest(
   // Drafts taken off the order are gone for everyone; everything else stays on the table's tab.
   // UUIDv7 IDs sort by creation, so `id` is the order lines were added in.
   const items = await tx
-    .select({
-      id: sessionItems.id,
-      participantId: sessionItems.participantId,
-      menuItemId: sessionItems.menuItemId,
-      variantId: sessionItems.variantId,
-      quantity: sessionItems.quantity,
-      optionIds: sessionItems.optionIds,
-      removedIngredientIds: sessionItems.removedIngredientIds,
-      note: sessionItems.note,
-      unitPriceMinor: sessionItems.unitPriceMinor,
-      optionsPriceMinor: sessionItems.optionsPriceMinor,
-      lineTotalMinor: sessionItems.lineTotalMinor,
-      name: sessionItems.nameSnapshot,
-      optionsSnapshot: sessionItems.optionsSnapshot,
-      status: sessionItems.status,
-      roundId: sessionItems.roundId,
-    })
+    .select(sessionItemColumns)
     .from(sessionItems)
     .where(and(eq(sessionItems.sessionId, sessionId), ne(sessionItems.status, 'removed')))
     .orderBy(asc(sessionItems.id));
@@ -120,12 +105,8 @@ export async function readSessionStateRest(
   return {
     splitMode: session.splitMode,
     lbpRateSnapshot: session.lbpRateSnapshot,
-    items: items.map((item) => ({
-      ...item,
-      shares: sharesByItem.get(item.id) ?? [],
-      // Checked against the live menu when ordering lands (P4-T05.b, P4-T08.a).
-      flags: [],
-    })),
+    // `flags` are checked against the live menu when ordering lands (P4-T05.b, P4-T08.a).
+    items: items.map((item) => toSessionItemView(item, sharesByItem.get(item.id))),
     rounds: rounds.map((round) => ({
       ...round,
       submittedAt: round.submittedAt.toISOString(),
