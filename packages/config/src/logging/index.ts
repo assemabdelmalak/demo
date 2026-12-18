@@ -55,6 +55,10 @@ const SECRET_PATH_SEGMENTS: readonly RegExp[] = [
   /(\/receipts\/)[^/]+/g,
   /(\/menu-previews\/)[^/]+/g,
   /(\/preview\/)[^/]+/g,
+  // A table's printed code lets anyone join that table (security review of Phase 3, L8): the API's
+  // `/public/tables/{code}` (and `…/join`) and the diner's `/t/{code}`.
+  /(\/public\/tables\/)[^/]+/g,
+  /(\/t\/)[^/]+/g,
 ];
 
 interface SerializableRequest {

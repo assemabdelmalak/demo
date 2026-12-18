@@ -108,7 +108,10 @@ describe('scrubBreadcrumb', () => {
         category: 'navigation',
         data: { from: '/receipts/receipt-secret', to: '/t/abc?lang=ar' },
       }),
-    ).toEqual({ category: 'navigation', data: { from: '/receipts/[redacted]', to: '/t/abc' } });
+    ).toEqual({
+      category: 'navigation',
+      data: { from: '/receipts/[redacted]', to: '/t/[redacted]' },
+    });
   });
 });
 

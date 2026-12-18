@@ -151,6 +151,15 @@ describe('HTTP request logging (pino-http)', () => {
     }
   });
 
+  it('masks table codes, in the API paths and the diner path (security review P3, L8)', async () => {
+    const api = await logOneRequest('/v1/public/tables/TableCodeSecret/join', {});
+    expect(api).toContain('/v1/public/tables/[redacted]/join');
+    expect(api).not.toContain('TableCodeSecret');
+    expect(safeUrl('/v1/public/tables/TableCodeSecret')).toBe('/v1/public/tables/[redacted]');
+    expect(safeUrl('/ar/t/TableCodeSecret?x=1')).toBe('/ar/t/[redacted]');
+    expect(safeUrl('/t/TableCodeSecret/dish/1')).toBe('/t/[redacted]/dish/1');
+  });
+
   it('masks menu preview tokens, in the API path and the diner path (ADR-041)', async () => {
     const api = await logOneRequest('/v1/public/menu-previews/preview-api-secret', {});
     expect(api).toContain('/v1/public/menu-previews/[redacted]');
