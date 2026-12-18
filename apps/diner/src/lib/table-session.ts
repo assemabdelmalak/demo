@@ -60,6 +60,11 @@ export interface TableSessionOptions {
   sessionId: string;
   /** The participant token from the join answer; null while there is none (nothing opens). */
   token: string | null;
+  /**
+   * Every event the channel hears, after the store took it: the menu's public events too (sold
+   * out, the rate, a new version), which the table's channel carries for `LiveMenu` (P4-T02.b).
+   */
+  onEvent?: (type: string, envelope: unknown) => void;
 }
 
 /**
@@ -72,8 +77,9 @@ export interface TableSessionOptions {
  * Only a table page loads this (with `import()`, after the menu is interactive): the menu's first
  * JavaScript never carries the store, the schemas it checks reads with, or the socket client.
  */
-export function useTableSession({ apiUrl, sessionId, token }: TableSessionOptions) {
+export function useTableSession({ apiUrl, sessionId, token, onEvent }: TableSessionOptions) {
   const resyncRef = useRef<() => void>(() => undefined);
+  const onEventRef = useRef(onEvent);
   const [store] = useState(() => new SessionStore());
   const snapshot: SessionStoreSnapshot = useSyncExternalStore(
     store.subscribe,
@@ -90,11 +96,13 @@ export function useTableSession({ apiUrl, sessionId, token }: TableSessionOption
     onEvent: (type, envelope) => {
       // An event the store cannot follow (unknown or unreadable): read the state again.
       if (store.receive(type, envelope) === 'reread') resyncRef.current();
+      onEventRef.current?.(type, envelope);
     },
   });
 
   useEffect(() => {
     resyncRef.current = socket.resync;
+    onEventRef.current = onEvent;
   });
 
   return {
