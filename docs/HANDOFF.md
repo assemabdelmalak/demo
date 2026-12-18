@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a and P4-T03.b done, next P4-T04** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b and P4-T04 done, next P4-T02.b** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -70,6 +70,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T02.a Join flow: the API | ✅ CI green ([CI 380](https://github.com/assemabdelmalak/demo/actions/runs/50329619092), [Docker 328](https://github.com/assemabdelmalak/demo/actions/runs/50329619122), [Lighthouse 117](https://github.com/assemabdelmalak/demo/actions/runs/50329618950)) | Done 2026-12-18, see §12; ADR-059; migration `0016` (the worker may append outbox events) |
 | P4-T03.a The live session channel: the API's side | ✅ CI green ([CI 384](https://github.com/assemabdelmalak/demo/actions/runs/50339325234), [Docker 332](https://github.com/assemabdelmalak/demo/actions/runs/50339325201), [Lighthouse 119](https://github.com/assemabdelmalak/demo/actions/runs/50339325305)) | Done 2026-12-18, see §12; ADR-060; no migration |
 | P4-T03.b The live session channel: the clients | ✅ CI green ([CI 388](https://github.com/assemabdelmalak/demo/actions/runs/50345901454), [Docker 335](https://github.com/assemabdelmalak/demo/actions/runs/50345898737), [Lighthouse 121](https://github.com/assemabdelmalak/demo/actions/runs/50345900042)) | Done 2026-12-18, see §12; ADR-060 (P4-T03.b section); hooks written, not yet mounted |
+| P4-T04 The session state route and the diner's session store | ✅ CI green ([CI 392](https://github.com/assemabdelmalak/demo/actions/runs/50355541933), [Docker 340](https://github.com/assemabdelmalak/demo/actions/runs/50355541937), [Lighthouse 122](https://github.com/assemabdelmalak/demo/actions/runs/50355541792)) | Done 2026-12-18, see §12; ADR-061; no migration; `useTableSession` written, not yet mounted |
 
 ### Phase 3 tasks
 
@@ -166,10 +167,10 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T04 The session state route and the diner's session store** (ADR-061). Details in
-   `docs/plans/phase-04-plan.md`. Read the notes from P4-T03.b under "Earlier items and notes"
-   below first.
-2. Then, one per session, in the plan's order: P4-T02.b →
+1. **P4-T02.b The join flow: the phone's screens** (ADR-059). Details in
+   `docs/plans/phase-04-plan.md`. Read the notes from P4-T04 and P4-T03.b under "Earlier items
+   and notes" below first.
+2. Then, one per session, in the plan's order:
    **P4-T04.b Ordering off by default** (the owner, 2026-12-18; see below) → P4-T05.a → P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b → P4-T09.a → P4-T09.b → P4-T10 →
    P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review of Phase 4 → docs pass, acceptance audit
    and Phase 4 PR (Demo checkpoint P4).
@@ -192,6 +193,27 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T04 (the state route and the session store, ADR-061) for the next tasks:**
+   - **P4-T02.b:** after a join (or for a phone already `active`), load `useTableSession`
+     (`apps/diner/src/lib/table-session.ts`) with `import()` and mount it with the session ID as
+     the component's React `key`, the API address and the join answer's token. It gives `state`
+     (the whole table, `null` until the first read), `ended`, `status` and `retry()` (from the
+     socket), and `optimistic()`. It opens the participant socket itself; do not also open
+     `LiveMenu`'s public socket at a table (the participant socket hears sold-out events too).
+     Someone waiting for the host's yes gets `refused` with `PARTICIPANT_PENDING`: poll
+     `GET …/participants/me` and call `retry()` once `active`. Add the plan's browser fuzz there
+     (three browser contexts, random changes, the same table everywhere): it runs today as an
+     integration test with three real socket clients, because no page mounts the store yet.
+   - **Every task that adds a session event** (P4-T05 to P4-T12): the phone's reducers are in
+     `packages/shared/src/session-state.ts`; add the event there, its payload schema next to the
+     others (the item payload is `sessionItemViewSchema`; `round.submitted` and `round.decided`
+     carry `{ round, items }` whole, ADR-061), and a reducer test. An event the store does not know
+     makes it re-read the whole state, so nothing breaks, but every change then costs a read.
+   - **Mutations from the phone** should answer the session version they produced, so the
+     screen can call `confirm(version)` on its optimistic change; `cancel()` on a refusal.
+   - **P4-T05.b / P4-T08.a:** the state route's line `flags` are always `[]` until lines are
+     checked against the live menu. **Phase 5:** `billSummary` is `null` until bills exist.
 
 0. **Notes from P4-T03.b (the live clients, ADR-060) for the next tasks:**
    - **P4-T04:** mount `useSessionSocket` (`apps/diner/src/lib/use-session-socket.ts`) in the
@@ -339,7 +361,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t03b-live-clients` by P4-T03.b. Start the next session from the newer of the two.
+  `claude/p4-t04-session-state` by P4-T04. Start the next session from the newer of the two.
 
 ## 5. Start of every session (2 minutes)
 
@@ -558,6 +580,12 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T04:**
+  - The session store and `useTableSession` are tested (unit, and integration with real sockets)
+    but no page mounts them until P4-T02.b, so no browser has run them yet.
+  - The plan's browser fuzz (three browser contexts) runs as an integration test for now; the
+    browser version comes with P4-T02.b.
 
 - **New in P4-T03.b:**
   - The live clients are written and tested but no screen uses them yet (P4-T04, P4-T09, P4-T10).
@@ -1248,6 +1276,27 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-18 — P4-T04 the session state route and the diner's session store · branch `claude/p4-t04-session-state`
+- **Result:** ADR-061. `GET /v1/public/sessions/{sid}/state` answers the whole table at one
+  version (session row read `FOR SHARE`), with who is online from `SessionPresence`; active
+  people only (`403` while waiting or once gone, `410` when closed). `@radd/shared` gains the
+  phone's pure reducers for every GO §9 event and `SessionStore` (for `useSyncExternalStore`,
+  with the phone's own changes laid over until the server's version catches up). The diner gains
+  `useTableSession`, which fills the store from the state route and the socket; not mounted yet
+  (P4-T02.b). Fixed a P4-T03.b bug: the feed dropped the second event of a change that sends two
+  with the same version. Deviations: `billSummary` `null` until Phase 5, line `flags` empty until
+  P4-T05.b/T08.a, round events will carry `{ round, items }`, the fuzz runs with three real socket
+  clients instead of three browsers until a page mounts the store. No migration, no new
+  dependency.
+- **Tests:** unit 2054 (shared 1102, console 307, diner 212, api 151, ui 86, config 68, worker 48,
+  db 43, api-client 24, mail 10, storage 3); integration api 316, db 98, worker 37, storage 8,
+  config 2 of 4 (the two PostgreSQL 17 checks fail locally by design). New:
+  `session-state.test.ts` (18, among them a property test of 200 random runs with repeated and
+  late events), `table-session.test.ts` (7), one more `live.test.ts` case, and in
+  `realtime-sessions.int` the state route and the 50-change fuzz with three phones (passed four
+  runs in a row); the catch-up tests now read the state route into a real store.
+- **CI:** [CI 391](https://github.com/assemabdelmalak/demo/actions/runs/50355536946), [Docker 339](https://github.com/assemabdelmalak/demo/actions/runs/50355536819) on this branch; [CI 392](https://github.com/assemabdelmalak/demo/actions/runs/50355541933), [Docker 340](https://github.com/assemabdelmalak/demo/actions/runs/50355541937), [Lighthouse 122](https://github.com/assemabdelmalak/demo/actions/runs/50355541792) on `phase/04-table-sessions`.
 
 ### 2026-12-18 — P4-T03.b the live session channel, the clients · branch `claude/p4-t03b-live-clients`
 - **Result:** ADR-060 (P4-T03.b section). `@radd/api-client` gains the live clients (`live.ts`):
