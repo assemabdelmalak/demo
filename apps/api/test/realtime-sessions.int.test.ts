@@ -5,6 +5,13 @@ import { io, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  createDinerSocket,
+  createStaffSocket,
+  type LiveStatus,
+  openSessionChannel,
+  openStaffChannel,
+} from '@radd/api-client';
+import {
   detectIntegrationRuntime,
   startPostgres,
   startValkey,
@@ -16,6 +23,7 @@ import { MemoryMailer } from '@radd/mail';
 import {
   type DiningTableView,
   type JoinTableResult,
+  type MyParticipant,
   type MemberRole,
   realtimeRooms,
   type RealtimeEnvelope,
@@ -481,6 +489,218 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
         r.rid,
       );
       expect(await connect(withoutDevice)).toEqual({ refused: 'UNAUTHENTICATED' });
+    });
+  });
+
+  describe('the clients catch up (P4-T03.b, ADR-060)', () => {
+    const closers: (() => void)[] = [];
+    afterEach(() => {
+      for (const close of closers.splice(0)) close();
+    });
+
+    const me = async (who: Phone, sid: string) => {
+      const res = await app.inject({
+        method: 'GET',
+        url: `/v1/public/sessions/${sid}/participants/me`,
+        headers: { origin: DINER, cookie: `${who.cookie}; rm_pt=${who.token ?? ''}` },
+        remoteAddress: who.ip,
+      });
+      return res;
+    };
+
+    const asPhone = (who: Phone, method: 'POST' | 'PATCH', path: string, payload?: object) =>
+      app.inject({
+        method,
+        url: path,
+        headers: {
+          origin: DINER,
+          cookie: `${who.cookie}; rm_pt=${who.token ?? ''}`,
+          ...key(),
+          ...(payload ? { 'content-type': 'application/json' } : {}),
+        },
+        ...(payload ? { payload } : {}),
+        remoteAddress: who.ip,
+      });
+
+    /** What a phone shows of its table, kept the way the diner's store will keep it. */
+    interface Shown {
+      version: number;
+      isLocked: boolean;
+      myName: string;
+    }
+
+    /** A real Socket.IO client with a short reconnection delay, through `openSessionChannel`. */
+    function phoneChannel(who: Phone, joined: JoinTableResult) {
+      const sid = joined.session.id;
+      const shown: Shown = {
+        version: joined.session.version,
+        isLocked: joined.session.isLocked,
+        myName: joined.participant.displayName,
+      };
+      const statuses: LiveStatus[] = [];
+      let rereads = 0;
+      const socket = createDinerSocket(url, {
+        auth: { token: who.token },
+        extraHeaders: { origin: DINER, cookie: who.cookie },
+        transports: ['websocket'],
+        reconnectionDelay: 200,
+        reconnectionDelayMax: 400,
+        forceNew: true,
+      });
+      const channel = openSessionChannel(socket, {
+        sessionId: sid,
+        version: joined.session.version,
+        reread: async () => {
+          rereads += 1;
+          const res = await me(who, sid);
+          if (res.statusCode === 410 || res.statusCode === 403) return null;
+          if (res.statusCode !== 200) throw new Error(`re-read answered ${String(res.statusCode)}`);
+          const read = res.json<MyParticipant>();
+          if (read.participant.status !== 'active') return null;
+          shown.isLocked = read.session.isLocked;
+          shown.myName = read.participant.displayName;
+          shown.version = read.session.version;
+          return read.session.version;
+        },
+        onEvent: (type, envelope) => {
+          const payload = envelope.payload as {
+            sessionVersion?: number;
+            isLocked?: boolean;
+            participant?: { id: string; displayName: string };
+          };
+          if (payload.sessionVersion !== undefined) shown.version = payload.sessionVersion;
+          if (type === 'session.updated' && payload.isLocked !== undefined) {
+            shown.isLocked = payload.isLocked;
+          }
+          if (type === 'participant.updated' && payload.participant?.id === joined.participant.id) {
+            shown.myName = payload.participant.displayName;
+          }
+        },
+        onStatus: (status) => statuses.push(status),
+      });
+      closers.push(() => {
+        channel.close();
+      });
+      return { socket, channel, shown, statuses, rereads: () => rereads };
+    }
+
+    const last = (statuses: LiveStatus[]) => statuses.at(-1)?.state;
+
+    it('re-reads on reconnecting after a lost connection, and shows what changed meanwhile', async () => {
+      const r = await liveRestaurant('catch-up');
+      const rami = await phone();
+      const joined = await join(rami, r.t5.qrToken);
+      const sid = joined.session.id;
+      const live = phoneChannel(rami, joined);
+      await until(() => (last(live.statuses) === 'live' ? true : undefined), 5_000);
+      expect(live.rereads()).toBe(1);
+
+      // The connection is lost (as when a phone changes networks); meanwhile the table changes.
+      live.socket.io.engine.close();
+      await until(() => (last(live.statuses) === 'reconnecting' ? true : undefined), 5_000);
+      expect((await asPhone(rami, 'POST', `/v1/public/sessions/${sid}/lock`)).statusCode).toBe(200);
+      const renamed = await asPhone(rami, 'PATCH', `/v1/public/sessions/${sid}/participants/me`, {
+        displayName: 'Rami K.',
+      });
+      expect(renamed.statusCode, renamed.body).toBe(200);
+      const maya = await phone();
+      expect((await join(maya, r.t5.qrToken, 'Maya')).participant.status).toBe('pending_approval');
+
+      await until(
+        () => (live.rereads() >= 2 && last(live.statuses) === 'live' ? true : undefined),
+        5_000,
+      );
+      const truth = (await me(rami, sid)).json<MyParticipant>();
+      expect(live.shown).toEqual({
+        version: truth.session.version,
+        isLocked: true,
+        myName: 'Rami K.',
+      });
+      expect(live.channel.feed.version).toBe(truth.session.version);
+
+      // Live again: the next change arrives as an event, one version on, with no re-read.
+      const before = live.rereads();
+      expect((await asPhone(rami, 'POST', `/v1/public/sessions/${sid}/unlock`)).statusCode).toBe(
+        200,
+      );
+      await until(() => (live.shown.isLocked ? undefined : true));
+      expect(live.shown.version).toBe(truth.session.version + 1);
+      expect(live.rereads()).toBe(before);
+    });
+
+    it('re-reads and connects again after the server dropped it, but not once removed', async () => {
+      const r = await liveRestaurant('catch-up-drop');
+      const rami = await phone();
+      const joined = await join(rami, r.t5.qrToken);
+      const sid = joined.session.id;
+      const live = phoneChannel(rami, joined);
+      await until(() => (last(live.statuses) === 'live' ? true : undefined), 5_000);
+
+      await app.get(RealtimeGateway).evictParticipant(sid, joined.participant.id);
+      await until(
+        () => (live.rereads() >= 2 && last(live.statuses) === 'live' ? true : undefined),
+        5_000,
+      );
+      expect(rooms('/diner', live.socket)).toContain(realtimeRooms.session(sid));
+
+      await query(`update session_participants set status = 'removed' where id = $1`, [
+        joined.participant.id,
+      ]);
+      await app.get(RealtimeGateway).evictParticipant(sid, joined.participant.id);
+      await until(() => (last(live.statuses) === 'ended' ? true : undefined), 5_000);
+      await sleep(600);
+      expect(live.socket.connected).toBe(false);
+      expect(live.channel.feed.active).toBe(false);
+    });
+
+    it('gives the floor a fresh read after a lost connection', async () => {
+      const r = await liveRestaurant('catch-up-floor');
+      const openTables = async () =>
+        (
+          await query<{ id: string }>(
+            `select id from table_sessions where restaurant_id = $1 and status = 'open' order by id`,
+            [r.rid],
+          )
+        ).map((row) => row.id);
+      // The floor's stand-in: the open sessions, read in full or added from `session.opened`.
+      let shown: string[] = [];
+      let resyncs = 0;
+      const statuses: LiveStatus[] = [];
+      const socket = createStaffSocket(url, {
+        auth: { restaurantId: r.rid },
+        extraHeaders: { origin: CONSOLE, cookie: cookieHeader(r.owner.client) },
+        transports: ['websocket'],
+        reconnectionDelay: 200,
+        reconnectionDelayMax: 400,
+        forceNew: true,
+      });
+      const channel = openStaffChannel(socket, {
+        onEvent: (type, envelope) => {
+          if (type === 'session.opened') shown = [...shown, envelope.aggregate.id].sort();
+        },
+        resync: async () => {
+          resyncs += 1;
+          shown = await openTables();
+        },
+        onStatus: (status) => statuses.push(status),
+      });
+      closers.push(() => {
+        channel.close();
+      });
+      await until(() => (last(statuses) === 'live' ? true : undefined), 5_000);
+      expect(resyncs).toBe(1);
+
+      const rami = await phone();
+      await join(rami, r.t5.qrToken);
+      await until(() => (shown.length === 1 ? true : undefined));
+
+      socket.io.engine.close();
+      await until(() => (last(statuses) === 'reconnecting' ? true : undefined), 5_000);
+      const nour = await phone();
+      await join(nour, r.t9.qrToken, 'Nour');
+      await until(() => (resyncs >= 2 && last(statuses) === 'live' ? true : undefined), 5_000);
+      expect(shown).toEqual(await openTables());
+      expect(shown).toHaveLength(2);
     });
   });
 });
