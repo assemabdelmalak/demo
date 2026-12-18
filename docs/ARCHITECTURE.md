@@ -174,6 +174,7 @@ As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the fir
 | `insights.weekly` | Monday report generation + delivery | 1 |
 | `notify.email` / `notify.whatsapp` | outbound messages | 4 / 2 |
 | `sessions.housekeeping` | abandon idle sessions, flag long ones (every 5 min) | 1 |
+| `sessions.join_timeout` | turn away a join request nobody answered in 120 s (delayed job, ADR-059) | 4 |
 | `db.maintenance` | create future partitions, purge retained data (daily) | 1 |
 | `subscriptions.reminders` | expiry reminders, downgrade after grace (daily) | 1 |
 | `outbox.dispatch` | reliable domain events → sockets / integrations | 2 |

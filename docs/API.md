@@ -27,7 +27,7 @@
 | Owner / manager / staff / kitchen | Better Auth session cookie `<prefix>.session_token` (prefix `radd` in production, `radd-<APP_ENV>` elsewhere, so staging never accepts a production cookie; `__Secure-` added over HTTPS). Domain is `.<domain>` (`AUTH_COOKIE_DOMAIN`; host-only on `localhost`), HttpOnly, Secure over HTTPS, SameSite=Lax. Sessions last 7 days and are refreshed at most once a day; no cookie cache, so revocation is immediate (ADR-023). CSRF: every cookie-carrying write needs an allowed `Origin` (§1, ADR-045), and Better Auth checks it again against the console origin on `/v1/auth/*`. SameSite=Lax and writes needing a JSON body or an `Idempotency-Key` header (both force a CORS preflight) remain as further layers. |
 | Staff quick-switch | `POST /v1/staff-devices/{id}/switch` with `{ memberId, pin }` on a registered device (its `__Host-radd_device` cookie, ADR-026). It issues a 12 h session bound to the device, with the member's staff or kitchen permissions only. |
 | Diner device | ✅ `rm_dev` cookie: `<uuid>.<HMAC-SHA256>` under `DEVICE_COOKIE_SECRET`, 1 year, `Path=/`, HttpOnly, SameSite=Lax, Secure on HTTPS, on the parent domain `AUTH_COOKIE_DOMAIN` (host-only on `localhost`). Issued by `POST /v1/public/devices` (P3-T01.a, ADR-049); a later public mutation may issue it implicitly. On `/v1/public/*` a genuine cookie makes the device the rate-limit actor; anything unsigned counts as none. |
-| Diner participant | `rm_pt` cookie: a JWT (HS256, `PARTICIPANT_TOKEN_SECRET`), 12 h, with claims `{ sid, pid, rid, oid, dev }`. It is also returned in the join response for Socket.IO auth (`auth: { token }`). Every `/public/sessions/{sid}/…` route verifies `token.sid === sid`, the participant is `active`, and the session is not closed. |
+| Diner participant | ✅ `rm_pt` cookie: `v1.<claims>.<HMAC-SHA256>` under `PARTICIPANT_TOKEN_SECRET` (not a JWT; ADR-059), 12 h, with claims `{ sid, pid, rid, oid, dev, exp }`, `Path=/`, HttpOnly, SameSite=Lax, Secure on HTTPS, on `AUTH_COOKIE_DOMAIN`. Also returned in the join response for Socket.IO auth (`auth: { token }`, P4-T03). Every `/public/sessions/{sid}/…` route needs the token for `sid` **and** the `rm_dev` cookie of the same device (`401 PARTICIPANT_TOKEN_REQUIRED`), a live session (`410 SESSION_CLOSED`) and, for most routes, an active participant (`403 PARTICIPANT_NOT_ACTIVE`). |
 | Super admin | Better Auth user whose verified email is in `SUPER_ADMIN_EMAILS`, who has 2FA (TOTP) enabled, and whose session passed a TOTP or backup-code check within the last 12 hours ("remember this device" does not count). Admin routes require all three (ADR-027). |
 
 ### Better Auth endpoints — `/v1/auth/*` (exception to §1)
@@ -52,18 +52,19 @@ The console sends `x-radd-locale: en|ar` on API and auth requests. The API uses 
 |---|---|---|
 | ✅ `POST /devices` | Ensure device cookie → `{ deviceId }` | P3-T01.a, ADR-049. `200`, `no-store`. A genuine `rm_dev` keeps its ID (and its `last_seen_at` is touched); anything else gets a new UUIDv7, recorded in `diner_devices`. No `Idempotency-Key`: a second call changes nothing. With a cookie, an allowed `Origin` is required (ADR-045). A new device counts against its address: past `DINER_NEW_DEVICES_PER_MINUTE` (default 30) a minute, `429 RATE_LIMITED` with `Retry-After`, no cookie and nothing written; renewing a genuine cookie never counts (security review of Phase 3, M1). |
 | ✅ `GET /restaurants/{slug}` | `{ restaurant: { id, slug, name, logo, theme, timezone, locales, defaultLocale }, menuVersion, openStatus: { isOpen, closesAt, opensAt: { day, time } } \| null }` | P3-T01.a, ADR-049. The profile is the published snapshot's, so settings reach diners at the next publish. `openStatus` is on the restaurant's clock, `null` without opening hours. Slug matched in lower case. `Cache-Control: public, max-age=15`; `404 NOT_FOUND` (`no-store`) for an unknown, malformed, draft or suspended restaurant. |
-| ✅ `GET /tables/{qrToken}` | The same plus `table: { id, label, area }` (`area` a localized name or `null`) | P3-T01.a, ADR-049. Cache as above. `404 NOT_FOUND` when the restaurant is not live (checked first), `410 TABLE_INACTIVE`, `404 TABLE_NOT_FOUND` (unknown, regenerated, deleted or malformed code); refusals `no-store` and without IDs. The `session` summary joins in P4. |
+| ✅ `GET /tables/{qrToken}` | The same plus `table: { id, label, area }` (`area` a localized name or `null`), `orderingMode` and `session: { id, status, isLocked, participantCount, participants: [{ color, initial }] } \| null` (no names) | P3-T01.a, ADR-049; session summary P4-T02.a, ADR-059. `no-store`. `404 NOT_FOUND` when the restaurant is not live (checked first), `410 TABLE_INACTIVE`, `404 TABLE_NOT_FOUND` (unknown, regenerated, deleted or malformed code); refusals `no-store` and without IDs. |
 | ✅ `GET /menus/{restaurantId}/versions/{version}` | Immutable snapshot (DATA_MODEL §11) | P2-T08.a, ADR-041. The **current** version only: `Cache-Control: public, max-age=31536000, immutable`, ETag = `"<snapshot_hash>"`, `304` on a matching `If-None-Match`. An older version answers `410 GONE` with `current` (the number to fetch instead; the client follows it, P3); a version that does not exist, or a restaurant that is not live, `404 NOT_FOUND`. Both are `no-store`, so a cached refusal never hides the next version. Read through `withPublic`: RLS shows no other version. |
 | ✅ `GET /menu-previews/{token}` | A draft kept by the console's Preview button: `{ expiresAt, snapshot, lbpRate }` (the snapshot without `version` and `publishedAt`; `lbpRate` is the restaurant's rate when the link was made, for the second price line, P3-T03, ADR-051) | P2-T08.a, ADR-041. `no-store`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`. `404 PREVIEW_EXPIRED` after one hour; `400` for a malformed token. The token (32 random bytes, base64url) is the only credential, masked in logged paths (ADR-019). Reads Valkey only, never tenant tables. |
 | ✅ `GET /restaurants/{id}/availability` | `{ version, unavailableItemIds, unavailableOptionIds, closedCategoryIds, closedItemIds, lbpRate, at }` | P2-T09, ADR-042. `Cache-Control: public, max-age=10`. Only dishes and options of the published `version`, in menu order; closed categories and dishes from their schedules now, in the restaurant's timezone. `404 NOT_FOUND` (`no-store`) when the restaurant is not live. Deviation: `version` and `closedItemIds` added. |
-| `POST /tables/{qrToken}/join` | Body `{ displayName, locale, emoji? }` → `{ session, participant, token, state }` | Creates the session if none exists. Locked → `202 { participant.status:'pending_approval' }`. Mode `browse_only` → `409 ORDERING_DISABLED` (except for waiter calls via `/tables/{qrToken}/waiter-calls`). |
+| ✅ `POST /tables/{qrToken}/join` | Body `{ displayName, locale, emoji? }` → `{ session, participant, token, pendingUntil }` | P4-T02.a, ADR-059. Needs `rm_dev` (`401 DEVICE_REQUIRED`); no `Idempotency-Key` (the same phone joining again changes nothing). Opens the session if none is live (one per table, E1). `201` new person, `200` this phone's person again, `202` `pending_approval` on a locked table (turned away after 120 s with no answer). `409 ORDERING_DISABLED` in `browse_only` (waiter calls go through `/tables/{qrToken}/waiter-calls`), `409 SESSION_FULL` at 20 people in or waiting. Sets `rm_pt`. `no-store`. |
 | `POST /tables/{qrToken}/waiter-calls` | Waiter call without joining | Rate-limited per device |
 | `GET /sessions/{sid}/state` | Full session state (see §6) | Participant auth |
-| `PATCH /sessions/{sid}/participants/me` | `{ displayName?, emoji?, isReady?, locale? }` | |
+| ✅ `GET /sessions/{sid}/participants/me` | `{ session, participant, pendingUntil }`, whatever this phone's status | P4-T02.a |
+| ✅ `PATCH /sessions/{sid}/participants/me` | `{ displayName?, emoji?, isReady?, locale? }` → `{ session, participant, pendingUntil }` | P4-T02.a. Active only. |
 | `POST /sessions/{sid}/participants/me/leave` | Leave | |
-| `POST /sessions/{sid}/participants/{pid}/approve` | Host approves a pending joiner | Host only |
+| ✅ `POST /sessions/{sid}/participants/{pid}/approve` / `deny` | Host lets a waiting person in, or turns them away → `{ session, participant }` | P4-T02.a. Host only (`403 HOST_ONLY`); `409 NOT_PENDING`. |
 | `POST /sessions/{sid}/participants/{pid}/remove` | Host removes | Rules in GROUP_ORDERING §3.4 |
-| `POST /sessions/{sid}/lock` / `unlock` | Host | |
+| ✅ `POST /sessions/{sid}/lock` / `unlock` | Host → the session | P4-T02.a. Host only. |
 | `POST /sessions/{sid}/items` | `{ menuItemId, variantId?, quantity, optionIds[], removedIngredientIds[], note? }` → item | Validations in GROUP_ORDERING §5.1 |
 | `PATCH /sessions/{sid}/items/{itemId}` | Edit own draft | |
 | `DELETE /sessions/{sid}/items/{itemId}` | Remove own draft | |
@@ -294,13 +295,13 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
   ```
   { "eventId": "...", "type": "...", "aggregate": { "type": "...", "id": "..." }, "occurredAt": "...", "payload": {...} }
   ```
-  `eventId` is the outbox row's ID, for dropping duplicates. Session events will add `sessionVersion` to their payload (P4). Types are in `packages/api-client/src/events.ts` (`DinerServerEvents` for the public room, ADR-053).
+  `eventId` is the outbox row's ID, for dropping duplicates. Session events carry `sessionVersion`, the session's version after the change (P4-T02.a, ADR-059). Types are in `packages/api-client/src/events.ts` (`DinerServerEvents` for the public room, ADR-053).
 
 ## 8. Rate limits (Valkey sliding window; keyed by device, participant or user — never IP alone)
 
 | Scope | Limit |
 |---|---|
-| Join | 5 / device / min |
+| Join | ✅ 5 / device / min (P4-T02.a) |
 | Item mutations | 60 / participant / min |
 | Round send | 1 / participant / 10 s |
 | Waiter call | 1 / type / participant / 60 s |
