@@ -108,6 +108,24 @@ export const ERROR_CATALOGUE = {
   SESSION_FULL: { status: 409, title: 'This table is full' },
   /** The person was not waiting to join: already let in, turned away or gone. */
   NOT_PENDING: { status: 409, title: 'This person is no longer waiting to join' },
+
+  // Draft items (P4-T05.a, ADR-062). `ITEM_UNAVAILABLE` and `ORDERING_DISABLED` above serve too.
+  /** The size, options or left-out ingredients break the dish's rules; carries `issues`. */
+  OPTION_RULES: { status: 422, title: 'These choices do not fit this dish' },
+  /** The dish or its category is outside its hours now. */
+  SCHEDULE_CLOSED: { status: 409, title: 'This dish is not served at this time' },
+  /** Quantity outside 1 to 20. */
+  QTY_RANGE: { status: 422, title: 'Quantity must be between 1 and 20' },
+  /** A note over 140 characters. */
+  NOTE_TOO_LONG: { status: 422, title: 'The note is too long' },
+  /** The table asked for the bill (or the session ended): nothing more can be added or changed. */
+  SESSION_NOT_OPEN: { status: 409, title: 'This table is no longer taking orders' },
+  /** Only the person whose line it is may change it (staff come with P4-T10). */
+  NOT_ITEM_OWNER: { status: 403, title: 'This line belongs to someone else' },
+  /** The line was already sent: it can no longer be changed from the phone. */
+  ITEM_NOT_DRAFT: { status: 409, title: 'This line was already sent' },
+  /** A line can only move to someone active at the same table. */
+  MOVE_TARGET_INVALID: { status: 409, title: 'That person is not at this table' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

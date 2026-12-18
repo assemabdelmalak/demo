@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 import { SESSION_STATUSES } from './enums.js';
-import { PARTICIPANT_EXIT_REASONS, participantViewSchema } from './sessions.js';
+import {
+  PARTICIPANT_EXIT_REASONS,
+  participantViewSchema,
+  sessionItemViewSchema,
+} from './sessions.js';
 
 // Realtime notifications (ARCHITECTURE §8, ADR-028). Postgres is the source of truth: an event
 // only tells a client that something changed; the client then reads the REST snapshot. Delivery
@@ -246,6 +250,20 @@ export const participantLeftPayloadSchema = z.strictObject({
 });
 export type ParticipantLeftPayload = z.infer<typeof participantLeftPayloadSchema>;
 
+/** `item.upserted`: a line was added or changed (edit, move; later share and status). */
+export const itemUpsertedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  item: sessionItemViewSchema,
+});
+export type ItemUpsertedPayload = z.infer<typeof itemUpsertedPayloadSchema>;
+
+/** `item.removed`: a draft was taken off the order. */
+export const itemRemovedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  itemId: z.uuid(),
+});
+export type ItemRemovedPayload = z.infer<typeof itemRemovedPayloadSchema>;
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
@@ -257,6 +275,8 @@ export const REALTIME_EVENT_PAYLOADS = {
   'participant.updated': participantPayloadSchema,
   'participant.join_requested': participantPayloadSchema,
   'participant.left': participantLeftPayloadSchema,
+  'item.upserted': itemUpsertedPayloadSchema,
+  'item.removed': itemRemovedPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 

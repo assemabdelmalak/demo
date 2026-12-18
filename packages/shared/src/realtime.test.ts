@@ -13,6 +13,8 @@ import {
   realtimeRooms,
   menuAvailabilityChangedPayloads,
   menuPublishedPayloadSchema,
+  itemRemovedPayloadSchema,
+  itemUpsertedPayloadSchema,
   participantLeftPayloadSchema,
   restaurantSettingsChangedPayloadSchema,
   sessionUpdatedPayloadSchema,
@@ -252,5 +254,46 @@ describe('session event payloads (ADR-059)', () => {
     expect(sessionUpdatedPayloadSchema.safeParse({ ...updated, sessionVersion: 0 }).success).toBe(
       false,
     );
+  });
+
+  it('carries a whole line on item.upserted and only its ID on item.removed (P4-T05.a)', () => {
+    const name = { en: 'x'.repeat(120), ar: 'س'.repeat(120), fr: 'y'.repeat(120) };
+    const id = (n: number) => `0190c2a1-0000-7000-8000-${String(n).padStart(12, '0')}`;
+    // A heavy line: a long note and ten options, each named in three languages.
+    const item = {
+      id: id(10),
+      participantId: participant.id,
+      menuItemId: id(11),
+      variantId: id(12),
+      quantity: 20,
+      optionIds: Array.from({ length: 10 }, (_, n) => id(100 + n)),
+      removedIngredientIds: [id(200)],
+      note: 'n'.repeat(140),
+      unitPriceMinor: 1900,
+      optionsPriceMinor: 300,
+      lineTotalMinor: 44_000,
+      name,
+      variantName: name,
+      optionsSnapshot: Array.from({ length: 10 }, (_, n) => ({
+        optionId: id(100 + n),
+        groupId: id(300),
+        name,
+        priceDeltaMinor: 30,
+      })),
+      removedIngredients: [{ ingredientId: id(200), name }],
+      status: 'draft',
+      roundId: null,
+      shares: [],
+      flags: [],
+    };
+    const upserted = { ...base, item };
+    expect(itemUpsertedPayloadSchema.parse(upserted)).toEqual(upserted);
+    expect(JSON.stringify(upserted).length).toBeLessThan(MAX_REALTIME_PAYLOAD_BYTES);
+    expect(itemUpsertedPayloadSchema.safeParse({ ...upserted, extra: 1 }).success).toBe(false);
+    expect(itemRemovedPayloadSchema.parse({ ...base, itemId: item.id })).toEqual({
+      ...base,
+      itemId: item.id,
+    });
+    expect(itemRemovedPayloadSchema.safeParse({ ...base, itemId: 'x' }).success).toBe(false);
   });
 });

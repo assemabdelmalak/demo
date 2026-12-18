@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import {
+  itemRemovedPayloadSchema,
+  itemUpsertedPayloadSchema,
   participantLeftPayloadSchema,
   participantPayloadSchema,
   sessionUpdatedPayloadSchema,
@@ -44,10 +46,8 @@ const eventBase = {
 // The order's events, as later Phase 4 tasks emit them (P4-T05 to P4-T12). They carry whole DTOs,
 // as `GET …/state` shows them, so a phone needs no second read to show a change.
 
-/** `item.upserted`: a line was added or changed (edit, share, move, status). */
-export const itemUpsertedPayloadSchema = z.object({ ...eventBase, item: sessionItemViewSchema });
-/** `item.removed`: a draft was taken off the order. */
-export const itemRemovedPayloadSchema = z.object({ ...eventBase, itemId: z.uuid() });
+// `item.upserted` and `item.removed` are emitted since P4-T05.a; their schemas live with the
+// other registered events in `realtime.ts`.
 /**
  * `round.submitted` and `round.decided`: the round and its lines as they are now. GROUP_ORDERING §9
  * names only the lines' IDs for a send; the lines themselves let every phone show their new status

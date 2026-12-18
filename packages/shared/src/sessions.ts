@@ -249,6 +249,8 @@ export const sessionItemViewSchema = z.object({
   optionsPriceMinor: z.int(),
   lineTotalMinor: z.int().min(0),
   name: localizedName,
+  /** The chosen size's name as it was when the line was added; null for a dish with no sizes. */
+  variantName: localizedName.nullable(),
   optionsSnapshot: z.array(
     z.object({
       optionId: z.uuid(),
@@ -257,6 +259,8 @@ export const sessionItemViewSchema = z.object({
       priceDeltaMinor: z.int(),
     }),
   ),
+  /** The ingredients left out ("no onions"), with their names as they were. */
+  removedIngredients: z.array(z.object({ ingredientId: z.uuid(), name: localizedName })),
   status: z.enum(SESSION_ITEM_STATUSES),
   roundId: z.uuid().nullable(),
   /** Empty: the owner pays it all; otherwise the whole split, the owner among them. */
