@@ -146,6 +146,8 @@ pending_approval ──accept all──► accepted
   - Lists any unavailable or changed items, which must be resolved first.
 - **Send rate limit.** One send per participant every 10 s. The server rejects empty sends.
 - **Result:** a round is created, and the items move to `pending_approval` (or `accepted`). The session room receives `round.submitted`, the staff room gets an alert, and in direct mode the kitchen room is notified too.
+- **After a send** (P4-T08.a, ADR-063), each person whose drafts went is no longer ready: drafts they add afterwards wait for a new "I'm ready", so nobody's later dishes are sent by the host without them saying so.
+- **A changed price at send** (E6): the line is put at the new price and saved, flagged `price_changed` with the total the person last saw, and the send answers `409 PRICE_CHANGED`; it goes once the sender sends again with `confirmPriceChanges`. A price that moves again in between is asked about again.
 
 ### 5.4 Availability changes mid-session
 

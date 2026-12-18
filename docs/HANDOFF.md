@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06 and P4-T07 done, next P4-T08.a** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07 and P4-T08.a done, next P4-T08.b** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -77,6 +77,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T05.b Draft items: the phone | ✅ CI green ([CI 409](https://github.com/assemabdelmalak/demo/actions/runs/50386627410), [Docker 357](https://github.com/assemabdelmalak/demo/actions/runs/50386627435), [Lighthouse 131](https://github.com/assemabdelmalak/demo/actions/runs/50386627486)) | Done 2026-12-18, see §12; ADR-062 (P4-T05.b section); no migration, no new dependency |
 | P4-T06 Shared items | ✅ CI green ([CI 413](https://github.com/assemabdelmalak/demo/actions/runs/50397651167), [Docker 361](https://github.com/assemabdelmalak/demo/actions/runs/50397651577), [Lighthouse 133](https://github.com/assemabdelmalak/demo/actions/runs/50397651245)) | Done 2026-12-18, see §12; ADR-062 (P4-T06 section); no migration, no new dependency |
 | P4-T07 The table bar and the Table sheet | ✅ CI green ([CI 417](https://github.com/assemabdelmalak/demo/actions/runs/50406466335), [Docker 365](https://github.com/assemabdelmalak/demo/actions/runs/50406466287), [Lighthouse 136](https://github.com/assemabdelmalak/demo/actions/runs/50406466285)) | Done 2026-12-18, see §12; ADR-061 (P4-T07 section); no migration, no new dependency, no API change |
+| P4-T08.a Rounds: the API | ✅ CI green ([CI 420](https://github.com/assemabdelmalak/demo/actions/runs/50411361035), [Docker 368](https://github.com/assemabdelmalak/demo/actions/runs/50411361073), [Lighthouse 138](https://github.com/assemabdelmalak/demo/actions/runs/50411360962)) | Done 2026-12-18, see §12; ADR-063; migration `0019` (round's key, a line's earlier price and own refusal reason); no new dependency |
 
 ### Phase 3 tasks
 
@@ -173,11 +174,10 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T08.a Rounds: the API.** Details in `docs/plans/phase-04-plan.md` (P4-T08, ADR-063,
-   GROUP_ORDERING §5.3). Read "Notes from P4-T07", "Notes from P4-T06" and "Notes from
-   P4-T05.a" under "Earlier items and notes" below first.
+1. **P4-T08.b Rounds: the phone.** Details in `docs/plans/phase-04-plan.md` (P4-T08, ADR-063,
+   UX §6.5). Read "Notes from P4-T08.a" and "Notes from P4-T07" under "Earlier items and notes"
+   below first.
 2. Then, one per session, in the plan's order:
-   P4-T08.b →
    **P4-T08.c Group ordering off: each phone orders on its own** (the owner, 2026-12-18; see
    below) → P4-T09.a → P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
    of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
@@ -209,6 +209,40 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T08.a (rounds, the API, ADR-063) for the next tasks:**
+   - **The route** is `POST /v1/public/sessions/{sid}/rounds` with `{ mode: 'mine' | 'all_ready',
+     confirmPriceChanges? }` and an `Idempotency-Key` → `201 { session, round, items }`; pass
+     `session.version` to the store's `confirm()`. The rules are pure in
+     `packages/shared/src/ordering/rounds.ts` (`roundOwners`, `sentStatus`, `priceDiffers`,
+     `ROUND_SEND_INTERVAL_SECONDS`, `sendRoundBodySchema`, `sendRoundResultSchema`); import from a
+     small subpath if the phone needs them (180 KB budget). The service is
+     `apps/api/src/sessions/rounds.service.ts`, queries `packages/db/src/round-queries.ts`.
+   - **P4-T08.b (the phone):** the answers to handle in the send sheet: `409 PRICE_CHANGED`
+     (`changes: [{ itemId, participantId, name, fromMinor, toMinor }]`, `sessionVersion`): the
+     lines are already re-priced and every phone heard `item.upserted` with the flag
+     `price_changed` and `priceChangedFromMinor`, so show "Price updated from $12.00 to $13.00" and
+     send again with `confirmPriceChanges: true` and a **new** key (the same key replays the 409).
+     `409 ITEM_UNAVAILABLE` / `SCHEDULE_CLOSED` / `422 OPTION_RULES` come with `itemIds` and
+     `items: [{ itemId, code }]` (every failing line): mark them and keep the button off. `409
+     NOTHING_TO_SEND`, `403 HOST_ONLY`, `429 RATE_LIMITED` with `Retry-After` (one send a person
+     in 10 s; a turned-back send costs nothing). A retry after a network drop must reuse the same
+     key (E11). After a send the senders' `isReady` is false (`participant.updated` in the same
+     version), so the ready switch turns itself off. `round.submitted` already applies in the
+     store's reducer. Count `send_round` (ADR-056).
+   - **The host's send** takes only ready people, the host too only if ready; the Table tab's
+     "1 of 2 ready" is exactly who goes. Lines of someone not ready stay drafts.
+   - **P4-T08.c:** with group ordering off, refuse `all_ready` (or make it the same as `mine`)
+     and let the send take only the sender's own lines; `roundOwners` is the place.
+   - **P4-T09.a (staff decisions):** a line's own reason is `session_items.rejection_reason`
+     (`rejectionReason` on the view, already shown first by the phone's `refusalReason`); set it
+     per rejected line, and the round's `rejection_reason` for "reject all". Register
+     `round.decided` in `REALTIME_EVENT_PAYLOADS` with `roundPayloadSchema` (`realtime.ts`; the
+     phone's reducer already applies it). A staff "send everyone's ready" for a table can reuse
+     `RoundsService`'s checks; today the send's caller is always a participant
+     (`submitted_by_participant_id`; `submitted_by_user_id` is there for staff).
+   - **P4-T10 (kitchen):** in `diner_direct` the kitchen room gets `round.submitted` itself for
+     now; the kitchen's own `kitchen.item_added` events are P4-T10's.
 
 0. **Notes from P4-T07 (the table bar and the Table sheet, ADR-061) for the next tasks:**
    - **Where things are:** the bar and the sheet are `apps/diner/src/components/table-bar.tsx`
@@ -505,7 +539,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t07-table-bar` by P4-T07. Start the next session from the newer of the two.
+  `claude/p4-t08a-rounds-api` by P4-T08.a. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -582,7 +616,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0017` are applied; the next is `0018`). A generated migration may get
+  migration (`0000`–`0019` are applied; the next is `0020`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -726,6 +760,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T08.a:**
+  - The host's `all_ready` with `confirmPriceChanges` confirms a new price for everyone in the
+    send, so a ready person's dish can go at a price only the host saw. Every phone sees the line
+    re-priced and flagged first, and staff approve rounds in `diner_with_approval`; P4-T08.b should
+    name whose lines changed in the host's sheet.
+  - A whole send is blocked by one sold-out or closed line (E5), including the host's send for
+    the table; the error names every such line so the phone can point at them.
+  - Nothing sends rounds in a browser yet (P4-T08.b), so only the API's tests have seen a round.
 
 - **New in P4-T07:**
   - Only the Draft chip has been seen in a browser: lines leave `draft` only once rounds exist
@@ -1471,6 +1514,28 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-18 — P4-T08.a rounds, the API · branch `claude/p4-t08a-rounds-api`
+- **Result:** ADR-063. `POST /v1/public/sessions/{sid}/rounds` sends drafts to the restaurant:
+  `mine` (the person's own, a shared dish with its owner) or `all_ready` (host only, the drafts of
+  everyone who said they are ready; never someone who is not). Every line is checked and priced
+  again: a sold-out or closed dish blocks the send and names the lines (E5); a changed price puts
+  the line at the new price, flags it on every phone and asks the person to confirm before it goes
+  (E6); a resent send is the same round, even after its key's record expired (E11); one send a
+  person every 10 s, counted only when a round is made. Staff approve first
+  (`diner_with_approval`) or it goes straight to the kitchen (`diner_direct`); diners send nothing
+  in `staff_entry`. After a send the senders are no longer ready. `round.submitted` to the table
+  and staff (and the kitchen when accepted); audited. Migration `0019_rounds_send`: the round keeps
+  its key, a line keeps its earlier price while waiting for confirmation and gets its own refusal
+  reason, which the phone now shows first. No new dependency; no screen change.
+- **Tests:** unit 2204 (+8: shared 1171 with `rounds.test.ts` 7, diner 290 with 1 for the
+  line's own reason, api 151). Integration, local: api 340 (+10, new `session-rounds.int.test.ts`),
+  db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 196 passed,
+  none flaky (no diner screen changed). [CI 420](https://github.com/assemabdelmalak/demo/actions/runs/50411361035), [Docker 368](https://github.com/assemabdelmalak/demo/actions/runs/50411361073), [Lighthouse 138](https://github.com/assemabdelmalak/demo/actions/runs/50411360962).
+- **Deviations:** no staff route to send for a table yet (P4-T09, P4-T13); the kitchen hears
+  `round.submitted` until its own events (P4-T10); `flags` carries `price_changed` from the server,
+  while `unavailable` stays worked out on the phone.
+- **Owner:** nothing new to decide.
 
 ### 2026-12-18 — P4-T07 the table bar and the Table sheet · branch `claude/p4-t07-table-bar`
 - **Result:** ADR-061 (P4-T07 section). Once a phone is at the table, a bar sits at the bottom

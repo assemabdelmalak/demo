@@ -425,8 +425,10 @@ UNIQUE (session_id, device_id) WHERE device_id IS NOT NULL
 id, organization_id, restaurant_id, session_id, number integer not null,
 status round_status not null, submitted_by_participant_id null, submitted_by_user_id null,
 submitted_at, decided_by_user_id null, decided_at null, rejection_reason text null,
-kitchen_note text null
+kitchen_note text null,
+client_mutation_id text null                  -- the sender's Idempotency-Key (P4-T08.a, E11)
 UNIQUE (session_id, number)
+UNIQUE (submitted_by_participant_id, client_mutation_id) WHERE client_mutation_id IS NOT NULL
 ```
 
 ### `session_items`
@@ -448,8 +450,10 @@ options_price_minor integer not null default 0,
 line_total_minor integer not null,          -- (unit + options) * qty   (before discounts)
 name_snapshot jsonb LocalizedText not null,
 options_snapshot jsonb not null default '[]',
+price_changed_from_minor integer null,       -- total before a send re-priced it, until confirmed (P4-T08.a, E6)
 status session_item_status not null default 'draft',
 status_changed_at timestamptz,
+rejection_reason text null,                  -- staff's reason for this line (E7, P4-T09.a)
 voided_reason text null, voided_by_user_id null,
 added_by_user_id uuid null,                 -- staff who added it, if any
 client_mutation_id text null,

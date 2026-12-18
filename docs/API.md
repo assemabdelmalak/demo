@@ -70,7 +70,7 @@ The console sends `x-radd-locale: en|ar` on API and auth requests. The API uses 
 | ✅ `DELETE /sessions/{sid}/items/{itemId}` | → `200 { session, itemId }` | P4-T05.a. Own draft only (codes as edit); `409 SESSION_NOT_OPEN` once the bill is asked. Allowed in any ordering mode. `item.removed` to the table and staff. |
 | ✅ `POST /sessions/{sid}/items/{itemId}/move` | `{ toParticipantId }` → `{ session, item }` | P4-T05.a. Own draft only (codes as edit); `409 MOVE_TARGET_INVALID` unless the target is active at this table; to oneself changes nothing. A shared line gains the new owner as a sharer. `item.upserted`. |
 | ✅ `PUT /sessions/{sid}/items/{itemId}/shares` | `{ shares:[{participantId, weight}] }` (empty = unshare) → `{ session, item }` | P4-T06, ADR-062, GROUP_ORDERING §5.2. Own draft only (codes as edit; a sharer gets `403 NOT_ITEM_OWNER`, so nobody leaves a share by themselves); `409 SESSION_NOT_OPEN` once the bill is asked. Weights 1–20, each person once, at most 20 (`400` otherwise); the owner must be in the split (`422 SHARE_OWNER_REQUIRED`); every sharer active at this table (`409 SHARE_TARGET_INVALID` with `participantIds`). The owner alone means unshared. Stored reduced and sorted (2 and 2 is 1 and 1): the same split again changes nothing and sends nothing. `item.upserted` with the split; audited `session_item.share`. |
-| `POST /sessions/{sid}/rounds` | `{ mode:'mine'|'all_ready', confirmPriceChanges?: boolean }` → round | `409 PRICE_CHANGED` with a diff if confirmation is needed |
+| ✅ `POST /sessions/{sid}/rounds` | `{ mode:'mine'|'all_ready', confirmPriceChanges?: boolean }` → `201 { session, round, items }` | P4-T08.a, ADR-063. Active participant, `Idempotency-Key` required and kept on the round, so a retry returns the same round even after the key's record expired (E11). `mine`: the sender's own drafts (a shared line goes with its owner); `all_ready`: host only (`403 HOST_ONLY`), the drafts of every active person marked ready, never someone not ready. Every line is checked again by `validateOrderLine`; any failure blocks the send with its code (`409 ITEM_UNAVAILABLE`, `409 SCHEDULE_CLOSED`, `422 OPTION_RULES`…) plus `itemIds` and `items: [{ itemId, code }]` (E5). A changed price re-prices the line, saves it with `priceChangedFromMinor` and the flag `price_changed` (`item.upserted` to the table) and answers `409 PRICE_CHANGED` with `changes: [{ itemId, participantId, name, fromMinor, toMinor }]` and `sessionVersion`; send again with `confirmPriceChanges: true` (E6). `409 NOTHING_TO_SEND`, `409 ORDERING_DISABLED` (`staff_entry`, `browse_only` or ordering turned off), `409 SESSION_NOT_OPEN`, `410 SESSION_CLOSED`. `diner_with_approval` → `pending_approval`; `diner_direct` → `accepted`. Bumps the version once: `round.submitted { round, items }` to the table and staff (and the kitchen when accepted) and `participant.updated` for each sender no longer ready. One send per person every 10 s (`429 RATE_LIMITED`), counted only when a round is made. Audited `order_round.submit`. `no-store`. |
 | `POST /sessions/{sid}/waiter-calls` | `{ type, note? }` | 1 per type per participant per 60 s |
 | `POST /sessions/{sid}/bill-request` | Request bill | |
 | `GET /sessions/{sid}/bill?mode=by_person|equal` | Computed bill | |
@@ -269,14 +269,15 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
   "participants": [ { "id","displayName","color","emoji","role","status","isReady","online","joinedAt","addedByStaff": false } ],
   "items": [ { "id","participantId","menuItemId","variantId","quantity","optionIds","removedIngredientIds","note",
                "unitPriceMinor","optionsPriceMinor","lineTotalMinor","name","optionsSnapshot","status","roundId",
-               "shares":[{"participantId","weight"}],"flags":["unavailable"|"price_changed"] } ],
+               "shares":[{"participantId","weight"}],"flags":["unavailable"|"price_changed"],
+               "priceChangedFromMinor","rejectionReason" } ],
   "rounds": [ { "id","number","status","submittedAt","decidedAt","rejectionReason" } ],
   "waiterCalls": [ { "id","type","status","createdAt" } ],
   "billSummary": { "totalMinor","paidMinor","dueMinor","currency" }
 }
 ```
 
-✅ P4-T04, ADR-061 (`sessionStateSchema`). `participants` lists everyone but people removed or turned away, in joining order; `online` is a ping in the last 60 s. `items` leaves out removed lines, ordered by ID. `billSummary` is `null` until Phase 5, and `flags` is empty until lines are checked against the live menu (P4-T05.b, P4-T08.a).
+✅ P4-T04, ADR-061 (`sessionStateSchema`). `participants` lists everyone but people removed or turned away, in joining order; `online` is a ping in the last 60 s. `items` leaves out removed lines, ordered by ID. `billSummary` is `null` until Phase 5. `flags` carries `price_changed` while a line waits for its new price to be confirmed (P4-T08.a, with `priceChangedFromMinor`); `unavailable` is worked out on the phone from the live sold-out sets (P4-T05.b). Each line also has `rejectionReason` (staff's reason for that line, P4-T09.a).
 
 ## 7. Socket.IO
 
@@ -294,7 +295,7 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
   - All mutations go through REST.
 - **Server → client events:**
   - Session events are listed in GROUP_ORDERING §9.
-  - Staff room adds `round.submitted`, `waiter_call.created`, `bill.requested`, `session.opened`, `session.flagged`.
+  - Staff room adds `round.submitted` (✅ P4-T08.a, also to the table; to the kitchen room too when the round goes straight there), `waiter_call.created`, `bill.requested`, `session.opened`, `session.flagged`.
   - Kitchen room adds `kitchen.item_added`, `kitchen.item_updated`.
   - Public room adds `menu.availability_changed { itemIds, optionIds, available }` (✅ P2-T09, also on the staff room; at most 100 IDs per event, ADR-042), `menu.published { version }` (✅ P2-T08.a, also on the staff room), `restaurant.settings_changed { restaurantId, fields: ['lbpRate'], lbpRate }` (also on the staff room; sent today only when the exchange rate changes, ADR-037). Payload schemas are registered in `REALTIME_EVENT_PAYLOADS` (`packages/shared/src/realtime.ts`).
   - Imports room adds `import.progress { importId, stage, pagesDone, pagesTotal }`, `import.ready`, `import.failed`.
@@ -310,7 +311,7 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
 |---|---|
 | Join | ✅ 5 / device / min (P4-T02.a) |
 | Item mutations | 60 / participant / min |
-| Round send | 1 / participant / 10 s |
+| Round send | ✅ 1 / participant / 10 s, counted only when a round is made (P4-T08.a) |
 | Waiter call | 1 / type / participant / 60 s |
 | Chat | 20 / device / 10 min; 120 / session / h; org monthly quota |
 | Events ingest | 10 requests / device / min; 3,000 kept events / address / min (security review of Phase 3) |
