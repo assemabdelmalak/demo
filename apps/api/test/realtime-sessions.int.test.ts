@@ -96,7 +96,7 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
     return { client, email, userId: row.id };
   }
 
-  /** A published restaurant with two tables, its organisation, and its owner. */
+  /** A published restaurant with two tables and ordering on, its organisation, and its owner. */
   async function liveRestaurant(label: string) {
     const owner = await signUp(label);
     const created = await owner.client.post('/v1/organizations', { name: `${label} House` }, key());
@@ -109,6 +109,13 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
     );
     expect(res.statusCode, res.body).toBe(201);
     const rid = res.json<{ id: string }>().id;
+    // A new restaurant starts with ordering off (ADR-066): the owner turns it on.
+    const ordering = await owner.client.patch(
+      base(rid),
+      { orderingMode: 'diner_with_approval', groupOrderingEnabled: true },
+      key(),
+    );
+    expect(ordering.statusCode, ordering.body).toBe(200);
     const category = await owner.client.post(
       `${base(rid)}/categories`,
       { name: { en: 'Mezze' } },

@@ -117,8 +117,10 @@ describe.skipIf(!runtime.ready)('restaurant settings (P2-T01, ADR-037)', () => {
       taxInclusive: true,
       serviceChargeBps: 0,
       serviceChargeLabel: null,
-      // Plan open question 2: diners order, staff approve.
-      orderingMode: 'diner_with_approval',
+      // A new restaurant is a menu only until the owner turns ordering on (ADR-066).
+      orderingMode: 'browse_only',
+      groupOrderingEnabled: false,
+      lockNewJoinersDefault: false,
       theme: { preset: 'zaatar' },
       menuLayout: 'list',
       openingHours: [],

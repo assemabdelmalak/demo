@@ -226,7 +226,8 @@ describe.skipIf(!runtime.ready)('public resolve routes and the device cookie (P3
       // Who is at the table changes by the second (ADR-059).
       expect(res.headers['cache-control']).toBe('no-store');
       const body = res.json<PublicTable>();
-      expect(body.orderingMode).toBe('diner_with_approval');
+      // A new restaurant starts with ordering off (ADR-066).
+      expect(body.orderingMode).toBe('browse_only');
       expect(body.session).toBeNull();
       expect(body.table).toEqual({
         id: t12.id,

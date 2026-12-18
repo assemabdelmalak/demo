@@ -75,8 +75,21 @@ describe.skipIf(!runtime.ready)('joining a table (P4-T02.a, ADR-059)', () => {
     return client;
   }
 
-  /** A published restaurant with two active tables; returns its org too. */
-  async function liveRestaurant(label: string) {
+  /** The owner turns ordering on, as the console's ordering settings do (ADR-066). */
+  async function orderingOn(client: TestBrowser, rid: string) {
+    const res = await client.patch(
+      base(rid),
+      { orderingMode: 'diner_with_approval', groupOrderingEnabled: true },
+      key(),
+    );
+    expect(res.statusCode, res.body).toBe(200);
+  }
+
+  /**
+   * A published restaurant with two active tables, ordering on unless `ordering` is false (a
+   * new restaurant starts with it off, ADR-066); returns its org too.
+   */
+  async function liveRestaurant(label: string, { ordering = true } = {}) {
     const client = await owner(label);
     const res = await client.post(
       '/v1/restaurants',
@@ -85,6 +98,7 @@ describe.skipIf(!runtime.ready)('joining a table (P4-T02.a, ADR-059)', () => {
     );
     expect(res.statusCode, res.body).toBe(201);
     const rid = res.json<{ id: string }>().id;
+    if (ordering) await orderingOn(client, rid);
     const category = await client.post(`${base(rid)}/categories`, { name: { en: 'Mezze' } }, key());
     await client.post(
       `${base(rid)}/items`,
@@ -471,6 +485,31 @@ describe.skipIf(!runtime.ready)('joining a table (P4-T02.a, ADR-059)', () => {
     const answers: number[] = [];
     for (let i = 0; i < 6; i += 1) answers.push((await join(rami, t5.qrToken)).statusCode);
     expect(answers).toEqual([201, 200, 200, 200, 200, 429]);
+  });
+
+  it('keeps a new restaurant to the menu until the owner turns ordering on (ADR-066)', async () => {
+    const { client, rid, t5 } = await liveRestaurant('off', { ordering: false });
+    const settings = await client.get(base(rid));
+    expect(settings.json()).toMatchObject({
+      orderingMode: 'browse_only',
+      groupOrderingEnabled: false,
+    });
+    const table = await app.inject({ method: 'GET', url: `/v1/public/tables/${t5.qrToken}` });
+    expect(table.json<PublicTable>()).toMatchObject({ orderingMode: 'browse_only', session: null });
+
+    const rami = await phone();
+    const refused = await join(rami, t5.qrToken);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ code: 'ORDERING_DISABLED' });
+    expect(
+      await query('select id from table_sessions where restaurant_id = $1', [rid]),
+    ).toHaveLength(0);
+
+    // The owner turns it on: the next scan joins, with no new publish.
+    await orderingOn(client, rid);
+    const joined = await join(rami, t5.qrToken);
+    expect(joined.statusCode, joined.body).toBe(201);
+    expect(joined.json<JoinTableResult>().session.orderingMode).toBe('diner_with_approval');
   });
 
   it('refuses a browse-only restaurant, bad names and a full table', async () => {
