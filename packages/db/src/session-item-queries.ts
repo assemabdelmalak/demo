@@ -49,6 +49,8 @@ export interface SessionItemRow {
   removedIngredients: RemovedIngredientSnapshot[];
   status: SessionItemStatus;
   roundId: string | null;
+  priceChangedFromMinor: number | null;
+  rejectionReason: string | null;
 }
 
 /** The columns a line is read with, for the phone (`SessionItemView`) and the server alike. */
@@ -71,6 +73,8 @@ export const sessionItemColumns = {
   removedIngredients: sessionItems.removedIngredientsSnapshot,
   status: sessionItems.status,
   roundId: sessionItems.roundId,
+  priceChangedFromMinor: sessionItems.priceChangedFromMinor,
+  rejectionReason: sessionItems.rejectionReason,
 };
 
 export interface ItemShare {
@@ -78,13 +82,21 @@ export interface ItemShare {
   weight: number;
 }
 
-/** A line as the phone sees it; `flags` are worked out against the live menu by later tasks. */
+/**
+ * A line as the phone sees it. `price_changed` comes from a send that re-priced the line (E6,
+ * P4-T08.a); `unavailable` is worked out on the phone from the live sold-out sets (P4-T05.b), and
+ * the send's own check is the final word on it (E5).
+ */
 export function toSessionItemView(
   row: SessionItemRow,
   shares: readonly ItemShare[] = [],
 ): SessionItemView {
   const { sessionId: _sessionId, ...view } = row;
-  return { ...view, shares: [...shares], flags: [] };
+  return {
+    ...view,
+    shares: [...shares],
+    flags: row.priceChangedFromMinor === null ? [] : ['price_changed'],
+  };
 }
 
 /** One line of the session; `forUpdate` locks it until the transaction ends. */
@@ -116,6 +128,13 @@ export async function findSessionItemByMutation(
       ),
     );
   return row;
+}
+
+/** A line's three prices, in minor units. */
+export interface LinePriceValues {
+  unitPriceMinor: number;
+  optionsPriceMinor: number;
+  lineTotalMinor: number;
 }
 
 /** What a draft line is made of, as `validateOrderLine` priced it. */
@@ -192,7 +211,7 @@ export async function insertDraftLine(
   return row;
 }
 
-/** Replaces a draft's choices and prices. */
+/** Replaces a draft's choices and prices, and clears a pending price change. */
 export async function updateDraftLine(
   tx: DbExecutor,
   itemId: string,
@@ -200,7 +219,8 @@ export async function updateDraftLine(
 ): Promise<SessionItemRow> {
   const [row] = await tx
     .update(sessionItems)
-    .set({ ...lineColumns(values), updatedAt: sql`now()` })
+    // A person who changed the line saw its price as it is now: no "price updated" any more.
+    .set({ ...lineColumns(values), priceChangedFromMinor: null, updatedAt: sql`now()` })
     .where(eq(sessionItems.id, itemId))
     .returning(sessionItemColumns);
   if (!row) throw new Error('line to update not found');

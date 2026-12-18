@@ -64,7 +64,7 @@ const sessionColumns = {
   openedAt: tableSessions.openedAt,
 };
 
-const participantColumns = {
+export const participantColumns = {
   id: sessionParticipants.id,
   sessionId: sessionParticipants.sessionId,
   restaurantId: sessionParticipants.restaurantId,

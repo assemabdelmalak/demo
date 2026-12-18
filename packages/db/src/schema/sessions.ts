@@ -175,6 +175,8 @@ export const orderRounds = pgTable(
     decidedAt: tstz('decided_at'),
     rejectionReason: text('rejection_reason'),
     kitchenNote: text('kitchen_note'),
+    /** The sender's `Idempotency-Key` (P4-T08.a): a retried send finds its round (E11). */
+    clientMutationId: text('client_mutation_id'),
   },
   (t) => [
     orgIdUnique('order_rounds', t),
@@ -188,6 +190,11 @@ export const orderRounds = pgTable(
     ),
     unique('order_rounds_session_number_uq').on(t.sessionId, t.number),
     index('order_rounds_submitted_by_participant_id_idx').on(t.submittedByParticipantId),
+    // A retried send with the same Idempotency-Key is one round, even after the key's record in
+    // Valkey expired (GROUP_ORDERING E11).
+    uniqueIndex('order_rounds_submitter_mutation_uq')
+      .on(t.submittedByParticipantId, t.clientMutationId)
+      .where(sql`${t.clientMutationId} is not null`),
     check('order_rounds_number_check', sql`${t.number} >= 1`),
   ],
 );
@@ -241,8 +248,15 @@ export const sessionItems = pgTable(
     /** The dish's station, else its category's; no foreign key, since stations are deleted. */
     kitchenStationId: uuid('kitchen_station_id'),
     kitchenStationNameSnapshot: localizedText('kitchen_station_name_snapshot'),
+    /**
+     * The line's total before a send re-priced it (P4-T08.a, GROUP_ORDERING E6), until the line is
+     * sent with the new price confirmed or edited; null otherwise.
+     */
+    priceChangedFromMinor: money('price_changed_from_minor'),
     status: sessionItemStatusEnum('status').notNull().default('draft'),
     statusChangedAt: tstz('status_changed_at'),
+    /** Why staff did not accept this line (E7, P4-T09.a); null unless it is `rejected`. */
+    rejectionReason: text('rejection_reason'),
     voidedReason: text('voided_reason'),
     voidedByUserId: uuid('voided_by_user_id').references(() => user.id, { onDelete: 'set null' }),
     /** The staff member who added it, if any. */
@@ -281,6 +295,10 @@ export const sessionItems = pgTable(
     check('session_items_note_check', sql`char_length(${t.note}) <= 140`),
     check('session_items_unit_price_check', sql`${t.unitPriceMinor} >= 0`),
     check('session_items_line_total_check', sql`${t.lineTotalMinor} >= 0`),
+    check(
+      'session_items_price_changed_from_check',
+      sql`${t.priceChangedFromMinor} is null or ${t.priceChangedFromMinor} >= 0`,
+    ),
   ],
 );
 
