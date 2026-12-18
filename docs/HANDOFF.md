@@ -51,13 +51,23 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); nothing built yet, next P4-T02.a** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a done, next P4-T03.a** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
 | P10 | Hardening and launch | ⬜ |
+
+### Phase 4 tasks
+
+The owner approved the plan in `docs/plans/phase-04-plan.md` on 2026-12-18 (all six defaults);
+its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
+`docs/DECISIONS.md` by the task that builds it. One sub-task per session.
+
+| Task | State | Notes |
+|---|---|---|
+| P4-T02.a Join flow: the API | ✅ CI green ([CI 380](https://github.com/assemabdelmalak/demo/actions/runs/50329619092), [Docker 328](https://github.com/assemabdelmalak/demo/actions/runs/50329619122), [Lighthouse 117](https://github.com/assemabdelmalak/demo/actions/runs/50329618950)) | Done 2026-12-18, see §12; ADR-059; migration `0016` (the worker may append outbox events) |
 
 ### Phase 3 tasks
 
@@ -154,10 +164,10 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T02.a Join flow: the API.** Create `phase/04-table-sessions` from
-   `origin/master` first and push it; details in `docs/plans/phase-04-plan.md` (the task list,
-   then ADR-059). Read the notes under "Earlier items and notes" below first.
-2. Then, one per session, in the plan's order: P4-T03.a → P4-T03.b → P4-T04 → P4-T02.b →
+1. **P4-T03.a The live session channel: the API's side** (ADR-060). Details in
+   `docs/plans/phase-04-plan.md`. Read the notes from P4-T02.a under "Earlier items and notes"
+   below first.
+2. Then, one per session, in the plan's order: P4-T03.b → P4-T04 → P4-T02.b →
    P4-T05.a → P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b → P4-T09.a → P4-T09.b → P4-T10 →
    P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review of Phase 4 → docs pass, acceptance audit
    and Phase 4 PR (Demo checkpoint P4).
@@ -167,6 +177,24 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T02.a (join flow API, ADR-059) for the next tasks:**
+   - **The next migration is `0017`**, not `0016` as the plan's P4-T05.a says: `0016` lets the
+     worker append outbox events (`GRANT INSERT ON outbox_events TO app_worker`).
+   - The participant token is `v1.<claims>.<HMAC>` (not a JWT), cookie `rm_pt`; read and check it
+     with `participantOf()` / `ParticipantTokenGuard` in `apps/api/src/sessions/`. A token is
+     accepted only with the same phone's `rm_dev`. P4-T03.a's `/diner` handshake should use
+     `verifyParticipantToken` and the same device check.
+   - Session events already go out through the outbox with `sessionVersion` (the version after the
+     change): `session.opened` (staff room), `session.updated`, `participant.joined`,
+     `participant.join_requested`, `participant.updated`, `participant.left` (session and staff
+     rooms). The listeners are P4-T03.
+   - The join answer is `{ session, participant, token, pendingUntil }`; the full state route
+     (`GET …/state`) is P4-T04. Staff approve and deny (console) are P4-T09; leave and remove are
+     P4-T12; the queries for them are in `packages/db/src/session-queries.ts`.
+   - `lbp_rate_snapshot` stays empty until the bill is asked for (E19); P5 fills it.
+   - The table route (`GET /public/tables/{code}`) is now `no-store` as a whole and carries
+     `orderingMode` and `session` (colours and first letters only).
 
 1. ~~**Owner: review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6)**~~
    (Phase 3, Demo checkpoint P3): merged into `master` on 2026-12-17 with the owner's approval.
@@ -237,9 +265,10 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/03-diner-menu` for Phase 3, created from
-  `origin/master` on 2026-12-12 by P3-T01.a. Its PR goes to `master` at the end of Phase 3. `phase/01-data-auth-tenancy` and
-  `phase/02-restaurant-menu` are finished and merged: do not push to them.
+- **Phase branch (the shared truth):** `phase/04-table-sessions` for Phase 4, created from
+  `origin/master` on 2026-12-18 by P4-T02.a. Its PR goes to `master` at the end of Phase 4.
+  `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu` and `phase/03-diner-menu` are finished
+  and merged: do not push to them.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
 - **At the start of a session,** find the newest work. The session log (§12) names the branch
@@ -255,11 +284,8 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** Phase 3 is merged into `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6), 2026-12-17), so `master` is the
-  current copy of this file. `phase/03-diner-menu` is finished: do not push to it. The next
-  branch (Phase 4, or the design overhaul if the owner puts it first) starts from
-  `origin/master`. The Phase 4 plan is merged ([PR #9](https://github.com/assemabdelmalak/demo/pull/9)); P4-T02.a creates
-  `phase/04-table-sessions` from `origin/master`.
+- **Right now:** Phase 4 is being built on `phase/04-table-sessions` (P4-T02.a pushed it,
+  fast-forwarded to `claude/p4-t02a-join-api`). Start the next session from the newer of the two.
 
 ## 5. Start of every session (2 minutes)
 
@@ -479,6 +505,12 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P4-T02.a:**
+  - If Valkey refuses the 120-second timeout job when someone asks to join a locked table, the
+    join still succeeds and only a warning is logged: that person waits until the host or staff
+    answer. A sweep for stale requests is a later housekeeping task.
+  - A restaurant with group ordering switched off (`group_ordering_enabled = false`) still lets
+    everyone at a table join the same session; what it should do is open for the owner (§11).
 - A tenant-scoped request holds one pooled connection while Better Auth takes a second
   (organisation rename, invitations). Under load the pool of 20 could stall.
 - Two simultaneous organisation creates can exceed the 3-organisation limit; a slug clash in the
@@ -1085,6 +1117,10 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
 - ~~**Approve the Phase 4 plan**~~: approved 2026-12-18 with all six defaults ([PR #9](https://github.com/assemabdelmalak/demo/pull/9)).
 
+- **Phase 4, P4-T02.a (ADR-059), one small question:** a restaurant can switch "group ordering"
+  off while keeping ordering on. Today that changes nothing: everyone at the table still joins the
+  same group. Say what it should do (for example, each phone orders on its own) before P4-T05.
+
 - **Design overhaul (said at the Phase 3 merge, 2026-12-17):** you noted that the whole UI,
   theme, fonts and design need an overhaul. Its timing is settled: Phase 4 first on the current
   design, then the overhaul as its own short phase (Phase 4 plan, question 1, 2026-12-18). Still open for
@@ -1145,6 +1181,29 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 ## 12. Session log
 
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-18 — P4-T02.a join flow API · branch `claude/p4-t02a-join-api`
+- **Result:** ADR-059 built. `phase/04-table-sessions` created from `origin/master` (`681ee31`)
+  and fast-forwarded to this work. A diner joins a table with `POST /public/tables/{code}/join`
+  (one live session per table even when several phones join at once; same phone comes back as the
+  same person; first person is host; a colour no one at the table has; 20 people at most;
+  `browse_only` refused; a locked table waits for the host, and the worker turns the person away
+  after 120 s). The participant token (`rm_pt`, HMAC, 12 h) works only with the same phone's
+  device cookie. Host routes: approve, deny, lock, unlock; everyone: read and change their own
+  name, emoji, ready and language. The table route shows who is in by colour and first letter.
+  Table codes masked in logs and error reports. Migration `0016` (worker may append outbox
+  events). Deviations in ADR-059 (not a JWT, whole table route `no-store`, 12 h token, rate
+  snapshotted at the bill, cap counts waiting people).
+- **Owner:** one question added to §11 (group ordering switched off).
+- **Tests:** unit 1990 (shared 1084, console 299, diner 205, api 142, ui 86, config 68, worker 48,
+  db 43, mail 10, storage 3, api-client 2); integration api 302, db 98, worker 37, storage 8,
+  config 2 of 4 (the two PostgreSQL 17 checks fail locally by design). New: `sessions-join.int`
+  (10), `session-join-timeout.int` (3), `participant-token` (5), `sessions` (shared), RLS +1,
+  authz matrix +7 rows, route policy +7. Seed twice: second run 0 created, 0 updated.
+- **CI:** [CI 380](https://github.com/assemabdelmalak/demo/actions/runs/50329619092),
+  [Docker 328](https://github.com/assemabdelmalak/demo/actions/runs/50329619122),
+  [Lighthouse 117](https://github.com/assemabdelmalak/demo/actions/runs/50329618950) on this
+  branch; the same commit on `phase/04-table-sessions`.
 
 ### 2026-12-17 — Phase 4 plan · branch `claude/p4-plan`
 - **Result:** `docs/plans/phase-04-plan.md` written in plan mode from the specs and `master`
