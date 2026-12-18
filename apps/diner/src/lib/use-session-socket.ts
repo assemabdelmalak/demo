@@ -33,16 +33,20 @@ const loadApiClient = () => import('@radd/api-client');
  *
  * The socket client is fetched with `import()`, so only a page that opens a table's session pays
  * for it, and only after the menu is interactive (ADR-057, ADR-061). The table page itself opens
- * this from P4-T04 on, in place of the public socket `LiveMenu` opens for browsing.
+ * this through `useTableSession` (P4-T04), in place of the public socket `LiveMenu` opens for
+ * browsing.
  */
 export function useSessionSocket(options: SessionSocketOptions): {
   status: LiveStatus;
   retry: () => void;
+  /** Reads the session again now, as on a gap (an event the store could not follow). */
+  resync: () => void;
 } {
   const { apiUrl, sessionId, token } = options;
   const [status, setStatus] = useState<LiveStatus>({ state: 'connecting' });
   const latest = useRef(options);
   const retryRef = useRef<() => void>(() => undefined);
+  const resyncRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     latest.current = options;
@@ -72,6 +76,9 @@ export function useSessionSocket(options: SessionSocketOptions): {
         retryRef.current = () => {
           channel.retry();
         };
+        resyncRef.current = () => {
+          void channel.feed.resync();
+        };
       })
       .catch(() => {
         // Offline: the client could not be fetched. Ordering is off until the page reconnects.
@@ -80,6 +87,7 @@ export function useSessionSocket(options: SessionSocketOptions): {
     return () => {
       disposed = true;
       retryRef.current = () => undefined;
+      resyncRef.current = () => undefined;
       close?.();
     };
   }, [apiUrl, sessionId, token]);
@@ -88,6 +96,9 @@ export function useSessionSocket(options: SessionSocketOptions): {
     status,
     retry: () => {
       retryRef.current();
+    },
+    resync: () => {
+      resyncRef.current();
     },
   };
 }
