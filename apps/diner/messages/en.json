@@ -83,7 +83,8 @@
       "notNow": "Not available now",
       "close": "Close",
       "ingredients": "Key ingredients",
-      "canRemove": "can remove"
+      "canRemove": "can remove",
+      "joinToOrder": "Join table to order"
     },
     "dishGone": {
       "title": "This dish isn't on the menu any more",
@@ -191,5 +192,49 @@
     "body2": "Your phone keeps two small cookies from this menu: the language you chose, and an anonymous number for your device.",
     "body3": "The restaurant sees anonymous counts of what diners view and ask about, to improve its menu. They are not linked to your name.",
     "body4": "Questions? Please ask the restaurant's staff."
+  },
+  "table": {
+    "pill": "Table {label} · {count, plural, =0 {nobody yet} one {{n} person} other {{n} people}}",
+    "join": "Join to order",
+    "youAre": "You're in as {name}",
+    "sheet": {
+      "title": "Who's ordering?",
+      "name": "Your name",
+      "nameHint": "Your friends at the table will see this name.",
+      "emoji": "Pick an emoji (optional)",
+      "noEmoji": "None",
+      "submit": "Join table {label}",
+      "joining": "Joining…",
+      "smallPrint": "No account needed. We don't ask for your phone number.",
+      "problem": {
+        "required": "Type a name so your friends know it's you.",
+        "tooLong": "Keep your name to 24 letters or fewer.",
+        "invalid": "This name has characters we can't show. Try another."
+      }
+    },
+    "refusal": {
+      "SESSION_FULL": "This table is full. Ask a staff member for help.",
+      "ORDERING_DISABLED": "Ordering from the phone isn't on at this table. A staff member will take your order.",
+      "RATE_LIMITED": "Too many tries. Wait a minute and try again.",
+      "TABLE_GONE": "This table's code no longer works. Ask a staff member for help.",
+      "FAILED": "We couldn't join you just now. Check your connection and try again."
+    },
+    "waiting": {
+      "pill": "Waiting to be let in",
+      "title": "Waiting for your table",
+      "body": "Someone already at the table needs to let you in. Keep this page open."
+    },
+    "turnedAway": {
+      "title": "Ask your table to let you in",
+      "body": "Nobody let you in this time. Ask your friends to look at their phones, then try again.",
+      "again": "Ask again"
+    },
+    "requests": {
+      "title": "People asking to join",
+      "wants": "<name></name> wants to join your table",
+      "approve": "Let in",
+      "deny": "Not now",
+      "failed": "That didn't go through. Try again."
+    }
   }
 }

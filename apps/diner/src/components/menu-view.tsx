@@ -61,6 +61,7 @@ export async function MenuView({
   filterParams = {},
   preview,
   saveAs,
+  table,
 }: {
   snapshot: MenuSnapshotContent;
   locale: UiLocale;
@@ -82,6 +83,8 @@ export async function MenuView({
   preview?: { banner: ReactNode };
   /** The published version shown, for saving it on the phone; not for the preview. */
   saveAs?: { version: number };
+  /** At a table, the joining part under the header (P4-T02.b); left out elsewhere. */
+  table?: ReactNode;
 }) {
   const t = await getTranslations('menu');
   const menu = previewMenu(snapshot, locale, lbpRate);
@@ -157,6 +160,7 @@ export async function MenuView({
           logo={menuImage(restaurant.logo, cdnUrl)}
           languages={languageOptions(restaurant.locales, locale)}
         />
+        {table ? <div className="px-4 pt-3">{table}</div> : null}
         <MenuSearchProvider
           dishes={searchDishes}
           initialQuery={initialQuery}
