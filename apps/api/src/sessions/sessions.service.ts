@@ -40,6 +40,7 @@ import {
   pickParticipantColor,
   type PublicSessionSummary,
   realtimeRooms,
+  type SessionItemView,
   type SessionParticipantResult,
   type SessionState,
   type SessionView,
@@ -73,11 +74,20 @@ export interface TableSessionSummary {
 }
 
 /** A change made in a session's transaction, turned into its events once the version is known. */
-type PendingEvent =
+export type PendingEvent =
   | { kind: 'opened' }
   | { kind: 'session' }
   | { kind: 'participant'; type: 'joined' | 'updated' | 'join_requested'; row: ParticipantRow }
-  | { kind: 'left'; row: ParticipantRow; reason: ParticipantExitReason };
+  | { kind: 'left'; row: ParticipantRow; reason: ParticipantExitReason }
+  | { kind: 'item'; item: SessionItemView }
+  | { kind: 'item_removed'; itemId: string };
+
+/** What `inSession` hands its callback: the locked session and the caller's person in it. */
+export interface SessionScope {
+  tx: DbTransaction;
+  session: SessionRow;
+  me: ParticipantRow;
+}
 
 function isActive(row: ParticipantRow): boolean {
   return row.status === 'active';
@@ -473,12 +483,12 @@ export class SessionsService {
    * for a read that must see one version): `410 SESSION_CLOSED`
    * once the session ended, `403 PARTICIPANT_NOT_ACTIVE` for a person no longer (or not yet) at
    * the table when the route needs them there. The token's signature and device were checked
-   * before (`ParticipantTokenGuard`).
+   * before (`ParticipantTokenGuard`). The draft items' routes run in it too (P4-T05.a).
    */
-  private async inSession<T>(
+  async inSession<T>(
     claims: ParticipantClaims,
     { requireActive, lock = 'update' }: { requireActive: boolean; lock?: 'update' | 'share' },
-    fn: (scope: { tx: DbTransaction; session: SessionRow; me: ParticipantRow }) => Promise<T>,
+    fn: (scope: SessionScope) => Promise<T>,
   ): Promise<T> {
     return withTenant(this.handle.db, claims.oid, async (tx) => {
       const session = await findTableSession(
@@ -498,7 +508,7 @@ export class SessionsService {
   }
 
   /** The events of one transaction, all carrying the session's version after it. */
-  private async publish(
+  async publish(
     tx: DbTransaction,
     session: SessionRow,
     events: readonly PendingEvent[],
@@ -549,6 +559,22 @@ export class SessionsService {
             aggregate,
             rooms: [sessionRoom, staffRoom],
             payload: { ...base, participant: toParticipantView(event.row), reason: event.reason },
+          };
+          break;
+        case 'item':
+          input = {
+            type: 'item.upserted',
+            aggregate,
+            rooms: [sessionRoom, staffRoom],
+            payload: { ...base, item: event.item },
+          };
+          break;
+        case 'item_removed':
+          input = {
+            type: 'item.removed',
+            aggregate,
+            rooms: [sessionRoom, staffRoom],
+            payload: { ...base, itemId: event.itemId },
           };
           break;
       }

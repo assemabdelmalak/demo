@@ -108,6 +108,13 @@ describe('route access policies (ADR-024)', () => {
       'PublicResolveController.device',
       'PublicResolveController.restaurant',
       'PublicResolveController.table',
+      // A person's draft lines (ADR-062): the same participant token and device, the person
+      // still at the table, only their own drafts, 60 changes a minute; lines are checked and
+      // priced by the server from the published menu.
+      'PublicSessionItemsController.add',
+      'PublicSessionItemsController.move',
+      'PublicSessionItemsController.remove',
+      'PublicSessionItemsController.update',
       // Joining a table (ADR-059): only with a genuine device cookie, five a device a minute; the
       // organisation comes from the table's code. Every session route needs the participant
       // token for that session together with the same device's cookie, and checks in the
