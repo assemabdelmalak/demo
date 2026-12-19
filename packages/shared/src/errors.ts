@@ -143,6 +143,19 @@ export const ERROR_CATALOGUE = {
    * table where each phone orders on its own.
    */
   GROUP_ORDERING_OFF: { status: 409, title: 'Each person orders on their own at this table' },
+
+  // Staff decisions on rounds (P4-T09.a, ADR-063, ADR-064)
+  /** The round is no longer waiting for staff: someone already accepted or turned it down. */
+  ROUND_ALREADY_DECIDED: { status: 409, title: 'This order was already decided' },
+  /** The decision does not name exactly the round's pending lines: read the floor again. */
+  ROUND_OUT_OF_DATE: { status: 409, title: 'This order changed; check it again' },
+  /** Only a line waiting for staff can be changed or taken off from the floor. */
+  ITEM_NOT_PENDING: { status: 409, title: 'This line is no longer waiting for staff' },
+  /** Taking off the round's last pending line: turn the round down instead, with a reason. */
+  ROUND_LAST_LINE: {
+    status: 409,
+    title: 'This is the order’s last line; decline the order instead',
+  },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

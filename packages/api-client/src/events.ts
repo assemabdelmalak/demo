@@ -104,6 +104,8 @@ export interface SessionRoundView {
   number: number;
   status: 'pending_approval' | 'accepted' | 'partially_accepted' | 'rejected';
   submittedAt: string;
+  /** Who sent it (P4-T08.c); null when staff sent it for the table. */
+  submittedByParticipantId: string | null;
   decidedAt: string | null;
   rejectionReason: string | null;
 }
@@ -151,6 +153,13 @@ interface SessionEvents {
       SessionEventBase & { round: SessionRoundView; items: SessionItemView[] }
     >,
   ) => void;
+  /** Staff accepted a round, some of its lines or none (P4-T09.a): the round and its lines. */
+  'round.decided': (
+    event: EventEnvelope<
+      'round.decided',
+      SessionEventBase & { round: SessionRoundView; items: SessionItemView[] }
+    >,
+  ) => void;
 }
 
 /**
@@ -171,6 +180,8 @@ export type StaffServerEvents = SessionEvents & {
     event: EventEnvelope<'session.opened', SessionEventBase & { tableId: string }>,
   ) => void;
   'restaurant.settings_changed': PublicEvents['restaurant.settings_changed'];
+  /** A dish or option switched off or back on: the floor flags waiting lines again (P4-T09.a). */
+  'menu.availability_changed': PublicEvents['menu.availability_changed'];
 };
 /* eslint-disable @typescript-eslint/no-generated-empty-object-type -- the console sends nothing */
 export type StaffClientEvents = Record<never, never>;

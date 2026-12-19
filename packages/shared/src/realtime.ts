@@ -298,6 +298,7 @@ export const REALTIME_EVENT_PAYLOADS = {
   'item.upserted': itemUpsertedPayloadSchema,
   'item.removed': itemRemovedPayloadSchema,
   'round.submitted': roundPayloadSchema,
+  'round.decided': roundPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 

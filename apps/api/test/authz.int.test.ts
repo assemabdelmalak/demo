@@ -697,6 +697,18 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         // A session's routes need its participant token: a signed-in session is no substitute.
         { name: 'GET /v1/public/sessions/:sid/participants/me', method: 'GET', url: () => `/v1/public/sessions/${uuidv7()}/participants/me`,
           expected: [401, 401, 401, 401, 401, 401, 401] },
+        // The live floor (P4-T09.a): floor staff, managers and owners (`session.read`,
+        // `round.decide`); a round or line of no one's is 404 to those who may decide.
+        { name: 'GET /v1/restaurants/:rid/live', method: 'GET', url: () => `${menuBase}/live`,
+          expected: [200, 200, 200, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/rounds/:id/decide', method: 'POST', url: () => `${menuBase}/rounds/${uuidv7()}/decide`,
+          body: () => ({ decisions: [{ itemId: uuidv7(), accept: true }] }),
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/session-items/:id', method: 'PATCH', url: () => `${menuBase}/session-items/${uuidv7()}`,
+          body: () => ({ quantity: 2 }),
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/session-items/:id/remove', method: 'POST', url: () => `${menuBase}/session-items/${uuidv7()}/remove`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'GET /v1/public/sessions/:sid/state', method: 'GET', url: () => `/v1/public/sessions/${uuidv7()}/state`,
           expected: [401, 401, 401, 401, 401, 401, 401] },
         { name: 'PATCH /v1/public/sessions/:sid/participants/me', method: 'PATCH', url: () => `/v1/public/sessions/${uuidv7()}/participants/me`,

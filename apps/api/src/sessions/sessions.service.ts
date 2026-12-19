@@ -84,7 +84,12 @@ export type PendingEvent =
   /** `participantId` is the line's owner: at a table of phones on their own, only they hear it. */
   | { kind: 'item_removed'; itemId: string; participantId: string }
   /** A round was sent (P4-T08.a): to the table and staff, and the kitchen when it is accepted. */
-  | { kind: 'round'; round: SessionRoundView; items: SessionItemView[]; kitchen: boolean };
+  | { kind: 'round'; round: SessionRoundView; items: SessionItemView[]; kitchen: boolean }
+  /**
+   * Staff decided a round (P4-T09.a): to its sender's table (only the sender at a table of phones
+   * on their own) and staff, and the kitchen when any line was accepted.
+   */
+  | { kind: 'decided'; round: SessionRoundView; items: SessionItemView[]; kitchen: boolean };
 
 /** What `inSession` hands its callback: the locked session and the caller's person in it. */
 export interface SessionScope {
@@ -612,6 +617,18 @@ export class SessionsService {
         case 'round':
           input = {
             type: 'round.submitted',
+            aggregate,
+            rooms: [
+              tableRoom(event.round.submittedByParticipantId),
+              staffRoom,
+              ...(event.kitchen ? [realtimeRooms.restaurantKitchen(session.restaurantId)] : []),
+            ],
+            payload: { ...base, round: event.round, items: event.items },
+          };
+          break;
+        case 'decided':
+          input = {
+            type: 'round.decided',
             aggregate,
             rooms: [
               tableRoom(event.round.submittedByParticipantId),

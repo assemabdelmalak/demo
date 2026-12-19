@@ -28,6 +28,7 @@ import { ProblemDetailsFilter } from './common/problem.filter';
 import { REQUEST_ID_HEADER } from './common/request-id';
 import { type ApiEnv, EnvModule } from './config/env.module';
 import { DbModule } from './db/db.module';
+import { FloorModule } from './floor/floor.module';
 import { HealthModule } from './health/health.module';
 import { IdempotencyModule } from './idempotency/idempotency.module';
 import { type IdempotencyOptions } from './idempotency/idempotency.store';
@@ -140,6 +141,7 @@ export class AppModule {
         PublicModule,
         AnalyticsModule,
         TablesModule,
+        FloorModule,
         AssetsModule,
         StaffModule.register(options.staff),
         AdminModule,
