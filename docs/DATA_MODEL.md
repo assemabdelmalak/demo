@@ -393,6 +393,7 @@ version integer not null default 1,           -- bump on EVERY change in this se
 host_participant_id uuid null,
 is_locked boolean not null default false,     -- new joiners need host/staff approval
 ordering_mode_snapshot ordering_mode not null,
+group_ordering_snapshot boolean not null default true, -- the restaurant's group ordering at open; off: each phone on its own (ADR-067, migration 0020)
 lbp_rate_snapshot integer null,               -- locked when bill requested
 split_mode split_mode not null default 'by_person',
 opened_at timestamptz not null default now(), bill_requested_at null, closed_at null,

@@ -35,7 +35,23 @@ Changing the mode affects **new** sessions. Live sessions keep `ordering_mode_sn
 
 A new restaurant also starts with group ordering off (`group_ordering_enabled = false`). With
 ordering on and group ordering off, each phone at a table orders on its own (the owner,
-2026-12-18; built in P4-T08.c).
+2026-12-18; built in P4-T08.c, ADR-067). Like the mode, it is snapshotted into the session when
+it opens (`group_ordering_snapshot`): a change affects new sessions only.
+
+**Each phone on its own** (group ordering off). The table still has one live session (E1), so its
+code, the staff floor and the bill stay as they are. What changes:
+
+- Nobody is host and the table is never locked: everyone who scans joins at once.
+- A phone sees only its own person, lines and rounds (`GET …/state`), and hears only its own
+  changes: one person's joins, lines and rounds go to that person's room
+  (`participant:{pid}`) and staff, never to the session's room. The other phones see the
+  version skip and re-read their own state, which holds nothing of it.
+- Each person sends their own lines (`mine`); nobody needs anyone else's "ready".
+- Sharing a line, moving it to someone, "I'm ready", the host's lock and yes, and sending
+  everyone's are refused with `409 GROUP_ORDERING_OFF`. The phone shows **Mine** only, with no
+  Table tab, ready switch or **Share**.
+- Staff see each round as a separate order of that table, with who sent it
+  (`submittedByParticipantId`).
 
 ---
 

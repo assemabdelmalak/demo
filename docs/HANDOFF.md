@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a and P4-T08.b done, next P4-T08.c** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b and P4-T08.c done, next P4-T09.a** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -79,6 +79,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T07 The table bar and the Table sheet | ✅ CI green ([CI 417](https://github.com/assemabdelmalak/demo/actions/runs/50406466335), [Docker 365](https://github.com/assemabdelmalak/demo/actions/runs/50406466287), [Lighthouse 136](https://github.com/assemabdelmalak/demo/actions/runs/50406466285)) | Done 2026-12-18, see §12; ADR-061 (P4-T07 section); no migration, no new dependency, no API change |
 | P4-T08.a Rounds: the API | ✅ CI green ([CI 420](https://github.com/assemabdelmalak/demo/actions/runs/50411361035), [Docker 368](https://github.com/assemabdelmalak/demo/actions/runs/50411361073), [Lighthouse 138](https://github.com/assemabdelmalak/demo/actions/runs/50411360962)) | Done 2026-12-18, see §12; ADR-063; migration `0019` (round's key, a line's earlier price and own refusal reason); no new dependency |
 | P4-T08.b Rounds: the phone | ✅ CI green ([CI 425](https://github.com/assemabdelmalak/demo/actions/runs/50420716754), [Docker 373](https://github.com/assemabdelmalak/demo/actions/runs/50420716734), [Lighthouse 140](https://github.com/assemabdelmalak/demo/actions/runs/50415409585)) | Done 2026-12-19, see §12; ADR-063 (P4-T08.b section); no migration, no new dependency, no API change |
+| P4-T08.c Group ordering off: each phone orders on its own | ✅ CI green ([CI 429](https://github.com/assemabdelmalak/demo/actions/runs/50424808940), [Docker 377](https://github.com/assemabdelmalak/demo/actions/runs/50424808922), [Lighthouse 142](https://github.com/assemabdelmalak/demo/actions/runs/50424808931)) | Done 2026-12-19, see §12; ADR-067; migration `0020` (the session keeps the group ordering it opened with); no new dependency |
 
 ### Phase 3 tasks
 
@@ -175,12 +176,11 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T08.c Group ordering off: each phone orders on its own** (the owner, 2026-12-18; see
-   "Owner, 2026-12-18 (ordering on, group ordering off)" below). Read "Notes from P4-T08.b",
-   "Notes from P4-T08.a", "Notes from P4-T07" and "Notes from P4-T06" under "Earlier items and
-   notes" below first: each names what to switch on the flag.
+1. **P4-T09.a Staff live floor: the floor and decisions** (plan §P4‑T09 .a, ADR-064). Read
+   "Notes from P4-T08.c", "Notes from P4-T08.b" and "Notes from P4-T08.a" under "Earlier items
+   and notes" below first.
 2. Then, one per session, in the plan's order:
-   P4-T09.a → P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
+   P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
    of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
@@ -193,7 +193,8 @@ keep ordering on.
 restaurant turns ordering on but leaves group ordering off, the owner answered: "Each phone on its
 own". As passed on with the answer: each diner orders privately, nobody at the table sees the
 others' items, no dish is split, and staff see separate orders, each marked with the table
-number. Today a table with group ordering off still behaves as one group. **P4-T08.c** (new,
+number. ~~Today a table with group ordering off still behaves as one group.~~ **Built in
+P4-T08.c (ADR-067, 2026-12-19)** as suggested below. **P4-T08.c** (new,
 after the rounds, before the staff screens of P4-T09.a, so they are built knowing it) builds it
 when `group_ordering_enabled` is false. A suggestion for that session, to settle in its ADR: keep
 one live session per table (E1), so the table code, the staff floor and the bill stay as they
@@ -210,6 +211,27 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T08.c (each phone on its own, ADR-067) for the next tasks:**
+   - **Where things are:** the session keeps `group_ordering_snapshot` (`groupOrdering` on the
+     session view); `requireGroupOrdering(session)` in `apps/api/src/sessions/sessions.service.ts`
+     refuses group actions with `409 GROUP_ORDERING_OFF`; `publish` routes one person's events to
+     `realtimeRooms.participant(pid)` at such a table; the phone's switch is `ordersAlone(state)`
+     in `apps/diner/src/lib/table-sheet.ts`.
+   - **P4-T09.a (staff floor):** the staff room hears every round of every table, private or not.
+     Show each round as its own order with the table and the sender: `round.submittedByParticipantId`
+     (new on the round view) names the person; look the name up in the session's participants.
+     A decision (`round.decided`) at a table with `groupOrdering` false must go to the sender's room
+     (`tableRoom(...)` in `publish` does it if the event carries the round), never the session's.
+     Staff may still see every person at the table.
+   - **Any new session event:** route it through `publish` and give it the person it concerns, so
+     a private table never sends one person's lines to the session's room. The test "shows each
+     phone only its own person, lines and rounds" in `session-rounds.int.test.ts` checks that no
+     event of such a table names the session's room; extend it for new event types.
+   - **P4-T12 (leave and remove):** at a private table there is no host, so someone staff removed
+     who scans again waits for staff's yes (the join still makes a removed person ask).
+   - **P5 (bill):** a private table's bill is by person; check `groupOrdering` before offering an
+     even split, and keep each person's bill to their own lines.
 
 0. **Notes from P4-T08.b (rounds, the phone, ADR-063) for the next tasks:**
    - **Where things are:** the buttons and the send confirmation are
@@ -559,7 +581,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t08b-send-screen` by P4-T08.b. Start the next session from the newer of the two.
+  `claude/p4-t08c-solo-ordering` by P4-T08.c. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -636,7 +658,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0019` are applied; the next is `0020`). A generated migration may get
+  migration (`0000`–`0020` are applied; the next is `0021`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -781,6 +803,16 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P4-T08.c:**
+  - At a private table (group ordering off) each phone re-reads its state once for every other
+    person's change: the version counts the whole table, and the other phones only see a gap.
+    Fine for a handful of people; watch it if tables get large.
+  - The pill before joining still shows how many people sit at a private table, with colours
+    and initials (no names, no dishes).
+  - The worker's join timeout still sends to the session's room; nobody ever waits at a private
+    table, so it never fires there.
+  - The browser test for a private table ran only in CI (no Playwright browser in the container).
+
 - **New in P4-T08.b:**
   - The browser tests for sending ran only in CI (no Playwright browser in the container, and
     the download was refused).
@@ -818,7 +850,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     P4-T12 (leave and remove) decides whether a leaver's share moves to the owner by itself.
   - The phone shows each person's part as a fraction only; no per-part amount until the billing
     engine (Phase 5) allocates shared lines exactly.
-  - With group ordering off a table can still share lines until P4-T08.c.
+  - ~~With group ordering off a table can still share lines until P4-T08.c~~: refused since
+    P4-T08.c (ADR-067).
   - Browser tests ran only in CI (no Playwright browser in the container).
 
 - **New in P4-T05.b:**
@@ -1546,6 +1579,28 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — P4-T08.c each phone on its own · branch `claude/p4-t08c-solo-ordering`
+- **Result:** ADR-067. When a restaurant has ordering on and group ordering off, each phone at a
+  table now orders on its own, as the owner asked on 2026-12-18. The table still has one session
+  (its code, the staff floor and the bill stay as they are), which keeps the group ordering it
+  opened with (migration `0020`, like the ordering mode). At such a table nobody is host and
+  nobody waits to be let in; each phone sees only its own dishes and orders, and hears only its
+  own changes (one person's events go to their own live room and staff, never the table's room);
+  sharing, moving a dish, "I'm ready", the host's lock and sending everyone's are refused with
+  `409 GROUP_ORDERING_OFF`. Each person sends their own order, and staff get each as a separate
+  order of the table with who sent it (a round now carries `submittedByParticipantId`). On the
+  phone the Table sheet is "Mine" alone, with no tabs, ready switch or Share, and the line "Only
+  you see your order: each person at this table orders on their own." (en and ar). No new
+  dependency; the menu's first JavaScript is unchanged.
+- **Tests:** unit 2222 (+1: diner `ordersAlone`; the shared rooms test also knows the person's room). Integration, local:
+  api 344 (+4 in `session-rounds.int.test.ts`; `realtime-sessions.int.test.ts` now expects the
+  phone's own room), db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17
+  checks). E2E in CI: 200 passed, none flaky (`diner.table.spec.ts` +1 in en and ar: two phones at a private
+  table each see and send only their own dish). [CI 429](https://github.com/assemabdelmalak/demo/actions/runs/50424808940), [Docker 377](https://github.com/assemabdelmalak/demo/actions/runs/50424808922), [Lighthouse 142](https://github.com/assemabdelmalak/demo/actions/runs/50424808931).
+- **Deviations:** none from the suggestion in §3. The staff floor that shows each order with the
+  person's name is P4-T09.a's (the data is there now).
+- **Owner:** nothing new to decide.
 
 ### 2026-12-19 — P4-T08.b rounds, the phone · branch `claude/p4-t08b-send-screen`
 - **Result:** ADR-063 (P4-T08.b section). A diner can now send their order from the phone. In
