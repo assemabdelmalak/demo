@@ -21,12 +21,15 @@ import { LogoPngProcessor } from './processors/logo-png.processor';
 import { NoopProcessor } from './processors/noop.processor';
 import { NotifyEmailProcessor } from './processors/notify-email.processor';
 import { SessionJoinTimeoutProcessor } from './processors/session-join-timeout.processor';
+import { type SessionsHousekeepingOptions } from './sessions/sessions-housekeeper';
+import { SessionsHousekeepingModule } from './sessions/sessions-housekeeping.module';
 import { StorageModule } from './storage/storage.module';
 import { createWorkerConnection, WORKER_VALKEY } from './valkey';
 
 /**
  * Queues that have a processor in this phase; the rest gain one as their features land.
- * `outbox.dispatch` is registered by `OutboxModule`, `events.flush` by `EventsFlushModule`.
+ * `outbox.dispatch` is registered by `OutboxModule`, `events.flush` by `EventsFlushModule`,
+ * `sessions.housekeeping` by `SessionsHousekeepingModule`.
  */
 const PROCESSED_QUEUES = [
   'noop',
@@ -51,6 +54,11 @@ export interface WorkerModuleOptions {
    * without a database. Production always flushes.
    */
   eventsFlush?: Partial<EventsFlushOptions> | false;
+  /**
+   * Table sessions' housekeeping settings (ADR-065), or `false` to leave it out: only for tests
+   * that run without a database. Production always runs it.
+   */
+  housekeeping?: Partial<SessionsHousekeepingOptions> | false;
 }
 
 @Module({})
@@ -81,6 +89,9 @@ export class WorkerModule implements OnApplicationShutdown {
         WorkerDbModule,
         ...(options.outbox === false ? [] : [OutboxModule.register(options.outbox)]),
         ...(options.eventsFlush === false ? [] : [EventsFlushModule.register(options.eventsFlush)]),
+        ...(options.housekeeping === false
+          ? []
+          : [SessionsHousekeepingModule.register(options.housekeeping)]),
       ],
       providers: [
         {
