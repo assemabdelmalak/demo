@@ -140,6 +140,7 @@ pending_approval ──accept all──► accepted
 - **Price snapshot.** Prices are snapshotted at add time. At send time, if the price changed, the item is updated to the new price and the diner sees a notice: "Price updated from $6.00 to $6.50". The diner must confirm again.
 - **Edits.** The owner can change quantity, options and note, or remove the item, while it is `draft`. After sending, only staff can change it.
 - **Moving items.** "Move to…" re-assigns `participant_id`. It is allowed for the item owner while `draft`, and for staff at any time before payment allocation. It is audited.
+- **As built for staff** (P4-T09.b, ADR-064): a dish staff add for someone is accepted at once in a round of its own and goes to the kitchen (no "hold" yet); staff move and share any line still on the order (not share at a table of phones on their own), void an accepted line (a manager also a started one) with a reason kept on the line, add a guest without a phone, and move the party to a free table.
 
 ### 5.2 Sharing
 
@@ -354,6 +355,7 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | `waiter_call.updated` | call DTO | ack/resolve |
 | `session.updated` | {status, isLocked, hostId, splitMode} | status changes |
 | `session.closed` | {receiptUrls} | close |
+| `session.transferred` | {fromTableId, tableId, tableLabel} | staff moved the party to a free table (E14; P4-T09.b) |
 
 **Client reconciliation:**
 - Keep `localVersion`.

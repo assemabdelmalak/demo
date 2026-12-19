@@ -751,6 +751,7 @@ Spec: GO (entire file).
   - waiter calls panel;
   - sound and vibration toggle (Web Audio beep; Notification API optional).
 - Table detail view: participants columns, add item for a participant (menu picker), create a guest participant, move/share/void (permissions), transfer table.
+  As built: P4-T09.b (ADR-064), at `/floor/sessions/{sid}`, opened from a table's tile; the console warning for an 86 or a publish that leaves a required choice unmet moved to P4-T09.c.
 
 **Accept:**
 - A new round appears with sound in < 1 s.
