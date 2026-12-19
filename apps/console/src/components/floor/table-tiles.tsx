@@ -12,6 +12,7 @@ import {
   type LiveFloor,
   localized,
   minutesSince,
+  readyCountBySession,
   tileState,
   type TileState,
 } from '@/lib/floor';
@@ -38,6 +39,7 @@ export function TableTiles({
   const t = useTranslations('floor.tables');
   const locale = useLocale();
   const sections = floorSections(floor);
+  const ready = readyCountBySession(floor.readyLines);
   if (sections.length === 0) return <p className="text-small text-muted">{t('none')}</p>;
   return (
     <div className="flex flex-col gap-4">
@@ -52,7 +54,12 @@ export function TableTiles({
             >
               {section.tables.map((table) => (
                 <li key={table.id}>
-                  <TableTile table={table} now={now} restaurantId={restaurantId} />
+                  <TableTile
+                    table={table}
+                    now={now}
+                    restaurantId={restaurantId}
+                    ready={table.session ? (ready.get(table.session.id) ?? 0) : 0}
+                  />
                 </li>
               ))}
             </ul>
@@ -68,14 +75,16 @@ function TableTile({
   table,
   now,
   restaurantId,
+  ready,
 }: {
   table: FloorTable;
   now: number;
   restaurantId: string;
+  ready: number;
 }) {
   const state = tileState(table);
   const session = table.session;
-  const tile = <TileBody table={table} now={now} state={state} />;
+  const tile = <TileBody table={table} now={now} state={state} ready={ready} />;
   if (!session) return tile;
   return (
     <Link
@@ -88,7 +97,18 @@ function TableTile({
   );
 }
 
-function TileBody({ table, now, state }: { table: FloorTable; now: number; state: TileState }) {
+function TileBody({
+  table,
+  now,
+  state,
+  ready,
+}: {
+  table: FloorTable;
+  now: number;
+  state: TileState;
+  /** Dishes the kitchen finished for this table, waiting to be served (P4-T10). */
+  ready: number;
+}) {
   const t = useTranslations('floor.tables');
   const session = table.session;
   return (
@@ -121,6 +141,11 @@ function TileBody({ table, now, state }: { table: FloorTable; now: number; state
                   count: session.pendingRoundCount,
                   minutes: minutesSince(session.oldestPendingAt, now),
                 })}
+              </li>
+            ) : null}
+            {ready > 0 ? (
+              <li className="rounded-chip bg-success px-2 py-0.5 font-semibold text-white">
+                {t('ready', { count: ready })}
               </li>
             ) : null}
             {session.waitingCount > 0 ? (

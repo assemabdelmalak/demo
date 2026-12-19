@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import { serverApiClient } from './api.server';
 import { type LiveFloor, pickRestaurant } from './floor';
+import { type KitchenBoard } from './kitchen';
 import { LAST_RESTAURANT_COOKIE, signInHref } from './navigation';
 import { loadRestaurants, type Restaurant } from './restaurant.server';
 import { requestedPath } from './session.server';
@@ -44,4 +45,14 @@ export async function loadTableDetail(rid: string, sid: string): Promise<TableDe
   if (response.status === 401) redirect(signInHref(await requestedPath()));
   if (response.status === 404 || response.status === 400) notFound();
   throw new Error(`GET /v1/restaurants/{rid}/sessions/{sid} answered ${String(response.status)}`);
+}
+
+/** `GET /v1/restaurants/{rid}/kitchen` for the kitchen display's first paint (P4-T10). */
+export async function loadKitchenBoard(rid: string): Promise<KitchenBoard> {
+  const { data, response } = await (
+    await serverApiClient()
+  ).GET('/v1/restaurants/{rid}/kitchen', { params: { path: { rid } } });
+  if (data) return data;
+  if (response.status === 401) redirect(signInHref(await requestedPath()));
+  throw new Error(`GET /v1/restaurants/{rid}/kitchen answered ${String(response.status)}`);
 }

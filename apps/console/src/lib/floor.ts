@@ -13,6 +13,8 @@ export type FloorArea = LiveFloor['areas'][number];
 export type PendingRound = LiveFloor['pendingRounds'][number];
 export type PendingLine = PendingRound['items'][number];
 export type FloorPerson = PendingRound['people'][number];
+/** A dish the kitchen marked ready, waiting to be taken to its table (P4-T10). */
+export type ReadyLine = LiveFloor['readyLines'][number];
 
 /** A table open this long gets the "Long-open table" badge (GROUP_ORDERING §3.1). */
 export const LONG_OPEN_HOURS = 4;
@@ -69,14 +71,20 @@ export function localized(text: Localized | null | undefined, locale: string): s
 }
 
 /** What a line says under its name: the size, the choices, what is left out. */
-export function lineDetails(line: PendingLine, locale: string): string[] {
+export function lineDetails(
+  line: Pick<PendingLine, 'variantName' | 'optionsSnapshot'>,
+  locale: string,
+): string[] {
   const details: string[] = [];
   if (line.variantName) details.push(localized(line.variantName, locale));
   for (const option of line.optionsSnapshot) details.push(localized(option.name, locale));
   return details.filter((detail) => detail !== '');
 }
 
-export function removedNames(line: PendingLine, locale: string): string[] {
+export function removedNames(
+  line: Pick<PendingLine, 'removedIngredients'>,
+  locale: string,
+): string[] {
   return line.removedIngredients.map((ingredient) => localized(ingredient.name, locale));
 }
 
@@ -183,6 +191,22 @@ export function isNewPendingRound(type: string, payload: unknown): boolean {
   if (type !== 'round.submitted' || typeof payload !== 'object' || payload === null) return false;
   const round = (payload as { round?: { status?: unknown } }).round;
   return round?.status === 'pending_approval';
+}
+
+/**
+ * Whether an event means the kitchen just marked a dish ready (P4-T10): the floor rings, so staff
+ * take it to the table.
+ */
+export function isReadyAlert(type: string, payload: unknown): boolean {
+  if (type !== 'item.upserted' || typeof payload !== 'object' || payload === null) return false;
+  return (payload as { item?: { status?: unknown } }).item?.status === 'ready';
+}
+
+/** The tables with dishes ready to take to them, and how many each. */
+export function readyCountBySession(lines: readonly ReadyLine[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const line of lines) counts.set(line.sessionId, (counts.get(line.sessionId) ?? 0) + 1);
+  return counts;
 }
 
 /** The events that change what the floor shows; anything else is not the floor's. */

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { type Currency } from '@radd/shared';
 import { Alert, Label, Switch } from '@radd/ui';
 
+import { ReadyPanel } from './ready-panel';
 import { RoundCard } from './round-card';
 import { TableTiles } from './table-tiles';
 import { useLiveFloor, useRefreshFloor } from './use-floor-api';
@@ -15,6 +16,7 @@ import { chimeReady, playChime, unlockChime } from '@/lib/chime';
 import {
   FLOOR_EVENTS,
   isNewPendingRound,
+  isReadyAlert,
   type LiveFloor,
   readSoundOn,
   writeSoundOn,
@@ -130,7 +132,10 @@ export function FloorScreen({
     pinSession,
     onEvent: (type, envelope) => {
       if (!FLOOR_EVENTS.has(type)) return;
-      if (isNewPendingRound(type, envelope.payload) && soundRef.current) {
+      // A new order to decide, or a dish the kitchen just finished (P4-T10), rings the floor.
+      const alert =
+        isNewPendingRound(type, envelope.payload) || isReadyAlert(type, envelope.payload);
+      if (alert && soundRef.current) {
         setChimes((count) => count + 1);
         if (!playChime()) setSoundBlocked(true);
       }
@@ -203,6 +208,13 @@ export function FloorScreen({
               ))}
             </ul>
           )}
+          <ReadyPanel
+            lines={floor.readyLines}
+            restaurantId={restaurantId}
+            pinSession={pinSession}
+            now={now}
+            onChanged={refresh}
+          />
           <h2 id="floor-calls" className="mt-2 text-body font-semibold">
             {t('calls.title')}
           </h2>

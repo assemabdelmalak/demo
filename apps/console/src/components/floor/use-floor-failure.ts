@@ -19,6 +19,8 @@ const OUT_OF_DATE = new Set([
   'MOVE_TARGET_INVALID',
   'SHARE_TARGET_INVALID',
   'ITEM_UNAVAILABLE',
+  // Ready dishes (P4-T10): another tablet served it, or the kitchen took it back.
+  'ITEM_NOT_READY',
 ]);
 const FLOOR_CODES: Readonly<Record<string, string>> = {
   ROUND_ALREADY_DECIDED: 'alreadyDecided',
@@ -40,6 +42,7 @@ const FLOOR_CODES: Readonly<Record<string, string>> = {
   SESSION_NOT_OPEN: 'sessionNotOpen',
   ORDERING_DISABLED: 'orderingOff',
   GROUP_ORDERING_OFF: 'eachOnOwn',
+  ITEM_NOT_READY: 'notReady',
 };
 
 /**
