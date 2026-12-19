@@ -145,7 +145,8 @@ jobs:
         run: node scripts/visual-references.mjs print
       # Pictures of every console page and of the diner's menu for the owner's review of a phase's
       # pull request (e2e/console.demo.spec.ts, e2e/diner.demo.spec.ts); pull requests only, so a
-      # plain push does not pay for them.
+      # plain push does not pay for them. The group suite's scenario 1 already saved the phones,
+      # the floor and the kitchen of Phase 4 in the smoke run (demo-screens/phase-04/).
       - name: Demo screens (pull requests)
         if: github.event_name == 'pull_request'
         env:
@@ -156,7 +157,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: demo-screens
-          path: test-results/demo-screens/
+          path: |
+            test-results/demo-screens/
+            demo-screens/
           retention-days: 14
       - name: Upload report and logs
         if: failure()

@@ -30,7 +30,8 @@ import { expect, test } from './fixtures';
  *   hummus with both and sends her own; Rami and Lina say they are ready and Rami sends everyone's
  *   ready orders. Staff accept Nour's order and decline Lina's ayran with a reason; the kitchen
  *   makes both orders ready and staff serve them. Every phone's Table tab shows the same lines
- *   with the same live status at each step, and the reason under the ayran.
+ *   with the same live status at each step, and the reason under the ayran. Last, the table's
+ *   tile opens its detail. Along the way it saves the demo checkpoint's pictures (`demoShot`).
  * - 2. Concurrent first join on an empty table (`@smoke`): three phones join at the same moment;
  *   one session, one host, three people on every phone and on the floor.
  * - 3. Item 86'd while in drafts (`@smoke`): Rami sends fries with a hummus, Nour keeps fries in
@@ -371,6 +372,29 @@ async function expectTables([first, ...others]: Phone[], expected: string[]) {
 
 const line = (dish: { en: string; ar: string }, status: string) => `${pick(dish)}:${status}`;
 
+/**
+ * Review pictures for the Phase 4 demo checkpoint (CLAUDE §2.5), not a check of behaviour:
+ * scenario 1 saves the phones, the floor and the kitchen at each step under
+ * `demo-screens/phase-04/<project>/` (outside `test-results/`, which the next Playwright run in the
+ * same CI job empties). CI uploads that folder with the `demo-screens` artifact on pull requests.
+ * A picture that cannot be taken is noted on the test and skipped, never a failure.
+ */
+let demoShots = 0;
+async function demoShot(page: Page, name: string): Promise<void> {
+  try {
+    await page.evaluate(() => document.fonts.ready);
+    // Let a sheet's slide finish so the picture shows where it stops.
+    await page.waitForTimeout(400);
+    demoShots += 1;
+    const folder = `demo-screens/phase-04/${test.info().project.name}`;
+    await page.screenshot({ path: `${folder}/${String(demoShots).padStart(2, '0')}-${name}.png` });
+  } catch (error) {
+    test
+      .info()
+      .annotations.push({ type: 'demo picture skipped', description: `${name}: ${String(error)}` });
+  }
+}
+
 /** The waiter's floor in the test's page, live. */
 async function openFloor(page: Page) {
   await page.goto(`/floor?r=${world.rid}`);
@@ -481,6 +505,7 @@ test.describe.serial('group ordering @group', () => {
             timeout: LIVE_WITHIN_MS,
           });
         }
+        await demoShot(a.page, 'phone-rami-joined-as-host');
       });
 
       await test.step('Nour shares a hummus with Rami and Lina and sends her own order', async () => {
@@ -495,6 +520,7 @@ test.describe.serial('group ordering @group', () => {
         }
         await sendMine(b.page);
         await expectTables(all, [line(HUMMUS, 'pending_approval')]);
+        await demoShot(b.page, 'phone-nour-table-tab-waiting');
       });
 
       await test.step('Rami and Lina get ready; Rami sends everyone’s ready orders', async () => {
@@ -512,6 +538,7 @@ test.describe.serial('group ordering @group', () => {
         const confirm = a.page.getByTestId('send-sheet');
         await expect(confirm).toHaveAttribute('data-mode', 'all_ready');
         await expect(confirm.getByTestId('send-group')).toHaveCount(2);
+        await demoShot(a.page, 'phone-rami-sends-everyones-ready-orders');
         await confirmSend(a.page);
         await expectTables(all, [
           line(HUMMUS, 'pending_approval'),
@@ -524,6 +551,8 @@ test.describe.serial('group ordering @group', () => {
       await test.step('staff accept Nour’s order and decline Lina’s ayran with a reason', async () => {
         const first = roundFrom(page, table.label, nour);
         await expect(first).toBeVisible({ timeout: LIVE_WITHIN_MS });
+        await expect(roundFrom(page, table.label, rami)).toBeVisible({ timeout: LIVE_WITHIN_MS });
+        await demoShot(page, 'floor-two-orders-waiting');
         await first
           .getByRole('button', { name: text('floor.round.acceptAll'), exact: true })
           .click();
@@ -537,6 +566,7 @@ test.describe.serial('group ordering @group', () => {
         const ayran = dialog.getByTestId('decide-line').filter({ hasText: pick(AYRAN) });
         await ayran.getByRole('radio', { name: text('floor.decide.decline') }).click();
         await ayran.getByRole('textbox').fill(reason);
+        await demoShot(page, 'floor-review-decline-ayran');
         await dialog
           .getByRole('button', {
             name: format('floor.decide.submit.some', { accepted: 2, total: 3 }),
@@ -565,6 +595,7 @@ test.describe.serial('group ordering @group', () => {
             dinerText('table.order.reason', { reason }),
           );
         }
+        await demoShot(c.page, 'phone-lina-ayran-declined-with-reason');
       });
 
       await test.step('the kitchen makes both orders ready', async () => {
@@ -574,6 +605,7 @@ test.describe.serial('group ordering @group', () => {
           `[data-testid="kitchen-ticket"][data-table="${table.label}"]`,
         );
         await expect(tickets).toHaveCount(2);
+        await demoShot(kitchen, 'kitchen-two-orders');
         for (let index = 0; index < 2; index += 1) {
           const ticket = tickets.filter({ has: kitchen.getByTestId('kitchen-bump') }).first();
           await ticket.getByTestId('kitchen-bump').click();
@@ -582,6 +614,7 @@ test.describe.serial('group ordering @group', () => {
           );
         }
         await expect(kitchen.getByTestId('kitchen-line')).toHaveCount(3);
+        await demoShot(kitchen, 'kitchen-all-ready');
         await expectTables(all, [
           line(HUMMUS, 'ready'),
           line(FALAFEL, 'ready'),
@@ -593,6 +626,7 @@ test.describe.serial('group ordering @group', () => {
       await test.step('staff serve the three dishes from the floor', async () => {
         const ready = page.locator(`[data-testid="floor-ready-line"][data-table="${table.label}"]`);
         await expect(ready).toHaveCount(3, { timeout: LIVE_WITHIN_MS });
+        await demoShot(page, 'floor-ready-to-serve');
         for (let left = 3; left > 0; left -= 1) {
           await ready.first().getByRole('button').click();
           await expect(ready).toHaveCount(left - 1);
@@ -608,6 +642,18 @@ test.describe.serial('group ordering @group', () => {
         await expect(
           kitchen.locator(`[data-testid="kitchen-ticket"][data-table="${table.label}"]`),
         ).toHaveCount(0, { timeout: LIVE_WITHIN_MS });
+        await demoShot(a.page, 'phone-rami-table-tab-served');
+      });
+
+      await test.step('the table’s tile opens its detail', async () => {
+        const tile = page.getByTestId('floor-table-link').filter({
+          has: page.locator(`[data-testid="floor-table"][data-table="${table.label}"]`),
+        });
+        await tile.click();
+        await expect(page).toHaveURL(/\/floor\/sessions\/[0-9a-f-]{36}\?r=/);
+        await expect(page.getByTestId('table-detail')).toHaveAttribute('data-live', 'live');
+        await expect(page.getByTestId('detail-person')).toHaveCount(3);
+        await demoShot(page, 'table-detail');
       });
       for (const each of all) expect(each.errors).toEqual([]);
       expect(cook?.errors).toEqual([]);
