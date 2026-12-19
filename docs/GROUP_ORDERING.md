@@ -170,6 +170,7 @@ pending_approval ──accept all──► accepted
 When staff 86 an item:
 - Drafts of that item are flagged "No longer available". The send button is disabled until the diner removes or replaces the item.
 - Pending rounds containing the item are flagged for staff, who reject that line with an auto-filled reason.
+- As built (P4-T09.a, ADR-064): the floor's read flags each pending line whose dish or option is switched off now (`unavailable`); the review starts that line declined with "Sorry, this dish just sold out." filled in, and staff may still accept it. Staff may also change a pending line's quantity or take a line off before deciding, never the round's last line (they decline the round instead, with a reason).
 
 ---
 

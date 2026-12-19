@@ -241,6 +241,9 @@ Allergen states always pair colour with an icon and text.
 - **Tables & QR:** areas and tables, a new code with a warning that printed codes stop working, and the print dialog (A6 tent or four on A4, which tables, a preview) (ADR-043).
 - **Team:** members with initials (never profile pictures), roles, PINs, invitations (send again, withdraw) and shared tablets; a tablet's `/switch` page shows who can switch in and a PIN pad (ADR-044).
 
+**As built in Phase 4** (P4-T09.a, ADR-064):
+- **Live floor:** the orders waiting first on a phone, beside the tables on a tablet; each order with its table, sender, minutes, lines (size, choices, left out, note) and total, **Accept all** and **Review** (accept or decline each line with a reason the diner reads, **Decline all**, a note for the kitchen); a line's menu changes its quantity or takes it off; tiles by area with the state in words and a coloured edge (call, order waiting, bill asked, seated, free), people, minutes, badges; a sound for new orders, on by default, switched per tablet. Calls are a placeholder until P4-T11.
+
 ## 8. Microcopy (core strings; full catalogs in `messages/*.json`)
 
 | Key | en | ar |

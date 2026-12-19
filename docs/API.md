@@ -182,19 +182,20 @@ Error codes added in Phase 4 by P4-T05.a (ADR-062): `OPTION_RULES` (422, with `i
 - ✅ `GET /restaurants/{rid}/tables/{id}/qr.svg` → `image/svg+xml`, `no-store`: the code for `{DINER_PUBLIC_URL}/t/{token}`, error correction M, 4-module quiet zone.
 - ✅ `GET /restaurants/{rid}/tables/qr.pdf?layout=a6|a4x4&tableIds=a,b` → `application/pdf`, `attachment; filename="tables-qr-{layout}.pdf"`, `no-store`. `a6` (default) is one tent per page, `a4x4` four per A4 page. Without `tableIds`, every active table in floor order; with it, those tables (at most 200, inactive ones too); an unknown or deleted table is `400` on `tableIds`; no table to print is `409 CONFLICT`. The logo prints once its PNG copy exists (queued when the logo is attached).
 - Deviation (ADR-043): the table routes keep `/restaurants/{rid}` in front (planned as `/tables/{id}/…`), and the floor list is added.
+- Deviation (ADR-064): the floor's routes keep `/restaurants/{rid}` in front too. A shared tablet's PIN session calls them through the console's own address, which relays exactly these four (ADR-026).
 
 **Staff and floor**
-- `GET /restaurants/{rid}/live` — tables with session summaries, pending rounds, open calls, bill requests
+- ✅ `GET /restaurants/{rid}/live` — tables with session summaries, pending rounds, open calls, bill requests. As built (P4-T09.a, ADR-064): `{ at, areas, tables: [{ id, label, areaId, seats, session: { id, status, version, orderingMode, groupOrdering, isLocked, openedAt, billRequestedAt, participantCount, waitingCount, pendingRoundCount, oldestPendingAt, openCallCount } | null }], pendingRounds: [{ round, sessionId, sessionVersion, tableId, tableLabel, groupOrdering, people, items }] }`, oldest round first; a pending line whose dish or option is switched off now has the flag `unavailable`. `session.read`; `no-store`.
 - `GET /sessions/{sid}` — staff view of the full state
 - `POST /sessions/{sid}/participants` with `{ displayName }` (guest without phone)
 - `POST /sessions/{sid}/participants/{pid}/remove`
 - `POST /sessions/{sid}/participants/merge` with `{ fromId, intoId }`
 - `POST /sessions/{sid}/items` with `{ participantId, …, hold?: boolean }`
-- `PATCH /session-items/{id}` (qty / options / note while pending)
+- `PATCH /session-items/{id}` (qty / options / note while pending). As built (P4-T09.a): ✅ `PATCH /restaurants/{rid}/session-items/{id}` with `{ quantity }` only (1–20), while the line is `pending_approval` (`409 ITEM_NOT_PENDING`), and ✅ `POST /restaurants/{rid}/session-items/{id}/remove` (`409 ROUND_LAST_LINE` for a round's last pending line); `round.decide`.
 - `POST /session-items/{id}/move`
 - `PUT /session-items/{id}/shares`
 - `POST /session-items/{id}/void` with `{ reason }`
-- `POST /rounds/{id}/decide` with `{ decisions:[{itemId, accept:boolean, reason?}], kitchenNote? }`
+- ✅ `POST /rounds/{id}/decide` with `{ decisions:[{itemId, accept:boolean, reason?}], kitchenNote? }`. As built (P4-T09.a, ADR-064): `POST /restaurants/{rid}/rounds/{id}/decide` → `200 { session, round, items }`; one decision for every pending line (`409 ROUND_OUT_OF_DATE` with `itemIds` otherwise), a reason (1–140) for each refused one, `409 ROUND_ALREADY_DECIDED`, `410 SESSION_CLOSED`; `round.decided` to the table (the sender only at a table of phones on their own), staff and, when anything was accepted, the kitchen.
 - `PATCH /session-items/{id}/status` with `{ status:'preparing'|'ready'|'served' }`
 - `POST /waiter-calls/{id}/ack`
 - `POST /waiter-calls/{id}/resolve`
