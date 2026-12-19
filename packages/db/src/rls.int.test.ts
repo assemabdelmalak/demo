@@ -848,6 +848,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         'restaurant_slug_available',
         'staff_device_by_token_hash',
         'worker_ensure_menu_events_partitions',
+        'worker_idle_table_sessions',
       ]);
       expect(rows.filter((row) => !row.pinned || row.public)).toEqual([]);
     });
@@ -884,6 +885,37 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       expect(await pgCode(worker.db.execute(sql`select ensure_menu_events_partitions(12)`))).toBe(
         INSUFFICIENT_PRIVILEGE,
       );
+    });
+
+    it('lets only the worker list idle sessions across organisations (P4-T12, ADR-065)', async () => {
+      const fn = 'worker_idle_table_sessions(timestamptz, integer)';
+      const { rows } = await catalog.query<{ role: string; allowed: boolean }>(
+        `select r.rolname::text as role, has_function_privilege(r.oid, $1, 'EXECUTE') as allowed
+           from pg_roles r
+          where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+          order by 1`,
+        [fn],
+      );
+      expect(rows).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: false },
+        { role: 'app_worker', allowed: true },
+      ]);
+      const list = sql`select * from worker_idle_table_sessions(now() + interval '1 day', 10)`;
+      // The API role is refused, even inside a tenant transaction.
+      expect(await pgCode(app.db.execute(list))).toBe(INSUFFICIENT_PRIVILEGE);
+      expect(await pgCode(probe(app.db, orgA.organizationId, (tx) => tx.execute(list)))).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
+      // The worker gets IDs only, and still cannot read the sessions themselves outside a tenant.
+      const result = await worker.db.execute<{ organization_id: string; session_id: string }>(list);
+      for (const row of result.rows) {
+        expect(Object.keys(row).sort()).toEqual(['organization_id', 'session_id']);
+      }
+      const { rows: hidden } = await worker.db.execute<{ count: string }>(
+        sql`select count(*)::text as count from table_sessions`,
+      );
+      expect(hidden[0]?.count).toBe('0');
     });
 
     it('lets only the worker claim and mark outbox events across organisations (ADR-028)', async () => {
