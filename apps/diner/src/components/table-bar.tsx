@@ -32,6 +32,7 @@ import { tableOrder, type TableOrderHandle, useTableOrder } from '@/lib/table-or
 import {
   announcements,
   itemCountOf,
+  ordersAlone,
   readiness,
   refusalReason,
   subtotalOf,
@@ -72,6 +73,9 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
   const [tab, setTab] = useState('mine');
   const state = handle.state;
   const meId = state?.me.participantId ?? '';
+  // Each phone on its own (P4-T08.c, ADR-067): the sheet is this person's order only, with no
+  // Table tab, no "I'm ready" and no host's lock or send.
+  const solo = ordersAlone(state);
 
   // The page keeps room at its bottom for the bar.
   useEffect(() => {
@@ -101,6 +105,27 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
   );
 
   const announcer = <Announcer said={said} />;
+  const mineLists = (
+    <MineLists
+      handle={handle}
+      order={order}
+      onNavigate={() => {
+        setOpen(false);
+      }}
+      afterDrafts={
+        state ? (
+          <SendControls
+            mode="mine"
+            state={state}
+            order={order}
+            apiUrl={apiUrl}
+            sessionId={sessionId}
+            optimistic={optimistic}
+          />
+        ) : null
+      }
+    />
+  );
 
   return (
     <>
@@ -155,62 +180,50 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
           side="bottom"
           className="mx-auto max-w-md"
           data-testid="table-sheet"
-          data-tab={tab}
+          data-tab={solo ? 'mine' : tab}
         >
           <SheetTitle>{t('order.title', { label })}</SheetTitle>
           <SheetDescription className="text-caption text-muted">
-            {t('order.description')}
+            {solo ? t('order.soloDescription') : t('order.description')}
           </SheetDescription>
           {open ? announcer : null}
-          <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
-            <TabsList className="w-full">
-              <TabsTrigger value="mine" data-testid="tab-mine">
-                {t('order.mine')}
-              </TabsTrigger>
-              <TabsTrigger value="table" data-testid="tab-table">
-                {t('order.table')}
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="mine" className="flex flex-col gap-4" data-testid="mine-tab">
-              <ReadySwitch
-                apiUrl={apiUrl}
-                sessionId={sessionId}
-                state={state}
-                optimistic={optimistic}
-              />
-              <MineLists
-                handle={handle}
-                order={order}
-                onNavigate={() => {
-                  setOpen(false);
-                }}
-                afterDrafts={
-                  state ? (
-                    <SendControls
-                      mode="mine"
-                      state={state}
-                      order={order}
-                      apiUrl={apiUrl}
-                      sessionId={sessionId}
-                      optimistic={optimistic}
-                    />
-                  ) : null
-                }
-              />
-            </TabsContent>
-            <TabsContent value="table" className="flex flex-col gap-4" data-testid="table-tab">
-              {state ? (
-                <TableTab
+          {solo ? (
+            <div className="flex flex-col gap-4" data-testid="mine-tab" data-solo="true">
+              {mineLists}
+            </div>
+          ) : (
+            <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
+              <TabsList className="w-full">
+                <TabsTrigger value="mine" data-testid="tab-mine">
+                  {t('order.mine')}
+                </TabsTrigger>
+                <TabsTrigger value="table" data-testid="tab-table">
+                  {t('order.table')}
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="mine" className="flex flex-col gap-4" data-testid="mine-tab">
+                <ReadySwitch
                   apiUrl={apiUrl}
                   sessionId={sessionId}
                   state={state}
-                  order={order}
-                  locale={locale}
                   optimistic={optimistic}
                 />
-              ) : null}
-            </TabsContent>
-          </Tabs>
+                {mineLists}
+              </TabsContent>
+              <TabsContent value="table" className="flex flex-col gap-4" data-testid="table-tab">
+                {state ? (
+                  <TableTab
+                    apiUrl={apiUrl}
+                    sessionId={sessionId}
+                    state={state}
+                    order={order}
+                    locale={locale}
+                    optimistic={optimistic}
+                  />
+                ) : null}
+              </TabsContent>
+            </Tabs>
+          )}
         </SheetContent>
       </Sheet>
     </>

@@ -32,6 +32,10 @@ import { expect, test } from './fixtures';
  *   is shown ("Price updated from…") and sent once seen; the host's "Send everyone's ready
  *   orders" sends a ready person's dish, and that person's phone hears it and is no longer ready.
  *
+ * - Each phone on its own (P4-T08.c, ADR-067): the owner turns group ordering off, and at a
+ *   table opened after that two phones each see only their own dish, with no Table tab, no ready
+ *   switch and no **Share**, and each sends its own order; neither ever sees the other's dish.
+ *
  * The later chips (in the kitchen, ready, served, not accepted with staff's reason) need staff's
  * decisions, which come with P4-T09.a: their words and their announcements are unit-tested until
  * then (`apps/diner/src/lib/table-sheet.test.ts`).
@@ -56,7 +60,7 @@ interface World {
   api: APIRequestContext;
   rid: string;
   falafelId: string;
-  tables: { two: Table; fuzz: Table; send: Table };
+  tables: { two: Table; fuzz: Table; send: Table; solo: Table };
 }
 
 interface Table {
@@ -253,7 +257,12 @@ test.describe.serial('the table bar and the Table sheet @smoke', () => {
       );
       return { label, qrToken };
     };
-    world.tables = { two: await table('12'), fuzz: await table('14'), send: await table('15') };
+    world.tables = {
+      two: await table('12'),
+      fuzz: await table('14'),
+      send: await table('15'),
+      solo: await table('16'),
+    };
   });
 
   test.afterAll(async () => {
@@ -565,6 +574,75 @@ test.describe.serial('the table bar and the Table sheet @smoke', () => {
       await expect(nours.getByTestId('ready-switch')).toHaveAttribute('aria-checked', 'false');
       await expect(nours.getByTestId('my-drafts')).toBeHidden();
       await expect(nours.getByTestId('my-sent').getByTestId('order-line')).toHaveCount(2);
+      expect(second.errors).toEqual([]);
+    } finally {
+      await second.context.close();
+    }
+  });
+
+  // Last in the file: it turns group ordering off for the restaurant (the earlier tables' sessions
+  // keep theirs, as a live session does).
+  test('each phone on its own: neither sees the other’s dish, each sends its own', async ({
+    page,
+    browser,
+    baseURL,
+    locale,
+    expectAccessible,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await write('patch', `/v1/restaurants/${world.rid}`, { groupOrderingEnabled: false });
+    const table = world.tables.solo;
+    await joinTable(page, table, pick(PEOPLE.rami));
+    const second = await phone(browser, baseURL ?? '', locale ?? 'en-US');
+    try {
+      await joinTable(second.page, table, pick(PEOPLE.lina));
+
+      await addDish(page, HUMMUS);
+      await addDish(second.page, FALAFEL);
+
+      // Rami's order: his hummus only, and none of the group's controls.
+      const mine = await openTableSheet(page, 'mine');
+      await expect(mine.getByTestId('mine-tab')).toHaveAttribute('data-solo', 'true');
+      await expect(mine.getByRole('tab')).toHaveCount(0);
+      await expect(mine.getByTestId('ready-switch')).toHaveCount(0);
+      await expect(mine.getByTestId('draft-share')).toHaveCount(0);
+      await expect(mine.getByTestId('send-all-ready')).toHaveCount(0);
+      await expect(mine).toContainText(dinerText('table.order.soloDescription'));
+      await expect(mine.getByTestId('draft-name')).toHaveText([pick(HUMMUS)]);
+      await expect(page.getByTestId('table-bar-button')).toHaveAttribute('data-count', '1');
+      await expectAccessible();
+
+      // Rami sends his own; Lina's phone shows nothing of it.
+      await mine.getByTestId('send-mine').click();
+      const confirm = page.getByTestId('send-sheet');
+      await expect(confirm.getByTestId('send-line-name')).toHaveText([pick(HUMMUS)]);
+      await confirm.getByTestId('send-confirm').click();
+      await expect(confirm).toBeHidden();
+      await expect(mine.getByTestId('my-sent').getByTestId('line-status')).toHaveAttribute(
+        'data-chip',
+        'waiting',
+      );
+
+      const theirs = await openTableSheet(second.page, 'mine');
+      await expect(theirs.getByTestId('draft-name')).toHaveText([pick(FALAFEL)]);
+      await expect(theirs.getByTestId('my-sent')).toBeHidden();
+      await expect(second.page.getByTestId('table-bar-button')).toHaveAttribute('data-count', '1');
+      // Lina sends hers too: a second, separate order for the same table.
+      await theirs.getByTestId('send-mine').click();
+      const theirConfirm = second.page.getByTestId('send-sheet');
+      await expect(theirConfirm.getByTestId('send-line-name')).toHaveText([pick(FALAFEL)]);
+      await theirConfirm.getByTestId('send-confirm').click();
+      await expect(theirConfirm).toBeHidden();
+      await expect(theirs.getByTestId('my-sent').getByTestId('order-line')).toHaveCount(1);
+
+      // After both sends and a reload, each phone still holds only its own dish.
+      await page.reload();
+      await expect(page.getByTestId('joined-table')).toHaveAttribute('data-live', 'live');
+      const again = await openTableSheet(page, 'mine');
+      await expect(again.getByTestId('my-sent').getByTestId('order-line')).toHaveCount(1);
+      await expect(again).not.toContainText(pick(FALAFEL));
+      await expect(theirs).not.toContainText(pick(HUMMUS));
       expect(second.errors).toEqual([]);
     } finally {
       await second.context.close();

@@ -31,6 +31,15 @@ const CHIPS: Record<SessionItemStatus, LineChip | null> = {
   removed: null,
 };
 
+/**
+ * Whether each phone at this table orders on its own (P4-T08.c, ADR-067): the restaurant had group
+ * ordering off when the session opened. The sheet then shows Mine only, with no Table tab, no
+ * "I'm ready", no **Share** and no host's lock or send; the server refuses those anyway.
+ */
+export function ordersAlone(state: Pick<SessionState, 'session'> | null): boolean {
+  return state?.session.groupOrdering === false;
+}
+
 /** A line's chip; none for a line taken off as a draft (it is not on the order). */
 export function chipOf(status: SessionItemStatus): LineChip | null {
   return CHIPS[status];

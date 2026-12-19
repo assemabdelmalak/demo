@@ -89,6 +89,13 @@ export async function openTableSheet(page: Page, tab: 'mine' | 'table' = 'mine')
     await page.getByTestId('table-bar-button').click();
     await expect(sheet).toBeVisible();
   }
+  // At a table where each phone orders on its own (P4-T08.c) the sheet is Mine alone, no tabs.
+  if (
+    tab === 'mine' &&
+    (await sheet.getByTestId('mine-tab').getAttribute('data-solo')) === 'true'
+  ) {
+    return sheet;
+  }
   const trigger = sheet.getByTestId(`tab-${tab}`);
   await trigger.click();
   await expect(trigger).toHaveAttribute('aria-selected', 'true');

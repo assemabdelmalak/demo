@@ -17,6 +17,7 @@ function state(
       isLocked: false,
       hostParticipantId: me,
       orderingMode: 'diner_with_approval',
+      groupOrdering: true,
       openedAt: '2026-12-18T17:00:00.000Z',
       splitMode: 'by_person',
       lbpRateSnapshot: null,

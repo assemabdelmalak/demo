@@ -31,6 +31,7 @@ function result(status: JoinTableResult['participant']['status'] = 'active'): Jo
       isLocked: status === 'pending_approval',
       hostParticipantId: participantId,
       orderingMode: 'diner_with_approval',
+      groupOrdering: true,
       openedAt: '2026-12-18T17:00:00.000Z',
     },
     participant: {

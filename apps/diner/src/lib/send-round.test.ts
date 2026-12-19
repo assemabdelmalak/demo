@@ -86,6 +86,7 @@ function state(overrides: Partial<SessionState> = {}, version = 7): SessionState
       isLocked: false,
       hostParticipantId: RAMI,
       orderingMode: 'diner_with_approval',
+      groupOrdering: true,
       openedAt: '2026-12-18T17:00:00.000Z',
       splitMode: 'by_person',
       lbpRateSnapshot: null,
@@ -280,6 +281,7 @@ describe('the table after an answer', () => {
       number: 1,
       status: 'pending_approval' as const,
       submittedAt: '2026-12-18T18:00:00.000Z',
+      submittedByParticipantId: null,
       decidedAt: null,
       rejectionReason: null,
     };
@@ -325,6 +327,7 @@ describe('sendRound', () => {
       number: 3,
       status: 'accepted' as const,
       submittedAt: '2026-12-18T18:00:00.000Z',
+      submittedByParticipantId: null,
       decidedAt: null,
       rejectionReason: null,
     };

@@ -317,6 +317,7 @@
     "order": {
       "title": "Table {label}",
       "description": "Totals are before service and tax.",
+      "soloDescription": "Only you see your order: each person at this table orders on their own. Totals are before service and tax.",
       "mine": "Mine",
       "table": "Table",
       "ready": "I'm ready to order",

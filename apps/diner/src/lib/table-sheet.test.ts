@@ -17,6 +17,7 @@ import {
   draftCountOf,
   itemCountOf,
   linesOf,
+  ordersAlone,
   readiness,
   refusalReason,
   sharedWith,
@@ -86,6 +87,7 @@ function state(overrides: Partial<SessionState> = {}, version = 7): SessionState
       isLocked: false,
       hostParticipantId: RAMI,
       orderingMode: 'diner_with_approval',
+      groupOrdering: true,
       openedAt: '2026-12-18T17:00:00.000Z',
       splitMode: 'by_person',
       lbpRateSnapshot: null,
@@ -99,6 +101,16 @@ function state(overrides: Partial<SessionState> = {}, version = 7): SessionState
     ...overrides,
   };
 }
+
+describe('ordersAlone', () => {
+  it('is true only at a table whose session opened with group ordering off', () => {
+    expect(ordersAlone(state())).toBe(false);
+    expect(ordersAlone(null)).toBe(false);
+    const alone = state();
+    alone.session.groupOrdering = false;
+    expect(ordersAlone(alone)).toBe(true);
+  });
+});
 
 describe('chipOf and counts', () => {
   it('gives every status one of the six chips, and none to a line taken off', () => {
@@ -188,6 +200,7 @@ describe('refusalReason', () => {
           number: 1,
           status: 'partially_accepted',
           submittedAt: '2026-12-18T17:10:00.000Z',
+          submittedByParticipantId: null,
           decidedAt: '2026-12-18T17:11:00.000Z',
           rejectionReason: '  No more lamb tonight ',
         },
@@ -211,6 +224,7 @@ describe('refusalReason', () => {
           number: 1,
           status: 'partially_accepted',
           submittedAt: '2026-12-18T17:10:00.000Z',
+          submittedByParticipantId: null,
           decidedAt: '2026-12-18T17:11:00.000Z',
           rejectionReason: 'Kitchen closing',
         },

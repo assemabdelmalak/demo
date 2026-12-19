@@ -15,7 +15,14 @@ import { draftDetails, draftUnavailable, type Unavailable } from '@/lib/dish-ord
 import { pickText } from '@/lib/preview';
 import { partText } from '@/lib/share-draft';
 import { tableOrder, type TableOrderHandle, useTableOrder } from '@/lib/table-order';
-import { chipOf, type LineChip, linesOf, refusalReason, sharedWith } from '@/lib/table-sheet';
+import {
+  chipOf,
+  type LineChip,
+  linesOf,
+  ordersAlone,
+  refusalReason,
+  sharedWith,
+} from '@/lib/table-sheet';
 
 /**
  * The Table sheet's **Mine** tab (P4-T07, GROUP_ORDERING §5 and §11; first built as "My order"
@@ -340,6 +347,8 @@ export function DraftLine({
   const [busy, setBusy] = useState(false);
   const [sharing, setSharing] = useState(false);
   const meId = handle.state?.me.participantId ?? item.participantId;
+  // Each phone on its own (P4-T08.c, ADR-067): nothing is shared, so no **Share**.
+  const canShare = !ordersAlone(handle.state);
   const [failure, setFailure] = useState<'removeFailed' | 'gone' | null>(null);
   const name = pickText(item.name, locale, order.defaultLocale);
   const details = draftDetails(item, locale, order.defaultLocale, (ingredient) =>
@@ -413,21 +422,23 @@ export function DraftLine({
         >
           {t('remove')}
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={busy}
-          data-testid="draft-share"
-          aria-label={t('shareLabel', { name })}
-          onClick={() => {
-            setSharing(true);
-          }}
-        >
-          {t('share')}
-        </Button>
+        {canShare ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            data-testid="draft-share"
+            aria-label={t('shareLabel', { name })}
+            onClick={() => {
+              setSharing(true);
+            }}
+          >
+            {t('share')}
+          </Button>
+        ) : null}
       </div>
-      {sharing ? (
+      {sharing && canShare ? (
         <ShareSheet
           open
           onOpenChange={setSharing}

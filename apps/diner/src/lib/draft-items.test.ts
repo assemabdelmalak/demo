@@ -45,6 +45,7 @@ function state(items: SessionItemView[] = [], version = 7): SessionState {
       isLocked: false,
       hostParticipantId: ME,
       orderingMode: 'diner_direct',
+      groupOrdering: true,
       openedAt: '2026-12-18T17:00:00.000Z',
       splitMode: 'by_person',
       lbpRateSnapshot: null,
