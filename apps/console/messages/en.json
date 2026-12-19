@@ -1506,5 +1506,119 @@
     "locked": "Too many wrong PINs. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
     "lockedLater": "Too many wrong PINs. Wait a few minutes, then try again.",
     "pinDisabled": "This PIN was turned off after too many wrong tries. Ask a manager to set a new one."
+  },
+  "floor": {
+    "noRestaurant": "Your organisation has no restaurant yet. An owner or manager creates one first.",
+    "restaurants": "Restaurants",
+    "stale": "The floor could not be refreshed. What you see may be out of date; it tries again when the connection is back.",
+    "live": {
+      "connecting": "Connecting…",
+      "live": "Live",
+      "reconnecting": "Reconnecting…",
+      "refused": "Not connected. Reload the page."
+    },
+    "sound": {
+      "label": "Sound for new orders",
+      "blocked": "Tap anywhere on the page once so this tablet can play the sound for new orders."
+    },
+    "waiting": {
+      "title": "{count, plural, =0 {Orders waiting} other {Orders waiting (#)}}",
+      "none": "No orders are waiting. New ones appear here."
+    },
+    "calls": {
+      "title": "Calls",
+      "none": "Calls from tables appear here once diners can call staff."
+    },
+    "tables": {
+      "title": "Tables",
+      "none": "No active tables yet. An owner or manager adds them under Tables.",
+      "noArea": "Other tables",
+      "table": "Table",
+      "state": {
+        "call": "Call",
+        "pending": "Order waiting",
+        "bill": "Bill asked",
+        "seated": "Seated",
+        "free": "Free"
+      },
+      "people": "{count, plural, =0 {Nobody} one {# person} other {# people}}",
+      "seatedFor": "{minutes} min",
+      "pending": "{count, plural, one {# order} other {# orders}} · {minutes} min",
+      "joinRequests": "{count, plural, one {# asks to join} other {# ask to join}}",
+      "calls": "{count, plural, one {# call} other {# calls}}",
+      "eachOnOwn": "Each on their own",
+      "longOpen": "Long-open table"
+    },
+    "round": {
+      "title": "Table {label} · Order {number}",
+      "from": "From {name}",
+      "fromStaff": "Sent by staff",
+      "sentAgo": "{minutes, plural, =0 {just now} one {# min ago} other {# min ago}}",
+      "eachOnOwn": "orders on their own",
+      "soldOutAlert": "{count, plural, one {# dish was switched off since it was sent.} other {# dishes were switched off since they were sent.}} Review the order before accepting it.",
+      "quantity": "{quantity}×",
+      "soldOut": "Sold out",
+      "without": "Without: {names}",
+      "note": "Note:",
+      "forPerson": "For {name}",
+      "lineMenu": "More for {name}",
+      "changeQuantity": "Change quantity",
+      "takeOff": "Take off the order",
+      "total": "Total before service and tax",
+      "acceptAll": "Accept all",
+      "review": "Review",
+      "working": "Working…",
+      "accepted": "Order {number} of table {label} sent to the kitchen."
+    },
+    "decide": {
+      "close": "Close",
+      "intro": "Accept each dish, or decline it with a reason. The diner sees the reason on their phone.",
+      "allReason": "Reason for declining everything",
+      "declineAll": "Decline all",
+      "accept": "Accept",
+      "decline": "Decline",
+      "reason": "Why not {name}?",
+      "reasonHint": "The diner reads this, so keep it short and kind.",
+      "reasonMissing": "Say why this dish is declined.",
+      "soldOutReason": "Sorry, this dish just sold out.",
+      "kitchenNote": "Note for the kitchen (optional)",
+      "kitchenNoteHint": "For example: the table is in a hurry.",
+      "cancel": "Cancel",
+      "submit": {
+        "all": "Accept order",
+        "some": "Accept {accepted} of {total}",
+        "none": "Decline order"
+      },
+      "done": {
+        "all": "Order {number} of table {label} sent to the kitchen.",
+        "some": "Order {number} of table {label} partly accepted.",
+        "none": "Order {number} of table {label} declined."
+      }
+    },
+    "quantity": {
+      "close": "Close",
+      "title": "How many {name}?",
+      "label": "Quantity",
+      "hint": "From 1 to {max}. The price per portion stays the same.",
+      "invalid": "Enter a whole number from 1 to {max}.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "done": "{name}: quantity changed to {quantity}."
+    },
+    "remove": {
+      "title": "Take {name} off the order?",
+      "warning": "It is taken off before the kitchen sees it. Agree it with the table first.",
+      "warningOf": "It is taken off {name}’s order before the kitchen sees it. Agree it with them first.",
+      "last": "This is the order’s last dish. To turn it down, review the order and decline it with a reason instead.",
+      "cancel": "Cancel",
+      "confirm": "Take off",
+      "done": "{name} taken off the order."
+    },
+    "errors": {
+      "alreadyDecided": "Someone already decided this order. The floor now shows it as it is.",
+      "outOfDate": "This order changed meanwhile. Check it again.",
+      "lastLine": "This is the order’s last dish. Decline the order instead, with a reason.",
+      "sessionClosed": "This table’s visit has ended."
+    }
   }
 }

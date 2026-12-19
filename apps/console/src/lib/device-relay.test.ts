@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   deviceRoutePath,
+  FLOOR_RELAY_BODY_LIMIT_BYTES,
   readCapped,
   RELAY_BODY_LIMIT_BYTES,
+  relayBodyLimit,
   relayDeviceCall,
   relayRequestHeaders,
   relayResponseHeaders,
@@ -36,11 +38,39 @@ describe('deviceRoutePath', () => {
     );
   });
 
+  it('builds the live floor’s four API paths (P4-T09.a)', () => {
+    const base = `/v1/restaurants/${RESTAURANT}`;
+    expect(deviceRoutePath({ kind: 'live', restaurantId: RESTAURANT })).toBe(`${base}/live`);
+    expect(
+      deviceRoutePath({ kind: 'decide', restaurantId: RESTAURANT, roundId: DEVICE.toUpperCase() }),
+    ).toBe(`${base}/rounds/${DEVICE}/decide`);
+    expect(deviceRoutePath({ kind: 'line', restaurantId: RESTAURANT, itemId: DEVICE })).toBe(
+      `${base}/session-items/${DEVICE}`,
+    );
+    expect(deviceRoutePath({ kind: 'remove-line', restaurantId: RESTAURANT, itemId: DEVICE })).toBe(
+      `${base}/session-items/${DEVICE}/remove`,
+    );
+  });
+
   it('refuses anything that is not a UUID, so no other API path can be reached', () => {
     for (const id of ['..', '../members', `${DEVICE}/..`, '%2e%2e', '', 'abc']) {
       expect(deviceRoutePath({ kind: 'switch', deviceId: id })).toBeNull();
       expect(deviceRoutePath({ kind: 'register', restaurantId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'live', restaurantId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'decide', restaurantId: RESTAURANT, roundId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'decide', restaurantId: id, roundId: DEVICE })).toBeNull();
+      expect(deviceRoutePath({ kind: 'line', restaurantId: RESTAURANT, itemId: id })).toBeNull();
+      expect(
+        deviceRoutePath({ kind: 'remove-line', restaurantId: RESTAURANT, itemId: id }),
+      ).toBeNull();
     }
+  });
+
+  it('lets a decision be larger than a device call', () => {
+    expect(relayBodyLimit({ kind: 'switch', deviceId: DEVICE })).toBe(RELAY_BODY_LIMIT_BYTES);
+    expect(relayBodyLimit({ kind: 'decide', restaurantId: RESTAURANT, roundId: DEVICE })).toBe(
+      FLOOR_RELAY_BODY_LIMIT_BYTES,
+    );
   });
 });
 

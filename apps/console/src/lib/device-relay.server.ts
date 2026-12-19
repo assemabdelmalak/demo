@@ -32,20 +32,56 @@ const RESPONSE_HEADERS = [
   REQUEST_ID_HEADER,
 ] as const;
 
+/**
+ * A staff decision names every line of a round, each refused one with a reason of up to 140
+ * characters: well under this, and still small.
+ */
+export const FLOOR_RELAY_BODY_LIMIT_BYTES = 64 * 1024;
+
 export type DeviceRoute =
   | { kind: 'register'; restaurantId: string }
   | { kind: 'members'; deviceId: string }
-  | { kind: 'switch'; deviceId: string };
+  | { kind: 'switch'; deviceId: string }
+  // The live floor of a tablet's PIN session (P4-T09.a, ADR-064): the read and the decisions.
+  | { kind: 'live'; restaurantId: string }
+  | { kind: 'decide'; restaurantId: string; roundId: string }
+  | { kind: 'line'; restaurantId: string; itemId: string }
+  | { kind: 'remove-line'; restaurantId: string; itemId: string };
 
-/** The API path for a device route, or null when the ID is not a UUID. */
+const restaurantPath = (restaurantId: string) => `/v1/restaurants/${restaurantId.toLowerCase()}`;
+
+/** The API path for a device route, or null when an ID is not a UUID. */
 export function deviceRoutePath(route: DeviceRoute): string | null {
-  if (route.kind === 'register') {
-    return ID.test(route.restaurantId)
-      ? `/v1/restaurants/${route.restaurantId.toLowerCase()}/staff-devices`
-      : null;
+  switch (route.kind) {
+    case 'register':
+      return ID.test(route.restaurantId)
+        ? `${restaurantPath(route.restaurantId)}/staff-devices`
+        : null;
+    case 'members':
+    case 'switch':
+      return ID.test(route.deviceId)
+        ? `/v1/staff-devices/${route.deviceId.toLowerCase()}/${route.kind}`
+        : null;
+    case 'live':
+      return ID.test(route.restaurantId) ? `${restaurantPath(route.restaurantId)}/live` : null;
+    case 'decide':
+      return ID.test(route.restaurantId) && ID.test(route.roundId)
+        ? `${restaurantPath(route.restaurantId)}/rounds/${route.roundId.toLowerCase()}/decide`
+        : null;
+    case 'line':
+    case 'remove-line': {
+      if (!ID.test(route.restaurantId) || !ID.test(route.itemId)) return null;
+      const line = `${restaurantPath(route.restaurantId)}/session-items/${route.itemId.toLowerCase()}`;
+      return route.kind === 'line' ? line : `${line}/remove`;
+    }
   }
-  if (!ID.test(route.deviceId)) return null;
-  return `/v1/staff-devices/${route.deviceId.toLowerCase()}/${route.kind}`;
+}
+
+/** The largest body a route takes: the device calls' are tiny, the floor's a little larger. */
+export function relayBodyLimit(route: DeviceRoute): number {
+  return route.kind === 'register' || route.kind === 'members' || route.kind === 'switch'
+    ? RELAY_BODY_LIMIT_BYTES
+    : FLOOR_RELAY_BODY_LIMIT_BYTES;
 }
 
 /**
@@ -131,11 +167,12 @@ export async function relayDeviceCall(
 
   let body: ArrayBuffer | undefined;
   if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const limit = relayBodyLimit(route);
     const declared = Number(request.headers.get('content-length') ?? '0');
-    if (declared > RELAY_BODY_LIMIT_BYTES) {
+    if (declared > limit) {
       return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
     }
-    const read = await readCapped(request, RELAY_BODY_LIMIT_BYTES);
+    const read = await readCapped(request, limit);
     if (!read) return problem(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
     body = read;
   }
