@@ -76,6 +76,24 @@ describe('deviceRoutePath', () => {
     }
   });
 
+  it('builds the kitchen display’s paths (P4-T10)', () => {
+    const base = `/v1/restaurants/${RESTAURANT}`;
+    expect(deviceRoutePath({ kind: 'kitchen', restaurantId: RESTAURANT })).toBe(`${base}/kitchen`);
+    expect(deviceRoutePath({ kind: 'bump', restaurantId: RESTAURANT, roundId: DEVICE })).toBe(
+      `${base}/rounds/${DEVICE}/bump`,
+    );
+    for (const action of ['kitchen-status', 'served'] as const) {
+      expect(
+        deviceRoutePath({ kind: 'line-action', restaurantId: RESTAURANT, itemId: DEVICE, action }),
+      ).toBe(`${base}/session-items/${DEVICE}/${action}`);
+    }
+    for (const id of ['..', `${DEVICE}/..`, '%2e%2e', '']) {
+      expect(deviceRoutePath({ kind: 'kitchen', restaurantId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'bump', restaurantId: RESTAURANT, roundId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'bump', restaurantId: id, roundId: DEVICE })).toBeNull();
+    }
+  });
+
   it('refuses anything that is not a UUID, so no other API path can be reached', () => {
     for (const id of ['..', '../members', `${DEVICE}/..`, '%2e%2e', '', 'abc']) {
       expect(deviceRoutePath({ kind: 'switch', deviceId: id })).toBeNull();

@@ -59,8 +59,12 @@ export type DeviceRoute =
       kind: 'line-action';
       restaurantId: string;
       itemId: string;
-      action: 'move' | 'shares' | 'void';
-    };
+      // `kitchen-status` and `served` are the kitchen display's and the floor's (P4-T10).
+      action: 'move' | 'shares' | 'void' | 'kitchen-status' | 'served';
+    }
+  // The kitchen display (P4-T10, ADR-064): its read and "Bump order".
+  | { kind: 'kitchen'; restaurantId: string }
+  | { kind: 'bump'; restaurantId: string; roundId: string };
 
 const restaurantPath = (restaurantId: string) => `/v1/restaurants/${restaurantId.toLowerCase()}`;
 
@@ -95,6 +99,12 @@ export function deviceRoutePath(route: DeviceRoute): string | null {
       const session = `${restaurantPath(route.restaurantId)}/sessions/${route.sessionId.toLowerCase()}`;
       return route.action ? `${session}/${route.action}` : session;
     }
+    case 'kitchen':
+      return ID.test(route.restaurantId) ? `${restaurantPath(route.restaurantId)}/kitchen` : null;
+    case 'bump':
+      return ID.test(route.restaurantId) && ID.test(route.roundId)
+        ? `${restaurantPath(route.restaurantId)}/rounds/${route.roundId.toLowerCase()}/bump`
+        : null;
     case 'line-action':
       return ID.test(route.restaurantId) && ID.test(route.itemId)
         ? `${restaurantPath(route.restaurantId)}/session-items/${route.itemId.toLowerCase()}/${route.action}`
