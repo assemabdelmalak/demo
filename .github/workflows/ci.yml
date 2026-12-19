@@ -170,6 +170,51 @@ jobs:
             worker.log
           retention-days: 7
 
+  # The group ordering suite (P4-T14, TESTING §4) beyond its smoke subset: the scenarios too
+  # slow for every push's smoke run (a join request's 120 s timeout, a phone that loses its
+  # connection), in a job of their own so e2e-smoke keeps its time.
+  e2e-group:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Start local infrastructure
+        run: docker compose -f infra/docker-compose.dev.yml up -d --wait --wait-timeout 180
+      - name: Use the example environment
+        run: cp .env.example .env
+      - run: pnpm build
+      - name: Apply database migrations
+        run: node --env-file=.env apps/api/dist/migrate.js
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Start the API and worker
+        env:
+          DINER_NEW_DEVICES_PER_MINUTE: '10000'
+        run: |
+          (cd apps/api && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../api.log 2>&1 &)
+          (cd apps/worker && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../worker.log 2>&1 &)
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:4000/v1/health/live > /dev/null && curl -sf http://localhost:4100/healthz > /dev/null && exit 0
+            sleep 1
+          done
+          echo "API or worker did not start"; cat api.log worker.log; exit 1
+      - name: Group ordering suite (@group, not @smoke)
+        env:
+          E2E_API_URL: http://localhost:4000
+        run: pnpm exec playwright test --grep @group --grep-invert @smoke --project tablet-console --project tablet-console-ar
+      - name: Upload report and logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-group
+          path: |
+            playwright-report/
+            test-results/
+            api.log
+            worker.log
+          retention-days: 7
+
   secrets-scan:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
