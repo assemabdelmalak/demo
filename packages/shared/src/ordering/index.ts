@@ -4,3 +4,4 @@ export * from './shares.js';
 export * from './rounds.js';
 export * from './floor.js';
 export * from './table-detail.js';
+export * from './kitchen.js';

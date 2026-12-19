@@ -166,6 +166,19 @@ export const ERROR_CATALOGUE = {
   VOID_NEEDS_MANAGER: { status: 403, title: 'Ask a manager to void a dish the kitchen started' },
   /** The table to move to is not free: it has a live session, or is switched off or gone. */
   TABLE_NOT_FREE: { status: 409, title: 'That table is not free' },
+
+  // Kitchen display (P4-T10, ADR-064)
+  /**
+   * The line is no longer where the kitchen tablet saw it (another tablet, the floor or a void got
+   * there first); `currentStatus` says where it is now.
+   */
+  ITEM_STATUS_CHANGED: { status: 409, title: 'This dish changed on another screen' },
+  /** Only a line in the kitchen (accepted, preparing or ready) moves on the kitchen display. */
+  ITEM_NOT_IN_KITCHEN: { status: 409, title: 'This dish is not in the kitchen' },
+  /** Nothing of the order is left to make: every line is ready, served or off the order. */
+  NOTHING_TO_BUMP: { status: 409, title: 'Nothing left to make in this order' },
+  /** Only a ready dish is marked served. */
+  ITEM_NOT_READY: { status: 409, title: 'This dish is not ready yet' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;
