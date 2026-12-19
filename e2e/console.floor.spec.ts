@@ -18,6 +18,10 @@ import { expect, test } from './fixtures';
  *   the falafel; Nour's phone shows the ayran "Not accepted" with the reason, the falafel in the
  *   kitchen (E7).
  *
+ * - A third phone, not joined, calls for water (P4-T11, ADR-065): within a second the call is on
+ *   the floor and the floor rings; staff press "On my way" and the phone shows "On the way", then
+ *   "Done" takes the call off both.
+ *
  * Every run uses new names, so a retry on a table whose session is still open finds its own
  * orders and no one else's.
  */
@@ -270,6 +274,72 @@ test.describe('the live floor @smoke', () => {
           'data-chip',
           'kitchen',
         );
+      });
+
+      await test.step('a phone that has not joined calls for water: it reaches the floor within a second, rings, and the phone sees staff on the way (P4-T11)', async () => {
+        const lina = await phone(browser);
+        contexts.push(lina.context);
+        await lina.page.goto(`/t/${qrToken}`);
+        await expect(lina.page.locator('html')).toHaveAttribute('data-live', 'connected');
+        const chimes = Number(
+          (await page.getByTestId('live-floor').getAttribute('data-chimes')) ?? '0',
+        );
+        await lina.page.getByTestId('call-staff').click();
+        const sheet = lina.page.getByTestId('call-sheet');
+        await expect(sheet).toBeVisible();
+        const answered = lina.page.waitForResponse(
+          (response) =>
+            response.request().method() === 'POST' &&
+            /\/waiter-calls$/.test(new URL(response.url()).pathname),
+        );
+        await sheet.getByTestId('call-water').click();
+        const answer = await answered;
+        expect(answer.status()).toBe(201);
+        const calledAt = Date.now();
+        const { call } = (await answer.json()) as { call: { id: string } };
+        const card = page.locator(`[data-testid="floor-call"][data-call="${call.id}"]`);
+        await expect(card).toBeVisible({ timeout: 10_000 });
+        const onFloorAfter = Date.now() - calledAt;
+        test.info().annotations.push({
+          type: 'call on floor after (ms)',
+          description: String(onFloorAfter),
+        });
+        expect(onFloorAfter).toBeLessThan(ON_FLOOR_WITHIN_MS);
+        await expect(page.getByTestId('live-floor')).toHaveAttribute(
+          'data-chimes',
+          String(chimes + 1),
+        );
+        await expect(card).toContainText(text('floor.calls.type.water'));
+        await expect(
+          page.locator(`[data-testid="floor-table"][data-table="${pick(TABLE)}"]`),
+        ).toHaveAttribute('data-state', 'call');
+        await expect(sheet.getByTestId('my-call')).toHaveAttribute('data-status', 'open');
+        await expectAccessible();
+
+        // Staff are on the way: the phone says so.
+        const kind = text('floor.calls.type.water');
+        await card
+          .getByRole('button', {
+            name: format('floor.calls.ackLabel', { kind, label: pick(TABLE) }),
+          })
+          .click();
+        await expect(card).toHaveAttribute('data-status', 'acknowledged');
+        await expect(sheet.getByTestId('my-call')).toHaveAttribute('data-status', 'acknowledged', {
+          timeout: 10_000,
+        });
+        await expect(lina.page.getByTestId('call-staff')).toHaveAttribute('data-calls', 'onTheWay');
+
+        // Done: the call leaves the floor and the phone.
+        await card
+          .getByRole('button', {
+            name: format('floor.calls.resolveLabel', { kind, label: pick(TABLE) }),
+          })
+          .click();
+        await expect(card).toHaveCount(0);
+        await expect(lina.page.getByTestId('call-staff')).toHaveAttribute('data-calls', 'none', {
+          timeout: 10_000,
+        });
+        expect(lina.errors).toEqual([]);
       });
       expect([...ramiPhone.errors, ...nourPhone.errors]).toEqual([]);
     } finally {
