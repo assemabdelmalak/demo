@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { type FloorPendingRound, type LiveFloor, type RoundStatus } from '@radd/shared';
 
 import { type DbExecutor } from './client.js';
+import { listReadyLines } from './kitchen-queries.js';
 import { type RoundRow, toRoundView } from './round-queries.js';
 import {
   orderRounds,
@@ -262,6 +263,7 @@ export async function readLiveFloor(
       };
     }),
     pendingRounds,
+    readyLines: await listReadyLines(tx, restaurantId),
   };
 }
 

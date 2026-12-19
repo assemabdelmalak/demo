@@ -200,6 +200,23 @@ export const floorPendingRoundSchema = z.object({
 });
 export type FloorPendingRound = z.infer<typeof floorPendingRoundSchema>;
 
+/**
+ * A dish the kitchen marked ready, waiting for staff to take it to the table (P4-T10, ADR-064):
+ * the floor lists them, oldest first, and marks each one served.
+ */
+export const floorReadyLineSchema = z.object({
+  item: sessionItemViewSchema,
+  sessionId: z.uuid(),
+  tableId: z.uuid(),
+  tableLabel: z.string(),
+  roundNumber: z.int().min(1),
+  /** Whose dish it is, so staff hand it to the right person. */
+  personName: z.string(),
+  /** When the kitchen marked it ready. */
+  readyAt: z.iso.datetime(),
+});
+export type FloorReadyLine = z.infer<typeof floorReadyLineSchema>;
+
 export const liveFloorSchema = z.object({
   /** When the server read it, so the floor's timers start from the server's clock. */
   at: z.iso.datetime(),
@@ -207,6 +224,8 @@ export const liveFloorSchema = z.object({
   tables: z.array(floorTableSchema),
   /** Oldest first: the one waiting longest is at the top. */
   pendingRounds: z.array(floorPendingRoundSchema),
+  /** Dishes ready in the kitchen, oldest first, until staff mark them served (P4-T10). */
+  readyLines: z.array(floorReadyLineSchema),
 });
 export type LiveFloor = z.infer<typeof liveFloorSchema>;
 
