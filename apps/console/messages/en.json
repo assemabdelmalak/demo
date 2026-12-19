@@ -1569,6 +1569,7 @@
       "joinRequests": "{count, plural, one {# asks to join} other {# ask to join}}",
       "calls": "{count, plural, one {# call} other {# calls}}",
       "eachOnOwn": "Each on their own",
+      "staffEntry": "Staff take orders",
       "longOpen": "Long-open table",
       "ready": "{count, plural, one {# dish ready} other {# dishes ready}}"
     },
@@ -1669,6 +1670,7 @@
       "seatedFor": "Seated {minutes} min",
       "people": "{count, plural, =0 {Nobody} one {# person} other {# people}}",
       "eachOnOwn": "Each person orders on their own",
+      "staffEntry": "Staff take the order: add each dish for its person",
       "stale": "The table could not be refreshed. What you see may be out of date.",
       "ended": "This table’s visit has ended.",
       "addGuest": "Add a guest without a phone",

@@ -130,6 +130,12 @@ export function TableDetailScreen({
           {t('seatedFor', { minutes: minutesSince(detail.session.openedAt, now) })}
           {detail.session.groupOrdering ? null : <> · {t('eachOnOwn')}</>}
         </p>
+        {/* Staff-entry (P4-T13, ADR-065): phones only follow; every dish is added here. */}
+        {detail.session.orderingMode === 'staff_entry' ? (
+          <p className="text-small font-semibold" data-testid="detail-staff-entry">
+            {t('staffEntry')}
+          </p>
+        ) : null}
         {liveSession ? (
           <div className="flex flex-wrap gap-2">
             <Button

@@ -161,6 +161,14 @@ function TileBody({
             {!session.groupOrdering ? (
               <li className="rounded-chip border border-line px-2 py-0.5">{t('eachOnOwn')}</li>
             ) : null}
+            {session.orderingMode === 'staff_entry' ? (
+              <li
+                className="rounded-chip border border-line px-2 py-0.5"
+                data-testid="tile-staff-entry"
+              >
+                {t('staffEntry')}
+              </li>
+            ) : null}
             {isLongOpen(session, now) ? (
               <li className="rounded-chip border border-line px-2 py-0.5">{t('longOpen')}</li>
             ) : null}
