@@ -121,7 +121,7 @@ pending_approval ──accept all──► accepted
    - "Join table".
 3. **First participant.** They become the host, and the session is created with `is_locked = restaurant.lock_new_joiners_default`.
 4. **Same device again.** It gets the same participant back (status set to `active`). The name stays the same unless the person edits it.
-5. **Browsing without joining is always allowed.** Joining is required only to add items, send, see the table tab, or receive status updates. Viewing the menu, chatting with the assistant and waiter calls work without joining; a waiter call triggers a silent auto-join with the name "Guest" if needed.
+5. **Browsing without joining is always allowed.** Joining is required only to add items, send, see the table tab, or receive status updates. Viewing the menu, chatting with the assistant and waiter calls work without joining; a waiter call triggers a silent auto-join with the name "Guest" if needed. As built (P4-T11, ADR-065): the silent join happens only where a join would let the phone straight in; at a locked table with people at it, after the table turned the phone away, or at 20 people, the call is made for the table without a person, so the lock and the host's no still hold. A silent guest ("Guest", or "ضيف" in Arabic) is never the host, and takes the name typed when the phone later joins through the join sheet.
 6. **Abuse limits:**
    - Max 20 active participants per session (configurable).
    - Join rate limit: 5 per device per minute.
@@ -356,7 +356,7 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | `round.decided` | round DTO + per-item decisions | staff accept/reject |
 | `bill.updated` | {summary} (totals only) | any billable change, discount, payment |
 | `payment.recorded` / `payment.voided` | payment DTO (no external refs) | staff action |
-| `waiter_call.updated` | call DTO | ack/resolve |
+| `waiter_call.updated` | call DTO | made, ack, resolve (P4-T11: also to staff; only the caller's room where each phone orders on its own) |
 | `session.updated` | {status, isLocked, hostId, splitMode} | status changes |
 | `session.closed` | {receiptUrls} | close |
 | `session.transferred` | {fromTableId, tableId, tableLabel} | staff moved the party to a free table (E14; P4-T09.b) |
