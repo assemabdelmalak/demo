@@ -129,7 +129,8 @@ export function TableJoin(props: TableJoinProps) {
     <TablePill
       label={label}
       people={summary?.participants ?? []}
-      action={t('join')}
+      // At a staff-entry table the waiter takes the order: joining lets the phone follow it.
+      action={t(orderingMode === 'staff_entry' ? 'joinToFollow' : 'join')}
       state="out"
       onPress={() => {
         setOpenFirst(true);

@@ -22,6 +22,7 @@ import {
   ordersAlone,
   refusalReason,
   sharedWith,
+  staffTakesOrders,
 } from '@/lib/table-sheet';
 
 /**
@@ -56,6 +57,8 @@ export function MineLists({
   const sent = own.filter((item) => item.status !== 'draft');
   const withMe = state ? sharedWith(state, meId) : [];
   const people = peopleOf(state);
+  // At a staff-entry table the waiter adds every line (P4-T13): the phone only follows them.
+  const staffOrders = staffTakesOrders(state);
   const unavailable: Unavailable = {
     itemIds: new Set(order.unavailableItemIds),
     optionIds: new Set(order.unavailableOptionIds),
@@ -65,7 +68,7 @@ export function MineLists({
     <>
       {own.length === 0 && withMe.length === 0 ? (
         <p className="text-small text-muted" data-testid="mine-empty">
-          {tOrder('empty')}
+          {tOrder(staffOrders ? 'emptyStaff' : 'empty')}
         </p>
       ) : null}
       <section
@@ -100,7 +103,7 @@ export function MineLists({
         hidden={sent.length === 0}
       >
         <h3 id="my-sent-title" className="text-body font-semibold">
-          {tOrder('sent')}
+          {tOrder(staffOrders ? 'staffAdded' : 'sent')}
         </h3>
         <ul className="flex flex-col divide-y divide-line rounded-image border border-line">
           {sent.map((item) => (

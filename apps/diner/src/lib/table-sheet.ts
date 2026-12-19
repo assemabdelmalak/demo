@@ -40,6 +40,16 @@ export function ordersAlone(state: Pick<SessionState, 'session'> | null): boolea
   return state?.session.groupOrdering === false;
 }
 
+/**
+ * Whether staff take this table's order (P4-T13, ADR-065): the restaurant was in staff-entry mode
+ * when the session opened, and a mode change since leaves it so. Phones join to follow their own
+ * lines: no adding, no "I'm ready" and no send; the waiter adds each dish for its person from the
+ * table's detail. The server refuses the phone's adds, ready and sends anyway.
+ */
+export function staffTakesOrders(state: Pick<SessionState, 'session'> | null): boolean {
+  return state?.session.orderingMode === 'staff_entry';
+}
+
 /** A line's chip; none for a line taken off as a draft (it is not on the order). */
 export function chipOf(status: SessionItemStatus): LineChip | null {
   return CHIPS[status];

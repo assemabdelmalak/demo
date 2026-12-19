@@ -37,6 +37,7 @@ import {
   ordersAlone,
   readiness,
   refusalReason,
+  staffTakesOrders,
   subtotalOf,
   type TableAnnouncement,
   tableGroups,
@@ -78,6 +79,16 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
   // Each phone on its own (P4-T08.c, ADR-067): the sheet is this person's order only, with no
   // Table tab, no "I'm ready" and no host's lock or send.
   const solo = ordersAlone(state);
+  // Staff-entry (P4-T13, ADR-065): the waiter adds the dishes, so no "I'm ready" and no ready
+  // count; the phone follows its lines.
+  const staffOrders = staffTakesOrders(state);
+  const description = staffOrders
+    ? solo
+      ? 'order.staffSoloDescription'
+      : 'order.staffDescription'
+    : solo
+      ? 'order.soloDescription'
+      : 'order.description';
 
   // The page keeps room at its bottom for the bar.
   useEffect(() => {
@@ -183,11 +194,10 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
           className="mx-auto max-w-md"
           data-testid="table-sheet"
           data-tab={solo ? 'mine' : tab}
+          data-staff-orders={staffOrders ? 'true' : 'false'}
         >
           <SheetTitle>{t('order.title', { label })}</SheetTitle>
-          <SheetDescription className="text-caption text-muted">
-            {solo ? t('order.soloDescription') : t('order.description')}
-          </SheetDescription>
+          <SheetDescription className="text-caption text-muted">{t(description)}</SheetDescription>
           <Button
             type="button"
             variant="secondary"
@@ -218,12 +228,14 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="mine" className="flex flex-col gap-4" data-testid="mine-tab">
-                <ReadySwitch
-                  apiUrl={apiUrl}
-                  sessionId={sessionId}
-                  state={state}
-                  optimistic={optimistic}
-                />
+                {staffOrders ? null : (
+                  <ReadySwitch
+                    apiUrl={apiUrl}
+                    sessionId={sessionId}
+                    state={state}
+                    optimistic={optimistic}
+                  />
+                )}
                 {mineLists}
               </TabsContent>
               <TabsContent value="table" className="flex flex-col gap-4" data-testid="table-tab">
@@ -432,11 +444,14 @@ function TableTab({
   const counted = readiness(state);
   const people = peopleOf(state);
   const isHost = state.session.hostParticipantId === state.me.participantId;
+  const staffOrders = staffTakesOrders(state);
   return (
     <>
-      <p className="text-small font-semibold" data-testid="ready-count">
-        {t('readyCount', { ready: String(counted.ready), of: String(counted.of) })}
-      </p>
+      {staffOrders ? null : (
+        <p className="text-small font-semibold" data-testid="ready-count">
+          {t('readyCount', { ready: String(counted.ready), of: String(counted.of) })}
+        </p>
+      )}
       {isHost ? (
         <SendControls
           mode="all_ready"
@@ -526,7 +541,7 @@ function PersonCard({
         ) : null}
         {person.status === 'left' ? (
           <StatusChip tone="served">{t('left')}</StatusChip>
-        ) : person.isReady ? (
+        ) : staffTakesOrders(state) ? null : person.isReady ? (
           <StatusChip tone="ready" data-testid="person-ready">
             {t('isReady')}
           </StatusChip>

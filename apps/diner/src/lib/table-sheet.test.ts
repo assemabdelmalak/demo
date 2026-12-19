@@ -21,6 +21,7 @@ import {
   readiness,
   refusalReason,
   sharedWith,
+  staffTakesOrders,
   subtotalOf,
   tableGroups,
 } from './table-sheet';
@@ -110,6 +111,23 @@ describe('ordersAlone', () => {
     const alone = state();
     alone.session.groupOrdering = false;
     expect(ordersAlone(alone)).toBe(true);
+  });
+});
+
+describe('staffTakesOrders', () => {
+  it('is true only at a table whose session opened in staff-entry mode (P4-T13)', () => {
+    expect(staffTakesOrders(null)).toBe(false);
+    for (const mode of ['diner_with_approval', 'diner_direct', 'browse_only'] as const) {
+      const table = state();
+      table.session.orderingMode = mode;
+      expect(staffTakesOrders(table), mode).toBe(false);
+    }
+    const entry = state();
+    entry.session.orderingMode = 'staff_entry';
+    expect(staffTakesOrders(entry)).toBe(true);
+    // Each phone on its own and staff-entry together: still the waiter's order.
+    entry.session.groupOrdering = false;
+    expect(staffTakesOrders(entry)).toBe(true);
   });
 });
 
