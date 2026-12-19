@@ -16,7 +16,9 @@ import { expect, test } from './fixtures';
  * (phone-console) and Arabic (phone-console-ar). A new owner makes a group, is stopped by its
  * rules, confirms the allergens one option adds, gives a dish ingredients and the group, then
  * deletes the group. In the seeded restaurant, changing the ingredients or the options of a dish
- * whose allergens are confirmed warns that they will need confirming again (nothing is saved).
+ * whose allergens are confirmed warns that they will need confirming again, and switching off
+ * the last option of a required group names the dishes diners could no longer order (P4-T09.c;
+ * nothing is saved).
  */
 
 const pick = (names: { en: string; ar: string }) => names[localeOf()];
@@ -337,5 +339,62 @@ test.describe('options and ingredients @smoke', () => {
       .getByRole('button', { name: text('unsaved.discard') })
       .click();
     await expect(drawer).toBeHidden();
+  });
+
+  test('switching off the last option of a required group warns which dishes diners lose (P4-T09.c)', async ({
+    page,
+    expectAccessible,
+    allowFailedRequests,
+  }) => {
+    test.setTimeout(120_000);
+    allowFailedRequests(429);
+    await page.goto('/sign-in');
+    await field(page, text('auth.common.email')).fill('owner@beit-tayta.test');
+    await field(page, text('auth.common.password')).fill('DemoOwner!2026');
+    await submitPastRateLimit(page, text('auth.signIn.submit'));
+    await expect(page).toHaveURL(/\/r\/[0-9a-f-]{36}\/menu$/);
+
+    // The seeded Side group: diners must choose exactly one, Fries or Salad, on three grills.
+    const side = pick({ en: 'Side', ar: 'الطبق الجانبي' });
+    await page
+      .locator('section#options')
+      .getByRole('button', { name: format('menu.options.edit', { name: side }) })
+      .click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByRole('heading', { name: text('menu.group.editTitle') })).toBeVisible();
+    const available = (number: number) =>
+      row(sheet, 'menu.group.option', number).getByRole('switch', {
+        name: text('menu.group.isAvailable'),
+      });
+    const warning = sheet.getByTestId('no-choice-left');
+
+    // One option off still leaves one to choose.
+    await available(1).click();
+    await expect(available(1)).not.toBeChecked();
+    await expect(warning).toBeHidden();
+    // The last one off: the warning names the dishes, before anything is saved.
+    await available(2).click();
+    await expect(warning).toBeVisible();
+    await expect(warning).toContainText(text('menu.group.noChoiceLeft'));
+    for (const dish of [
+      { en: 'Shish taouk plate', ar: 'صحن شيش طاووق' },
+      { en: 'Kafta plate', ar: 'صحن كفتة' },
+      { en: 'Mixed grill', ar: 'مشاوي مشكّلة' },
+    ]) {
+      await expect(warning).toContainText(pick(dish));
+    }
+    await expectAccessible();
+    await expectNoHorizontalScroll(page);
+    // One back on, and the warning goes.
+    await available(1).click();
+    await expect(warning).toBeHidden();
+
+    // Nothing is saved here: the seed stays as it is for every other test.
+    await page.keyboard.press('Escape');
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: text('unsaved.discard') })
+      .click();
+    await expect(sheet).toBeHidden();
   });
 });
