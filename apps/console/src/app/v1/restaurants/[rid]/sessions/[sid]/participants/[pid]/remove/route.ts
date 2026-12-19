@@ -9,9 +9,10 @@ export async function POST(
 ) {
   const { rid, sid, pid } = await params;
   return relayDeviceCall(request, {
-    kind: 'remove-person',
+    kind: 'person',
     restaurantId: rid,
     sessionId: sid,
     participantId: pid,
+    action: 'remove',
   });
 }

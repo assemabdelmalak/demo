@@ -76,7 +76,7 @@ describe('deviceRoutePath', () => {
     }
   });
 
-  it('builds the paths to close a table and remove a person (P4-T12)', () => {
+  it('builds the paths to close a table and remove or let in a person (P4-T12, ADR-059)', () => {
     const base = `/v1/restaurants/${RESTAURANT}`;
     expect(
       deviceRoutePath({
@@ -86,21 +86,25 @@ describe('deviceRoutePath', () => {
         action: 'close',
       }),
     ).toBe(`${base}/sessions/${DEVICE}/close`);
-    expect(
-      deviceRoutePath({
-        kind: 'remove-person',
-        restaurantId: RESTAURANT,
-        sessionId: DEVICE,
-        participantId: DEVICE.toUpperCase(),
-      }),
-    ).toBe(`${base}/sessions/${DEVICE}/participants/${DEVICE}/remove`);
+    for (const action of ['remove', 'approve'] as const) {
+      expect(
+        deviceRoutePath({
+          kind: 'person',
+          restaurantId: RESTAURANT,
+          sessionId: DEVICE,
+          participantId: DEVICE.toUpperCase(),
+          action,
+        }),
+      ).toBe(`${base}/sessions/${DEVICE}/participants/${DEVICE}/${action}`);
+    }
     for (const id of ['..', `${DEVICE}/..`, '%2e%2e', '']) {
       expect(
         deviceRoutePath({
-          kind: 'remove-person',
+          kind: 'person',
           restaurantId: RESTAURANT,
           sessionId: DEVICE,
           participantId: id,
+          action: 'approve',
         }),
       ).toBeNull();
     }

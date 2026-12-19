@@ -1656,7 +1656,8 @@
       "notReady": "The kitchen has not marked this dish ready yet.",
       "callClosed": "Someone already marked this call done.",
       "hasItems": "This person has dishes on the order. Move them to someone else first.",
-      "roundsPending": "An order is waiting for a decision. Accept or decline it first."
+      "roundsPending": "An order is waiting for a decision. Accept or decline it first.",
+      "notWaiting": "They are no longer waiting: the table answered first."
     },
     "detail": {
       "back": "Back to the floor",
@@ -1686,6 +1687,7 @@
         "subtotal": "Subtotal before service and tax",
         "addDish": "Add a dish for {name}",
         "remove": "Remove {name}",
+        "letIn": "Let {name} in",
         "turnAway": "Turn {name} away"
       },
       "line": {
@@ -1801,6 +1803,9 @@
         "confirm": "Remove",
         "cancel": "Cancel",
         "done": "{name} removed"
+      },
+      "letIn": {
+        "done": "{name} is now at the table"
       }
     },
     "ready": {

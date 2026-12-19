@@ -16,13 +16,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   StatusChip,
+  useToast,
 } from '@radd/ui';
 
 import { AddDishDialog } from './add-dish-dialog';
 import { type LineAction, LineDialog } from './line-dialogs';
 import { CloseDialog, GuestDialog, RemoveDialog, TransferDialog } from './table-dialogs';
-import { useRefreshStaffMenu, useRefreshTable, useTableDetail } from './use-table-api';
+import { useLetIn, useRefreshStaffMenu, useRefreshTable, useTableDetail } from './use-table-api';
 
+import { useFloorFailure } from '@/components/floor/use-floor-failure';
 import { lineDetails, localized, minutesSince, removedNames } from '@/lib/floor';
 import {
   concernsSession,
@@ -76,7 +78,25 @@ export function TableDetailScreen({
   const [transferOpen, setTransferOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
   const [removing, setRemoving] = useState<DetailPerson | null>(null);
+  const [lettingIn, setLettingIn] = useState<string | null>(null);
+  const letInCall = useLetIn(restaurantId, sid, pinSession);
+  const failed = useFloorFailure(refresh);
+  const { toast } = useToast();
   const pending = useRef<number | undefined>(undefined);
+
+  // Someone waiting at a locked table (ADR-059): staff let them in as the host can, in one tap.
+  const letIn = async (person: DetailPerson) => {
+    if (lettingIn) return;
+    setLettingIn(person.id);
+    const result = await letInCall(person.id);
+    setLettingIn(null);
+    if (result.ok) {
+      toast({ title: t('letIn.done', { name: person.displayName }), tone: 'success' });
+      await refresh();
+      return;
+    }
+    failed(result.failure);
+  };
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -185,6 +205,11 @@ export function TableDetailScreen({
               onRemove={() => {
                 setRemoving(column.person);
               }}
+              canLetIn={liveSession && column.person.status === 'pending_approval'}
+              letInBusy={lettingIn === column.person.id}
+              onLetIn={() => {
+                void letIn(column.person);
+              }}
               onAdd={() => {
                 setAddFor(column.person);
               }}
@@ -269,8 +294,11 @@ function PersonCard({
   canAdd,
   canChange,
   canRemove,
+  canLetIn,
+  letInBusy,
   onAdd,
   onRemove,
+  onLetIn,
   onLineAction,
 }: {
   column: ReturnType<typeof personColumns>[number];
@@ -280,8 +308,12 @@ function PersonCard({
   canChange: boolean;
   /** Nothing sent is theirs or shared with them: staff may take them off (P4-T12). */
   canRemove: boolean;
+  /** Waiting to be let in at a locked table: staff may let them in (ADR-059). */
+  canLetIn: boolean;
+  letInBusy: boolean;
   onAdd: () => void;
   onRemove: () => void;
+  onLetIn: () => void;
   onLineAction: (line: DetailLine, action: LineAction) => void;
 }) {
   const t = useTranslations('floor.detail.column');
@@ -349,6 +381,11 @@ function PersonCard({
       {canAdd ? (
         <Button type="button" variant="secondary" onClick={onAdd}>
           {t('addDish', { name: person.displayName })}
+        </Button>
+      ) : null}
+      {canLetIn ? (
+        <Button type="button" data-testid="let-in-person" disabled={letInBusy} onClick={onLetIn}>
+          {t('letIn', { name: person.displayName })}
         </Button>
       ) : null}
       {canRemove ? (

@@ -127,6 +127,18 @@ export function useRemovePerson(rid: string, sid: string, pinSession: boolean) {
   );
 }
 
+/** Staff let in someone waiting at a locked table (GO §3.1, ADR-059), as the host can. */
+export function useLetIn(rid: string, sid: string, pinSession: boolean) {
+  const client = useFloorClient(pinSession);
+  return useIdempotentMutation((pid: string, key): Promise<Result<GuestResult>> =>
+    runApi(() =>
+      client().POST('/v1/restaurants/{rid}/sessions/{sid}/participants/{pid}/approve', {
+        params: { path: { rid, sid, pid }, header: { 'idempotency-key': key } },
+      }),
+    ),
+  );
+}
+
 /** Staff close the table (P4-T12, GO §3.1): every phone shows the thank-you screen. */
 export function useCloseTable(rid: string, sid: string, pinSession: boolean) {
   const client = useFloorClient(pinSession);
