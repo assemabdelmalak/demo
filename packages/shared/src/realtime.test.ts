@@ -25,6 +25,7 @@ const ID = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
 describe('realtime rooms', () => {
   it('maps every room kind to its namespaces, and staff rooms never to the diner one', () => {
     expect(namespacesForRoom(realtimeRooms.session(ID))).toEqual(['/diner', '/staff']);
+    expect(namespacesForRoom(realtimeRooms.participant(ID))).toEqual(['/diner']);
     expect(namespacesForRoom(realtimeRooms.restaurantPublic(ID))).toEqual(['/diner']);
     expect(namespacesForRoom(realtimeRooms.restaurantStaff(ID))).toEqual(['/staff']);
     expect(namespacesForRoom(realtimeRooms.restaurantKitchen(ID))).toEqual(['/staff']);
@@ -34,6 +35,7 @@ describe('realtime rooms', () => {
   it('knows no other room', () => {
     for (const room of [
       'session:not-a-uuid',
+      'participant:not-a-uuid',
       `restaurant:${ID}:admin`,
       `restaurant:${ID}`,
       `session:${ID}:extra`,

@@ -84,6 +84,11 @@ export type RealtimeRefusal = (typeof REALTIME_REFUSALS)[number];
 /** Room names, built only here so producers and the gateway agree on them. */
 export const realtimeRooms = {
   session: (sessionId: string) => `session:${sessionId}`,
+  /**
+   * One person's phones (P4-T08.c, ADR-067): at a table where each phone orders on its own, their
+   * lines and rounds go here instead of to the session's room.
+   */
+  participant: (participantId: string) => `participant:${participantId}`,
   restaurantPublic: (restaurantId: string) => `restaurant:${restaurantId}:public`,
   restaurantStaff: (restaurantId: string) => `restaurant:${restaurantId}:staff`,
   restaurantKitchen: (restaurantId: string) => `restaurant:${restaurantId}:kitchen`,
@@ -99,6 +104,7 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
  */
 const ROOM_NAMESPACES: readonly { pattern: RegExp; namespaces: readonly RealtimeNamespace[] }[] = [
   { pattern: new RegExp(`^session:${UUID}$`), namespaces: ['/diner', '/staff'] },
+  { pattern: new RegExp(`^participant:${UUID}$`), namespaces: ['/diner'] },
   { pattern: new RegExp(`^restaurant:${UUID}:public$`), namespaces: ['/diner'] },
   { pattern: new RegExp(`^restaurant:${UUID}:(staff|kitchen)$`), namespaces: ['/staff'] },
   { pattern: new RegExp(`^org:${UUID}:imports$`), namespaces: ['/staff'] },

@@ -43,7 +43,7 @@ import {
 
 import { AuditService } from '../audit/audit.service';
 import { type ParticipantClaims } from './participant-token';
-import { SessionsService } from './sessions.service';
+import { requireGroupOrdering, SessionsService } from './sessions.service';
 
 /** A body of `POST …/items`, as the DTO parsed it. */
 export interface AddItemInput {
@@ -181,7 +181,9 @@ export class SessionItemsService {
       const row = await this.ownDraft(tx, session, me.id, itemId);
       await removeDraftLine(tx, row.id);
       const bumped = await bumpTableSession(tx, session.id);
-      await this.sessions.publish(tx, bumped, [{ kind: 'item_removed', itemId: row.id }]);
+      await this.sessions.publish(tx, bumped, [
+        { kind: 'item_removed', itemId: row.id, participantId: row.participantId },
+      ]);
       await this.record(session, me.id, 'session_item.remove', row.id, {
         before: auditedLine(row),
       });
@@ -201,6 +203,8 @@ export class SessionItemsService {
   ): Promise<SessionItemResult> {
     return this.sessions.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
       requireOpen(session);
+      // Each phone on its own: a line handed to someone would show up in their private order.
+      requireGroupOrdering(session);
       const row = await this.ownDraft(tx, session, me.id, itemId);
       if (toParticipantId === me.id) return this.result(tx, session, row);
       const target = await findSessionParticipant(tx, session.id, toParticipantId);
@@ -242,6 +246,7 @@ export class SessionItemsService {
   ): Promise<SessionItemResult> {
     return this.sessions.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
       requireOpen(session);
+      requireGroupOrdering(session);
       const row = await this.ownDraft(tx, session, me.id, itemId);
       const normalized = normalizeShares(row.participantId, shares);
       if (!normalized.ok) throw new DomainError(normalized.code);

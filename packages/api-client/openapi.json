@@ -16230,6 +16230,9 @@
                   "diner_direct"
                 ]
               },
+              "groupOrdering": {
+                "type": "boolean"
+              },
               "openedAt": {
                 "type": "string",
                 "format": "date-time",
@@ -16243,6 +16246,7 @@
               "isLocked",
               "hostParticipantId",
               "orderingMode",
+              "groupOrdering",
               "openedAt"
             ]
           },
@@ -16387,6 +16391,9 @@
                   "diner_direct"
                 ]
               },
+              "groupOrdering": {
+                "type": "boolean"
+              },
               "openedAt": {
                 "type": "string",
                 "format": "date-time",
@@ -16400,6 +16407,7 @@
               "isLocked",
               "hostParticipantId",
               "orderingMode",
+              "groupOrdering",
               "openedAt"
             ]
           },
@@ -16540,6 +16548,9 @@
                   "diner_direct"
                 ]
               },
+              "groupOrdering": {
+                "type": "boolean"
+              },
               "openedAt": {
                 "type": "string",
                 "format": "date-time",
@@ -16573,6 +16584,7 @@
               "isLocked",
               "hostParticipantId",
               "orderingMode",
+              "groupOrdering",
               "openedAt",
               "splitMode",
               "lbpRateSnapshot"
@@ -16981,6 +16993,18 @@
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                 },
+                "submittedByParticipantId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "decidedAt": {
                   "anyOf": [
                     {
@@ -17005,6 +17029,7 @@
                 "number",
                 "status",
                 "submittedAt",
+                "submittedByParticipantId",
                 "decidedAt",
                 "rejectionReason"
               ]
@@ -17179,6 +17204,9 @@
                   "diner_direct"
                 ]
               },
+              "groupOrdering": {
+                "type": "boolean"
+              },
               "openedAt": {
                 "type": "string",
                 "format": "date-time",
@@ -17192,6 +17220,7 @@
               "isLocked",
               "hostParticipantId",
               "orderingMode",
+              "groupOrdering",
               "openedAt"
             ]
           },
@@ -17316,6 +17345,9 @@
               "diner_direct"
             ]
           },
+          "groupOrdering": {
+            "type": "boolean"
+          },
           "openedAt": {
             "type": "string",
             "format": "date-time",
@@ -17329,6 +17361,7 @@
           "isLocked",
           "hostParticipantId",
           "orderingMode",
+          "groupOrdering",
           "openedAt"
         ]
       },
@@ -17444,6 +17477,9 @@
                   "diner_direct"
                 ]
               },
+              "groupOrdering": {
+                "type": "boolean"
+              },
               "openedAt": {
                 "type": "string",
                 "format": "date-time",
@@ -17457,6 +17493,7 @@
               "isLocked",
               "hostParticipantId",
               "orderingMode",
+              "groupOrdering",
               "openedAt"
             ]
           },
@@ -17849,6 +17886,9 @@
                   "diner_direct"
                 ]
               },
+              "groupOrdering": {
+                "type": "boolean"
+              },
               "openedAt": {
                 "type": "string",
                 "format": "date-time",
@@ -17862,6 +17902,7 @@
               "isLocked",
               "hostParticipantId",
               "orderingMode",
+              "groupOrdering",
               "openedAt"
             ]
           },
@@ -17992,6 +18033,9 @@
                   "diner_direct"
                 ]
               },
+              "groupOrdering": {
+                "type": "boolean"
+              },
               "openedAt": {
                 "type": "string",
                 "format": "date-time",
@@ -18005,6 +18049,7 @@
               "isLocked",
               "hostParticipantId",
               "orderingMode",
+              "groupOrdering",
               "openedAt"
             ]
           },
@@ -18035,6 +18080,18 @@
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
               },
+              "submittedByParticipantId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "decidedAt": {
                 "anyOf": [
                   {
@@ -18059,6 +18116,7 @@
               "number",
               "status",
               "submittedAt",
+              "submittedByParticipantId",
               "decidedAt",
               "rejectionReason"
             ]
@@ -19539,7 +19597,8 @@
               "MOVE_TARGET_INVALID",
               "SHARE_OWNER_REQUIRED",
               "SHARE_TARGET_INVALID",
-              "NOTHING_TO_SEND"
+              "NOTHING_TO_SEND",
+              "GROUP_ORDERING_OFF"
             ]
           },
           "detail": {

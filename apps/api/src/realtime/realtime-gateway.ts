@@ -292,6 +292,8 @@ export class RealtimeGateway implements OnApplicationBootstrap, BeforeApplicatio
   private onParticipant(socket: Socket, data: Extract<DinerSocketData, { kind: 'participant' }>) {
     const { claims } = data;
     void socket.join(realtimeRooms.session(claims.sid));
+    // Their own lines and rounds at a table where each phone orders on its own (ADR-067).
+    void socket.join(realtimeRooms.participant(claims.pid));
     const ping = () => {
       const now = Date.now();
       if (now - data.lastPresenceAt < PRESENCE_MIN_WRITE_GAP_MS) return;

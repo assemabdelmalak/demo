@@ -136,6 +136,13 @@ export const ERROR_CATALOGUE = {
   // Rounds (P4-T08.a, ADR-063). `PRICE_CHANGED` and `ITEM_UNAVAILABLE` above serve too.
   /** A send with no drafts in it: nothing of this person's, or nobody ready. */
   NOTHING_TO_SEND: { status: 409, title: 'There is nothing to send' },
+
+  // Each phone on its own (P4-T08.c, ADR-067)
+  /**
+   * A group action (a host's lock or yes, "I'm ready", sharing a line, sending everyone's) at a
+   * table where each phone orders on its own.
+   */
+  GROUP_ORDERING_OFF: { status: 409, title: 'Each person orders on their own at this table' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

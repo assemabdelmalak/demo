@@ -38,7 +38,7 @@ import { AuditService } from '../audit/audit.service';
 import { type ParticipantClaims } from './participant-token';
 import { RoundSendLimit } from './round-limit';
 import { SessionItemsService } from './session-items.service';
-import { type PendingEvent, SessionsService } from './sessions.service';
+import { type PendingEvent, requireGroupOrdering, SessionsService } from './sessions.service';
 
 export interface SendRoundInput {
   mode: RoundSendMode;
@@ -99,6 +99,8 @@ export class RoundsService {
         const context = await this.items.lineContext(tx, session);
         const status = sentStatus(context.orderingMode);
         if (status === null) throw new DomainError('ORDERING_DISABLED');
+        // Each phone on its own (P4-T08.c, ADR-067): a person sends their own lines only.
+        if (input.mode === 'all_ready') requireGroupOrdering(session);
         if (input.mode === 'all_ready' && session.hostParticipantId !== me.id) {
           throw new DomainError('HOST_ONLY');
         }

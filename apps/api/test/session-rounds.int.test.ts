@@ -21,6 +21,7 @@ import {
   type SendRoundResult,
   type SessionItemResult,
   type SessionState,
+  realtimeRooms,
   uuidv7,
 } from '@radd/shared';
 
@@ -78,9 +79,14 @@ describe.skipIf(!runtime.ready)('sending rounds (P4-T08.a, ADR-063)', () => {
 
   /**
    * A published menu with a salad that needs a dressing and a plain hummus; one table in the
-   * given ordering mode, Rami (host), Lina and Nour at it.
+   * given ordering mode, Rami (host), Lina and Nour at it. With `groupOrdering` off, each phone
+   * orders on its own and nobody is host (P4-T08.c).
    */
-  async function table(label: string, orderingMode: OrderingMode = 'diner_with_approval') {
+  async function table(
+    label: string,
+    orderingMode: OrderingMode = 'diner_with_approval',
+    groupOrdering = true,
+  ) {
     const client = await owner(label);
     const res = await client.post(
       '/v1/restaurants',
@@ -89,7 +95,11 @@ describe.skipIf(!runtime.ready)('sending rounds (P4-T08.a, ADR-063)', () => {
     );
     expect(res.statusCode, res.body).toBe(201);
     const rid = res.json<{ id: string }>().id;
-    const on = await client.patch(base(rid), { orderingMode, groupOrderingEnabled: true }, key());
+    const on = await client.patch(
+      base(rid),
+      { orderingMode, groupOrderingEnabled: groupOrdering },
+      key(),
+    );
     expect(on.statusCode, on.body).toBe(200);
 
     const made = async <T>(url: string, body: Record<string, unknown>) => {
@@ -647,5 +657,164 @@ describe.skipIf(!runtime.ready)('sending rounds (P4-T08.a, ADR-063)', () => {
     expect(results.map((res) => res.json<SendRoundResult>().round.number).sort()).toEqual([
       1, 2, 3,
     ]);
+  });
+
+  describe('each phone on its own: group ordering off (P4-T08.c, ADR-067)', () => {
+    const sessionUrl = (t: Table) => `/v1/public/sessions/${t.sessionId}`;
+
+    it('opens a table with no host and no lock, and keeps that for the whole session', async () => {
+      const t = await table('solo-open', 'diner_with_approval', false);
+      const read = await state(t, t.rami);
+      expect(read.session).toMatchObject({
+        groupOrdering: false,
+        hostParticipantId: null,
+        isLocked: false,
+      });
+      const roles = await query<{ role: string }>(
+        'select role from session_participants where session_id = $1',
+        [t.sessionId],
+      );
+      expect(roles.map((row) => row.role)).toEqual(['guest', 'guest', 'guest']);
+
+      // Turning group ordering on changes the next session, not this one (as the mode does).
+      const on = await t.client.patch(base(t.rid), { groupOrderingEnabled: true }, key());
+      expect(on.statusCode, on.body).toBe(200);
+      expect((await state(t, t.lina)).session.groupOrdering).toBe(false);
+    });
+
+    it('shows each phone only its own person, lines and rounds, and tells only that phone', async () => {
+      const t = await table('solo-private', 'diner_with_approval', false);
+      const ramis = await add(t, t.rami, 'fattoush', 2);
+      const linas = await add(t, t.lina, 'hummus');
+
+      const rami = await state(t, t.rami);
+      expect(rami.participants.map((person) => person.id)).toEqual([t.rami.participantId]);
+      expect(rami.items.map((item) => item.id)).toEqual([ramis.id]);
+      const lina = await state(t, t.lina);
+      expect(lina.participants.map((person) => person.id)).toEqual([t.lina.participantId]);
+      expect(lina.items.map((item) => item.id)).toEqual([linas.id]);
+      const nour = await state(t, t.nour);
+      expect(nour.items).toEqual([]);
+      // Everyone reads the same version: the other phones re-read on the gap and learn nothing.
+      expect(new Set([rami.session.version, lina.session.version, nour.session.version]).size).toBe(
+        1,
+      );
+
+      // Nothing of one person's ever goes to the session's room: their own room and staff only.
+      const all = await events(t.sessionId);
+      const personal = all.filter((e) => e.type !== 'session.opened');
+      expect(personal.length).toBeGreaterThan(0);
+      for (const event of personal) {
+        expect(event.room, event.type).not.toContain(realtimeRooms.session(t.sessionId));
+      }
+      const roomsOf = (itemId: string) =>
+        all.find(
+          (e) =>
+            e.type === 'item.upserted' &&
+            (e.payload.item as { id: string } | undefined)?.id === itemId,
+        )?.room;
+      expect(roomsOf(ramis.id)).toEqual([
+        realtimeRooms.participant(t.rami.participantId ?? ''),
+        realtimeRooms.restaurantStaff(t.rid),
+      ]);
+      expect(roomsOf(linas.id)).toEqual([
+        realtimeRooms.participant(t.lina.participantId ?? ''),
+        realtimeRooms.restaurantStaff(t.rid),
+      ]);
+
+      // Taking a line off tells only its owner, too.
+      const removed = await call(t.lina, 'DELETE', `${sessionUrl(t)}/items/${linas.id}`);
+      expect(removed.statusCode, removed.body).toBe(200);
+      const gone = (await events(t.sessionId)).find((e) => e.type === 'item.removed');
+      expect(gone?.room).toEqual([
+        realtimeRooms.participant(t.lina.participantId ?? ''),
+        realtimeRooms.restaurantStaff(t.rid),
+      ]);
+
+      // Someone else's line cannot be read, changed or taken off by guessing its ID.
+      const touch = await call(t.lina, 'DELETE', `${sessionUrl(t)}/items/${ramis.id}`);
+      expect(touch.statusCode, touch.body).toBe(403);
+    });
+
+    it('gives staff two separate orders for the table, each with its sender', async () => {
+      const t = await table('solo-send', 'diner_with_approval', false);
+      const ramis = await add(t, t.rami, 'fattoush');
+      const linas = await add(t, t.lina, 'hummus', 2);
+
+      const first = await send(t, t.rami, { mode: 'mine' });
+      expect(first.statusCode, first.body).toBe(201);
+      const second = await send(t, t.lina, { mode: 'mine' });
+      expect(second.statusCode, second.body).toBe(201);
+      const a = first.json<SendRoundResult>();
+      const b = second.json<SendRoundResult>();
+      expect(a.round).toMatchObject({ number: 1, submittedByParticipantId: t.rami.participantId });
+      expect(b.round).toMatchObject({ number: 2, submittedByParticipantId: t.lina.participantId });
+      expect(a.items.map((item) => item.id)).toEqual([ramis.id]);
+      expect(b.items.map((item) => item.id)).toEqual([linas.id]);
+
+      // Staff hear both rounds of the same session (so the same table); each phone hears its own.
+      const submitted = (await events(t.sessionId)).filter((e) => e.type === 'round.submitted');
+      expect(submitted).toHaveLength(2);
+      expect(submitted.map((e) => e.room)).toEqual([
+        [
+          realtimeRooms.participant(t.rami.participantId ?? ''),
+          realtimeRooms.restaurantStaff(t.rid),
+        ],
+        [
+          realtimeRooms.participant(t.lina.participantId ?? ''),
+          realtimeRooms.restaurantStaff(t.rid),
+        ],
+      ]);
+      const tables = await query<{ table_id: string }>(
+        'select s.table_id from order_rounds r join table_sessions s on s.id = r.session_id where r.session_id = $1',
+        [t.sessionId],
+      );
+      expect(new Set(tables.map((row) => row.table_id)).size).toBe(1);
+
+      // Each phone's state holds its own round only.
+      expect((await state(t, t.rami)).rounds.map((round) => round.id)).toEqual([a.round.id]);
+      expect((await state(t, t.lina)).rounds.map((round) => round.id)).toEqual([b.round.id]);
+      expect((await state(t, t.nour)).rounds).toEqual([]);
+    });
+
+    it('refuses every group action with `409 GROUP_ORDERING_OFF`', async () => {
+      const t = await table('solo-refuse', 'diner_with_approval', false);
+      const line = await add(t, t.rami, 'hummus');
+      const refusals = [
+        await call(t.rami, 'PUT', `${sessionUrl(t)}/items/${line.id}/shares`, {
+          shares: [
+            { participantId: t.rami.participantId, weight: 1 },
+            { participantId: t.lina.participantId, weight: 1 },
+          ],
+        }),
+        await call(t.rami, 'POST', `${sessionUrl(t)}/items/${line.id}/move`, {
+          toParticipantId: t.lina.participantId,
+        }),
+        await call(t.rami, 'PATCH', `${sessionUrl(t)}/participants/me`, { isReady: true }),
+        await call(t.rami, 'POST', `${sessionUrl(t)}/lock`),
+        await send(t, t.rami, { mode: 'all_ready' }),
+      ];
+      for (const res of refusals) {
+        expect(res.statusCode, res.body).toBe(409);
+        expect(res.json<{ code: string }>().code).toBe('GROUP_ORDERING_OFF');
+      }
+      // Nothing changed: the line is still Rami's alone, a draft, and nobody is ready.
+      expect(await lineStatus(line.id)).toEqual({ status: 'draft', round_id: null });
+      const owners = await query<{ participant_id: string }>(
+        'select participant_id from session_items where id = $1',
+        [line.id],
+      );
+      expect(owners[0]?.participant_id).toBe(t.rami.participantId);
+      const shares = await query('select 1 from session_item_shares where session_item_id = $1', [
+        line.id,
+      ]);
+      expect(shares).toHaveLength(0);
+      // Other changes of one's own still work: a new name, and saying "not ready".
+      const renamed = await call(t.rami, 'PATCH', `${sessionUrl(t)}/participants/me`, {
+        displayName: 'Rami K',
+        isReady: false,
+      });
+      expect(renamed.statusCode, renamed.body).toBe(200);
+    });
   });
 });

@@ -282,11 +282,17 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
     it('joins its own session room and hears the table, within a second', async () => {
       const r = await liveRestaurant('chan-hear');
       const rami = await phone();
-      const sid = (await join(rami, r.t5.qrToken)).session.id;
+      const mine = await join(rami, r.t5.qrToken);
+      const sid = mine.session.id;
       const socket = participantSocket(rami);
       expect(await connect(socket)).toEqual({ connected: true });
+      // Its own person's room too: where its lines go at a table of phones on their own (ADR-067).
       expect(rooms('/diner', socket)).toEqual(
-        [realtimeRooms.restaurantPublic(r.rid), realtimeRooms.session(sid)].sort(),
+        [
+          realtimeRooms.restaurantPublic(r.rid),
+          realtimeRooms.session(sid),
+          realtimeRooms.participant(mine.participant.id),
+        ].sort(),
       );
       const heard = received(socket);
 

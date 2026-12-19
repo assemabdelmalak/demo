@@ -81,7 +81,8 @@ export type PendingEvent =
   | { kind: 'participant'; type: 'joined' | 'updated' | 'join_requested'; row: ParticipantRow }
   | { kind: 'left'; row: ParticipantRow; reason: ParticipantExitReason }
   | { kind: 'item'; item: SessionItemView }
-  | { kind: 'item_removed'; itemId: string }
+  /** `participantId` is the line's owner: at a table of phones on their own, only they hear it. */
+  | { kind: 'item_removed'; itemId: string; participantId: string }
   /** A round was sent (P4-T08.a): to the table and staff, and the kitchen when it is accepted. */
   | { kind: 'round'; round: SessionRoundView; items: SessionItemView[]; kitchen: boolean };
 
@@ -90,6 +91,14 @@ export interface SessionScope {
   tx: DbTransaction;
   session: SessionRow;
   me: ParticipantRow;
+}
+
+/**
+ * `409 GROUP_ORDERING_OFF` at a table where each phone orders on its own (P4-T08.c, ADR-067): no
+ * host, lock, yes, "I'm ready", sharing, moving a line or sending everyone's there.
+ */
+export function requireGroupOrdering(session: Pick<SessionRow, 'groupOrdering'>): void {
+  if (!session.groupOrdering) throw new DomainError('GROUP_ORDERING_OFF');
 }
 
 function isActive(row: ParticipantRow): boolean {
@@ -192,6 +201,7 @@ export class SessionsService {
           restaurantId: table.restaurantId,
           tableId: table.tableId,
           orderingMode: settings.orderingMode,
+          groupOrdering: settings.groupOrderingEnabled,
           isLocked: settings.lockNewJoinersDefault,
         });
         session = opened.session;
@@ -233,7 +243,8 @@ export class SessionsService {
       // table, unless nobody is there to ask.
       const mustAsk = anyoneActive && (session.isLocked || mine?.status === 'removed');
       const status = mustAsk ? 'pending_approval' : 'active';
-      const becomesHost = status === 'active' && !host;
+      // Each phone on its own (ADR-067): nobody leads the table, so nobody becomes its host.
+      const becomesHost = session.groupOrdering && status === 'active' && !host;
       const colorsInUse = others.map((row) => row.color);
       const color =
         mine && !colorsInUse.includes(mine.color) ? mine.color : pickParticipantColor(colorsInUse);
@@ -349,10 +360,17 @@ export class SessionsService {
       async ({ tx, session, me }) => ({
         session,
         me,
-        participants: (await listSessionParticipants(tx, session.id)).filter(
-          (row) => row.status !== 'removed',
+        // Each phone on its own (ADR-067): the phone sees only its own person, lines and rounds.
+        participants: session.groupOrdering
+          ? (await listSessionParticipants(tx, session.id)).filter(
+              (row) => row.status !== 'removed',
+            )
+          : [me],
+        rest: await readSessionStateRest(
+          tx,
+          session.id,
+          session.groupOrdering ? {} : { onlyParticipantId: me.id },
         ),
-        rest: await readSessionStateRest(tx, session.id),
       }),
     );
     // Presence lives in Valkey, outside the transaction: a hint, read after it.
@@ -375,6 +393,8 @@ export class SessionsService {
     changes: Pick<ParticipantChanges, 'displayName' | 'emoji' | 'isReady' | 'locale'>,
   ): Promise<MyParticipant> {
     return this.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
+      // Nobody sends for anyone else at a table of phones on their own, so "ready" means nothing.
+      if (changes.isReady === true) requireGroupOrdering(session);
       const changed = Object.fromEntries(
         Object.entries(changes).filter(([key, value]) => me[key as keyof typeof changes] !== value),
       ) as typeof changes;
@@ -422,6 +442,7 @@ export class SessionsService {
   /** `POST …/lock` and `…/unlock`: whether newcomers need the host's yes. */
   async setLocked(claims: ParticipantClaims, isLocked: boolean): Promise<SessionView> {
     return this.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
+      requireGroupOrdering(session);
       this.requireHost(session, me);
       if (session.isLocked === isLocked) return toSessionView(session);
       const bumped = await bumpTableSession(tx, session.id, { isLocked });
@@ -446,6 +467,7 @@ export class SessionsService {
     decision: 'approve' | 'deny',
   ): Promise<SessionParticipantResult> {
     return this.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
+      requireGroupOrdering(session);
       this.requireHost(session, me);
       const target = await findSessionParticipant(tx, session.id, participantId);
       if (!target)
@@ -523,6 +545,13 @@ export class SessionsService {
     };
     const sessionRoom = realtimeRooms.session(session.id);
     const staffRoom = realtimeRooms.restaurantStaff(session.restaurantId);
+    // At a table where each phone orders on its own (ADR-067), what concerns one person (their
+    // joining, their lines, their rounds) goes to that person's phones and staff only. The other
+    // phones see the version skip and re-read their own state, which holds nothing of it.
+    const tableRoom = (participantId: string | null): string =>
+      session.groupOrdering || participantId === null
+        ? sessionRoom
+        : realtimeRooms.participant(participantId);
     const aggregate = { type: 'table_session', id: session.id };
     for (const event of events) {
       let input: OutboxEventInput;
@@ -552,7 +581,7 @@ export class SessionsService {
           input = {
             type: `participant.${event.type}`,
             aggregate,
-            rooms: [sessionRoom, staffRoom],
+            rooms: [tableRoom(event.row.id), staffRoom],
             payload: { ...base, participant: toParticipantView(event.row) },
           };
           break;
@@ -560,7 +589,7 @@ export class SessionsService {
           input = {
             type: 'participant.left',
             aggregate,
-            rooms: [sessionRoom, staffRoom],
+            rooms: [tableRoom(event.row.id), staffRoom],
             payload: { ...base, participant: toParticipantView(event.row), reason: event.reason },
           };
           break;
@@ -568,7 +597,7 @@ export class SessionsService {
           input = {
             type: 'item.upserted',
             aggregate,
-            rooms: [sessionRoom, staffRoom],
+            rooms: [tableRoom(event.item.participantId), staffRoom],
             payload: { ...base, item: event.item },
           };
           break;
@@ -576,7 +605,7 @@ export class SessionsService {
           input = {
             type: 'item.removed',
             aggregate,
-            rooms: [sessionRoom, staffRoom],
+            rooms: [tableRoom(event.participantId), staffRoom],
             payload: { ...base, itemId: event.itemId },
           };
           break;
@@ -584,9 +613,11 @@ export class SessionsService {
           input = {
             type: 'round.submitted',
             aggregate,
-            rooms: event.kitchen
-              ? [sessionRoom, staffRoom, realtimeRooms.restaurantKitchen(session.restaurantId)]
-              : [sessionRoom, staffRoom],
+            rooms: [
+              tableRoom(event.round.submittedByParticipantId),
+              staffRoom,
+              ...(event.kitchen ? [realtimeRooms.restaurantKitchen(session.restaurantId)] : []),
+            ],
             payload: { ...base, round: event.round, items: event.items },
           };
           break;
