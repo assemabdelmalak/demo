@@ -1653,7 +1653,9 @@
       "orderingOff": "Ordering is off for this restaurant.",
       "eachOnOwn": "Each person orders on their own at this table, so dishes are not shared.",
       "notReady": "The kitchen has not marked this dish ready yet.",
-      "callClosed": "Someone already marked this call done."
+      "callClosed": "Someone already marked this call done.",
+      "hasItems": "This person has dishes on the order. Move them to someone else first.",
+      "roundsPending": "An order is waiting for a decision. Accept or decline it first."
     },
     "detail": {
       "back": "Back to the floor",
@@ -1680,7 +1682,9 @@
         "none": "Nothing ordered yet.",
         "sharedWith": "Shared with {name}",
         "subtotal": "Subtotal before service and tax",
-        "addDish": "Add a dish for {name}"
+        "addDish": "Add a dish for {name}",
+        "remove": "Remove {name}",
+        "turnAway": "Turn {name} away"
       },
       "line": {
         "quantity": "{quantity}×",
@@ -1780,6 +1784,21 @@
         "submit": "Add {total}",
         "intro": "It goes to the kitchen at once.",
         "done": "{name} added for {person}."
+      },
+      "closeTable": "Close table",
+      "close": {
+        "title": "Close table {label}?",
+        "intro": "Everyone at the table sees a thank-you screen, and the next scan starts a new table. Calls not yet answered are cancelled. Dishes still in the kitchen leave the kitchen screen.",
+        "confirm": "Close table",
+        "cancel": "Cancel",
+        "done": "Table {label} closed"
+      },
+      "remove": {
+        "title": "Remove {name} from the table?",
+        "intro": "Their dishes not yet sent are taken off. They can scan to join again.",
+        "confirm": "Remove",
+        "cancel": "Cancel",
+        "done": "{name} removed"
       }
     },
     "ready": {

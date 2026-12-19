@@ -99,6 +99,8 @@ export const KITCHEN_EVENTS: ReadonlySet<string> = new Set([
   'item.removed',
   'session.transferred',
   'session.updated',
+  // A table closed (P4-T12): its tickets leave the board.
+  'session.closed',
 ]);
 
 export function readStation(storage: Pick<Storage, 'getItem'> | undefined): string | null {

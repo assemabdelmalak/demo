@@ -23,6 +23,9 @@ const OUT_OF_DATE = new Set([
   'ITEM_NOT_READY',
   // Waiter calls (P4-T11): another tablet marked it done.
   'CALL_CLOSED',
+  // The session's life (P4-T12): a dish was sent for the person, or an order came in meanwhile.
+  'PARTICIPANT_HAS_ITEMS',
+  'ROUNDS_PENDING',
 ]);
 const FLOOR_CODES: Readonly<Record<string, string>> = {
   ROUND_ALREADY_DECIDED: 'alreadyDecided',
@@ -46,6 +49,8 @@ const FLOOR_CODES: Readonly<Record<string, string>> = {
   GROUP_ORDERING_OFF: 'eachOnOwn',
   ITEM_NOT_READY: 'notReady',
   CALL_CLOSED: 'callClosed',
+  PARTICIPANT_HAS_ITEMS: 'hasItems',
+  ROUNDS_PENDING: 'roundsPending',
 };
 
 /**

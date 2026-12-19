@@ -53,8 +53,11 @@ export type DeviceRoute =
       kind: 'session';
       restaurantId: string;
       sessionId: string;
-      action?: 'guests' | 'items' | 'transfer';
+      // `close` is the session's life (P4-T12).
+      action?: 'guests' | 'items' | 'transfer' | 'close';
     }
+  // Staff remove a person from a table's detail (P4-T12).
+  | { kind: 'remove-person'; restaurantId: string; sessionId: string; participantId: string }
   | {
       kind: 'line-action';
       restaurantId: string;
@@ -101,6 +104,10 @@ export function deviceRoutePath(route: DeviceRoute): string | null {
       const session = `${restaurantPath(route.restaurantId)}/sessions/${route.sessionId.toLowerCase()}`;
       return route.action ? `${session}/${route.action}` : session;
     }
+    case 'remove-person':
+      return ID.test(route.restaurantId) && ID.test(route.sessionId) && ID.test(route.participantId)
+        ? `${restaurantPath(route.restaurantId)}/sessions/${route.sessionId.toLowerCase()}/participants/${route.participantId.toLowerCase()}/remove`
+        : null;
     case 'kitchen':
       return ID.test(route.restaurantId) ? `${restaurantPath(route.restaurantId)}/kitchen` : null;
     case 'bump':

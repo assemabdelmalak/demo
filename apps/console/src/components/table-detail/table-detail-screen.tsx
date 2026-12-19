@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
-import { type Currency, formatMoney } from '@radd/shared';
+import { type Currency, formatMoney, staffCanRemove } from '@radd/shared';
 import {
   Alert,
   Avatar,
@@ -20,7 +20,7 @@ import {
 
 import { AddDishDialog } from './add-dish-dialog';
 import { type LineAction, LineDialog } from './line-dialogs';
-import { GuestDialog, TransferDialog } from './table-dialogs';
+import { CloseDialog, GuestDialog, RemoveDialog, TransferDialog } from './table-dialogs';
 import { useRefreshStaffMenu, useRefreshTable, useTableDetail } from './use-table-api';
 
 import { lineDetails, localized, minutesSince, removedNames } from '@/lib/floor';
@@ -74,6 +74,8 @@ export function TableDetailScreen({
   );
   const [guestOpen, setGuestOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [removing, setRemoving] = useState<DetailPerson | null>(null);
   const pending = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -148,6 +150,16 @@ export function TableDetailScreen({
             >
               {t('moveTable')}
             </Button>
+            <Button
+              type="button"
+              variant="danger"
+              data-testid="close-table"
+              onClick={() => {
+                setCloseOpen(true);
+              }}
+            >
+              {t('closeTable')}
+            </Button>
           </div>
         ) : null}
       </header>
@@ -163,6 +175,10 @@ export function TableDetailScreen({
               currency={currency}
               canAdd={open && column.person.status === 'active'}
               canChange={liveSession}
+              canRemove={liveSession && staffCanRemove(column.person, detail.items)}
+              onRemove={() => {
+                setRemoving(column.person);
+              }}
               onAdd={() => {
                 setAddFor(column.person);
               }}
@@ -215,6 +231,27 @@ export function TableDetailScreen({
         }}
         onChanged={refresh}
       />
+      <CloseDialog
+        open={closeOpen}
+        detail={detail}
+        restaurantId={restaurantId}
+        pinSession={pinSession}
+        onClose={() => {
+          setCloseOpen(false);
+        }}
+        onChanged={refresh}
+      />
+      <RemoveDialog
+        open={removing !== null}
+        person={removing}
+        detail={detail}
+        restaurantId={restaurantId}
+        pinSession={pinSession}
+        onClose={() => {
+          setRemoving(null);
+        }}
+        onChanged={refresh}
+      />
     </div>
   );
 }
@@ -225,7 +262,9 @@ function PersonCard({
   currency,
   canAdd,
   canChange,
+  canRemove,
   onAdd,
+  onRemove,
   onLineAction,
 }: {
   column: ReturnType<typeof personColumns>[number];
@@ -233,7 +272,10 @@ function PersonCard({
   currency: Currency;
   canAdd: boolean;
   canChange: boolean;
+  /** Nothing sent is theirs or shared with them: staff may take them off (P4-T12). */
+  canRemove: boolean;
   onAdd: () => void;
+  onRemove: () => void;
   onLineAction: (line: DetailLine, action: LineAction) => void;
 }) {
   const t = useTranslations('floor.detail.column');
@@ -301,6 +343,13 @@ function PersonCard({
       {canAdd ? (
         <Button type="button" variant="secondary" onClick={onAdd}>
           {t('addDish', { name: person.displayName })}
+        </Button>
+      ) : null}
+      {canRemove ? (
+        <Button type="button" variant="ghost" data-testid="remove-person" onClick={onRemove}>
+          {person.status === 'pending_approval'
+            ? t('turnAway', { name: person.displayName })
+            : t('remove', { name: person.displayName })}
         </Button>
       ) : null}
     </section>

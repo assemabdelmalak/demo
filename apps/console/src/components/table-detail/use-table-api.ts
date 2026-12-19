@@ -14,6 +14,7 @@ type ItemResult = components['schemas']['SessionItemResultDto'];
 type GuestResult = components['schemas']['SessionParticipantResultDto'];
 type AddResult = components['schemas']['StaffAddItemResultDto'];
 type TransferResult = components['schemas']['TransferSessionResultDto'];
+type CloseResult = components['schemas']['CloseSessionResultDto'];
 export type StaffAddBody = components['schemas']['StaffAddItemBodyDto'];
 
 export const tableDetailKey = (rid: string, sid: string) => ['table-detail', rid, sid] as const;
@@ -109,6 +110,30 @@ export function useTransferTable(rid: string, sid: string, pinSession: boolean) 
       client().POST('/v1/restaurants/{rid}/sessions/{sid}/transfer', {
         params: { path: { rid, sid }, header: { 'idempotency-key': key } },
         body: { tableId },
+      }),
+    ),
+  );
+}
+
+/** Staff take someone off the table, or turn away someone waiting (P4-T12, GO §3.4). */
+export function useRemovePerson(rid: string, sid: string, pinSession: boolean) {
+  const client = useFloorClient(pinSession);
+  return useIdempotentMutation((pid: string, key): Promise<Result<GuestResult>> =>
+    runApi(() =>
+      client().POST('/v1/restaurants/{rid}/sessions/{sid}/participants/{pid}/remove', {
+        params: { path: { rid, sid, pid }, header: { 'idempotency-key': key } },
+      }),
+    ),
+  );
+}
+
+/** Staff close the table (P4-T12, GO §3.1): every phone shows the thank-you screen. */
+export function useCloseTable(rid: string, sid: string, pinSession: boolean) {
+  const client = useFloorClient(pinSession);
+  return useIdempotentMutation((_: null, key): Promise<Result<CloseResult>> =>
+    runApi(() =>
+      client().POST('/v1/restaurants/{rid}/sessions/{sid}/close', {
+        params: { path: { rid, sid }, header: { 'idempotency-key': key } },
       }),
     ),
   );

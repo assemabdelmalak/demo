@@ -16,6 +16,8 @@ import { expect, test } from './fixtures';
  *   without a phone (E16), then a falafel for her, which goes to the kitchen at once.
  * - Staff move the falafel to Rami: it leaves Teta's column for Rami's, and Rami's phone shows it
  *   in the kitchen.
+ * - With nothing of hers left, staff remove Teta, then close the table (P4-T12): back on the floor,
+ *   and Rami's phone shows the thank-you screen, where he rates the visit.
  */
 
 const DINER_URL = process.env.E2E_DINER_URL ?? 'http://localhost:3000';
@@ -191,6 +193,32 @@ test.describe('a table’s detail @smoke', () => {
           .getByTestId('order-line')
           .filter({ hasText: pick(FALAFEL) });
         await expect(sent.getByTestId('line-status')).toHaveAttribute('data-chip', 'kitchen');
+      });
+
+      await test.step('staff remove Teta and close the table; Rami’s phone says thank you (P4-T12)', async () => {
+        const tetas = page.locator(`[data-testid="detail-person"][data-person="${teta}"]`);
+        await tetas.getByTestId('remove-person').click();
+        await page.getByTestId('remove-person-confirm').click();
+        // Someone removed with nothing on the order leaves the detail.
+        await expect(tetas).toHaveCount(0);
+        // Rami has a dish on the order: staff cannot remove him.
+        const ramis = page.locator(`[data-testid="detail-person"][data-person="${rami}"]`);
+        await expect(ramis.getByTestId('remove-person')).toHaveCount(0);
+
+        await page.getByTestId('close-table').click();
+        await expectAccessible();
+        await page.getByTestId('close-table-confirm').click();
+        await expect(page).toHaveURL(/\/floor\?r=/);
+
+        const thanks = ramiPhone.page.getByTestId('thank-you');
+        await expect(thanks).toBeVisible();
+        await expect(thanks).toContainText(dinerText('table.closed.title'));
+        await thanks
+          .getByRole('button', { name: dinerText('table.closed.rate', { rating: '5' }) })
+          .click();
+        await expect(ramiPhone.page.getByTestId('rating-status')).toHaveText(
+          dinerText('table.closed.thanks'),
+        );
       });
       expect(ramiPhone.errors).toEqual([]);
     } finally {

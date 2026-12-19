@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -17,10 +18,10 @@ import {
   useToast,
 } from '@radd/ui';
 
-import { useAddGuest, useTransferTable } from './use-table-api';
+import { useAddGuest, useCloseTable, useRemovePerson, useTransferTable } from './use-table-api';
 
 import { useFloorFailure } from '@/components/floor/use-floor-failure';
-import { type TableDetail } from '@/lib/table-detail';
+import { type DetailPerson, type TableDetail } from '@/lib/table-detail';
 
 interface TableDialogProps {
   open: boolean;
@@ -187,6 +188,153 @@ function TransferBody({ detail, restaurantId, pinSession, onClose, onChanged }: 
       <DialogFooter>
         <Button type="button" variant="secondary" onClick={onClose}>
           {t('cancel')}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+/**
+ * Closes the table (P4-T12, GROUP_ORDERING §3.1): every phone at it shows the thank-you screen and
+ * the next scan opens a new session. Calls not yet done are cancelled; an order still waiting for
+ * a decision is refused, so staff decide it first. Back to the floor once it is done.
+ */
+export function CloseDialog(props: TableDialogProps) {
+  const t = useTranslations('floor.detail.close');
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={(open) => {
+        if (!open) props.onClose();
+      }}
+    >
+      <DialogContent closeLabel={t('cancel')}>
+        {props.open ? <CloseBody {...props} /> : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CloseBody({ detail, restaurantId, pinSession, onClose, onChanged }: TableDialogProps) {
+  const t = useTranslations('floor.detail.close');
+  const tRound = useTranslations('floor.round');
+  const { toast } = useToast();
+  const router = useRouter();
+  const close = useCloseTable(restaurantId, detail.session.id, pinSession);
+  const failed = useFloorFailure(onChanged);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const confirm = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await close(null);
+    setBusy(false);
+    if (result.ok) {
+      toast({ title: t('done', { label: detail.table.label }), tone: 'success' });
+      onClose();
+      router.push(`/floor?r=${restaurantId}`);
+      return;
+    }
+    setError(failed(result.failure));
+  };
+
+  return (
+    <>
+      <DialogTitle>
+        <bdi>{t('title', { label: detail.table.label })}</bdi>
+      </DialogTitle>
+      <DialogDescription>{t('intro')}</DialogDescription>
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <DialogFooter>
+        <Button type="button" variant="secondary" onClick={onClose}>
+          {t('cancel')}
+        </Button>
+        <Button
+          type="button"
+          variant="danger"
+          aria-disabled={busy}
+          data-testid="close-table-confirm"
+          onClick={() => void confirm()}
+        >
+          {busy ? tRound('working') : t('confirm')}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+/**
+ * Takes someone off the table, or turns away someone waiting (P4-T12, GROUP_ORDERING §3.4): only
+ * once their sent dishes went to someone else, which the screen offers only then.
+ */
+export function RemoveDialog(props: TableDialogProps & { person: DetailPerson | null }) {
+  const t = useTranslations('floor.detail.remove');
+  return (
+    <Dialog
+      open={props.open && props.person !== null}
+      onOpenChange={(open) => {
+        if (!open) props.onClose();
+      }}
+    >
+      <DialogContent closeLabel={t('cancel')}>
+        {props.open && props.person ? <RemoveBody {...props} person={props.person} /> : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RemoveBody({
+  detail,
+  restaurantId,
+  pinSession,
+  onClose,
+  onChanged,
+  person,
+}: TableDialogProps & { person: DetailPerson }) {
+  const t = useTranslations('floor.detail.remove');
+  const tRound = useTranslations('floor.round');
+  const { toast } = useToast();
+  const remove = useRemovePerson(restaurantId, detail.session.id, pinSession);
+  const failed = useFloorFailure(onChanged);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const confirm = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await remove(person.id);
+    setBusy(false);
+    if (result.ok) {
+      toast({ title: t('done', { name: person.displayName }), tone: 'success' });
+      onClose();
+      await onChanged();
+      return;
+    }
+    setError(failed(result.failure));
+  };
+
+  return (
+    <>
+      <DialogTitle>
+        <bdi>{t('title', { name: person.displayName })}</bdi>
+      </DialogTitle>
+      <DialogDescription>{t('intro')}</DialogDescription>
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <DialogFooter>
+        <Button type="button" variant="secondary" onClick={onClose}>
+          {t('cancel')}
+        </Button>
+        <Button
+          type="button"
+          variant="danger"
+          aria-disabled={busy}
+          data-testid="remove-person-confirm"
+          onClick={() => void confirm()}
+        >
+          {busy ? tRound('working') : t('confirm')}
         </Button>
       </DialogFooter>
     </>

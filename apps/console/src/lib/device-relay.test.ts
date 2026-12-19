@@ -76,6 +76,36 @@ describe('deviceRoutePath', () => {
     }
   });
 
+  it('builds the paths to close a table and remove a person (P4-T12)', () => {
+    const base = `/v1/restaurants/${RESTAURANT}`;
+    expect(
+      deviceRoutePath({
+        kind: 'session',
+        restaurantId: RESTAURANT,
+        sessionId: DEVICE,
+        action: 'close',
+      }),
+    ).toBe(`${base}/sessions/${DEVICE}/close`);
+    expect(
+      deviceRoutePath({
+        kind: 'remove-person',
+        restaurantId: RESTAURANT,
+        sessionId: DEVICE,
+        participantId: DEVICE.toUpperCase(),
+      }),
+    ).toBe(`${base}/sessions/${DEVICE}/participants/${DEVICE}/remove`);
+    for (const id of ['..', `${DEVICE}/..`, '%2e%2e', '']) {
+      expect(
+        deviceRoutePath({
+          kind: 'remove-person',
+          restaurantId: RESTAURANT,
+          sessionId: DEVICE,
+          participantId: id,
+        }),
+      ).toBeNull();
+    }
+  });
+
   it('builds the kitchen display’s paths (P4-T10)', () => {
     const base = `/v1/restaurants/${RESTAURANT}`;
     expect(deviceRoutePath({ kind: 'kitchen', restaurantId: RESTAURANT })).toBe(`${base}/kitchen`);

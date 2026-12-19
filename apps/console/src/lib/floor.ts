@@ -235,6 +235,8 @@ export const FLOOR_EVENTS: ReadonlySet<string> = new Set([
   'round.decided',
   'menu.availability_changed',
   'waiter_call.updated',
+  // A table closed or let go (P4-T12): its tile is free again.
+  'session.closed',
 ]);
 
 /** The restaurant the floor shows: the one asked for, else the one used last, else the first. */
