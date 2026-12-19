@@ -734,6 +734,18 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/restaurants/:rid/session-items/:id/void', method: 'POST', url: () => `${menuBase}/session-items/${uuidv7()}/void`,
           body: () => ({ reason: 'Wrong dish' }),
           expected: [404, 404, 404, 403, 404, 404, 401] },
+        // The kitchen display (P4-T10): kitchen members too (`kitchen.read`, `kitchen.bump`);
+        // a round or line of no one's is 404 to all of them.
+        { name: 'GET /v1/restaurants/:rid/kitchen', method: 'GET', url: () => `${menuBase}/kitchen`,
+          expected: [200, 200, 200, 200, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/session-items/:id/kitchen-status', method: 'POST', url: () => `${menuBase}/session-items/${uuidv7()}/kitchen-status`,
+          body: () => ({ from: 'accepted', to: 'preparing' }),
+          expected: [404, 404, 404, 404, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/rounds/:id/bump', method: 'POST', url: () => `${menuBase}/rounds/${uuidv7()}/bump`,
+          body: () => ({}),
+          expected: [404, 404, 404, 404, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/session-items/:id/served', method: 'POST', url: () => `${menuBase}/session-items/${uuidv7()}/served`,
+          expected: [404, 404, 404, 404, 404, 404, 401] },
         { name: 'GET /v1/public/sessions/:sid/state', method: 'GET', url: () => `/v1/public/sessions/${uuidv7()}/state`,
           expected: [401, 401, 401, 401, 401, 401, 401] },
         { name: 'PATCH /v1/public/sessions/:sid/participants/me', method: 'PATCH', url: () => `/v1/public/sessions/${uuidv7()}/participants/me`,

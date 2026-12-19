@@ -730,9 +730,11 @@ describe.skipIf(!runtime.ready)('a table’s detail for staff (P4-T09.b, ADR-064
     expect(moved.session.version).toBe((before ?? 0) + 1);
     const [heard] = (await events(t.sessionId)).slice(eventsBefore);
     expect(heard?.type).toBe('session.transferred');
+    // The kitchen hears it too: its tickets name the table (P4-T10).
     expect(heard?.room).toEqual([
       realtimeRooms.session(t.sessionId),
       realtimeRooms.restaurantStaff(t.rid),
+      realtimeRooms.restaurantKitchen(t.rid),
     ]);
     expect(heard?.payload).toMatchObject({
       fromTableId: t.t5.id,

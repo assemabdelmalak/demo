@@ -82,7 +82,12 @@ export type PendingEvent =
   | { kind: 'transferred'; fromTableId: string; tableLabel: string }
   | { kind: 'participant'; type: 'joined' | 'updated' | 'join_requested'; row: ParticipantRow }
   | { kind: 'left'; row: ParticipantRow; reason: ParticipantExitReason }
-  | { kind: 'item'; item: SessionItemView }
+  /**
+   * A line was added or changed. `kitchen`: the kitchen display shows it, or showed it until now
+   * (a dish moved on the display, served, voided or given to someone else; P4-T10), so the kitchen
+   * room hears it too.
+   */
+  | { kind: 'item'; item: SessionItemView; kitchen?: boolean }
   /** `participantId` is the line's owner: at a table of phones on their own, only they hear it. */
   | { kind: 'item_removed'; itemId: string; participantId: string }
   /** A round was sent (P4-T08.a): to the table and staff, and the kitchen when it is accepted. */
@@ -588,7 +593,8 @@ export class SessionsService {
           input = {
             type: 'session.transferred',
             aggregate,
-            rooms: [sessionRoom, staffRoom],
+            // The kitchen's tickets name the table (P4-T10): the payload holds only table IDs.
+            rooms: [sessionRoom, staffRoom, realtimeRooms.restaurantKitchen(session.restaurantId)],
             payload: {
               ...base,
               fromTableId: event.fromTableId,
@@ -617,7 +623,11 @@ export class SessionsService {
           input = {
             type: 'item.upserted',
             aggregate,
-            rooms: [tableRoom(event.item.participantId), staffRoom],
+            rooms: [
+              tableRoom(event.item.participantId),
+              staffRoom,
+              ...(event.kitchen ? [realtimeRooms.restaurantKitchen(session.restaurantId)] : []),
+            ],
             payload: { ...base, item: event.item },
           };
           break;

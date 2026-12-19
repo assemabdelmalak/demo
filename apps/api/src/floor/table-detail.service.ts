@@ -40,6 +40,7 @@ import {
   assertCan,
   can,
   DomainError,
+  isKitchenStatus,
   type ItemShareInput,
   MAX_SESSION_PARTICIPANTS,
   type MemberActor,
@@ -295,7 +296,8 @@ export class TableDetailService {
       ...(session.groupOrdering
         ? []
         : [{ kind: 'item_removed' as const, itemId: line.id, participantId: line.participantId }]),
-      { kind: 'item', item },
+      // The kitchen's ticket names whose dish it is (P4-T10).
+      { kind: 'item', item, kitchen: isKitchenStatus(line.status) },
     ]);
     await this.audit.record(
       {
@@ -393,7 +395,10 @@ export class TableDetailService {
     const voided = await voidLine(tx, line.id, input.reason, actor.userId);
     const bumped = await bumpTableSession(tx, session.id);
     const item = toSessionItemView(voided, await listItemShares(tx, line.id));
-    await this.sessions.publish(tx, bumped, [{ kind: 'item', item }]);
+    // A dish voided while the kitchen had it leaves the kitchen display (P4-T10).
+    await this.sessions.publish(tx, bumped, [
+      { kind: 'item', item, kitchen: isKitchenStatus(line.status) },
+    ]);
     await this.audit.record(
       {
         action: 'session_item.void',
