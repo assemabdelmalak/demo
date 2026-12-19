@@ -932,6 +932,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/tables/{qrToken}/waiter-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicWaiterCallsController_fromTable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/waiter-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicWaiterCallsController_fromSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/events": {
         parameters: {
             query?: never;
@@ -1118,6 +1150,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["FloorController_removeLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/waiter-calls/{id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FloorController_acknowledgeCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/waiter-calls/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FloorController_resolveCall"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3623,8 +3687,10 @@ export interface components {
                 type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
                 /** @enum {string} */
                 status: "open" | "acknowledged" | "resolved" | "cancelled";
+                participantId: string | null;
                 /** Format: date-time */
                 createdAt: string;
+                acknowledgedAt: string | null;
             }[];
             billSummary: {
                 totalMinor: number;
@@ -3885,6 +3951,92 @@ export interface components {
                 rejectionReason: string | null;
                 voidedReason: string | null;
             }[];
+        };
+        TableWaiterCallBodyDto: {
+            /** @enum {string} */
+            type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+            note?: string | null;
+            /** @enum {string} */
+            locale: "en" | "ar";
+        };
+        TableWaiterCallResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            call: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                /** @enum {string} */
+                status: "open" | "acknowledged" | "resolved" | "cancelled";
+                participantId: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                acknowledgedAt: string | null;
+            };
+            participant: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+            } | null;
+            token: string[];
+        };
+        WaiterCallBodyDto: {
+            /** @enum {string} */
+            type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+            note?: string | null;
+        };
+        WaiterCallResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            call: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                /** @enum {string} */
+                status: "open" | "acknowledged" | "resolved" | "cancelled";
+                participantId: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                acknowledgedAt: string | null;
+            };
         };
         MenuEventBatchDto: {
             /** Format: uuid */
@@ -4153,6 +4305,27 @@ export interface components {
                 /** Format: date-time */
                 readyAt: string;
             }[];
+            calls: {
+                call: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                    /** @enum {string} */
+                    status: "open" | "acknowledged" | "resolved" | "cancelled";
+                    participantId: string | null;
+                    /** Format: date-time */
+                    createdAt: string;
+                    acknowledgedAt: string | null;
+                };
+                /** Format: uuid */
+                sessionId: string;
+                /** Format: uuid */
+                tableId: string;
+                tableLabel: string;
+                personName: string | null;
+                note: string | null;
+            }[];
         };
         DecideRoundBodyDto: {
             decisions: {
@@ -4329,6 +4502,34 @@ export interface components {
             };
             /** Format: uuid */
             itemId: string;
+        };
+        StaffWaiterCallResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            call: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                /** @enum {string} */
+                status: "open" | "acknowledged" | "resolved" | "cancelled";
+                participantId: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                acknowledgedAt: string | null;
+            };
         };
         StaffTableDetailDto: {
             /** Format: date-time */
@@ -5139,7 +5340,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -8140,6 +8341,148 @@ export interface operations {
             };
         };
     };
+    PublicWaiterCallsController_fromTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qrToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableWaiterCallBodyDto"];
+            };
+        };
+        responses: {
+            /** @description This phone’s call of that kind still waits for staff */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableWaiterCallResultDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableWaiterCallResultDto"];
+                };
+            };
+            /** @description `DEVICE_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_NOT_FOUND`, or `NOT_FOUND` when not live */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_INACTIVE` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: one call of each kind every 60 s per phone */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicWaiterCallsController_fromSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaiterCallBodyDto"];
+            };
+        };
+        responses: {
+            /** @description This person’s call of that kind still waits for staff */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaiterCallResultDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaiterCallResultDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: one call of each kind every 60 s per person */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     MenuEventsController_ingest: {
         parameters: {
             query?: never;
@@ -8689,6 +9032,102 @@ export interface operations {
                 };
             };
             /** @description `ITEM_NOT_PENDING`; `ROUND_LAST_LINE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FloorController_acknowledgeCall: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffWaiterCallResultDto"];
+                };
+            };
+            /** @description `CALL_CLOSED`: already done */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FloorController_resolveCall: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffWaiterCallResultDto"];
+                };
+            };
+            /** @description `CALL_CLOSED`: cancelled */
             409: {
                 headers: {
                     [name: string]: unknown;

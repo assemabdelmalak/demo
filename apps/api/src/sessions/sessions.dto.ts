@@ -17,8 +17,12 @@ import {
   sessionStateSchema,
   sessionViewSchema,
   setItemSharesBodySchema,
+  tableWaiterCallBodySchema,
+  tableWaiterCallResultSchema,
   updateMyParticipantBodySchema,
   updateSessionItemBodySchema,
+  waiterCallBodySchema,
+  waiterCallResultSchema,
 } from '@radd/shared';
 
 export class JoinTableBodyDto extends createZodDto(joinTableBodySchema) {}
@@ -39,3 +43,7 @@ export class SessionItemRemovedResultDto extends createZodDto(sessionItemRemoved
 export class SetItemSharesBodyDto extends createZodDto(setItemSharesBodySchema) {}
 export class SendRoundBodyDto extends createZodDto(sendRoundBodySchema) {}
 export class SendRoundResultDto extends createZodDto(sendRoundResultSchema) {}
+export class WaiterCallBodyDto extends createZodDto(waiterCallBodySchema) {}
+export class WaiterCallResultDto extends createZodDto(waiterCallResultSchema) {}
+export class TableWaiterCallBodyDto extends createZodDto(tableWaiterCallBodySchema) {}
+export class TableWaiterCallResultDto extends createZodDto(tableWaiterCallResultSchema) {}

@@ -45,7 +45,9 @@ import {
   type SessionRoundView,
   type SessionState,
   type SessionView,
+  type SessionWaiterCallView,
   type UiLocale,
+  isGuestDisplayName,
 } from '@radd/shared';
 
 import { AuditService } from '../audit/audit.service';
@@ -96,7 +98,12 @@ export type PendingEvent =
    * Staff decided a round (P4-T09.a): to its sender's table (only the sender at a table of phones
    * on their own) and staff, and the kitchen when any line was accepted.
    */
-  | { kind: 'decided'; round: SessionRoundView; items: SessionItemView[]; kitchen: boolean };
+  | { kind: 'decided'; round: SessionRoundView; items: SessionItemView[]; kitchen: boolean }
+  /**
+   * A waiter call was made, staff are on the way, or it is done (P4-T11, ADR-065): to the
+   * caller's table (only the caller at a table of phones on their own) and staff.
+   */
+  | { kind: 'call'; call: SessionWaiterCallView };
 
 /** What `inSession` hands its callback: the locked session and the caller's person in it. */
 export interface SessionScope {
@@ -113,11 +120,11 @@ export function requireGroupOrdering(session: Pick<SessionRow, 'groupOrdering'>)
   if (!session.groupOrdering) throw new DomainError('GROUP_ORDERING_OFF');
 }
 
-function isActive(row: ParticipantRow): boolean {
+export function isActive(row: ParticipantRow): boolean {
   return row.status === 'active';
 }
 
-function seatsTaken(rows: readonly ParticipantRow[]): ParticipantRow[] {
+export function seatsTaken(rows: readonly ParticipantRow[]): ParticipantRow[] {
   return rows.filter((row) => row.status === 'active' || row.status === 'pending_approval');
 }
 
@@ -237,6 +244,31 @@ export class SessionsService {
 
       const participants = await listSessionParticipants(tx, session.id);
       const mine = participants.find((row) => row.deviceId === deviceId);
+      if (
+        mine?.status === 'active' &&
+        isGuestDisplayName(mine.displayName) &&
+        !isGuestDisplayName(input.displayName)
+      ) {
+        // The phone joined silently as "Guest" by calling staff (P4-T11, ADR-065) and now joins
+        // properly: it takes the name typed, and the table sees it.
+        const named = await updateSessionParticipant(tx, mine.id, {
+          displayName: input.displayName,
+          emoji: input.emoji ?? null,
+          locale: input.locale,
+        });
+        session = await bumpTableSession(tx, session.id);
+        await this.publish(tx, session, [{ kind: 'participant', type: 'updated', row: named }]);
+        await this.audit.record(
+          {
+            action: 'session_participant.update',
+            entityType: 'session_participant',
+            entityId: mine.id,
+            after: { fields: ['displayName', 'emoji', 'locale'] },
+          },
+          { actor: { type: 'diner', id: mine.id }, restaurantId: session.restaurantId },
+        );
+        return { status: 200, session, participant: named } as const;
+      }
       if (mine && (mine.status === 'active' || mine.status === 'pending_approval')) {
         // The same phone again (a refresh, a second tab): nothing changes, the token is reissued.
         return {
@@ -649,6 +681,14 @@ export class SessionsService {
               ...(event.kitchen ? [realtimeRooms.restaurantKitchen(session.restaurantId)] : []),
             ],
             payload: { ...base, round: event.round, items: event.items },
+          };
+          break;
+        case 'call':
+          input = {
+            type: 'waiter_call.updated',
+            aggregate,
+            rooms: [tableRoom(event.call.participantId), staffRoom],
+            payload: { ...base, call: event.call },
           };
           break;
         case 'decided':

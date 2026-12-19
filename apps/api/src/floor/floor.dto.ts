@@ -14,10 +14,12 @@ import {
   staffMenuSchema,
   staffSessionParamsSchema,
   staffTableDetailSchema,
+  staffWaiterCallResultSchema,
   transferSessionBodySchema,
   transferSessionResultSchema,
   updatePendingLineBodySchema,
   voidItemBodySchema,
+  waiterCallParamsSchema,
 } from '@radd/shared';
 
 export class LiveFloorDto extends createZodDto(liveFloorSchema) {}
@@ -39,3 +41,7 @@ export class StaffAddItemResultDto extends createZodDto(staffAddItemResultSchema
 export class VoidItemBodyDto extends createZodDto(voidItemBodySchema) {}
 export class TransferSessionBodyDto extends createZodDto(transferSessionBodySchema) {}
 export class TransferSessionResultDto extends createZodDto(transferSessionResultSchema) {}
+
+// Waiter calls (P4-T11, ADR-065)
+export class WaiterCallParamsDto extends createZodDto(waiterCallParamsSchema) {}
+export class StaffWaiterCallResultDto extends createZodDto(staffWaiterCallResultSchema) {}

@@ -14,6 +14,7 @@ import {
   type MemberActor,
   type PendingLineResult,
   type SessionItemRemovedResult,
+  type StaffWaiterCallResult,
 } from '@radd/shared';
 
 import { CurrentActor, RequirePermission } from '../authz/access.decorators';
@@ -27,9 +28,12 @@ import {
   PendingLineRemovedResultDto,
   PendingLineResultDto,
   RoundParamsDto,
+  StaffWaiterCallResultDto,
   UpdatePendingLineBodyDto,
+  WaiterCallParamsDto,
 } from './floor.dto';
 import { FloorService } from './floor.service';
+import { StaffWaiterCallsService } from './waiter-calls.service';
 
 /**
  * The staff's live floor (API §3 "Staff and floor", P4-T09.a, ADR-064): the floor's read, and
@@ -41,7 +45,10 @@ import { FloorService } from './floor.service';
 @ApiTags('floor')
 @Controller('restaurants/:rid')
 export class FloorController {
-  constructor(private readonly floor: FloorService) {}
+  constructor(
+    private readonly floor: FloorService,
+    private readonly calls: StaffWaiterCallsService,
+  ) {}
 
   /** Every active table with its live session, and every round waiting for staff, oldest first. */
   @Get('live')
@@ -115,5 +122,41 @@ export class FloorController {
   ): Promise<SessionItemRemovedResult> {
     void reply.header('cache-control', 'no-store');
     return this.floor.removeLine(actor, params.rid, params.id);
+  }
+
+  /** "On my way" for a waiter call (P4-T11, ADR-065): the phone shows "On the way". */
+  @Post('waiter-calls/:id/ack')
+  @HttpCode(200)
+  @RequirePermission('waiter_call.handle')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: StaffWaiterCallResultDto })
+  @ApiConflictResponse({ description: '`CALL_CLOSED`: already done' })
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  acknowledgeCall(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: WaiterCallParamsDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<StaffWaiterCallResult> {
+    void reply.header('cache-control', 'no-store');
+    return this.calls.acknowledge(actor, params.rid, params.id);
+  }
+
+  /** A waiter call is done: it leaves the floor and the phone. */
+  @Post('waiter-calls/:id/resolve')
+  @HttpCode(200)
+  @RequirePermission('waiter_call.handle')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: StaffWaiterCallResultDto })
+  @ApiConflictResponse({ description: '`CALL_CLOSED`: cancelled' })
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  resolveCall(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: WaiterCallParamsDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<StaffWaiterCallResult> {
+    void reply.header('cache-control', 'no-store');
+    return this.calls.resolve(actor, params.rid, params.id);
   }
 }
