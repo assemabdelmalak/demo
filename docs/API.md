@@ -267,20 +267,23 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
 
 ```jsonc
 {
-  "session": { "id","status","version","isLocked","hostParticipantId","orderingMode","splitMode","lbpRateSnapshot","openedAt" },
+  "session": { "id","status","version","isLocked","hostParticipantId","orderingMode","groupOrdering",
+               "splitMode","lbpRateSnapshot","openedAt" },
   "me": { "participantId": "…" },
-  "participants": [ { "id","displayName","color","emoji","role","status","isReady","online","joinedAt","addedByStaff": false } ],
+  "participants": [ { "id","displayName","color","emoji","role","status","isReady","locale","online","joinedAt",
+                      "addedByStaff": false } ],
   "items": [ { "id","participantId","menuItemId","variantId","quantity","optionIds","removedIngredientIds","note",
-               "unitPriceMinor","optionsPriceMinor","lineTotalMinor","name","optionsSnapshot","status","roundId",
+               "unitPriceMinor","optionsPriceMinor","lineTotalMinor","name","variantName","optionsSnapshot",
+               "removedIngredients":[{"ingredientId","name"}],"status","roundId",
                "shares":[{"participantId","weight"}],"flags":["unavailable"|"price_changed"],
-               "priceChangedFromMinor","rejectionReason" } ],
-  "rounds": [ { "id","number","status","submittedAt","decidedAt","rejectionReason" } ],
-  "waiterCalls": [ { "id","type","status","createdAt" } ],
+               "priceChangedFromMinor","rejectionReason","voidedReason" } ],
+  "rounds": [ { "id","number","status","submittedAt","submittedByParticipantId","decidedAt","rejectionReason" } ],
+  "waiterCalls": [ { "id","type","status","participantId","createdAt","acknowledgedAt" } ],
   "billSummary": { "totalMinor","paidMinor","dueMinor","currency" }
 }
 ```
 
-✅ P4-T04, ADR-061 (`sessionStateSchema`). `participants` lists everyone but people removed or turned away, in joining order; `online` is a ping in the last 60 s. `items` leaves out removed lines, ordered by ID. `billSummary` is `null` until Phase 5. `flags` carries `price_changed` while a line waits for its new price to be confirmed (P4-T08.a, with `priceChangedFromMinor`); `unavailable` is worked out on the phone from the live sold-out sets (P4-T05.b). Each line also has `rejectionReason` (staff's reason for that line, P4-T09.a).
+✅ P4-T04, ADR-061 (`sessionStateSchema`). `participants` lists everyone but people removed or turned away, in joining order; `online` is a ping in the last 60 s. `items` leaves out removed lines, ordered by ID. `billSummary` is `null` until Phase 5. `flags` carries `price_changed` while a line waits for its new price to be confirmed (P4-T08.a, with `priceChangedFromMinor`); `unavailable` is worked out on the phone from the live sold-out sets (P4-T05.b). Each line also has `rejectionReason` (staff's reason for that line, P4-T09.a). Since then (Phase 4 docs pass, checked against `sessionStateSchema`): `session.groupOrdering` (P4-T08.c, ADR-067: off, the answer holds only the caller, their lines, rounds and calls), a person's `locale`, a line's `variantName` and `removedIngredients` (names kept on the line, P4-T05.a) and `voidedReason` (P4-T09.b), a round's `submittedByParticipantId` (P4-T08.c), and a call's `participantId` and `acknowledgedAt` (P4-T11).
 
 ## 7. Socket.IO
 

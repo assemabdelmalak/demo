@@ -174,12 +174,18 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 8. **Offline:** after the menu has loaded once, turn on airplane mode and reload: the menu and its dishes still open, with the offline banner and the "may be out of date" line under allergens.
 9. On the pull request, check that every CI job is green, Lighthouse included.
 
-**P4** — With 3–4 phones at "Table 5":
-1. Everyone joins. Two people share a hummus. Everyone adds items and sends.
-2. On a tablet or laptop logged in as staff, approve one round and reject one item with a reason.
-3. On another device, open the kitchen screen and mark items ready.
-4. Check every phone updates.
-5. Turn one phone's Wi-Fi off and on: it should catch up.
+**P4** — Staging does not exist yet, so run it locally (the commands are in the pull request; seed with `pnpm db:seed` without `--with-session`, so Table 5 is free) or look at the pictures on the pull request (CI's `demo-screens` file: the phones, the floor, the kitchen and a table's detail, English and Arabic). Use 3–4 phones on the same network as the computer, plus a tablet or laptop for staff and another for the kitchen. Beit Tayta takes orders with staff approval and group ordering on.
+1. **Join:** everyone scans Table 5 (print it from Tables). Tap "Table 5" under the menu's header, type a name and join. The first person is the host. A new restaurant you make yourself starts as a menu only until you turn ordering on in Settings → Ordering.
+2. **Order:** each person opens dishes and taps **Add to my order**. One person shares a hummus with two others (Table sheet → **Share**): each phone shows "your part ⅓".
+3. **Send:** one person taps **Send my order**. Two others tap **I'm ready to order**, and the host sends everyone's ready orders from the **Table** tab.
+4. **Staff:** on the tablet, sign in as staff (`staff@beit-tayta.test` / `DemoStaff!2026`): the floor (`/floor`) shows both orders and rings. Tap **Accept all** on one; on the other tap **Review**, decline one dish with a short reason, and send the rest. The phones show "In the kitchen" and, under the declined dish, your reason.
+5. **Kitchen:** on the other device sign in as the kitchen (`kitchen@beit-tayta.test` / `DemoKitchen!2026`): tap dishes to move them to preparing and ready, or **Bump order**. The phones follow; the floor lists them under "Ready to serve", where staff tap **Served**.
+6. **Calls:** on a phone tap **Call staff** → **Water, please**: it appears on the floor; tap **On my way** and the phone says "On the way".
+7. **Table detail:** on the floor, tap Table 5's tile: everyone's dishes, **Add a guest without a phone**, add a dish for someone, move a dish to another person.
+8. **Catch up:** turn one phone's Wi-Fi off, change something on another phone, turn it back on: it catches up.
+9. **Close:** in the table's detail tap **Close table**: every phone shows "Thanks for coming!" with stars.
+10. Switch the phones and the tablet to Arabic and repeat one or two steps: right-to-left, every label in Arabic.
+11. On the pull request, check that every CI job is green, `e2e-group` included.
 
 **P5**
 1. Request the bill. Check that each person's total is right by hand, using the example in GROUP_ORDERING §7.5.

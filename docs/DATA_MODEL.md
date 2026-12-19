@@ -398,12 +398,14 @@ lbp_rate_snapshot integer null,               -- locked when bill requested
 split_mode split_mode not null default 'by_person',
 opened_at timestamptz not null default now(), bill_requested_at null, closed_at null,
 closed_by_user_id null, close_reason text null, force_closed boolean default false,
-feedback jsonb null,                          -- [{participantId, rating 1-5, comment}]
+feedback jsonb null,                          -- [{participantId, rating 1-5}]; no comment kept yet (P4-T12, ADR-065)
 merged_into_session_id uuid null,
 created_at, updated_at
 UNIQUE (table_id) WHERE status IN ('open','bill_requested')    -- one live session per table
 INDEX (restaurant_id, status)
 ```
+
+The worker's `sessions.housekeeping` job finds tables to let go across organisations through `worker_idle_table_sessions(idle_before, max_sessions)` (migration `0021`, P4-T12, ADR-065): a `SECURITY DEFINER` function with a pinned `search_path` that returns only organisation and session IDs of open sessions with no change since `idle_before` (`updated_at`) and no sent line on the order, at most 500, executable by `app_worker` only. The worker then checks and ends each one in that organisation's own transaction, after locking its row (`abandoned`, `close_reason = 'idle'`).
 
 ### `session_participants`
 
@@ -451,14 +453,19 @@ options_price_minor integer not null default 0,
 line_total_minor integer not null,          -- (unit + options) * qty   (before discounts)
 name_snapshot jsonb LocalizedText not null,
 options_snapshot jsonb not null default '[]',
+variant_name_snapshot jsonb LocalizedText null,          -- the size's name as it was (P4-T05.a, migration 0018)
+removed_ingredients_snapshot jsonb not null default '[]', -- [{ingredientId, name}] as they were (0018)
+kitchen_station_id uuid null,                -- no foreign key: a deleted station leaves the line readable (0018, ADR-062)
+kitchen_station_name_snapshot jsonb null,    -- coalesce(dish's station, category's station) at add (0018)
 price_changed_from_minor integer null,       -- total before a send re-priced it, until confirmed (P4-T08.a, E6)
 status session_item_status not null default 'draft',
 status_changed_at timestamptz,
 rejection_reason text null,                  -- staff's reason for this line (E7, P4-T09.a)
 voided_reason text null, voided_by_user_id null,
 added_by_user_id uuid null,                 -- staff who added it, if any
-client_mutation_id text null,
+client_mutation_id text null,                -- the add's Idempotency-Key (E12, P4-T05.a)
 created_at, updated_at
+UNIQUE (participant_id, client_mutation_id) WHERE client_mutation_id IS NOT NULL   -- 0018
 INDEX (session_id, status)
 INDEX (restaurant_id, status) WHERE status IN ('accepted','preparing','ready')   -- kitchen
 ```
@@ -675,6 +682,8 @@ id bigint identity pk, organization_id, aggregate_type text, aggregate_id uuid, 
 payload jsonb, room text[], created_at, dispatched_at null
 INDEX (dispatched_at) WHERE dispatched_at IS NULL
 ```
+
+Since migration `0016` (P4-T02.a, ADR-059) `app_worker` may `INSERT` here too, so jobs such as the join request's 120 s timeout and the idle-table housekeeping write their own events; RLS still keeps each insert to the job's organisation.
 
 ### `notification_optins`
 
