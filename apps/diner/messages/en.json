@@ -337,7 +337,8 @@
       "sharedFrom": "Added by {name} · part {part}",
       "reason": "Reason: {reason}",
       "lock": "Ask before letting new people in",
-      "lockHint": "New people wait until you or a staff member lets them in."
+      "lockHint": "New people wait until you or a staff member lets them in.",
+      "callStaff": "Call staff"
     },
     "status": {
       "draft": "Draft",
@@ -388,5 +389,33 @@
         "FAILED": "That didn't go through. Try again; your order won't be sent twice."
       }
     }
+  },
+  "calls": {
+    "button": "Call staff",
+    "staffCalled": "Staff called",
+    "onTheWay": "On the way",
+    "title": "Call staff",
+    "description": "Staff see your table and what you asked for. You don’t need to join the table.",
+    "choose": "What do you need?",
+    "ask": {
+      "call_waiter": "Call waiter",
+      "water": "Water, please",
+      "request_bill": "Request the bill",
+      "allergy_help": "Help with an allergy"
+    },
+    "kind": {
+      "call_waiter": "Waiter",
+      "water": "Water",
+      "request_bill": "The bill",
+      "allergy_help": "Allergy help",
+      "other": "Help"
+    },
+    "calling": "Calling…",
+    "sent": "Sent",
+    "sentSaid": "{kind}: staff have been called.",
+    "limited": "You asked for this a moment ago. You can ask again in {seconds, plural, one {# second} other {# seconds}}.",
+    "failed": "We couldn’t reach the restaurant. Try again, or wave to a member of staff.",
+    "billNote": "Asking for the bill tells staff; they bring it to your table.",
+    "allergyButton": "Call staff"
   }
 }

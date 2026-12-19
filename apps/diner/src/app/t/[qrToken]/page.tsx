@@ -80,6 +80,7 @@ export default async function TablePage({ params, searchParams }: Props) {
       filterParams={filterParams}
       tableLabel={table.value.table.label}
       saveAs={{ version: menuVersion }}
+      call={{ qrToken, apiUrl: loadPublicEnv('diner').NEXT_PUBLIC_API_URL }}
       table={
         <TableJoin
           qrToken={qrToken}

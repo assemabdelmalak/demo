@@ -23,6 +23,7 @@ export type MenuEventDetail =
   | { type: 'dish_view'; dishId: string }
   | { type: 'add_to_cart'; dishId: string }
   | { type: 'send_round' }
+  | { type: 'waiter_call' }
   | { type: 'search'; query: string; results: number }
   | {
       type: 'filter';

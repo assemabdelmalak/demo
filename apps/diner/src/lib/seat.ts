@@ -33,6 +33,7 @@ function sameSeat(a: SeatView, b: SeatView): boolean {
 export class SeatStore {
   private seat: SeatView = NO_TABLE;
   private joinAsks = 0;
+  private callJoins = 0;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (listener: () => void): (() => void) => {
@@ -59,6 +60,17 @@ export class SeatStore {
 
   askToJoin(): void {
     this.joinAsks += 1;
+    this.emit();
+  }
+
+  /**
+   * How many times a waiter call joined this phone silently as "Guest" (P4-T11, ADR-065): the
+   * table page then shows the phone at the table, as if it had joined.
+   */
+  joinsByCall = (): number => this.callJoins;
+
+  joinedByCall(): void {
+    this.callJoins += 1;
     this.emit();
   }
 

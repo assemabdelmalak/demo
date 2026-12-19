@@ -32,6 +32,11 @@ html:not([data-text-size]) [data-text-size-control] {
   display: none;
 }
 
+/* Calling staff needs JavaScript too (P4-T11); the same script's attribute says it runs. */
+html:not([data-text-size]) [data-call-staff] {
+  display: none;
+}
+
 @layer base {
   html {
     background: var(--surface);

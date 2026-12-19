@@ -20,6 +20,8 @@ import {
 import { TableBar } from '@/components/table-bar';
 import { type TableJoinProps, type TableOrderInfo } from '@/components/table-join';
 import { TablePill } from '@/components/table-pill';
+import { myCalls } from '@/lib/call-staff';
+import { callStore } from '@/lib/call-store';
 import { draftHandle } from '@/lib/draft-items';
 import { menuFeed } from '@/lib/menu-feed';
 import { seatStore } from '@/lib/seat';
@@ -114,15 +116,24 @@ export function TableOrdering(props: TableOrderingProps) {
     if (next.kind === 'in') setSheetOpen(false);
   };
 
-  // A dish sheet's "Join table to order".
+  // A dish sheet's "Join table to order"; or a waiter call that joined the phone silently as
+  // "Guest" (P4-T11, ADR-065), whose ticket the call kept: the phone is then at the table.
   useEffect(() => {
     let seen = seatStore.asks();
+    let calls = seatStore.joinsByCall();
     return seatStore.subscribe(() => {
+      if (seatStore.joinsByCall() !== calls) {
+        calls = seatStore.joinsByCall();
+        const kind = phaseRef.current.kind;
+        if ((kind === 'out' || kind === 'refused') && savedTicket(qrToken)) {
+          setPhase({ kind: 'restoring' });
+        }
+      }
       if (seatStore.asks() === seen) return;
       seen = seatStore.asks();
       if (phaseRef.current.kind !== 'in') setSheetOpen(true);
     });
-  }, []);
+  }, [qrToken]);
 
   // After a reload: where this phone stands at the session it joined before.
   useEffect(() => {
@@ -447,6 +458,11 @@ function JoinedTable({
   }, [ended]);
 
   const state = table.state;
+
+  // The header's "Call staff" shows this person's calls as the table hears them (P4-T11).
+  useEffect(() => {
+    if (state) callStore.set(myCalls(state.waiterCalls, state.me.participantId));
+  }, [state]);
 
   // The dish sheet adds and changes this phone's lines through the table's live session.
   const handle = useMemo(

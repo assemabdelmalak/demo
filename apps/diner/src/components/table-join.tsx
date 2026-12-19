@@ -80,12 +80,18 @@ export function TableJoin(props: TableJoinProps) {
 
   useEffect(() => {
     if (orderingMode === 'browse_only') return;
-    // A dish sheet's "Join table to order" before the joining code arrived.
+    // A dish sheet's "Join table to order" before the joining code arrived; or a waiter call
+    // that joined the phone silently as "Guest" (P4-T11), which the table then shows as joined.
     let seen = seatStore.asks();
+    let calls = seatStore.joinsByCall();
     return seatStore.subscribe(() => {
       if (seatStore.asks() !== seen) {
         seen = seatStore.asks();
         setOpenFirst(true);
+        setWanted(true);
+      }
+      if (seatStore.joinsByCall() !== calls) {
+        calls = seatStore.joinsByCall();
         setWanted(true);
       }
     });

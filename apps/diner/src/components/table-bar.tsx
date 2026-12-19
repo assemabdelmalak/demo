@@ -7,6 +7,7 @@ import { participantInitial, type SessionState } from '@radd/shared';
 import { type Locale } from '@radd/shared/i18n';
 import { formatPrice } from '@radd/shared/money';
 import {
+  Button,
   Price,
   Sheet,
   SheetContent,
@@ -25,6 +26,7 @@ import { SendControls } from '@/components/send-sheet';
 import { PersonDot } from '@/components/share-sheet';
 import { type TableOrderInfo } from '@/components/table-join';
 import { type PillPerson } from '@/components/table-pill';
+import { callStore } from '@/lib/call-store';
 import { type Optimistic } from '@/lib/draft-items';
 import { pickText } from '@/lib/preview';
 import { setLocked, setReady } from '@/lib/table-actions';
@@ -186,6 +188,20 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
           <SheetDescription className="text-caption text-muted">
             {solo ? t('order.soloDescription') : t('order.description')}
           </SheetDescription>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="self-start"
+            data-testid="table-call-staff"
+            onClick={() => {
+              // One sheet at a time: the call sheet opens over the menu (P4-T11).
+              setOpen(false);
+              callStore.open();
+            }}
+          >
+            {t('order.callStaff')}
+          </Button>
           {open ? announcer : null}
           {solo ? (
             <div className="flex flex-col gap-4" data-testid="mine-tab" data-solo="true">
