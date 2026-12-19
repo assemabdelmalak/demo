@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10 and P4-T11 done, next P4-T12** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10, P4-T11 and P4-T12 done, next P4-T13** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -85,6 +85,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T09.c The warning for a required choice that can no longer be met | ✅ CI green ([CI 442](https://github.com/assemabdelmalak/demo/actions/runs/50441691146), [Docker 390](https://github.com/assemabdelmalak/demo/actions/runs/50441691158), [Lighthouse 149](https://github.com/assemabdelmalak/demo/actions/runs/50441691166)) | Done 2026-12-19, see §12; ADR-052 (P4-T09.c section); no migration, no new dependency |
 | P4-T10 Kitchen display | ✅ CI green ([CI 446](https://github.com/assemabdelmalak/demo/actions/runs/50446901799), [Docker 394](https://github.com/assemabdelmalak/demo/actions/runs/50446901804), [Lighthouse 150](https://github.com/assemabdelmalak/demo/actions/runs/50445307596)) | Done 2026-12-19, see §12; ADR-064 (P4-T10 section); no migration, no new dependency |
 | P4-T11 Waiter calls | ✅ CI green ([CI 451](https://github.com/assemabdelmalak/demo/actions/runs/50452324429), [Docker 399](https://github.com/assemabdelmalak/demo/actions/runs/50452324478), [Lighthouse 153](https://github.com/assemabdelmalak/demo/actions/runs/50450733177)) | Done 2026-12-19, see §12; ADR-065 (P4-T11 section); no migration, no new dependency |
+| P4-T12 The session's life: leave, remove, close, idle tables, thank-you screen | ✅ CI green ([CI 458](https://github.com/assemabdelmalak/demo/actions/runs/50460476381), [Docker 405](https://github.com/assemabdelmalak/demo/actions/runs/50460476427), [Lighthouse 156](https://github.com/assemabdelmalak/demo/actions/runs/50457303104)) | Done 2026-12-19, see §12; ADR-065 (P4-T12 section); migration `0021` (a worker-only function, no table change), no new dependency |
 
 ### Phase 3 tasks
 
@@ -181,15 +182,14 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T12 Session lifecycle and housekeeping** (plan §P4‑T12, ADR-065): `sessions.housekeeping`
-   in the worker (every 5 min: idle 90 minutes with nothing sent → `abandoned`; open over 4 hours
-   → flagged on the floor); leave and remove (GROUP_ORDERING §3.4); host transfer to the
-   earliest-joined active person (E2); staff close a table from its detail (open question 2);
-   `410 SESSION_CLOSED`, the thank-you screen with a 1–5 rating; the floor's "Long-open table"
-   flag. Tests: integration with fake timers (E2, E3, E13, E15; idle 90 minutes; 4 hours flagged).
-   Read "Notes from P4-T11" and "Notes from P4-T10" below first.
+1. **P4-T13 Staff-entry mode** (plan §P4‑T13, ADR-065): at a `staff_entry` table diners join
+   and see their items, the phone's add buttons are hidden, and staff add items per person from
+   the table's detail (that add already works, P4-T09.b); the ordering mode is snapshotted on new
+   sessions only, so a mode change leaves live sessions as they were. Tests: integration (a mode
+   change leaves live sessions as they were); E2E (staff add, the diner sees it). Read "Notes from
+   P4-T12" and "Notes from P4-T09.b" below first.
 2. Then, one per session, in the plan's order:
-   P4-T13 → P4-T14 → security review of Phase 4 → docs pass, acceptance audit and Phase 4 PR
+   P4-T14 → security review of Phase 4 → docs pass, acceptance audit and Phase 4 PR
    (Demo checkpoint P4).
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
@@ -220,6 +220,43 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T12 (the session's life, ADR-065) for the next tasks:**
+   - **Where things are:** rules `packages/shared/src/ordering/lifecycle.ts`
+     (`ORDERED_LINE_STATUSES`, `hasOrderedLines`, `nextHost`, `hostCanRemove`, `staffCanRemove`,
+     `SESSION_IDLE_MINUTES`, the feedback and close DTOs); queries
+     `packages/db/src/session-lifecycle-queries.ts` (`removePersonDrafts`,
+     `dropPersonFromDraftShares`, `endTableSession`, `cancelOpenSessionCalls`,
+     `recordSessionFeedback`, `listIdleSessions`, `abandonIdleSession`); migration `0021`
+     (`worker_idle_table_sessions`, worker only). API: `SessionsService.leave`, `removeByHost`,
+     `feedback` and `exitPerson` (the one clean-up for leaving and removing, used by staff too),
+     `TableDetailService.removePerson` and `close`; `PendingEvent` `{ kind: 'closed' }`. Worker:
+     `apps/worker/src/sessions/` (`SessionsHousekeeper.run(now)`, the processor, the module;
+     `WorkerModule.register(env, { housekeeping: false })` leaves it out for tests without a
+     database). Diner: `phaseAfterEnd` and `rateVisit` in `lib/table-join.ts`, the phase `closed`
+     and `ThankYouView` in `components/table-ordering.tsx`, `leaveTable` and `removeFromTable` in
+     `lib/table-actions.ts`, `LeaveTable` and `RemovePerson` in `components/table-bar.tsx`.
+     Console: `CloseDialog`, `RemoveDialog` in `components/table-detail/table-dialogs.tsx`,
+     `useCloseTable`, `useRemovePerson`; relay kinds `session` with `close` and `remove-person`.
+     Messages under `table.closed`, `table.leave`, `table.remove` (diner) and
+     `floor.detail.close`, `floor.detail.remove`, `floor.errors.hasItems|roundsPending`.
+   - **Events:** `session.closed { status: 'closed' | 'abandoned', receiptUrls }` to the session,
+     staff and kitchen rooms (registered, strict); the floor and the kitchen re-read on it. A
+     person leaving or removed is `participant.left` plus `item.removed` for each draft and
+     `item.upserted` for each draft whose split changed, and, for a host, `participant.updated`
+     (the new host) and `session.updated`, all at one version.
+   - **P4-T13 (staff-entry):** nothing in this task depends on the mode. A staff-entry phone
+     still has **Leave the table** and the thank-you screen.
+   - **P4-T14 (group E2E):** the scenarios with leaving (TESTING §4) can use `leave-table` and
+     `remove-person` (diner test IDs) and `close-table`, `remove-person` (console).
+   - **P5 (bill):** closing now refuses only while a round waits (`409 ROUNDS_PENDING`); P5 adds
+     "every person's balance is 0" (`session.close`) and the manager's force close
+     (`session.force_close`, `forceClosed`, `closeReason`). `receiptUrls` is empty until then.
+     The rating keeps `{ participantId, rating }` in `table_sessions.feedback`; P8's insights can
+     read it.
+   - **Browser test:** `e2e/console.floor-table.spec.ts` (`@smoke`) now removes Teta, closes the
+     table and rates the visit on Rami's phone. The Table sheet's four reference pictures were
+     made again (they now show **Leave the table**).
 
 0. **Notes from P4-T11 (waiter calls, ADR-065) for the next tasks:**
    - **Where things are:** rules `packages/shared/src/ordering/calls.ts` (`DINER_CALL_TYPES`,
@@ -723,7 +760,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t11-waiter-calls` by P4-T11. Start the next session from the newer of the two.
+  `claude/p4-t12-session-lifecycle` by P4-T12. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -800,7 +837,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0020` are applied; the next is `0021`). A generated migration may get
+  migration (`0000`–`0021` are applied; the next is `0022`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -924,6 +961,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Live floor and staff decisions (ADR-064, P4-T09.a) | API `apps/api/src/floor/*`, queries `packages/db/src/floor-queries.ts`, rules `packages/shared/src/ordering/floor.ts`; console page `apps/console/src/app/(staff)/floor/page.tsx`, `components/floor/*`, `lib/floor.ts`, `lib/floor.server.ts`, `lib/chime.ts`, the tablet relay routes `app/v1/restaurants/[rid]/{live,rounds,session-items}`; tests `apps/api/test/floor.int.test.ts`, `packages/shared/src/ordering/floor.test.ts`, `apps/console/src/lib/floor.test.ts`, `e2e/console.floor.spec.ts` |
 | A table's detail for staff (ADR-064, P4-T09.b) | API `apps/api/src/floor/table-detail.*`, queries `packages/db/src/table-detail-queries.ts`, rules `packages/shared/src/ordering/table-detail.ts`; console page `apps/console/src/app/(staff)/floor/sessions/[sid]/page.tsx`, `components/table-detail/*`, `lib/table-detail.ts`, the tablet relay routes `app/v1/restaurants/[rid]/{live/menu,sessions,session-items/[id]/{move,shares,void}}`; tests `apps/api/test/table-detail.int.test.ts`, `packages/shared/src/ordering/table-detail.test.ts`, `apps/console/src/lib/table-detail.test.ts`, `e2e/console.floor-table.spec.ts` |
 | Kitchen display (ADR-064, P4-T10) | API `apps/api/src/kitchen/*`, queries `packages/db/src/kitchen-queries.ts`, rules `packages/shared/src/ordering/kitchen.ts`; console page `apps/console/src/app/(kitchen)/kitchen/page.tsx`, `components/kitchen/*`, rules `lib/kitchen.ts`; the floor's `components/floor/ready-panel.tsx`; tests `apps/api/test/kitchen.int.test.ts`, `e2e/console.kitchen.spec.ts` |
+| The session's life (ADR-065, P4-T12) | rules `packages/shared/src/ordering/lifecycle.ts`, queries `packages/db/src/session-lifecycle-queries.ts`, migration `0021_session_housekeeping.sql`; API `leave`, `removeByHost`, `feedback`, `exitPerson` in `apps/api/src/sessions/sessions.service.ts`, `removePerson` and `close` in `apps/api/src/floor/table-detail.service.ts`; worker `apps/worker/src/sessions/*`; diner `components/table-ordering.tsx` (`ThankYouView`), `components/table-bar.tsx` (`LeaveTable`, `RemovePerson`), `lib/table-join.ts`, `lib/table-actions.ts`; console `components/table-detail/table-dialogs.tsx` (`CloseDialog`, `RemoveDialog`), relay `app/v1/restaurants/[rid]/sessions/[sid]/{close,participants/[pid]/remove}`; tests `apps/api/test/session-lifecycle.int.test.ts`, `apps/worker/test/sessions-housekeeping.int.test.ts`, `packages/shared/src/ordering/lifecycle.test.ts`, `e2e/console.floor-table.spec.ts` |
 | Waiter calls (ADR-065, P4-T11) | rules `packages/shared/src/ordering/calls.ts`, queries `packages/db/src/waiter-call-queries.ts`; API `apps/api/src/sessions/public-waiter-calls.controller.ts`, `waiter-calls.service.ts`, `call-limit.ts`, staff's `apps/api/src/floor/waiter-calls.service.ts`; console `components/floor/calls-panel.tsx`, relay `app/v1/restaurants/[rid]/waiter-calls/[id]/{ack,resolve}`; diner `components/call-staff-{button,sheet}.tsx`, `allergy-call-button.tsx`, `lib/call-{store,staff}.ts`; tests `apps/api/test/waiter-calls.int.test.ts`, `packages/shared/src/ordering/calls.test.ts`, `apps/diner/src/lib/call-staff.test.ts`, `e2e/console.floor.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
@@ -948,6 +986,23 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T12:**
+  - The new browser step ran only in CI (no Playwright browser in the container). The phone's
+    leave and the host's remove have unit and API tests but no browser test yet (P4-T14's
+    scenarios can add one).
+  - "Idle" is no change to the session for 90 minutes: a table only reading the menu, with
+    nothing in drafts touched and no call, is let go after 90 minutes and its phones see the
+    thank-you screen. Presence pings do not count (they live in Valkey, not the session).
+  - A table with sent dishes never ends by itself, so its accepted dishes stay on the kitchen
+    display until staff close it (the P4-T10 note expected the housekeeping to do it; GO §3.1
+    says such a table is only flagged). The floor flags it after 4 hours.
+  - The thank-you screen shows only while the page stays open: after a reload the phone is back at
+    the pill (the ticket is forgotten) and cannot rate.
+  - A person removed by the host, scanning again, asks the table to be let in (ADR-059); someone
+    who left comes straight back unless the table is locked.
+  - Staff closing a table with draft lines drops them silently (they stay `draft` in a closed
+    session, out of every view).
 
 - **New in P4-T11:**
   - The call's browser test ran only in CI (no Playwright browser in the container).
@@ -1779,6 +1834,33 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — P4-T12 the session's life · branch `claude/p4-t12-session-lifecycle`
+- **Result:** ADR-065 (P4-T12 section). A diner can **Leave the table** from the Table sheet
+  (what they sent stays on their order; their unsent dishes come off), and the host can
+  **Remove** someone who has nothing sent. When the host leaves or is removed, the earliest-joined
+  person still there with a phone becomes host (never a guest staff added or a phone that only
+  called staff). On a table's detail staff can **Close table** (refused while an order waits for
+  a decision; open calls are cancelled) and **Remove** a person once their dishes went to someone
+  else. When a table closes, every phone at it shows "Thanks for coming!" with a 1–5 rating
+  (only the number is kept, one per person), old tabs get `410 SESSION_CLOSED`, and the next scan
+  starts a new table. Every 5 minutes the worker lets go tables with no change for 90 minutes and
+  nothing sent (`abandoned`); tables with sent dishes never end by themselves and the floor flags
+  them after 4 hours (as built in P4-T09.a). API: `POST /v1/public/sessions/{sid}/participants/me/leave`,
+  `…/participants/{pid}/remove` (host), `…/feedback`, `POST /v1/restaurants/{rid}/sessions/{sid}/participants/{pid}/remove`
+  and `…/close`; `session.closed` registered; codes `PARTICIPANT_HAS_ITEMS`, `ROUNDS_PENDING`,
+  `SESSION_NOT_ENDED`. Migration `0021` adds `worker_idle_table_sessions` (worker only). No new
+  dependency.
+- **Tests:** unit 2304 (+11: shared 6, diner 4, console 1); integration, local: api 385 (+6 in
+  `session-lifecycle.int.test.ts`; `authz.int.test.ts` +5 rows), db 99 (+1, the definer
+  function), worker 41 (+4 in `sessions-housekeeping.int.test.ts`, the worker's clock moved with
+  fake timers), storage 8, config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 209 passed, none flaky (+0 tests, +1 step; the first full run's 2 failures were the Table sheet's four reference pictures, which now show Leave the table and were made again)
+  (`console.floor-table.spec.ts`, en and ar: staff remove Teta, cannot remove Rami, close the
+  table; Rami's phone shows the thank-you screen and keeps a 5). [CI 458](https://github.com/assemabdelmalak/demo/actions/runs/50460476381), [Docker 405](https://github.com/assemabdelmalak/demo/actions/runs/50460476427), [Lighthouse 156](https://github.com/assemabdelmalak/demo/actions/runs/50457303104).
+- **Deviations:** the rating takes no comment; a sharer of a sent dish cannot be removed either;
+  a waiting round blocks the close; long-open tables are worked out by the floor, not written by
+  the worker. All in ADR-065.
+- **Owner:** nothing new to decide.
 
 ### 2026-12-19 — P4-T11 waiter calls · branch `claude/p4-t11-waiter-calls`
 - **Result:** ADR-065 (P4-T11 section). Diners can call staff from a table's menu without

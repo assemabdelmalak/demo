@@ -68,6 +68,7 @@ code, the staff floor and the bill stay as they are. What changes:
 ```
 
 - **Idle sessions.** `abandoned` is set by `sessions.housekeeping`. Sessions **with** billable items never auto-close. After 4 h they are flagged on the staff floor ("Long-open table").
+- **As built** (P4-T12, ADR-065): the worker runs every 5 minutes and lets go an `open` session with no change for 90 minutes (any change bumps its version) and no sent line still on the order (waiting for staff, accepted, preparing, ready or served); its open calls are cancelled and the phones get `session.closed`. A session asking for the bill is left alone. The floor works the 4-hour flag out from when the session opened. Staff close from the table's detail once no round waits for them (`409 ROUNDS_PENDING`); the phones show the thank-you screen with a 1–5 rating (only the number is kept, one per person, the last one counts).
 - **Staff reopen.** A bill request can be reopened (e.g. a late dessert): `bill_requested → open`, which unlocks the rate.
 - **Closing a session:**
   - The participant token stops working, and sockets receive `session.closed`.
@@ -108,6 +109,7 @@ pending_approval ──accept all──► accepted
 - **Who can be removed:**
   - The host can remove a participant only if they have **no** billable items and are not a sharer on a billable item.
   - Staff can always remove. Their items must first be moved to someone else.
+- **As built** (P4-T12, ADR-065): leaving or being removed takes the person's drafts off and takes them out of the splits of others' drafts; their sent lines stay theirs. Neither the host nor staff can remove someone who owns **or shares** a sent line (`409 PARTICIPANT_HAS_ITEMS`); staff move it first. The host answers a waiting person with "Not now", not remove. The new host (E2) is the earliest-joined active person with a phone, never a guest staff added nor a phone that only called staff ("Guest"); with nobody, the next person to join becomes host.
 - **Locked table:** a new joiner is created as `pending_approval`. The host and staff get an approve/deny prompt. Unanswered prompts auto-deny after 120 s, and the diner sees "Ask your table to let you in".
 
 ---
