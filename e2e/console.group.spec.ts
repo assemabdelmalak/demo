@@ -2,7 +2,19 @@ import { randomUUID } from 'node:crypto';
 
 import { type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
 
-import { API_URL, format, localeOf, signUpOwner, text } from './console-helpers';
+import {
+  API_URL,
+  field,
+  format,
+  latestCode,
+  latestMail,
+  localeOf,
+  PASSWORD,
+  signUpOwner,
+  submitPastRateLimit,
+  text,
+  uniqueEmail,
+} from './console-helpers';
 import { closeTableSheet, dinerText, openTableSheet } from './diner-helpers';
 import { expect, test } from './fixtures';
 
@@ -10,8 +22,9 @@ import { expect, test } from './fixtures';
  * The group ordering suite (P4-T14, TESTING §4 "Group ordering"), in English (tablet-console)
  * and Arabic (tablet-console-ar): a staff tablet at 1024 px and up to three phones at 360 px, on a
  * restaurant of its own that one new owner builds through the API (hummus, falafel, ayran and
- * fries; diners order with staff approval; group ordering on; tables open to join). The owner is
- * also the staff here: the test's page is the owner's floor, and a second page the kitchen.
+ * fries; diners order with staff approval; group ordering on; tables open to join). The owner
+ * invites a waiter and a cook, who sign up in their own browsers: the test's page is the waiter's
+ * floor, and a browser of the cook's shows the kitchen display (owners have neither screen).
  *
  * - 1. Three diners, two rounds (`@smoke`): Rami, Nour and Lina join; Rami is host. Nour shares a
  *   hummus with both and sends her own; Rami and Lina say they are ready and Rami sends everyone's
@@ -57,10 +70,15 @@ const LIVE_WITHIN_MS = 10_000;
 
 const pick = (value: { en: string; ar: string }) => value[localeOf()];
 
+type Cookies = Awaited<ReturnType<BrowserContext['storageState']>>['cookies'];
+
 interface World {
   owner: BrowserContext;
   rid: string;
   friesId: string;
+  /** The waiter's and the cook's sign-ins, without a language cookie. */
+  waiter: Cookies;
+  cook: Cookies;
 }
 
 let world: World;
@@ -95,6 +113,71 @@ async function floorRead(): Promise<FloorRead> {
   const response = await world.owner.request.get(`${API_URL}/v1/restaurants/${world.rid}/live`);
   expect(response.ok()).toBe(true);
   return (await response.json()) as FloorRead;
+}
+
+/**
+ * A member of the owner's organisation: the owner invites them with `role`, and they sign up in a
+ * browser of their own from the invitation's link. Returns their sign-in.
+ */
+async function newMember(
+  browser: Browser,
+  role: 'staff' | 'kitchen',
+  name: string,
+): Promise<Cookies> {
+  const email = uniqueEmail(`${localeOf()}-${role}`);
+  await write('post', '/v1/invitations', { email, role });
+  const context = await browser.newContext({ baseURL: CONSOLE_URL, locale: 'en-US' });
+  try {
+    const page = await context.newPage();
+    const mail = await latestMail(page, email, (body) => body.includes('/accept-invitation/'));
+    const link = /\/accept-invitation\/[0-9a-f-]{36}/.exec(mail)?.[0] ?? '';
+    expect(link).not.toBe('');
+    await page.goto(link);
+    await page.getByRole('link', { name: text('auth.invitation.signUp', 'en') }).click();
+    await expect(page).toHaveURL(/\/sign-up\?/);
+    await field(page, text('auth.common.name', 'en')).fill(name);
+    await field(page, text('auth.common.email', 'en')).fill(email);
+    await field(page, text('auth.common.password', 'en')).fill(PASSWORD);
+    await submitPastRateLimit(page, text('auth.signUp.submit', 'en'));
+    await expect(page).toHaveURL(/\/verify-email\?/);
+    await field(page, text('auth.common.code', 'en')).fill(await latestCode(page, email));
+    await submitPastRateLimit(page, text('auth.verifyEmail.submit', 'en'));
+    await expect(page).toHaveURL(/\/accept-invitation\//);
+    await page.getByRole('button', { name: text('auth.invitation.accept', 'en') }).click();
+    await expect(page).toHaveURL(role === 'staff' ? /\/floor$/ : /\/kitchen$/);
+    const { cookies } = await context.storageState();
+    return cookies.filter((cookie) => cookie.name !== 'NEXT_LOCALE');
+  } finally {
+    await context.close();
+  }
+}
+
+/** The cook's kitchen display, in a browser of its own, in the test's language. */
+async function openKitchen(browser: Browser) {
+  const context = await browser.newContext({
+    baseURL: CONSOLE_URL,
+    locale: localeOf() === 'ar' ? 'ar-LB' : 'en-US',
+    viewport: { width: 1280, height: 800 },
+  });
+  await context.addCookies([
+    ...world.cook,
+    {
+      name: 'NEXT_LOCALE',
+      value: localeOf(),
+      domain: new URL(CONSOLE_URL).hostname,
+      path: '/',
+      expires: -1,
+      httpOnly: false,
+      secure: false,
+      sameSite: 'Lax',
+    },
+  ]);
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`/kitchen?r=${world.rid}`);
+  await expect(page.getByTestId('kitchen-display')).toHaveAttribute('data-live', 'live');
+  return { page, context, errors };
 }
 
 interface Phone {
@@ -287,7 +370,7 @@ async function expectTables([first, ...others]: Phone[], expected: string[]) {
 
 const line = (dish: { en: string; ar: string }, status: string) => `${pick(dish)}:${status}`;
 
-/** The owner's floor in the test's page, live. */
+/** The waiter's floor in the test's page, live. */
 async function openFloor(page: Page) {
   await page.goto(`/floor?r=${world.rid}`);
   const live = page.getByTestId('live-floor');
@@ -322,7 +405,7 @@ function sendTwice(answers: { status: number; replayed: string | undefined; body
 
 test.describe.serial('group ordering @group', () => {
   test.beforeAll(async ({ browser }, testInfo) => {
-    testInfo.setTimeout(120_000);
+    testInfo.setTimeout(240_000);
     const stamp = `${localeOf()}-${String(Date.now())}-${randomUUID().slice(0, 4)}`;
     const owner = await browser.newContext({ baseURL: CONSOLE_URL, locale: 'en-US' });
     await signUpOwner(await owner.newPage(), `E2E Group ${stamp}`);
@@ -358,12 +441,13 @@ test.describe.serial('group ordering @group', () => {
     await dish(AYRAN, 200);
     world.friesId = (await dish(FRIES, 350)).id;
     await write('post', `/v1/restaurants/${rid}/menu/publish`, {});
+    world.waiter = await newMember(browser, 'staff', 'Rita Waiter');
+    world.cook = await newMember(browser, 'kitchen', 'Hassan Cook');
   });
 
   test.beforeEach(async ({ page }) => {
-    // The test's page is the owner's: the same sign-in, in the project's language.
-    const { cookies } = await world.owner.storageState();
-    await page.context().addCookies(cookies.filter((cookie) => cookie.name !== 'NEXT_LOCALE'));
+    // The test's page is the waiter's: the same sign-in, in the project's language.
+    await page.context().addCookies(world.waiter);
   });
 
   test.afterAll(async () => {
@@ -383,9 +467,7 @@ test.describe.serial('group ordering @group', () => {
     const reason = localeOf() === 'ar' ? `نفد العيران ${run}` : `No ayran tonight ${run}`;
     const all = await phones(browser, 3);
     const [a, b, c] = all as [Phone, Phone, Phone];
-    const kitchen = await page.context().newPage();
-    const kitchenErrors: string[] = [];
-    kitchen.on('pageerror', (error) => kitchenErrors.push(error.message));
+    let cook: Awaited<ReturnType<typeof openKitchen>> | undefined;
     try {
       await test.step('Rami, Nour and Lina join; Rami is host', async () => {
         await openFloor(page);
@@ -485,8 +567,8 @@ test.describe.serial('group ordering @group', () => {
       });
 
       await test.step('the kitchen makes both orders ready', async () => {
-        await kitchen.goto(`/kitchen?r=${world.rid}`);
-        await expect(kitchen.getByTestId('kitchen-display')).toHaveAttribute('data-live', 'live');
+        cook = await openKitchen(browser);
+        const kitchen = cook.page;
         const tickets = kitchen.locator(
           `[data-testid="kitchen-ticket"][data-table="${table.label}"]`,
         );
@@ -520,14 +602,16 @@ test.describe.serial('group ordering @group', () => {
           line(FALAFEL, 'served'),
           line(AYRAN, 'rejected'),
         ]);
+        const kitchen = cook?.page;
+        if (!kitchen) throw new Error('the kitchen display is not open');
         await expect(
           kitchen.locator(`[data-testid="kitchen-ticket"][data-table="${table.label}"]`),
         ).toHaveCount(0, { timeout: LIVE_WITHIN_MS });
       });
       for (const each of all) expect(each.errors).toEqual([]);
-      expect(kitchenErrors).toEqual([]);
+      expect(cook?.errors).toEqual([]);
     } finally {
-      await kitchen.close();
+      await cook?.context.close();
       for (const each of all) await each.context.close();
     }
   });
