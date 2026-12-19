@@ -117,7 +117,8 @@ async function floorRead(): Promise<FloorRead> {
 
 /**
  * A member of the owner's organisation: the owner invites them with `role`, and they sign up in a
- * browser of their own from the invitation's link. Returns their sign-in.
+ * browser of their own from the invitation's link. Returns their sign-in. The new browser takes
+ * the project's settings, its language cookie included, so the pages are in the test's language.
  */
 async function newMember(
   browser: Browser,
@@ -133,17 +134,17 @@ async function newMember(
     const link = /\/accept-invitation\/[0-9a-f-]{36}/.exec(mail)?.[0] ?? '';
     expect(link).not.toBe('');
     await page.goto(link);
-    await page.getByRole('link', { name: text('auth.invitation.signUp', 'en') }).click();
+    await page.getByRole('link', { name: text('auth.invitation.signUp') }).click();
     await expect(page).toHaveURL(/\/sign-up\?/);
-    await field(page, text('auth.common.name', 'en')).fill(name);
-    await field(page, text('auth.common.email', 'en')).fill(email);
-    await field(page, text('auth.common.password', 'en')).fill(PASSWORD);
-    await submitPastRateLimit(page, text('auth.signUp.submit', 'en'));
+    await field(page, text('auth.common.name')).fill(name);
+    await field(page, text('auth.common.email')).fill(email);
+    await field(page, text('auth.common.password')).fill(PASSWORD);
+    await submitPastRateLimit(page, text('auth.signUp.submit'));
     await expect(page).toHaveURL(/\/verify-email\?/);
-    await field(page, text('auth.common.code', 'en')).fill(await latestCode(page, email));
-    await submitPastRateLimit(page, text('auth.verifyEmail.submit', 'en'));
+    await field(page, text('auth.common.code')).fill(await latestCode(page, email));
+    await submitPastRateLimit(page, text('auth.verifyEmail.submit'));
     await expect(page).toHaveURL(/\/accept-invitation\//);
-    await page.getByRole('button', { name: text('auth.invitation.accept', 'en') }).click();
+    await page.getByRole('button', { name: text('auth.invitation.accept') }).click();
     await expect(page).toHaveURL(role === 'staff' ? /\/floor$/ : /\/kitchen$/);
     const { cookies } = await context.storageState();
     return cookies.filter((cookie) => cookie.name !== 'NEXT_LOCALE');
