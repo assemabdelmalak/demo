@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10, P4-T11, P4-T12 and P4-T13 done, next P4-T14** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10, P4-T11, P4-T12, P4-T13 and P4-T14 done, next the security review of Phase 4** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -87,6 +87,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T11 Waiter calls | ✅ CI green ([CI 451](https://github.com/assemabdelmalak/demo/actions/runs/50452324429), [Docker 399](https://github.com/assemabdelmalak/demo/actions/runs/50452324478), [Lighthouse 153](https://github.com/assemabdelmalak/demo/actions/runs/50450733177)) | Done 2026-12-19, see §12; ADR-065 (P4-T11 section); no migration, no new dependency |
 | P4-T12 The session's life: leave, remove, close, idle tables, thank-you screen | ✅ CI green ([CI 458](https://github.com/assemabdelmalak/demo/actions/runs/50460476381), [Docker 405](https://github.com/assemabdelmalak/demo/actions/runs/50460476427), [Lighthouse 156](https://github.com/assemabdelmalak/demo/actions/runs/50457303104)) | Done 2026-12-19, see §12; ADR-065 (P4-T12 section); migration `0021` (a worker-only function, no table change), no new dependency |
 | P4-T13 Staff-entry mode | ✅ CI green ([CI 461](https://github.com/assemabdelmalak/demo/actions/runs/50463340113), [Docker 408](https://github.com/assemabdelmalak/demo/actions/runs/50463340108), [Lighthouse 158](https://github.com/assemabdelmalak/demo/actions/runs/50463340110)) | Done 2026-12-19, see §12; ADR-065 (P4-T13 section); no migration, no new dependency |
+| P4-T14 Group ordering E2E suite | ✅ CI green ([CI 466](https://github.com/assemabdelmalak/demo/actions/runs/50470199193), [Docker 413](https://github.com/assemabdelmalak/demo/actions/runs/50470199197)) | Done 2026-12-19, see §12; ADR-068; tests and CI only (new job `e2e-group`), no app change |
 
 ### Phase 3 tasks
 
@@ -183,12 +184,17 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T14 Group ordering E2E suite** (plan §P4‑T14): TESTING §4 group ordering scenarios
-   1–5, 7, 8 and 10 (6 and 9 need the bill, Phase 5), with a smoke subset tagged `@smoke` for
-   every pull request. Accept: all green in CI. Read "Notes from P4-T13" and "Notes from P4-T12"
+1. **Security review of Phase 4** (plan §"Security review of Phase 4"): the join and its limits,
+   the participant token and device binding, the `/diner` and `/staff` handshakes (a phone
+   reading another table's session, a staff member of another restaurant, a tablet without its
+   cookie), the session routes against the GO §6 permissions, idempotency, prices never taken
+   from the phone, names and notes rendered safely on staff and kitchen screens, no diner names in
+   logs, Sentry or analytics. Report in `docs/SECURITY_REVIEW_P4.md`. Read "Notes from P4-T14"
    below first.
-2. Then, one per session, in the plan's order:
-   security review of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
+2. Then: docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4). Do not merge; the owner
+   reviews.
+3. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
+   owner, 2026-12-19: "as for the overhaul we will leave it till the end").
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
 explicitly turn it on". ~~P4-T04.b~~ **done** (ADR-066): migration `0017` makes a new restaurant
@@ -218,6 +224,24 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T14 (the group ordering suite, ADR-068) for the next tasks:**
+   - **Where things are:** `e2e/console.group.spec.ts` (tablet-console and tablet-console-ar)
+     holds scenarios 1, 2, 3, 5, 7 and 8 of TESTING §4; 4 is `diner.table.spec.ts`'s
+     "sending: …" and 10 is `console.floor-table.spec.ts`. Every one is tagged `@group`; 1, 2,
+     3 and 8 (and 4 and 10) are `@smoke`. CI's new **`e2e-group`** job runs the rest
+     (`playwright test --grep @group --grep-invert @smoke --project tablet-console --project
+     tablet-console-ar`): scenario 5 waits the real 120 s join timeout, 7 takes a phone offline.
+   - **Staff in a test are members, not the owner:** the console sends an owner from `/floor` and
+     `/kitchen` to `/r/…`. The suite's owner invites a waiter (`staff`) and a cook (`kitchen`),
+     who sign up from the invitation's mail (`newMember`); the test's page gets the waiter's
+     cookies and the kitchen is a browser of the cook's. A browser opened with
+     `browser.newContext()` inside a test takes the project's `use` settings, including the
+     Arabic project's language cookie, so read its pages with `text()` in the project's language.
+   - **Security review:** the suite's scenario 8 already shows a replayed `Idempotency-Key` on a
+     phone's add and send (`idempotent-replayed: true`, the same body, one line, one order).
+   - **Phase 5:** scenarios 6 (the bill) and 9 (a closed session's old tab: `410` and the
+     thank-you screen) join the suite with `@group` when the bill exists.
 
 0. **Notes from P4-T13 (staff-entry mode, ADR-065) for the next tasks:**
    - **Where things are:** the phone's switch is `staffTakesOrders(state)` in
@@ -694,11 +718,11 @@ its own plan once the owner describes it.
 
 1. ~~**Owner: review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6)**~~
    (Phase 3, Demo checkpoint P3): merged into `master` on 2026-12-17 with the owner's approval.
-2. **Owner: decide when the design overhaul happens.** At the Phase 3 merge (2026-12-17) the
-   owner said the whole UI, theme, fonts and design need an overhaul. Later that day the owner
-   asked for the Phase 4 plan ("Start the Phase 4 plan"); the plan's open question 1 now carries
-   the overhaul's timing. Its scope is still open (§11). No session does design work until the
-   owner describes it.
+2. **The design overhaul waits until the end of the whole build.** At the Phase 3 merge
+   (2026-12-17) the owner said the whole UI, theme, fonts and design need an overhaul. On
+   2026-12-19 the owner said: "as for the overhaul we will leave it till the end", so it comes
+   after every phase (P10 included), not right after Phase 4. Its scope is still open (§11). No
+   session does design work until the owner describes it.
 3. ~~**Phase 4 plan**~~: written 2026-12-17 in `docs/plans/phase-04-plan.md`, approved and merged
    2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults).
    The notes below are from Phase 3 for any later work on the diner (the Phase 4 plan's "Carried
@@ -781,7 +805,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t13-staff-entry` by P4-T13. Start the next session from the newer of the two.
+  `claude/p4-t14-group-e2e` by P4-T14. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -824,6 +848,8 @@ node infra/scripts/mail-catcher.mjs &                                    # stand
 (cd apps/worker && node --enable-source-maps --env-file=../../.env dist/main.js &)
 (pnpm --filter @radd/console start &) ; (pnpm --filter @radd/diner start &)
 E2E_NO_WEBSERVER=1 E2E_API_URL=http://localhost:4000 pnpm test:e2e
+# the group ordering suite alone (CI: @smoke in e2e-smoke, the rest in e2e-group)
+E2E_NO_WEBSERVER=1 E2E_API_URL=http://localhost:4000 pnpm exec playwright test --grep @group
 # stop every server you started before you finish
 ```
 
@@ -1007,6 +1033,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T14:**
+  - The suite ran only in CI (Playwright's Chromium could not be downloaded into the
+    container again). CI is where it is green.
+  - `e2e-smoke` now takes about 17 of its 30 minutes; the suite's smoke part adds about a
+    minute. Slow scenarios go to `e2e-group`, which has its own 30 minutes.
+  - Scenario 7 drops the phone's connection with the browser's offline switch. A real phone that
+    keeps its network but loses the socket (a proxy closing it) takes the same reconnect path,
+    but no browser test shows it.
 
 - **New in P4-T13:**
   - The staff-entry browser test ran only in CI (no Playwright browser in the container); it
@@ -1807,9 +1842,10 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   2026-12-18, "Each phone on its own"; built in P4-T08.c (§3).
 
 - **Design overhaul (said at the Phase 3 merge, 2026-12-17):** you noted that the whole UI,
-  theme, fonts and design need an overhaul. Its timing is settled: Phase 4 first on the current
-  design, then the overhaul as its own short phase (Phase 4 plan, question 1, 2026-12-18). Still open for
-  you: what it covers. No session starts design work until you describe it.
+  theme, fonts and design need an overhaul. Its timing is settled: at the end of the whole build,
+  after every phase (you, 2026-12-19: "as for the overhaul we will leave it till the end"; this
+  replaces "right after Phase 4" from the Phase 4 plan's question 1). Still open for you: what it
+  covers. No session starts design work until you describe it.
 
 - ~~**Review and merge PR #6**~~ (Phase 3, Demo checkpoint P3): merged 2026-12-17.
 
@@ -1864,6 +1900,26 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — P4-T14 the group ordering suite · branch `claude/p4-t14-group-e2e`
+- **Result:** ADR-068. TESTING §4's group ordering scenarios 1–5, 7, 8 and 10 run as browser
+  tests, every one tagged `@group`. New `e2e/console.group.spec.ts` (en and ar): 1 three diners,
+  a shared hummus, two orders, staff accept one and decline Lina's ayran with a reason (shown on
+  all three phones), the kitchen makes both ready and staff serve them, every phone's Table tab
+  the same at each step; 2 three phones join an empty table at once (one host, one session); 3 a
+  dish switched off while in drafts (send off, "No longer available") and in a waiting order (the
+  floor's "Sold out", the review declines it with "Sorry, this dish just sold out.", which the
+  phone shows); 5 a locked table (one phone let in, one turned away after the real 120 s); 7 a
+  phone offline while the others add, share, remove and get ready catches up when back; 8 an add
+  and a send each sent twice with one `Idempotency-Key` (the second answer replayed, one line,
+  one order). 4 and 10 already existed and are tagged. Smoke: 1, 2, 3, 8, 4, 10; CI's new
+  `e2e-group` job runs 5 and 7. Staff are an invited waiter and cook (owners have neither
+  screen). The design overhaul's timing is now "at the end of the whole build" (the owner,
+  2026-12-19). No app change.
+- **Tests:** unit and integration unchanged (no app code). E2E in CI: e2e-smoke 219, 218 passed and 1 flaky (`diner.layout.spec.ts` in Arabic, "one category at a time", not touched here, passed on its retry), +8 (scenarios 1, 2, 3 and 8 in en and ar); e2e-group 4 passed (scenarios 5 and 7 in en and ar).
+  [CI 466](https://github.com/assemabdelmalak/demo/actions/runs/50470199193), [Docker 413](https://github.com/assemabdelmalak/demo/actions/runs/50470199197).
+- **Deviations:** none from the plan; scenarios 6 and 9 wait for the bill (Phase 5), as planned.
+- **Owner:** nothing new to decide.
 
 ### 2026-12-19 — P4-T13 staff-entry mode · branch `claude/p4-t13-staff-entry`
 - **Result:** ADR-065 (P4-T13 section). At a restaurant in staff-entry mode the waiter takes the
