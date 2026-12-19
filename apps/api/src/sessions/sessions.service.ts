@@ -3,6 +3,13 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   bumpTableSession,
   currentTenantScope,
+  dropPersonFromDraftShares,
+  findSessionItem,
+  listItemShares,
+  listLifecycleLines,
+  recordSessionFeedback,
+  removePersonDrafts,
+  toSessionItemView,
   type DbHandle,
   type DbTransaction,
   findLiveSessionByTable,
@@ -47,7 +54,11 @@ import {
   type SessionView,
   type SessionWaiterCallView,
   type UiLocale,
+  hostCanRemove,
+  isEndedSession,
   isGuestDisplayName,
+  nextHost,
+  type SessionFeedbackResult,
 } from '@radd/shared';
 
 import { AuditService } from '../audit/audit.service';
@@ -103,7 +114,12 @@ export type PendingEvent =
    * A waiter call was made, staff are on the way, or it is done (P4-T11, ADR-065): to the
    * caller's table (only the caller at a table of phones on their own) and staff.
    */
-  | { kind: 'call'; call: SessionWaiterCallView };
+  | { kind: 'call'; call: SessionWaiterCallView }
+  /**
+   * The session ended (P4-T12, ADR-065): staff closed it or the worker let it go. To the table,
+   * staff and the kitchen, whose tickets for the table go with it.
+   */
+  | { kind: 'closed' };
 
 /** What `inSession` hands its callback: the locked session and the caller's person in it. */
 export interface SessionScope {
@@ -541,6 +557,166 @@ export class SessionsService {
     });
   }
 
+  /**
+   * `POST …/participants/me/leave` (GROUP_ORDERING §3.4, E2, E3): the person leaves the table. What
+   * they sent stays theirs (it is still on the order and the bill); their drafts come off the
+   * order, and they come out of the splits of others' drafts. A host who leaves hands the table to
+   * the earliest-joined person still there (E2). The same phone can join again.
+   */
+  async leave(claims: ParticipantClaims): Promise<MyParticipant> {
+    return this.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
+      const result = await this.exitPerson(tx, claims.oid, session, me, 'left');
+      await this.audit.record(
+        {
+          action: 'session.leave',
+          entityType: 'session_participant',
+          entityId: me.id,
+          before: { status: me.status, role: me.role },
+          after: {
+            status: result.participant.status,
+            hostParticipantId: result.session.hostParticipantId,
+          },
+        },
+        { actor: { type: 'diner', id: me.id }, restaurantId: session.restaurantId },
+      );
+      return {
+        session: toSessionView(result.session),
+        participant: toParticipantView(result.participant),
+        pendingUntil: null,
+      };
+    });
+  }
+
+  /**
+   * `POST …/participants/{pid}/remove` (GROUP_ORDERING §3.4, §6): the host takes someone else off
+   * the table, only when nothing that person sent (or shares) is on the order
+   * (`409 PARTICIPANT_HAS_ITEMS`; staff can move it first). Someone waiting is answered with
+   * "Not now" instead.
+   */
+  async removeByHost(
+    claims: ParticipantClaims,
+    participantId: string,
+  ): Promise<SessionParticipantResult> {
+    return this.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
+      requireGroupOrdering(session);
+      this.requireHost(session, me);
+      if (participantId === me.id) {
+        throw new DomainError('FORBIDDEN', { detail: 'Leave the table instead' });
+      }
+      const target = await findSessionParticipant(tx, session.id, participantId);
+      if (target?.status !== 'active') {
+        throw new DomainError('NOT_FOUND', { detail: 'Nobody by that ID at this table' });
+      }
+      const lines = await listLifecycleLines(tx, session.id);
+      if (!hostCanRemove(target, session.hostParticipantId, lines)) {
+        throw new DomainError('PARTICIPANT_HAS_ITEMS');
+      }
+      const result = await this.exitPerson(tx, claims.oid, session, target, 'removed');
+      await this.audit.record(
+        {
+          action: 'session_participant.remove',
+          entityType: 'session_participant',
+          entityId: target.id,
+          before: { status: target.status },
+          after: { status: result.participant.status, by: 'host' },
+        },
+        { actor: { type: 'diner', id: me.id }, restaurantId: session.restaurantId },
+      );
+      return {
+        session: toSessionView(result.session),
+        participant: toParticipantView(result.participant),
+      };
+    });
+  }
+
+  /**
+   * `POST …/feedback` (GROUP_ORDERING §3.1): the person's 1–5 rating of the visit, once the table
+   * closed (`409 SESSION_NOT_ENDED` before). The token still names this phone's person; a person
+   * removed or turned away is not asked. A second rating replaces the first. Only the number is
+   * kept.
+   */
+  async feedback(claims: ParticipantClaims, rating: number): Promise<SessionFeedbackResult> {
+    return withTenant(this.handle.db, claims.oid, async (tx) => {
+      const session = await findTableSession(tx, claims.sid, { forUpdate: true });
+      if (!session || session.restaurantId !== claims.rid) {
+        throw new DomainError('PARTICIPANT_NOT_ACTIVE');
+      }
+      if (!isEndedSession(session.status)) throw new DomainError('SESSION_NOT_ENDED');
+      const me = await findSessionParticipant(tx, session.id, claims.pid);
+      if (!me || me.deviceId !== claims.dev || (me.status !== 'active' && me.status !== 'left')) {
+        throw new DomainError('PARTICIPANT_NOT_ACTIVE');
+      }
+      await recordSessionFeedback(tx, session.id, me.id, rating);
+      await this.audit.record(
+        {
+          action: 'session.feedback',
+          entityType: 'table_session',
+          entityId: session.id,
+          after: { rating },
+        },
+        { actor: { type: 'diner', id: me.id }, restaurantId: session.restaurantId },
+      );
+      return { rating };
+    });
+  }
+
+  /**
+   * A person leaves the table (`left`) or is taken off it (`removed`), by themselves, the host or
+   * staff (P4-T12, GROUP_ORDERING §3.4): their drafts come off the order, they come out of the
+   * splits of others' drafts, and a host hands the table on (E2). Sent lines stay as they are
+   * (E3). Bumps the version once and publishes every change. The caller locked the session's row,
+   * checked who may do it, and audits it.
+   */
+  async exitPerson(
+    tx: DbTransaction,
+    organizationId: string,
+    session: SessionRow,
+    person: ParticipantRow,
+    reason: 'left' | 'removed',
+  ): Promise<{ session: SessionRow; participant: ParticipantRow }> {
+    const events: PendingEvent[] = [];
+    const drafts = await removePersonDrafts(tx, session.id, person.id);
+    const resplit = await dropPersonFromDraftShares(
+      tx,
+      { organizationId, restaurantId: session.restaurantId, sessionId: session.id },
+      person.id,
+    );
+    const exited = await updateSessionParticipant(tx, person.id, {
+      status: reason,
+      role: 'guest',
+      isReady: false,
+      left: true,
+    });
+    events.push({ kind: 'left', row: exited, reason });
+    for (const draft of drafts) {
+      events.push({ kind: 'item_removed', itemId: draft.id, participantId: person.id });
+    }
+    for (const itemId of resplit) {
+      const line = await findSessionItem(tx, session.id, itemId);
+      if (line) {
+        events.push({
+          kind: 'item',
+          item: toSessionItemView(line, await listItemShares(tx, line.id)),
+        });
+      }
+    }
+
+    const changes: SessionChanges = {};
+    if (session.hostParticipantId === person.id) {
+      const people = (await listSessionParticipants(tx, session.id)).map(toParticipantView);
+      const hostId = nextHost(people, person.id);
+      changes.hostParticipantId = hostId;
+      if (hostId) {
+        const host = await updateSessionParticipant(tx, hostId, { role: 'host' });
+        events.push({ kind: 'participant', type: 'updated', row: host });
+      }
+      events.push({ kind: 'session' });
+    }
+    const bumped = await bumpTableSession(tx, session.id, changes);
+    await this.publish(tx, bumped, events);
+    return { session: bumped, participant: exited };
+  }
+
   private requireHost(session: SessionRow, me: ParticipantRow): void {
     if (session.hostParticipantId !== me.id || me.role !== 'host') {
       throw new DomainError('HOST_ONLY');
@@ -689,6 +865,18 @@ export class SessionsService {
             aggregate,
             rooms: [tableRoom(event.call.participantId), staffRoom],
             payload: { ...base, call: event.call },
+          };
+          break;
+        case 'closed':
+          input = {
+            type: 'session.closed',
+            aggregate,
+            rooms: [sessionRoom, staffRoom, realtimeRooms.restaurantKitchen(session.restaurantId)],
+            payload: {
+              ...base,
+              status: session.status,
+              receiptUrls: [],
+            },
           };
           break;
         case 'decided':

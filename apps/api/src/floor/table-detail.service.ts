@@ -3,6 +3,10 @@ import { Injectable } from '@nestjs/common';
 import {
   addItemShare,
   bumpTableSession,
+  cancelOpenSessionCalls,
+  endTableSession,
+  hasPendingRounds,
+  listLifecycleLines,
   currentTenantScope,
   type DbTransaction,
   findMenuVersionSnapshot,
@@ -39,6 +43,7 @@ import {
 import {
   assertCan,
   can,
+  type CloseSessionResult,
   DomainError,
   isKitchenStatus,
   type ItemShareInput,
@@ -55,6 +60,7 @@ import {
   type StaffAddItemResult,
   staffAddGuestBodySchema,
   staffCanReassign,
+  staffCanRemove,
   type StaffMenu,
   type StaffTableDetail,
   type TransferSessionResult,
@@ -458,6 +464,84 @@ export class TableDetailService {
       { restaurantId },
     );
     return { session: toSessionView(moved), table: { id: target.id, label: target.label } };
+  }
+
+  /**
+   * `POST …/sessions/{sid}/participants/{pid}/remove` (GROUP_ORDERING §3.4, §6): staff take someone
+   * off the table, or turn away someone waiting to join. Their sent dishes (and shares in others')
+   * must first be moved to someone else (`409 PARTICIPANT_HAS_ITEMS`); their drafts come off the
+   * order, and a host hands the table on (E2).
+   */
+  async removePerson(
+    actor: MemberActor,
+    restaurantId: string,
+    sid: string,
+    participantId: string,
+  ): Promise<SessionParticipantResult> {
+    assertCan(actor, 'session.participant.remove');
+    const tx = scopeTx();
+    const scope = currentTenantScope();
+    if (!scope) throw new Error('the table detail needs the request transaction');
+    const session = await this.lockSession(tx, restaurantId, sid);
+    const person = await findSessionParticipant(tx, session.id, participantId);
+    if (person?.status !== 'active' && person?.status !== 'pending_approval') {
+      throw new DomainError('NOT_FOUND', { detail: 'Nobody by that ID at this table' });
+    }
+    const lines = await listLifecycleLines(tx, session.id);
+    if (!staffCanRemove(person, lines)) throw new DomainError('PARTICIPANT_HAS_ITEMS');
+    const result = await this.sessions.exitPerson(
+      tx,
+      scope.organizationId,
+      session,
+      person,
+      'removed',
+    );
+    await this.audit.record(
+      {
+        action: 'session_participant.remove',
+        entityType: 'session_participant',
+        entityId: person.id,
+        before: { status: person.status },
+        after: { status: result.participant.status, by: 'staff' },
+      },
+      { restaurantId },
+    );
+    return {
+      session: toSessionView(result.session),
+      participant: toParticipantView(result.participant),
+    };
+  }
+
+  /**
+   * `POST …/sessions/{sid}/close` (GROUP_ORDERING §3.1, open question 2): staff close the table
+   * from its detail. An order still waiting for staff is decided first (`409 ROUNDS_PENDING`);
+   * calls not yet done are cancelled; the table's dishes leave the kitchen display. Every phone at
+   * the table hears `session.closed` and shows the thank-you screen; its token answers
+   * `410 SESSION_CLOSED` from now on (E15), and the next scan opens a new session (E13). Phase 5
+   * adds "everyone's balance is 0" and the manager's force close.
+   */
+  async close(actor: MemberActor, restaurantId: string, sid: string): Promise<CloseSessionResult> {
+    assertCan(actor, 'session.close');
+    const tx = scopeTx();
+    const session = await this.lockSession(tx, restaurantId, sid);
+    if (await hasPendingRounds(tx, session.id)) throw new DomainError('ROUNDS_PENDING');
+    const cancelled = await cancelOpenSessionCalls(tx, session.id);
+    const closed = await endTableSession(tx, session.id, {
+      status: 'closed',
+      closedByUserId: actor.userId,
+    });
+    await this.sessions.publish(tx, closed, [{ kind: 'closed' }]);
+    await this.audit.record(
+      {
+        action: 'session.close',
+        entityType: 'table_session',
+        entityId: session.id,
+        before: { status: session.status },
+        after: { status: closed.status, callsCancelled: cancelled.length },
+      },
+      { restaurantId },
+    );
+    return { session: toSessionView(closed) };
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────────────────────

@@ -8,6 +8,8 @@ import {
   myParticipantSchema,
   sendRoundBodySchema,
   sendRoundResultSchema,
+  sessionFeedbackBodySchema,
+  sessionFeedbackResultSchema,
   sessionItemParamsSchema,
   sessionItemRemovedResultSchema,
   sessionItemResultSchema,
@@ -47,3 +49,7 @@ export class WaiterCallBodyDto extends createZodDto(waiterCallBodySchema) {}
 export class WaiterCallResultDto extends createZodDto(waiterCallResultSchema) {}
 export class TableWaiterCallBodyDto extends createZodDto(tableWaiterCallBodySchema) {}
 export class TableWaiterCallResultDto extends createZodDto(tableWaiterCallResultSchema) {}
+
+// The session's life (P4-T12, ADR-065)
+export class SessionFeedbackBodyDto extends createZodDto(sessionFeedbackBodySchema) {}
+export class SessionFeedbackResultDto extends createZodDto(sessionFeedbackResultSchema) {}

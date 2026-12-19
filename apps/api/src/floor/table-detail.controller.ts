@@ -13,6 +13,7 @@ import {
 import { type FastifyReply, type FastifyRequest } from 'fastify';
 
 import {
+  type CloseSessionResult,
   type MemberActor,
   type SessionItemResult,
   type SessionParticipantResult,
@@ -32,12 +33,14 @@ import {
   SetItemSharesBodyDto,
 } from '../sessions/sessions.dto';
 import {
+  CloseSessionResultDto,
   FloorItemParamsDto,
   StaffAddGuestBodyDto,
   StaffAddItemBodyDto,
   StaffAddItemResultDto,
   StaffMenuDto,
   StaffSessionParamsDto,
+  StaffSessionParticipantParamsDto,
   StaffTableDetailDto,
   TransferSessionBodyDto,
   TransferSessionResultDto,
@@ -147,6 +150,50 @@ export class TableDetailController {
   ): Promise<TransferSessionResult> {
     void reply.header('cache-control', 'no-store');
     return this.tables.transfer(actor, params.rid, params.sid, body.tableId);
+  }
+
+  /**
+   * Takes someone off the table, or turns away someone waiting (GROUP_ORDERING §3.4): their sent
+   * dishes first go to someone else (`409 PARTICIPANT_HAS_ITEMS`).
+   */
+  @Post('sessions/:sid/participants/:pid/remove')
+  @HttpCode(200)
+  @RequirePermission('session.participant.remove')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: SessionParticipantResultDto })
+  @ApiNotFoundResponse({ description: '`NOT_FOUND`: nobody by that ID at the table now' })
+  @ApiConflictResponse({ description: '`PARTICIPANT_HAS_ITEMS`' })
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  removePerson(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: StaffSessionParticipantParamsDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<SessionParticipantResult> {
+    void reply.header('cache-control', 'no-store');
+    return this.tables.removePerson(actor, params.rid, params.sid, params.pid);
+  }
+
+  /**
+   * Closes the table (GROUP_ORDERING §3.1): every phone shows the thank-you screen and the next
+   * scan opens a new session. An order still waiting for staff is decided first
+   * (`409 ROUNDS_PENDING`); calls not yet done are cancelled.
+   */
+  @Post('sessions/:sid/close')
+  @HttpCode(200)
+  @RequirePermission('session.close')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: CloseSessionResultDto })
+  @ApiConflictResponse({ description: '`ROUNDS_PENDING`' })
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  close(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: StaffSessionParamsDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<CloseSessionResult> {
+    void reply.header('cache-control', 'no-store');
+    return this.tables.close(actor, params.rid, params.sid);
   }
 
   /** Gives a line to someone else at the table, sent or not. */

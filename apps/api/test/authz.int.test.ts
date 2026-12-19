@@ -729,6 +729,12 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/transfer', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/transfer`,
           body: () => ({ tableId: uuidv7() }),
           expected: [404, 404, 404, 403, 404, 404, 401] },
+        // The session's life (P4-T12): staff remove a person (`session.participant.remove`) and
+        // close the table (`session.close`); a session of no one's is 404 to them.
+        { name: 'POST /v1/restaurants/:rid/sessions/:sid/participants/:pid/remove', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/participants/${uuidv7()}/remove`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/sessions/:sid/close', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/close`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/session-items/:id/move', method: 'POST', url: () => `${menuBase}/session-items/${uuidv7()}/move`,
           body: () => ({ toParticipantId: uuidv7() }),
           expected: [404, 404, 404, 403, 404, 404, 401] },
@@ -768,6 +774,14 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/public/sessions/:sid/lock', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/lock`,
           expected: [401, 401, 401, 401, 401, 401, 401] },
         { name: 'POST /v1/public/sessions/:sid/unlock', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/unlock`,
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        // Leaving, the host's remove and the rating after closing (P4-T12) need the same token.
+        { name: 'POST /v1/public/sessions/:sid/participants/me/leave', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/participants/me/leave`,
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        { name: 'POST /v1/public/sessions/:sid/participants/:pid/remove', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/participants/${uuidv7()}/remove`,
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        { name: 'POST /v1/public/sessions/:sid/feedback', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/feedback`,
+          body: () => ({ rating: 5 }),
           expected: [401, 401, 401, 401, 401, 401, 401] },
         // Draft lines (ADR-062) need the same token.
         { name: 'POST /v1/public/sessions/:sid/items', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/items`,

@@ -1,6 +1,7 @@
 import { createZodDto } from 'nestjs-zod';
 
 import {
+  closeSessionResultSchema,
   decideRoundBodySchema,
   decideRoundResultSchema,
   floorItemParamsSchema,
@@ -13,6 +14,7 @@ import {
   staffAddItemResultSchema,
   staffMenuSchema,
   staffSessionParamsSchema,
+  staffSessionParticipantParamsSchema,
   staffTableDetailSchema,
   staffWaiterCallResultSchema,
   transferSessionBodySchema,
@@ -45,3 +47,9 @@ export class TransferSessionResultDto extends createZodDto(transferSessionResult
 // Waiter calls (P4-T11, ADR-065)
 export class WaiterCallParamsDto extends createZodDto(waiterCallParamsSchema) {}
 export class StaffWaiterCallResultDto extends createZodDto(staffWaiterCallResultSchema) {}
+
+// The session's life (P4-T12, ADR-065)
+export class StaffSessionParticipantParamsDto extends createZodDto(
+  staffSessionParticipantParamsSchema,
+) {}
+export class CloseSessionResultDto extends createZodDto(closeSessionResultSchema) {}

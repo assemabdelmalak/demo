@@ -30,6 +30,7 @@ import {
   DomainError,
   type JoinTableResult,
   type MyParticipant,
+  type SessionFeedbackResult,
   type SessionParticipantResult,
   type SessionState,
   type SessionView,
@@ -48,6 +49,8 @@ import {
   JoinTableBodyDto,
   JoinTableResultDto,
   MyParticipantDto,
+  SessionFeedbackBodyDto,
+  SessionFeedbackResultDto,
   SessionParamsDto,
   SessionParticipantParamsDto,
   SessionParticipantResultDto,
@@ -174,6 +177,80 @@ export class PublicSessionsController {
   ): Promise<MyParticipant> {
     void reply.header('cache-control', 'no-store');
     return this.sessions.updateMe(claims, body);
+  }
+
+  /**
+   * This person leaves the table (GROUP_ORDERING §3.4): what they sent stays theirs and on the
+   * bill (E3); their drafts come off; a host hands the table to the earliest-joined person still
+   * there (E2). The phone can join again with the table's code.
+   */
+  @Post('sessions/:sid/participants/me/leave')
+  @Public()
+  @UseGuards(ParticipantTokenGuard)
+  @Idempotent()
+  @HttpCode(200)
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: MyParticipantDto })
+  @ApiUnauthorizedResponse({ description: '`PARTICIPANT_TOKEN_REQUIRED`' })
+  @ApiForbiddenResponse({ description: '`PARTICIPANT_NOT_ACTIVE`' })
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  async leave(
+    @Param() _params: SessionParamsDto,
+    @CurrentParticipant() claims: ParticipantClaims,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<MyParticipant> {
+    void reply.header('cache-control', 'no-store');
+    return this.sessions.leave(claims);
+  }
+
+  /**
+   * The host takes someone else off the table, when nothing they sent or share is on the order
+   * (`409 PARTICIPANT_HAS_ITEMS`: staff move it first). Someone waiting is answered with deny.
+   */
+  @Post('sessions/:sid/participants/:pid/remove')
+  @Public()
+  @UseGuards(ParticipantTokenGuard)
+  @Idempotent()
+  @HttpCode(200)
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: SessionParticipantResultDto })
+  @ApiForbiddenResponse({
+    description: `${DECIDE_ERRORS}, \`FORBIDDEN\` (yourself: leave instead)`,
+  })
+  @ApiNotFoundResponse({ description: '`NOT_FOUND`: nobody by that ID at the table now' })
+  @ApiConflictResponse({ description: '`PARTICIPANT_HAS_ITEMS`, `GROUP_ORDERING_OFF`' })
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  async remove(
+    @Param() params: SessionParticipantParamsDto,
+    @CurrentParticipant() claims: ParticipantClaims,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<SessionParticipantResult> {
+    void reply.header('cache-control', 'no-store');
+    return this.sessions.removeByHost(claims, params.pid);
+  }
+
+  /**
+   * The person's 1–5 rating of the visit, on the thank-you screen once the table closed
+   * (`409 SESSION_NOT_ENDED` before). A second rating replaces the first; only the number is kept.
+   */
+  @Post('sessions/:sid/feedback')
+  @Public()
+  @UseGuards(ParticipantTokenGuard)
+  @Idempotent()
+  @HttpCode(200)
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: SessionFeedbackResultDto })
+  @ApiUnauthorizedResponse({ description: '`PARTICIPANT_TOKEN_REQUIRED`' })
+  @ApiForbiddenResponse({ description: '`PARTICIPANT_NOT_ACTIVE`: not one of the table' })
+  @ApiConflictResponse({ description: '`SESSION_NOT_ENDED`' })
+  async feedback(
+    @Param() _params: SessionParamsDto,
+    @Body() body: SessionFeedbackBodyDto,
+    @CurrentParticipant() claims: ParticipantClaims,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<SessionFeedbackResult> {
+    void reply.header('cache-control', 'no-store');
+    return this.sessions.feedback(claims, body.rating);
   }
 
   /** The host lets a waiting person in (`409 NOT_PENDING` if they are no longer waiting). */

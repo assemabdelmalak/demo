@@ -126,9 +126,15 @@ describe('route access policies (ADR-024)', () => {
       // session's transaction that the person is still there; the host's controls need the host.
       'PublicSessionsController.approve',
       'PublicSessionsController.deny',
+      // The session's life (P4-T12, ADR-065): leaving and the host's remove need the same token
+      // and the person still there (the host's remove also the host, and nothing of the person's
+      // sent); the rating needs the token and comes only once the table closed.
+      'PublicSessionsController.feedback',
       'PublicSessionsController.join',
+      'PublicSessionsController.leave',
       'PublicSessionsController.lock',
       'PublicSessionsController.me',
+      'PublicSessionsController.remove',
       'PublicSessionsController.state',
       'PublicSessionsController.unlock',
       'PublicSessionsController.updateMe',
