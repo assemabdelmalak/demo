@@ -12,7 +12,8 @@
  */
 
 /**
- * What the menu reports (Phase 3), and a dish added to one's order (`add_to_cart`, P4-T05.b);
+ * What the menu reports (Phase 3), and a dish added to one's order (`add_to_cart`, P4-T05.b) and an
+ * order sent (`send_round`, P4-T08.b);
  * the ID, time and language are added by `track()`.
  */
 export type MenuEventDetail =
@@ -21,6 +22,7 @@ export type MenuEventDetail =
   | { type: 'category_view'; categoryId: string }
   | { type: 'dish_view'; dishId: string }
   | { type: 'add_to_cart'; dishId: string }
+  | { type: 'send_round' }
   | { type: 'search'; query: string; results: number }
   | {
       type: 'filter';
