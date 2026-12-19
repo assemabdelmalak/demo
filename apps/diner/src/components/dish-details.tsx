@@ -8,6 +8,7 @@ import { Price } from '@radd/ui';
 
 import { DishAllergens } from '@/components/dish-allergens';
 import { DishChoices } from '@/components/dish-choices';
+import { DishCtaButton } from '@/components/dish-cta-button';
 import { DishViewEvent } from '@/components/menu-analytics';
 import { MenuPicture } from '@/components/menu-picture';
 import { RateDisclosure } from '@/components/rate-disclosure';
@@ -25,20 +26,23 @@ const PHOTO_SIZES = '(min-width: 28rem) 28rem, 100vw';
  * rate line. `title` is the name as a
  * heading: the page's `h1`, or the sheet's announced title.
  *
- * Nothing here orders: the quantity, the note and the buttons arrive with their phases (ADR-052);
- * `dishCta` already says which button each diner will get.
+ * The bottom button (`DishCtaButton`) is worked out on the phone, which knows whether the diner
+ * sits at a table; joined there, the sheet adds the dish to their order (P4-T05.b, ADR-052).
  */
 export async function DishDetails({
   data,
   locale,
   title,
+  editItemId = null,
 }: {
   data: DishPageData;
   locale: UiLocale;
   title: ReactNode;
+  /** One's own draft to change (`?item=` on the sheet's address, P4-T05.b). */
+  editItemId?: string | null;
 }) {
   const t = await getTranslations('menu');
-  const { detail, state, cta, disclosure, restaurantName, timeZone } = data;
+  const { detail, state, orderingMode, disclosure, restaurantName, timeZone } = data;
   const { dish } = detail;
   const publicEnv = loadPublicEnv('diner');
   const image = menuImage(dish.image, publicEnv.NEXT_PUBLIC_CDN_URL);
@@ -62,13 +66,7 @@ export async function DishDetails({
   };
 
   return (
-    // `data-cta` names the bottom button the diner would get; Phase 3 shows none (ADR-052).
-    <div
-      className="flex flex-col gap-4"
-      data-testid="dish-details"
-      data-state={state}
-      data-cta={cta.kind}
-    >
+    <div className="flex flex-col gap-4" data-testid="dish-details" data-state={state}>
       {/* The dish opened, on its sheet or its page (P3-T07.b, ADR-056). */}
       <DishViewEvent
         restaurantId={data.restaurantId}
@@ -165,6 +163,27 @@ export async function DishDetails({
           impactNotConfirmed: t('options.impactNotConfirmed'),
           rules: Object.fromEntries(detail.groups.map((group) => [group.id, ruleText(group.rule)])),
         }}
+        {...(data.order
+          ? {
+              order: {
+                data: data.order,
+                orderingMode,
+                dishState: state,
+                dishName: dish.name,
+                restaurantId: data.restaurantId,
+                apiUrl: publicEnv.NEXT_PUBLIC_API_URL,
+                editItemId,
+              },
+            }
+          : {})}
+        action={
+          <DishCtaButton
+            orderingMode={orderingMode}
+            dishState={state}
+            joinLabel={t('dish.joinToOrder')}
+            inBar={detail.sizes.length > 0 || detail.groups.length > 0}
+          />
+        }
       >
         <DishAllergens
           dish={dish}

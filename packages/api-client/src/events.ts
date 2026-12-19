@@ -13,12 +13,8 @@ export interface EventEnvelope<TType extends string = string, TPayload = Record<
   payload: TPayload;
 }
 
-/**
- * Server → client events per namespace. `/diner` carries the restaurant's public room since
- * P3-T09 (ADR-053); P4-T03 adds the session events and the `/staff` namespace's. Payloads are
- * described by `REALTIME_EVENT_PAYLOADS` in `@radd/shared`.
- */
-export interface DinerServerEvents {
+/** The public room's events (P3-T09, ADR-053). */
+interface PublicEvents {
   'menu.availability_changed': (
     event: EventEnvelope<
       'menu.availability_changed',
@@ -33,9 +29,186 @@ export interface DinerServerEvents {
     >,
   ) => void;
 }
-/* eslint-disable @typescript-eslint/no-generated-empty-object-type -- empty until P4-T03 adds events */
-export type DinerClientEvents = Record<never, never>;
-export type StaffServerEvents = Record<never, (event: EventEnvelope) => void>;
+
+/**
+ * What every session event carries (GROUP_ORDERING §9): apply `sessionVersion` = last + 1, ignore
+ * older ones, and re-read `GET …/state` on a gap.
+ */
+export interface SessionEventBase {
+  sessionId: string;
+  sessionVersion: number;
+  at: string;
+}
+
+/** A person at the table, as `participantViewSchema` in `@radd/shared` describes them. */
+export interface ParticipantView {
+  id: string;
+  displayName: string;
+  color: string;
+  emoji: string | null;
+  role: 'host' | 'guest';
+  status: 'active' | 'left' | 'removed' | 'pending_approval';
+  isReady: boolean;
+  locale: string;
+  joinedAt: string;
+  addedByStaff: boolean;
+}
+
+/** A name in each language the menu has, as the line keeps it. */
+type LocalizedName = Partial<Record<'en' | 'ar' | 'fr', string>>;
+
+/** One line of the table's order, as `sessionItemViewSchema` in `@radd/shared` describes it. */
+export interface SessionItemView {
+  id: string;
+  participantId: string;
+  menuItemId: string;
+  variantId: string | null;
+  quantity: number;
+  optionIds: string[];
+  removedIngredientIds: string[];
+  note: string | null;
+  unitPriceMinor: number;
+  optionsPriceMinor: number;
+  lineTotalMinor: number;
+  name: LocalizedName;
+  variantName: LocalizedName | null;
+  optionsSnapshot: {
+    optionId: string;
+    groupId: string;
+    name: LocalizedName;
+    priceDeltaMinor: number;
+  }[];
+  removedIngredients: { ingredientId: string; name: LocalizedName }[];
+  status:
+    | 'draft'
+    | 'pending_approval'
+    | 'accepted'
+    | 'preparing'
+    | 'ready'
+    | 'served'
+    | 'rejected'
+    | 'voided'
+    | 'removed';
+  roundId: string | null;
+  shares: { participantId: string; weight: number }[];
+  flags: ('unavailable' | 'price_changed')[];
+  /** The total before a send re-priced the line, until it is confirmed (P4-T08.a); else null. */
+  priceChangedFromMinor: number | null;
+  /** Why staff did not accept the line; null unless it is `rejected`. */
+  rejectionReason: string | null;
+}
+
+/** A round as `sessionRoundViewSchema` in `@radd/shared` describes it. */
+export interface SessionRoundView {
+  id: string;
+  number: number;
+  status: 'pending_approval' | 'accepted' | 'partially_accepted' | 'rejected';
+  submittedAt: string;
+  /** Who sent it (P4-T08.c); null when staff sent it for the table. */
+  submittedByParticipantId: string | null;
+  decidedAt: string | null;
+  rejectionReason: string | null;
+}
+
+/** A waiter call as `sessionWaiterCallViewSchema` in `@radd/shared` describes it (P4-T11). */
+export interface SessionWaiterCallView {
+  id: string;
+  type: 'call_waiter' | 'request_bill' | 'water' | 'allergy_help' | 'other';
+  status: 'open' | 'acknowledged' | 'resolved' | 'cancelled';
+  /** Who called; null for a call made for the table without a person. */
+  participantId: string | null;
+  createdAt: string;
+  acknowledgedAt: string | null;
+}
+
+type ParticipantEvent<T extends string> = (
+  event: EventEnvelope<T, SessionEventBase & { participant: ParticipantView }>,
+) => void;
+
+/** The session room's events (ADR-059, ADR-060), heard by the table and by the floor. */
+interface SessionEvents {
+  'session.updated': (
+    event: EventEnvelope<
+      'session.updated',
+      SessionEventBase & {
+        status: 'open' | 'bill_requested' | 'closed' | 'abandoned';
+        isLocked: boolean;
+        hostParticipantId: string | null;
+      }
+    >,
+  ) => void;
+  'participant.joined': ParticipantEvent<'participant.joined'>;
+  'participant.updated': ParticipantEvent<'participant.updated'>;
+  'participant.join_requested': ParticipantEvent<'participant.join_requested'>;
+  'participant.left': (
+    event: EventEnvelope<
+      'participant.left',
+      SessionEventBase & {
+        participant: ParticipantView;
+        reason: 'left' | 'removed' | 'denied' | 'timed_out';
+      }
+    >,
+  ) => void;
+  /** A line added, changed or moved (P4-T05.a): the whole line, to replace by `id`. */
+  'item.upserted': (
+    event: EventEnvelope<'item.upserted', SessionEventBase & { item: SessionItemView }>,
+  ) => void;
+  /** A draft taken off the order. */
+  'item.removed': (
+    event: EventEnvelope<'item.removed', SessionEventBase & { itemId: string }>,
+  ) => void;
+  /** A round was sent (P4-T08.a): the round and its lines as they are now. */
+  'round.submitted': (
+    event: EventEnvelope<
+      'round.submitted',
+      SessionEventBase & { round: SessionRoundView; items: SessionItemView[] }
+    >,
+  ) => void;
+  /** Staff accepted a round, some of its lines or none (P4-T09.a): the round and its lines. */
+  'round.decided': (
+    event: EventEnvelope<
+      'round.decided',
+      SessionEventBase & { round: SessionRoundView; items: SessionItemView[] }
+    >,
+  ) => void;
+  /** A waiter call was made, staff are on the way, or it is done (P4-T11, ADR-065). */
+  'waiter_call.updated': (
+    event: EventEnvelope<'waiter_call.updated', SessionEventBase & { call: SessionWaiterCallView }>,
+  ) => void;
+  /**
+   * The table ended (P4-T12, ADR-065): staff closed it or it sat idle; the phone shows the
+   * thank-you screen. Also heard by the kitchen, whose tickets for the table go.
+   */
+  'session.closed': (
+    event: EventEnvelope<
+      'session.closed',
+      SessionEventBase & { status: 'closed' | 'abandoned'; receiptUrls: string[] }
+    >,
+  ) => void;
+}
+
+/**
+ * Server → client events per namespace; payloads are described by `REALTIME_EVENT_PAYLOADS` in
+ * `@radd/shared`. A phone with only `{ restaurantId }` hears the public events; with its
+ * participant token, its table's session events too (ADR-060).
+ */
+export type DinerServerEvents = PublicEvents & SessionEvents;
+
+/** A participant's phone may say it is still there, every 25 s; nothing else is listened to. */
+export interface DinerClientEvents {
+  'presence.ping': () => void;
+}
+
+/** The floor's staff room: every table's session events, and tables opening. */
+export type StaffServerEvents = SessionEvents & {
+  'session.opened': (
+    event: EventEnvelope<'session.opened', SessionEventBase & { tableId: string }>,
+  ) => void;
+  'restaurant.settings_changed': PublicEvents['restaurant.settings_changed'];
+  /** A dish or option switched off or back on: the floor flags waiting lines again (P4-T09.a). */
+  'menu.availability_changed': PublicEvents['menu.availability_changed'];
+};
+/* eslint-disable @typescript-eslint/no-generated-empty-object-type -- the console sends nothing */
 export type StaffClientEvents = Record<never, never>;
 /* eslint-enable @typescript-eslint/no-generated-empty-object-type */
 

@@ -12,10 +12,10 @@ import {
   type SignInLockout,
 } from './address-limits';
 import { type AuthRateLimitStorage } from './auth-rate-limit';
-import { type AuthSession } from './auth-session';
 import { type Auth } from './auth.config';
 import { authUrlParts, CLIENT_IP_HEADER, toAuthClientIp } from './auth.utils';
 import { PIN_SESSION_AUTH_PATHS, type PinSessionGate } from './pin-session';
+import { resolveAuthSession, sessionCookieName } from './resolve-session';
 
 /** Endpoints that email a code. Better Auth allows 3 a minute per IP and path; this caps the total. */
 export const CODE_REQUEST_PATHS: ReadonlySet<string> = new Set([
@@ -123,7 +123,7 @@ export async function registerAuth(
 ): Promise<void> {
   const { origin, basePath } = authUrlParts(env.BETTER_AUTH_URL);
   const typeBase = problemTypeBase(env.APP_DOMAIN);
-  const sessionCookie = (await auth.$context).authCookies.sessionToken.name;
+  const sessionCookie = await sessionCookieName(auth);
 
   /** Whether the request's session is a PIN session, and if so what it may do here. */
   const pinSessionDecision = async (
@@ -225,45 +225,16 @@ export async function registerAuth(
 
   fastify.addHook('onRequest', async (request) => {
     if (request.url.startsWith(`${basePath}/`) || request.url.startsWith('/v1/health/')) return;
-    if (!hasCookie(request.headers.cookie, sessionCookie)) return;
     try {
-      // `disableRefresh`: reading the session must not extend it on every API call; Better Auth's
-      // own `/get-session`, which the console calls, does the sliding refresh.
-      const result = await auth.api.getSession({
-        headers: fromNodeHeaders(request.headers),
-        query: { disableRefresh: true },
-      });
-      if (!result) return;
-      const { session, user } = result;
-      let activeOrganizationId = session.activeOrganizationId ?? null;
-      if (session.pinSession) {
-        // Device-bound (ADR-026): valid only with its own device's cookie, within 12 hours, and
-        // always in the device's organisation, whatever the session row says.
-        const verdict = await pinSessions.check(
-          {
-            sessionId: session.id,
-            staffDeviceId: session.staffDeviceId ?? null,
-            createdAt: session.createdAt,
-          },
-          request.headers.cookie,
-        );
-        if (!verdict.ok) return;
-        activeOrganizationId = verdict.organizationId;
-      }
-      const authSession: AuthSession = {
-        sessionId: session.id,
-        userId: user.id,
-        email: user.email,
-        emailVerified: user.emailVerified,
-        activeOrganizationId,
-        pinSession: session.pinSession ?? false,
-        staffDeviceId: session.staffDeviceId ?? null,
-        twoFactorVerifiedAt: session.twoFactorVerifiedAt ?? null,
-        twoFactorEnabled: user.twoFactorEnabled ?? false,
-        createdAt: session.createdAt,
-      };
+      const authSession = await resolveAuthSession(
+        auth,
+        pinSessions,
+        request.headers,
+        sessionCookie,
+      );
+      if (!authSession) return;
       request.authSession = authSession;
-      request.principal = { ...request.principal, userId: user.id };
+      request.principal = { ...request.principal, userId: authSession.userId };
     } catch (error) {
       // Treated as signed out: the route answers 401 if it needs a session, never 500.
       logger.warn({ err: error, requestId: request.id }, 'could not resolve the session');

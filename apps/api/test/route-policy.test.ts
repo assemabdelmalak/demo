@@ -108,6 +108,41 @@ describe('route access policies (ADR-024)', () => {
       'PublicResolveController.device',
       'PublicResolveController.restaurant',
       'PublicResolveController.table',
+      // A person's draft lines (ADR-062): the same participant token and device, the person
+      // still at the table, only their own drafts, 60 changes a minute; lines are checked and
+      // priced by the server from the published menu; only the owner sets who shares a line.
+      'PublicSessionItemsController.add',
+      'PublicSessionItemsController.move',
+      'PublicSessionItemsController.remove',
+      'PublicSessionItemsController.share',
+      'PublicSessionItemsController.update',
+      // Sending a round (ADR-063): the same token and device, the person still at the table, the
+      // lines checked and priced again by the server; only the host sends everyone's ready
+      // drafts, and never the drafts of someone who is not ready; one send a person in 10 s.
+      'PublicSessionRoundsController.send',
+      // Joining a table (ADR-059): only with a genuine device cookie, five a device a minute; the
+      // organisation comes from the table's code. Every session route needs the participant
+      // token for that session together with the same device's cookie, and checks in the
+      // session's transaction that the person is still there; the host's controls need the host.
+      'PublicSessionsController.approve',
+      'PublicSessionsController.deny',
+      // The session's life (P4-T12, ADR-065): leaving and the host's remove need the same token
+      // and the person still there (the host's remove also the host, and nothing of the person's
+      // sent); the rating needs the token and comes only once the table closed.
+      'PublicSessionsController.feedback',
+      'PublicSessionsController.join',
+      'PublicSessionsController.leave',
+      'PublicSessionsController.lock',
+      'PublicSessionsController.me',
+      'PublicSessionsController.remove',
+      'PublicSessionsController.state',
+      'PublicSessionsController.unlock',
+      'PublicSessionsController.updateMe',
+      // Waiter calls (ADR-065): from a person at the table (the same token and device, still
+      // there), or from a phone with a genuine device cookie that has not joined, which joins
+      // silently only where a join would let it straight in; one call of each kind a minute.
+      'PublicWaiterCallsController.fromSession',
+      'PublicWaiterCallsController.fromTable',
       // The members a shared tablet may switch to (ADR-044): only with that device's own cookie,
       // refused like a failed switch otherwise; staff and kitchen with a PIN, no email or user ID.
       'StaffDevicesController.members',

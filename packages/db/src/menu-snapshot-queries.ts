@@ -14,6 +14,8 @@ import {
   type SnapshotImage,
   type SnapshotStats,
   snapshotStats,
+  type LocalizedText,
+  unmeetableRequiredChoices,
   versionedSnapshot,
 } from '@radd/shared';
 import { menuSnapshotHash } from '@radd/shared/node';
@@ -47,9 +49,16 @@ function snapshotImage(asset: AssetRow | undefined): SnapshotImage | null {
   };
 }
 
+/** What the kitchen has switched off ("86") right now; live state, never part of a version. */
+export interface DraftUnavailable {
+  itemIds: ReadonlySet<string>;
+  optionIds: ReadonlySet<string>;
+}
+
 export interface LoadedDraft {
   draft: SnapshotDraft;
   restaurant: RestaurantDraftRow;
+  unavailable: DraftUnavailable;
 }
 
 /**
@@ -157,7 +166,15 @@ export async function loadSnapshotDraft(
     })),
     faq,
   };
-  return { draft, restaurant };
+  const unavailable: DraftUnavailable = {
+    itemIds: new Set(items.filter((item) => !item.isAvailable).map((item) => item.id)),
+    optionIds: new Set(
+      groups.flatMap((group) =>
+        group.options.filter((option) => !option.isAvailable).map((option) => option.id),
+      ),
+    ),
+  };
+  return { draft, restaurant, unavailable };
 }
 
 /**
@@ -179,6 +196,7 @@ export interface DraftSnapshot {
   content: MenuSnapshotContent;
   hash: string;
   restaurant: RestaurantDraftRow;
+  unavailable: DraftUnavailable;
 }
 
 /** The draft as it would publish now, without a number or time: for the preview and the console. */
@@ -186,7 +204,12 @@ export async function buildDraftSnapshot(restaurantId: string): Promise<DraftSna
   const loaded = await loadSnapshotDraft(restaurantId);
   if (!loaded) return undefined;
   const content = buildMenuSnapshot(loaded.draft);
-  return { content, hash: menuSnapshotHash(content), restaurant: loaded.restaurant };
+  return {
+    content,
+    hash: menuSnapshotHash(content),
+    restaurant: loaded.restaurant,
+    unavailable: loaded.unavailable,
+  };
 }
 
 /** A stored snapshot, or null when it is not one this code wrote (a test fixture). */
@@ -195,10 +218,49 @@ function parseStored(snapshot: Record<string, unknown>): MenuSnapshot | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** A dish diners could not order now, named for the publish dialog, with its empty groups. */
+export interface RequiredChoiceSoldOutDish {
+  id: string;
+  name: LocalizedText;
+  groups: { id: string; name: LocalizedText }[];
+}
+
+/** `unmeetableRequiredChoices` of a draft, with the names the console shows. */
+function requiredChoiceSoldOutDishes(
+  content: MenuSnapshotContent,
+  unavailable: DraftUnavailable,
+): RequiredChoiceSoldOutDish[] {
+  return unmeetableRequiredChoices(content, unavailable.optionIds, unavailable.itemIds).flatMap(
+    ({ itemId, groupIds }) => {
+      const item = content.items[itemId];
+      if (!item) return [];
+      return [
+        {
+          id: itemId,
+          name: item.name,
+          groups: groupIds.flatMap((groupId) => {
+            const group = content.modifierGroups[groupId];
+            return group ? [{ id: groupId, name: group.name }] : [];
+          }),
+        },
+      ];
+    },
+  );
+}
+
 export interface DraftSummary {
   restaurantStatus: RestaurantDraftRow['status'];
   current: MenuVersionRow | null;
-  draft: { hash: string; stats: SnapshotStats; diff: SnapshotDiff };
+  draft: {
+    hash: string;
+    stats: SnapshotStats;
+    diff: SnapshotDiff;
+    /**
+     * Dishes of the draft that diners could not order with what is switched off now, because a
+     * required choice has run out (P4-T09.c), in menu order.
+     */
+    requiredChoiceSoldOut: RequiredChoiceSoldOutDish[];
+  };
   /** The draft's content differs from the published version's (or nothing is published). */
   unpublishedChanges: boolean;
 }
@@ -227,6 +289,7 @@ export async function summarizeDraft(restaurantId: string): Promise<DraftSummary
       hash: draft.hash,
       stats: snapshotStats(draft.content),
       diff: diffSnapshots(previous, draft.content),
+      requiredChoiceSoldOut: requiredChoiceSoldOutDishes(draft.content, draft.unavailable),
     },
     unpublishedChanges: current?.snapshotHash !== draft.hash,
   };

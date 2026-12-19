@@ -62,9 +62,11 @@ export class PublicResolveController {
   ) {}
 
   /**
-   * The restaurant, table and current menu version behind a printed code. `404 TABLE_NOT_FOUND`
-   * for a code that leads nowhere (a regenerated code included), `410 TABLE_INACTIVE` for a
-   * table switched off, `404 NOT_FOUND` when the restaurant is not live.
+   * The restaurant, table and current menu version behind a printed code, how the table orders
+   * and who is sitting there (colours and initials, no names). `404 TABLE_NOT_FOUND` for a code
+   * that leads nowhere (a regenerated code included), `410 TABLE_INACTIVE` for a table switched
+   * off, `404 NOT_FOUND` when the restaurant is not live. Never cached (ADR-059): the session part
+   * changes by the second; the menu pointer behind it is still kept in Valkey for 15 s.
    */
   @Get('tables/:qrToken')
   @Public()
@@ -78,9 +80,7 @@ export class PublicResolveController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<PublicTable> {
     void reply.header('cache-control', 'no-store');
-    const answer = await this.resolve.table(params.qrToken);
-    void reply.header('cache-control', RESOLVE_CACHE);
-    return answer;
+    return this.resolve.table(params.qrToken);
   }
 
   /** A live restaurant's public profile, open status and current menu version, by its link. */

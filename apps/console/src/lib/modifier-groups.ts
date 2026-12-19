@@ -12,9 +12,12 @@ import {
   modifierGroupIssues,
   moneyInputValue,
   parseMoney,
+  unfillableRequiredGroups,
 } from '@radd/shared';
 
 import { issueErrors } from './form-resolver';
+import { type MenuDraft } from './menu-categories';
+import { type MenuItem } from './menu-items';
 import { parseWholeNumber } from './numbers';
 import { type LocalizedForm, localizedFromForm, localizedToForm } from './restaurant-settings';
 
@@ -296,4 +299,42 @@ export function moveInList<T>(list: readonly T[], index: number, offset: -1 | 1)
   const [moved] = next.splice(index, 1);
   if (moved !== undefined) next.splice(target, 0, moved);
   return next;
+}
+
+/**
+ * The dishes diners could not order if the group were saved as typed (P4-T09.c, ADR-052): a
+ * required group (at least one choice) with fewer options switched on than diners must pick
+ * leaves every dish that uses it "Not available today". Only dishes diners can see and that are
+ * not switched off themselves count, since the owner already knows those cannot be ordered. A
+ * new group is on no dish yet, and a count still being typed warns of nothing. The rule is the
+ * diner's own (`unfillableRequiredGroups`), so the console and the menu never disagree.
+ */
+export function dishesLeftWithoutChoice(
+  draft: Pick<MenuDraft, 'items'>,
+  groupId: string | null,
+  form: Pick<GroupForm, 'minSelect' | 'maxSelect' | 'options'>,
+): MenuItem[] {
+  if (groupId === null) return [];
+  const min = parseWholeNumber(form.minSelect);
+  const max = parseWholeNumber(form.maxSelect);
+  if (min === null || min < 1) return [];
+  const options = form.options.map((option, index) => ({
+    id: option.optionId || `new-${String(index)}`,
+    delta: 0,
+    default: false,
+  }));
+  const off = new Set(
+    form.options.flatMap((option, index) =>
+      option.isAvailable ? [] : [option.optionId || `new-${String(index)}`],
+    ),
+  );
+  const dish = {
+    price: 0,
+    variants: [],
+    groups: [{ id: groupId, min, max: max ?? min, options }],
+  };
+  if (unfillableRequiredGroups(dish, off).length === 0) return [];
+  return draft.items.filter(
+    (item) => item.isVisible && item.isAvailable && item.modifierGroupIds.includes(groupId),
+  );
 }

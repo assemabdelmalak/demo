@@ -740,6 +740,278 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/tables/{qrToken}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/participants/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicSessionsController_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["PublicSessionsController_updateMe"];
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicSessionsController_state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/participants/me/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/participants/{pid}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_feedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/participants/{pid}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/participants/{pid}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_deny"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_lock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionsController_unlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionItemsController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["PublicSessionItemsController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["PublicSessionItemsController_update"];
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/items/{itemId}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionItemsController_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/items/{itemId}/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PublicSessionItemsController_share"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicSessionRoundsController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/tables/{qrToken}/waiter-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicWaiterCallsController_fromTable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/waiter-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicWaiterCallsController_fromSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/events": {
         parameters: {
             query?: never;
@@ -862,6 +1134,326 @@ export interface paths {
         get: operations["TablesController_qrPdf"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FloorController_live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/rounds/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FloorController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/session-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FloorController_updateLine"];
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/session-items/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FloorController_removeLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/waiter-calls/{id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FloorController_acknowledgeCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/waiter-calls/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FloorController_resolveCall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TableDetailController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/live/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TableDetailController_menu"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}/guests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TableDetailController_addGuest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TableDetailController_addItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TableDetailController_transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}/participants/{pid}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TableDetailController_removePerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TableDetailController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/session-items/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TableDetailController_moveItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/session-items/{id}/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["TableDetailController_shareItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/session-items/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TableDetailController_voidItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/kitchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KitchenController_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/session-items/{id}/kitchen-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KitchenController_setStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/rounds/{id}/bump": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KitchenController_bump"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/session-items/{id}/served": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KitchenController_serve"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2414,6 +3006,20 @@ export interface components {
                         to: number;
                     }[];
                 };
+                requiredChoiceSoldOut: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    groups: {
+                        /** Format: uuid */
+                        id: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                    }[];
+                }[];
             };
             unpublishedChanges: boolean;
         };
@@ -2918,6 +3524,20 @@ export interface components {
                     [key: string]: string;
                 } | null;
             };
+            /** @enum {string} */
+            orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                isLocked: boolean;
+                participantCount: number;
+                participants: {
+                    color: string;
+                    initial: string;
+                }[];
+            } | null;
         };
         PublicRestaurantDto: {
             restaurant: {
@@ -2961,6 +3581,548 @@ export interface components {
         DinerDeviceDto: {
             /** Format: uuid */
             deviceId: string;
+        };
+        JoinTableBodyDto: {
+            displayName: string;
+            /** @enum {string} */
+            locale: "en" | "ar";
+            emoji?: string;
+        };
+        JoinTableResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            participant: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+            };
+            token: string;
+            pendingUntil: string | null;
+        };
+        MyParticipantDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            participant: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+            };
+            pendingUntil: string | null;
+        };
+        SessionStateDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** @enum {string} */
+                splitMode: "by_person" | "equal" | "custom";
+                lbpRateSnapshot: number | null;
+            };
+            me: {
+                /** Format: uuid */
+                participantId: string;
+            };
+            participants: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+                online: boolean;
+            }[];
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                variantName: {
+                    [key: string]: string;
+                } | null;
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                removedIngredients: {
+                    /** Format: uuid */
+                    ingredientId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+                priceChangedFromMinor: number | null;
+                rejectionReason: string | null;
+                voidedReason: string | null;
+            }[];
+            rounds: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** @enum {string} */
+                status: "pending_approval" | "accepted" | "partially_accepted" | "rejected";
+                /** Format: date-time */
+                submittedAt: string;
+                submittedByParticipantId: string | null;
+                decidedAt: string | null;
+                rejectionReason: string | null;
+            }[];
+            waiterCalls: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                /** @enum {string} */
+                status: "open" | "acknowledged" | "resolved" | "cancelled";
+                participantId: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                acknowledgedAt: string | null;
+            }[];
+            billSummary: {
+                totalMinor: number;
+                paidMinor: number;
+                dueMinor: number;
+                currency: string;
+            } | null;
+        };
+        UpdateMyParticipantBodyDto: {
+            displayName?: string;
+            emoji?: string | null;
+            isReady?: boolean;
+            /** @enum {string} */
+            locale?: "en" | "ar";
+        };
+        SessionParticipantResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            participant: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+            };
+        };
+        SessionFeedbackBodyDto: {
+            rating: number;
+        };
+        SessionFeedbackResultDto: {
+            rating: number;
+        };
+        SessionViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "open" | "bill_requested" | "closed" | "abandoned";
+            version: number;
+            isLocked: boolean;
+            hostParticipantId: string | null;
+            /** @enum {string} */
+            orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+            groupOrdering: boolean;
+            /** Format: date-time */
+            openedAt: string;
+        };
+        AddSessionItemBodyDto: {
+            /** Format: uuid */
+            menuItemId: string;
+            variantId?: string | null;
+            quantity: number;
+            /** @default [] */
+            optionIds: string[];
+            /** @default [] */
+            removedIngredientIds: string[];
+            note?: string | null;
+        };
+        SessionItemResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            item: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                variantName: {
+                    [key: string]: string;
+                } | null;
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                removedIngredients: {
+                    /** Format: uuid */
+                    ingredientId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+                priceChangedFromMinor: number | null;
+                rejectionReason: string | null;
+                voidedReason: string | null;
+            };
+        };
+        UpdateSessionItemBodyDto: {
+            variantId?: string | null;
+            quantity?: number;
+            optionIds?: string[];
+            removedIngredientIds?: string[];
+            note?: string | null;
+        };
+        SessionItemRemovedResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            /** Format: uuid */
+            itemId: string;
+        };
+        MoveSessionItemBodyDto: {
+            /** Format: uuid */
+            toParticipantId: string;
+        };
+        SetItemSharesBodyDto: {
+            shares: {
+                /** Format: uuid */
+                participantId: string;
+                weight: number;
+            }[];
+        };
+        SendRoundBodyDto: {
+            /** @enum {string} */
+            mode: "mine" | "all_ready";
+            /** @default false */
+            confirmPriceChanges: boolean;
+        };
+        SendRoundResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            round: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** @enum {string} */
+                status: "pending_approval" | "accepted" | "partially_accepted" | "rejected";
+                /** Format: date-time */
+                submittedAt: string;
+                submittedByParticipantId: string | null;
+                decidedAt: string | null;
+                rejectionReason: string | null;
+            };
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                variantName: {
+                    [key: string]: string;
+                } | null;
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                removedIngredients: {
+                    /** Format: uuid */
+                    ingredientId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+                priceChangedFromMinor: number | null;
+                rejectionReason: string | null;
+                voidedReason: string | null;
+            }[];
+        };
+        TableWaiterCallBodyDto: {
+            /** @enum {string} */
+            type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+            note?: string | null;
+            /** @enum {string} */
+            locale: "en" | "ar";
+        };
+        TableWaiterCallResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            call: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                /** @enum {string} */
+                status: "open" | "acknowledged" | "resolved" | "cancelled";
+                participantId: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                acknowledgedAt: string | null;
+            };
+            participant: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+            } | null;
+            token: string[];
+        };
+        WaiterCallBodyDto: {
+            /** @enum {string} */
+            type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+            note?: string | null;
+        };
+        WaiterCallResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            call: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                /** @enum {string} */
+                status: "open" | "acknowledged" | "resolved" | "cancelled";
+                participantId: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                acknowledgedAt: string | null;
+            };
         };
         MenuEventBatchDto: {
             /** Format: uuid */
@@ -3041,6 +4203,1080 @@ export interface components {
             seats?: number | null;
             areaId?: string | null;
             isActive?: boolean;
+        };
+        LiveFloorDto: {
+            /** Format: date-time */
+            at: string;
+            areas: {
+                /** Format: uuid */
+                id: string;
+                name: {
+                    [key: string]: string;
+                };
+            }[];
+            tables: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+                areaId: string | null;
+                seats: number | null;
+                session: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    status: "open" | "bill_requested" | "closed" | "abandoned";
+                    version: number;
+                    /** @enum {string} */
+                    orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                    groupOrdering: boolean;
+                    isLocked: boolean;
+                    /** Format: date-time */
+                    openedAt: string;
+                    billRequestedAt: string | null;
+                    participantCount: number;
+                    waitingCount: number;
+                    pendingRoundCount: number;
+                    oldestPendingAt: string | null;
+                    openCallCount: number;
+                } | null;
+            }[];
+            pendingRounds: {
+                round: {
+                    /** Format: uuid */
+                    id: string;
+                    number: number;
+                    /** @enum {string} */
+                    status: "pending_approval" | "accepted" | "partially_accepted" | "rejected";
+                    /** Format: date-time */
+                    submittedAt: string;
+                    submittedByParticipantId: string | null;
+                    decidedAt: string | null;
+                    rejectionReason: string | null;
+                };
+                /** Format: uuid */
+                sessionId: string;
+                sessionVersion: number;
+                /** Format: uuid */
+                tableId: string;
+                tableLabel: string;
+                groupOrdering: boolean;
+                people: {
+                    /** Format: uuid */
+                    id: string;
+                    displayName: string;
+                    color: string;
+                    emoji: string | null;
+                    /** @enum {string} */
+                    role: "host" | "guest";
+                    /** @enum {string} */
+                    status: "active" | "left" | "removed" | "pending_approval";
+                    isReady: boolean;
+                    /** @enum {string} */
+                    locale: "en" | "ar" | "fr";
+                    /** Format: date-time */
+                    joinedAt: string;
+                    addedByStaff: boolean;
+                }[];
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    participantId: string;
+                    /** Format: uuid */
+                    menuItemId: string;
+                    variantId: string | null;
+                    quantity: number;
+                    optionIds: string[];
+                    removedIngredientIds: string[];
+                    note: string | null;
+                    unitPriceMinor: number;
+                    optionsPriceMinor: number;
+                    lineTotalMinor: number;
+                    name: {
+                        [key: string]: string;
+                    };
+                    variantName: {
+                        [key: string]: string;
+                    } | null;
+                    optionsSnapshot: {
+                        /** Format: uuid */
+                        optionId: string;
+                        /** Format: uuid */
+                        groupId: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        priceDeltaMinor: number;
+                    }[];
+                    removedIngredients: {
+                        /** Format: uuid */
+                        ingredientId: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                    }[];
+                    /** @enum {string} */
+                    status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                    roundId: string | null;
+                    shares: {
+                        /** Format: uuid */
+                        participantId: string;
+                        weight: number;
+                    }[];
+                    flags: ("unavailable" | "price_changed")[];
+                    priceChangedFromMinor: number | null;
+                    rejectionReason: string | null;
+                    voidedReason: string | null;
+                }[];
+            }[];
+            readyLines: {
+                item: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    participantId: string;
+                    /** Format: uuid */
+                    menuItemId: string;
+                    variantId: string | null;
+                    quantity: number;
+                    optionIds: string[];
+                    removedIngredientIds: string[];
+                    note: string | null;
+                    unitPriceMinor: number;
+                    optionsPriceMinor: number;
+                    lineTotalMinor: number;
+                    name: {
+                        [key: string]: string;
+                    };
+                    variantName: {
+                        [key: string]: string;
+                    } | null;
+                    optionsSnapshot: {
+                        /** Format: uuid */
+                        optionId: string;
+                        /** Format: uuid */
+                        groupId: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        priceDeltaMinor: number;
+                    }[];
+                    removedIngredients: {
+                        /** Format: uuid */
+                        ingredientId: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                    }[];
+                    /** @enum {string} */
+                    status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                    roundId: string | null;
+                    shares: {
+                        /** Format: uuid */
+                        participantId: string;
+                        weight: number;
+                    }[];
+                    flags: ("unavailable" | "price_changed")[];
+                    priceChangedFromMinor: number | null;
+                    rejectionReason: string | null;
+                    voidedReason: string | null;
+                };
+                /** Format: uuid */
+                sessionId: string;
+                /** Format: uuid */
+                tableId: string;
+                tableLabel: string;
+                roundNumber: number;
+                personName: string;
+                /** Format: date-time */
+                readyAt: string;
+            }[];
+            calls: {
+                call: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                    /** @enum {string} */
+                    status: "open" | "acknowledged" | "resolved" | "cancelled";
+                    participantId: string | null;
+                    /** Format: date-time */
+                    createdAt: string;
+                    acknowledgedAt: string | null;
+                };
+                /** Format: uuid */
+                sessionId: string;
+                /** Format: uuid */
+                tableId: string;
+                tableLabel: string;
+                personName: string | null;
+                note: string | null;
+            }[];
+        };
+        DecideRoundBodyDto: {
+            decisions: {
+                /** Format: uuid */
+                itemId: string;
+                accept: boolean;
+                reason?: string | null;
+            }[];
+            kitchenNote?: string | null;
+        };
+        DecideRoundResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            round: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** @enum {string} */
+                status: "pending_approval" | "accepted" | "partially_accepted" | "rejected";
+                /** Format: date-time */
+                submittedAt: string;
+                submittedByParticipantId: string | null;
+                decidedAt: string | null;
+                rejectionReason: string | null;
+            };
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                variantName: {
+                    [key: string]: string;
+                } | null;
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                removedIngredients: {
+                    /** Format: uuid */
+                    ingredientId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+                priceChangedFromMinor: number | null;
+                rejectionReason: string | null;
+                voidedReason: string | null;
+            }[];
+        };
+        UpdatePendingLineBodyDto: {
+            quantity: number;
+        };
+        PendingLineResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            item: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                variantName: {
+                    [key: string]: string;
+                } | null;
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                removedIngredients: {
+                    /** Format: uuid */
+                    ingredientId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+                priceChangedFromMinor: number | null;
+                rejectionReason: string | null;
+                voidedReason: string | null;
+            };
+        };
+        PendingLineRemovedResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            /** Format: uuid */
+            itemId: string;
+        };
+        StaffWaiterCallResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            call: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "call_waiter" | "request_bill" | "water" | "allergy_help" | "other";
+                /** @enum {string} */
+                status: "open" | "acknowledged" | "resolved" | "cancelled";
+                participantId: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                acknowledgedAt: string | null;
+            };
+        };
+        StaffTableDetailDto: {
+            /** Format: date-time */
+            at: string;
+            table: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+            };
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** @enum {string} */
+                splitMode: "by_person" | "equal" | "custom";
+                lbpRateSnapshot: number | null;
+                billRequestedAt: string | null;
+            };
+            participants: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                color: string;
+                emoji: string | null;
+                /** @enum {string} */
+                role: "host" | "guest";
+                /** @enum {string} */
+                status: "active" | "left" | "removed" | "pending_approval";
+                isReady: boolean;
+                /** @enum {string} */
+                locale: "en" | "ar" | "fr";
+                /** Format: date-time */
+                joinedAt: string;
+                addedByStaff: boolean;
+            }[];
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                variantName: {
+                    [key: string]: string;
+                } | null;
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                removedIngredients: {
+                    /** Format: uuid */
+                    ingredientId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+                priceChangedFromMinor: number | null;
+                rejectionReason: string | null;
+                voidedReason: string | null;
+            }[];
+            rounds: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** @enum {string} */
+                status: "pending_approval" | "accepted" | "partially_accepted" | "rejected";
+                /** Format: date-time */
+                submittedAt: string;
+                submittedByParticipantId: string | null;
+                decidedAt: string | null;
+                rejectionReason: string | null;
+            }[];
+            freeTables: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+            }[];
+        };
+        StaffMenuDto: {
+            menu: {
+                /** @constant */
+                schema: 1;
+                restaurant: {
+                    /** Format: uuid */
+                    id: string;
+                    slug: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    description: {
+                        [key: string]: string;
+                    } | null;
+                    address: {
+                        [key: string]: string;
+                    } | null;
+                    city: string | null;
+                    phone: string | null;
+                    whatsappNumber: string | null;
+                    instagramHandle: string | null;
+                    logo: {
+                        width: number;
+                        height: number;
+                        thumbhash: string | null;
+                        variants: {
+                            /** @enum {string} */
+                            format: "avif" | "webp";
+                            width: number;
+                            key: string;
+                        }[];
+                    } | null;
+                    cover: {
+                        width: number;
+                        height: number;
+                        thumbhash: string | null;
+                        variants: {
+                            /** @enum {string} */
+                            format: "avif" | "webp";
+                            width: number;
+                            key: string;
+                        }[];
+                    } | null;
+                    theme: {
+                        /** @enum {string} */
+                        preset: "zaatar" | "corniche" | "sumac" | "rooftop" | "plain";
+                        primaryColor?: string;
+                    };
+                    /** @enum {string} */
+                    menuLayout?: "list" | "category";
+                    timezone: string;
+                    locales: ("en" | "ar" | "fr")[];
+                    /** @enum {string} */
+                    defaultLocale: "en" | "ar" | "fr";
+                    currency: {
+                        /** @enum {string} */
+                        base: "USD" | "LBP";
+                        showSecondary: boolean;
+                        rounding: {
+                            step: number;
+                            /** @enum {string} */
+                            mode: "nearest" | "up";
+                        };
+                    };
+                    service: {
+                        bps: number;
+                        label: {
+                            [key: string]: string;
+                        } | null;
+                    };
+                    tax: {
+                        bps: number;
+                        inclusive: boolean;
+                        appliesToService: boolean;
+                    };
+                    /** @enum {string} */
+                    orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                    groupOrdering: boolean;
+                    openingHours: {
+                        day: number;
+                        open: string;
+                        close: string;
+                    }[];
+                };
+                categories: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    description: {
+                        [key: string]: string;
+                    } | null;
+                    schedule: {
+                        days: number[];
+                        from: string;
+                        to: string;
+                    }[] | null;
+                    itemIds: string[];
+                }[];
+                items: {
+                    [key: string]: {
+                        /** Format: uuid */
+                        id: string;
+                        token: string;
+                        /** Format: uuid */
+                        categoryId: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        description: {
+                            [key: string]: string;
+                        } | null;
+                        image: {
+                            width: number;
+                            height: number;
+                            thumbhash: string | null;
+                            variants: {
+                                /** @enum {string} */
+                                format: "avif" | "webp";
+                                width: number;
+                                key: string;
+                            }[];
+                        } | null;
+                        price: number;
+                        variants: {
+                            /** Format: uuid */
+                            id: string;
+                            name: {
+                                [key: string]: string;
+                            };
+                            price: number;
+                            default: boolean;
+                        }[];
+                        spice: number | null;
+                        calories: number | null;
+                        diets: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
+                        tags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+                        ingredients: {
+                            /** Format: uuid */
+                            id: string;
+                            name: {
+                                [key: string]: string;
+                            };
+                            key: boolean;
+                            removable: boolean;
+                        }[];
+                        modifierGroupIds: string[];
+                        allergens: {
+                            confirmedAt: string | null;
+                            statuses: {
+                                [key: string]: "contains" | "may_contain" | "free" | "unknown";
+                            };
+                            notes: {
+                                [key: string]: {
+                                    [key: string]: string;
+                                };
+                            };
+                        };
+                        schedule: {
+                            days: number[];
+                            from: string;
+                            to: string;
+                        }[] | null;
+                    };
+                };
+                modifierGroups: {
+                    [key: string]: {
+                        /** Format: uuid */
+                        id: string;
+                        token: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        min: number;
+                        max: number;
+                        options: {
+                            /** Format: uuid */
+                            id: string;
+                            name: {
+                                [key: string]: string;
+                            };
+                            delta: number;
+                            default: boolean;
+                            addsAllergens: ("gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs")[];
+                            addsConfirmed: boolean;
+                        }[];
+                    };
+                };
+                faq: {
+                    q: {
+                        [key: string]: string;
+                    };
+                    a: {
+                        [key: string]: string;
+                    };
+                }[];
+                version: number;
+                /** Format: date-time */
+                publishedAt: string;
+            } | null;
+            unavailable: {
+                itemIds: string[];
+                optionIds: string[];
+            };
+        };
+        StaffAddGuestBodyDto: {
+            displayName: string;
+        };
+        StaffAddItemBodyDto: {
+            /** Format: uuid */
+            menuItemId: string;
+            variantId?: string | null;
+            quantity: number;
+            /** @default [] */
+            optionIds: string[];
+            /** @default [] */
+            removedIngredientIds: string[];
+            note?: string | null;
+            /** Format: uuid */
+            participantId: string;
+        };
+        StaffAddItemResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            round: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** @enum {string} */
+                status: "pending_approval" | "accepted" | "partially_accepted" | "rejected";
+                /** Format: date-time */
+                submittedAt: string;
+                submittedByParticipantId: string | null;
+                decidedAt: string | null;
+                rejectionReason: string | null;
+            };
+            item: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                variantName: {
+                    [key: string]: string;
+                } | null;
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                removedIngredients: {
+                    /** Format: uuid */
+                    ingredientId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+                priceChangedFromMinor: number | null;
+                rejectionReason: string | null;
+                voidedReason: string | null;
+            };
+        };
+        TransferSessionBodyDto: {
+            /** Format: uuid */
+            tableId: string;
+        };
+        TransferSessionResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            table: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+            };
+        };
+        CloseSessionResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+        };
+        VoidItemBodyDto: {
+            reason: string;
+        };
+        KitchenBoardDto: {
+            /** Format: date-time */
+            at: string;
+            stations: {
+                /** Format: uuid */
+                id: string;
+                name: {
+                    [key: string]: string;
+                };
+            }[];
+            tickets: {
+                /** Format: uuid */
+                roundId: string;
+                roundNumber: number;
+                /** Format: uuid */
+                sessionId: string;
+                /** Format: uuid */
+                tableId: string;
+                tableLabel: string;
+                /** Format: date-time */
+                acceptedAt: string;
+                kitchenNote: string | null;
+                lines: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    participantId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    variantName: {
+                        [key: string]: string;
+                    } | null;
+                    quantity: number;
+                    optionsSnapshot: {
+                        /** Format: uuid */
+                        optionId: string;
+                        /** Format: uuid */
+                        groupId: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                        priceDeltaMinor: number;
+                    }[];
+                    removedIngredients: {
+                        /** Format: uuid */
+                        ingredientId: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                    }[];
+                    note: string | null;
+                    /** @enum {string} */
+                    status: "accepted" | "preparing" | "ready";
+                    statusChangedAt: string | null;
+                    personName: string;
+                    personColor: string;
+                    kitchenStationId: string | null;
+                }[];
+            }[];
+        };
+        KitchenStatusBodyDto: {
+            /** @enum {string} */
+            from: "accepted" | "preparing" | "ready";
+            /** @enum {string} */
+            to: "accepted" | "preparing" | "ready";
+        };
+        KitchenLineResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            item: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                variantName: {
+                    [key: string]: string;
+                } | null;
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                removedIngredients: {
+                    /** Format: uuid */
+                    ingredientId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+                priceChangedFromMinor: number | null;
+                rejectionReason: string | null;
+                voidedReason: string | null;
+            };
+        };
+        BumpRoundBodyDto: {
+            stationId?: string | null;
+        };
+        BumpRoundResultDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+            };
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                participantId: string;
+                /** Format: uuid */
+                menuItemId: string;
+                variantId: string | null;
+                quantity: number;
+                optionIds: string[];
+                removedIngredientIds: string[];
+                note: string | null;
+                unitPriceMinor: number;
+                optionsPriceMinor: number;
+                lineTotalMinor: number;
+                name: {
+                    [key: string]: string;
+                };
+                variantName: {
+                    [key: string]: string;
+                } | null;
+                optionsSnapshot: {
+                    /** Format: uuid */
+                    optionId: string;
+                    /** Format: uuid */
+                    groupId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    priceDeltaMinor: number;
+                }[];
+                removedIngredients: {
+                    /** Format: uuid */
+                    ingredientId: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                }[];
+                /** @enum {string} */
+                status: "draft" | "pending_approval" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "voided" | "removed";
+                roundId: string | null;
+                shares: {
+                    /** Format: uuid */
+                    participantId: string;
+                    weight: number;
+                }[];
+                flags: ("unavailable" | "price_changed")[];
+                priceChangedFromMinor: number | null;
+                rejectionReason: string | null;
+                voidedReason: string | null;
+            }[];
         };
         PresignAssetDto: {
             /** @enum {string} */
@@ -3206,7 +5442,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED" | "PARTICIPANT_HAS_ITEMS" | "ROUNDS_PENDING" | "SESSION_NOT_ENDED";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -5268,6 +7504,1268 @@ export interface operations {
             };
         };
     };
+    PublicSessionsController_join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qrToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinTableBodyDto"];
+            };
+        };
+        responses: {
+            /** @description This phone was already at the table */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinTableResultDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinTableResultDto"];
+                };
+            };
+            /** @description Waiting for the host */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinTableResultDto"];
+                };
+            };
+            /** @description `DEVICE_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_NOT_FOUND`, or `NOT_FOUND` when not live */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `ORDERING_DISABLED` (browse only), `SESSION_FULL` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_INACTIVE` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 5 joins per device per minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyParticipantDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`: not a person of this session */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_updateMe: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMyParticipantBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyParticipantDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `GROUP_ORDERING_OFF` or `ORDERING_DISABLED` (staff-entry): "ready" where nobody sends for others or nobody sends at all */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionStateDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`: not (or no longer) at the table */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_leave: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyParticipantDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionParticipantResultDto"];
+                };
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE`, `FORBIDDEN` (yourself: leave instead) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOT_FOUND`: nobody by that ID at the table now */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_HAS_ITEMS`, `GROUP_ORDERING_OFF` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_feedback: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionFeedbackBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionFeedbackResultDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`: not one of the table */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_NOT_ENDED` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_approve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionParticipantResultDto"];
+                };
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOT_PENDING` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_deny: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionParticipantResultDto"];
+                };
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOT_PENDING` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_lock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionViewDto"];
+                };
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionsController_unlock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionViewDto"];
+                };
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionItemsController_add: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSessionItemBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionItemResultDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `ITEM_UNAVAILABLE`, `SCHEDULE_CLOSED`, `ORDERING_DISABLED`, `SESSION_NOT_OPEN`, `ITEM_NOT_DRAFT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `QTY_RANGE`, `NOTE_TOO_LONG`, `OPTION_RULES` (with `issues`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 60 changes per person per minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionItemsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionItemRemovedResultDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`; `NOT_ITEM_OWNER` for someone else’s line */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOT_FOUND`: no such line, or it was removed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_NOT_OPEN`, `ITEM_NOT_DRAFT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 60 changes per person per minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionItemsController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSessionItemBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionItemResultDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`; `NOT_ITEM_OWNER` for someone else’s line */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOT_FOUND`: no such line, or it was removed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `ITEM_UNAVAILABLE`, `SCHEDULE_CLOSED`, `ORDERING_DISABLED`, `SESSION_NOT_OPEN`, `ITEM_NOT_DRAFT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `QTY_RANGE`, `NOTE_TOO_LONG`, `OPTION_RULES` (with `issues`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 60 changes per person per minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionItemsController_move: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveSessionItemBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionItemResultDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`; `NOT_ITEM_OWNER` for someone else’s line */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOT_FOUND`: no such line, or it was removed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `MOVE_TARGET_INVALID`, `SESSION_NOT_OPEN`, `ITEM_NOT_DRAFT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 60 changes per person per minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionItemsController_share: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetItemSharesBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionItemResultDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`; `NOT_ITEM_OWNER` for someone else’s line */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOT_FOUND`: no such line, or it was removed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SHARE_TARGET_INVALID` (with `participantIds`), `SESSION_NOT_OPEN`, `ITEM_NOT_DRAFT` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SHARE_OWNER_REQUIRED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 60 changes per person per minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicSessionRoundsController_send: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendRoundBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendRoundResultDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE`; `HOST_ONLY` for `all_ready` from someone not the host */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOTHING_TO_SEND`; `PRICE_CHANGED` with `changes` (send again with `confirmPriceChanges`); `ITEM_UNAVAILABLE` or `SCHEDULE_CLOSED` with `itemIds`; `ORDERING_DISABLED`; `SESSION_NOT_OPEN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A line that no longer fits the menu: `OPTION_RULES` with `itemIds` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: one send per person every 10 s */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicWaiterCallsController_fromTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qrToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableWaiterCallBodyDto"];
+            };
+        };
+        responses: {
+            /** @description This phone’s call of that kind still waits for staff */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableWaiterCallResultDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableWaiterCallResultDto"];
+                };
+            };
+            /** @description `DEVICE_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_NOT_FOUND`, or `NOT_FOUND` when not live */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `TABLE_INACTIVE` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: one call of each kind every 60 s per phone */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicWaiterCallsController_fromSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaiterCallBodyDto"];
+            };
+        };
+        responses: {
+            /** @description This person’s call of that kind still waits for staff */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaiterCallResultDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaiterCallResultDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: one call of each kind every 60 s per person */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     MenuEventsController_ingest: {
         parameters: {
             query?: never;
@@ -5647,6 +9145,972 @@ export interface operations {
                 content: {
                     "application/pdf": string;
                 };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FloorController_live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveFloorDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FloorController_decide: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideRoundBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecideRoundResultDto"];
+                };
+            };
+            /** @description `ROUND_ALREADY_DECIDED`; `ROUND_OUT_OF_DATE` with the pending `itemIds` when the decision does not name exactly the pending lines */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FloorController_updateLine: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePendingLineBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingLineResultDto"];
+                };
+            };
+            /** @description `ITEM_NOT_PENDING` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FloorController_removeLine: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingLineRemovedResultDto"];
+                };
+            };
+            /** @description `ITEM_NOT_PENDING`; `ROUND_LAST_LINE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FloorController_acknowledgeCall: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffWaiterCallResultDto"];
+                };
+            };
+            /** @description `CALL_CLOSED`: already done */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FloorController_resolveCall: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffWaiterCallResultDto"];
+                };
+            };
+            /** @description `CALL_CLOSED`: cancelled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTableDetailDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_menu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMenuDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_addGuest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAddGuestBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionParticipantResultDto"];
+                };
+            };
+            /** @description `SESSION_FULL` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_addItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAddItemBodyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAddItemResultDto"];
+                };
+            };
+            /** @description `ITEM_UNAVAILABLE`, `SCHEDULE_CLOSED`, `ORDERING_DISABLED`, `SESSION_NOT_OPEN`; `MOVE_TARGET_INVALID` when the person is not at the table */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `OPTION_RULES` (with `issues`), `QTY_RANGE`, `NOTE_TOO_LONG`: the line breaks the dish’s rules */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_transfer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferSessionBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSessionResultDto"];
+                };
+            };
+            /** @description `TABLE_NOT_FREE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_removePerson: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                sid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionParticipantResultDto"];
+                };
+            };
+            /** @description `NOT_FOUND`: nobody by that ID at the table now */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_HAS_ITEMS` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_close: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseSessionResultDto"];
+                };
+            };
+            /** @description `ROUNDS_PENDING` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_moveItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveSessionItemBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionItemResultDto"];
+                };
+            };
+            /** @description `ITEM_NOT_LIVE`; `MOVE_TARGET_INVALID` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_shareItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetItemSharesBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionItemResultDto"];
+                };
+            };
+            /** @description `ITEM_NOT_LIVE`; `SHARE_TARGET_INVALID`; `GROUP_ORDERING_OFF` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SHARE_OWNER_REQUIRED` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TableDetailController_voidItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidItemBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionItemResultDto"];
+                };
+            };
+            /** @description `VOID_NEEDS_MANAGER` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `ITEM_NOT_VOIDABLE` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    KitchenController_board: {
+        parameters: {
+            query?: {
+                stationId?: string;
+            };
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenBoardDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    KitchenController_setStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KitchenStatusBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenLineResultDto"];
+                };
+            };
+            /** @description `ITEM_STATUS_CHANGED` with the `currentStatus` the dish has now; `ITEM_NOT_IN_KITCHEN` for a dish not accepted, preparing or ready */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    KitchenController_bump: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BumpRoundBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BumpRoundResultDto"];
+                };
+            };
+            /** @description `NOTHING_TO_BUMP` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    KitchenController_serve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KitchenLineResultDto"];
+                };
+            };
+            /** @description `ITEM_NOT_READY` with the `currentStatus` the dish has now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error (RFC 9457 problem details) */
             default: {

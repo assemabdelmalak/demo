@@ -1,8 +1,8 @@
-import { type RestaurantTheme } from '@radd/shared';
+import { type OrderingMode, type RestaurantTheme } from '@radd/shared';
 import { type UiLocale } from '@radd/shared/i18n';
 
-import { dishCta, type DishCta, PHASE_3_FEATURES } from '@/lib/dish-cta';
 import { type DishDetail, dishDetail } from '@/lib/dish-detail';
+import { dishOrderMenu, type DishOrderData } from '@/lib/dish-order';
 import { dishState, type DishState, menuAvailability } from '@/lib/menu-availability';
 import {
   getAvailability,
@@ -18,14 +18,23 @@ export interface DishPageData {
   detail: DishDetail;
   /** Whether it can be ordered now, from the live answer (ADR-042). */
   state: DishState;
-  /** The bottom button (UX §6.3); always `none` in Phase 3 (ADR-052). */
-  cta: DishCta;
+  /**
+   * The restaurant's ordering mode, for the bottom button (UX §6.3, ADR-052). The button itself
+   * is worked out on the phone (`DishCtaButton`), which knows whether the diner sits at a table.
+   */
+  orderingMode: OrderingMode;
   disclosure: RateDisclosure | null;
   /** The live rate for the second price line, or null to show base prices alone (ADR-051). */
   lbpRate: number | null;
   restaurantName: string;
   timeZone: string;
   theme: RestaurantTheme;
+  /**
+   * What adding this dish to one's order needs (P4-T05.b): the dish's part of the published
+   * menu, which the phone checks the line against before it asks (`validateOrderLine`), and what
+   * the kitchen switched off right now. Null when the dish is not listed on the menu.
+   */
+  order: DishOrderData | null;
 }
 
 /**
@@ -58,22 +67,24 @@ export async function loadDish(
   );
   if (!detail) return null;
   const state = dishState(dishId, availability);
+  const orderMenu = dishOrderMenu(loaded.snapshot, dishId);
   return {
     restaurantId: restaurant.id,
     detail,
     state,
-    // The dish's address names no table, so a diner here is not seated yet; P4 reads the table
-    // and the join from the diner's session.
-    cta: dishCta({
-      orderingMode: loaded.snapshot.restaurant.orderingMode,
-      seat: { kind: 'noTable' },
-      dishState: state,
-      features: PHASE_3_FEATURES,
-    }),
+    orderingMode: loaded.snapshot.restaurant.orderingMode,
     disclosure: rateDisclosure(loaded.snapshot, lbpRate),
     lbpRate,
     restaurantName: pickText(restaurant.name, locale, restaurant.defaultLocale),
     timeZone: restaurant.timezone,
     theme: loaded.snapshot.restaurant.theme,
+    order: orderMenu
+      ? {
+          menu: orderMenu,
+          unavailableItemIds: availability.soldOutItemIds.has(dishId) ? [dishId] : [],
+          unavailableOptionIds: [...availability.soldOutOptionIds],
+          defaultLocale: restaurant.defaultLocale,
+        }
+      : null,
   };
 }

@@ -51,13 +51,45 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); nothing built yet, next P4-T02.a** |
+| **P4** | **Table sessions and group ordering** | **🟨 built and reviewed on `phase/04-table-sessions`: every task, the security review and the docs pass with its acceptance audit done (`docs/ACCEPTANCE_P4.md`); [PR #10](https://github.com/assemabdelmalak/demo/pull/10) to `master` waits for the owner's review (Demo checkpoint P4)** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
 | P10 | Hardening and launch | ⬜ |
+
+### Phase 4 tasks
+
+The owner approved the plan in `docs/plans/phase-04-plan.md` on 2026-12-18 (all six defaults);
+its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
+`docs/DECISIONS.md` by the task that builds it. One sub-task per session.
+
+| Task | State | Notes |
+|---|---|---|
+| P4-T02.a Join flow: the API | ✅ CI green ([CI 380](https://github.com/assemabdelmalak/demo/actions/runs/50329619092), [Docker 328](https://github.com/assemabdelmalak/demo/actions/runs/50329619122), [Lighthouse 117](https://github.com/assemabdelmalak/demo/actions/runs/50329618950)) | Done 2026-12-18, see §12; ADR-059; migration `0016` (the worker may append outbox events) |
+| P4-T03.a The live session channel: the API's side | ✅ CI green ([CI 384](https://github.com/assemabdelmalak/demo/actions/runs/50339325234), [Docker 332](https://github.com/assemabdelmalak/demo/actions/runs/50339325201), [Lighthouse 119](https://github.com/assemabdelmalak/demo/actions/runs/50339325305)) | Done 2026-12-18, see §12; ADR-060; no migration |
+| P4-T03.b The live session channel: the clients | ✅ CI green ([CI 388](https://github.com/assemabdelmalak/demo/actions/runs/50345901454), [Docker 335](https://github.com/assemabdelmalak/demo/actions/runs/50345898737), [Lighthouse 121](https://github.com/assemabdelmalak/demo/actions/runs/50345900042)) | Done 2026-12-18, see §12; ADR-060 (P4-T03.b section); hooks written, not yet mounted |
+| P4-T04 The session state route and the diner's session store | ✅ CI green ([CI 392](https://github.com/assemabdelmalak/demo/actions/runs/50355541933), [Docker 340](https://github.com/assemabdelmalak/demo/actions/runs/50355541937), [Lighthouse 122](https://github.com/assemabdelmalak/demo/actions/runs/50355541792)) | Done 2026-12-18, see §12; ADR-061; no migration; `useTableSession` mounted by P4-T02.b |
+| P4-T02.b The join flow: the phone's screens | ✅ CI green ([CI 398](https://github.com/assemabdelmalak/demo/actions/runs/50365621636), [Docker 346](https://github.com/assemabdelmalak/demo/actions/runs/50365621584), [Lighthouse 125](https://github.com/assemabdelmalak/demo/actions/runs/50365621528)) | Done 2026-12-18, see §12; ADR-059 (P4-T02.b section); no migration, no new dependency |
+| P4-T04.b Ordering off by default (the owner, 2026-12-18) | ✅ CI green ([CI 402](https://github.com/assemabdelmalak/demo/actions/runs/50373554222), [Docker 350](https://github.com/assemabdelmalak/demo/actions/runs/50373554174), [Lighthouse 126](https://github.com/assemabdelmalak/demo/actions/runs/50373527811)) | Done 2026-12-18, see §12; ADR-066; migration `0017` (column defaults only) |
+| P4-T05.a Draft items: the API | ✅ CI green ([CI 405](https://github.com/assemabdelmalak/demo/actions/runs/50380398506), [Docker 353](https://github.com/assemabdelmalak/demo/actions/runs/50380398503), [Lighthouse 128](https://github.com/assemabdelmalak/demo/actions/runs/50380398575)) | Done 2026-12-18, see §12; ADR-062; migration `0018` (names and station kept on lines) |
+| P4-T05.b Draft items: the phone | ✅ CI green ([CI 409](https://github.com/assemabdelmalak/demo/actions/runs/50386627410), [Docker 357](https://github.com/assemabdelmalak/demo/actions/runs/50386627435), [Lighthouse 131](https://github.com/assemabdelmalak/demo/actions/runs/50386627486)) | Done 2026-12-18, see §12; ADR-062 (P4-T05.b section); no migration, no new dependency |
+| P4-T06 Shared items | ✅ CI green ([CI 413](https://github.com/assemabdelmalak/demo/actions/runs/50397651167), [Docker 361](https://github.com/assemabdelmalak/demo/actions/runs/50397651577), [Lighthouse 133](https://github.com/assemabdelmalak/demo/actions/runs/50397651245)) | Done 2026-12-18, see §12; ADR-062 (P4-T06 section); no migration, no new dependency |
+| P4-T07 The table bar and the Table sheet | ✅ CI green ([CI 417](https://github.com/assemabdelmalak/demo/actions/runs/50406466335), [Docker 365](https://github.com/assemabdelmalak/demo/actions/runs/50406466287), [Lighthouse 136](https://github.com/assemabdelmalak/demo/actions/runs/50406466285)) | Done 2026-12-18, see §12; ADR-061 (P4-T07 section); no migration, no new dependency, no API change |
+| P4-T08.a Rounds: the API | ✅ CI green ([CI 420](https://github.com/assemabdelmalak/demo/actions/runs/50411361035), [Docker 368](https://github.com/assemabdelmalak/demo/actions/runs/50411361073), [Lighthouse 138](https://github.com/assemabdelmalak/demo/actions/runs/50411360962)) | Done 2026-12-18, see §12; ADR-063; migration `0019` (round's key, a line's earlier price and own refusal reason); no new dependency |
+| P4-T08.b Rounds: the phone | ✅ CI green ([CI 425](https://github.com/assemabdelmalak/demo/actions/runs/50420716754), [Docker 373](https://github.com/assemabdelmalak/demo/actions/runs/50420716734), [Lighthouse 140](https://github.com/assemabdelmalak/demo/actions/runs/50415409585)) | Done 2026-12-19, see §12; ADR-063 (P4-T08.b section); no migration, no new dependency, no API change |
+| P4-T08.c Group ordering off: each phone orders on its own | ✅ CI green ([CI 429](https://github.com/assemabdelmalak/demo/actions/runs/50424808940), [Docker 377](https://github.com/assemabdelmalak/demo/actions/runs/50424808922), [Lighthouse 142](https://github.com/assemabdelmalak/demo/actions/runs/50424808931)) | Done 2026-12-19, see §12; ADR-067; migration `0020` (the session keeps the group ordering it opened with); no new dependency |
+| P4-T09.a Staff live floor: the floor and decisions | ✅ CI green ([CI 433](https://github.com/assemabdelmalak/demo/actions/runs/50432368439), [Docker 381](https://github.com/assemabdelmalak/demo/actions/runs/50432368352), [Lighthouse 144](https://github.com/assemabdelmalak/demo/actions/runs/50429775141)) | Done 2026-12-19, see §12; ADR-064; no migration, no new dependency |
+| P4-T09.b Staff table detail | ✅ CI green ([CI 438](https://github.com/assemabdelmalak/demo/actions/runs/50438511990), [Docker 386](https://github.com/assemabdelmalak/demo/actions/runs/50438511912), [Lighthouse 146](https://github.com/assemabdelmalak/demo/actions/runs/50435492354)) | Done 2026-12-19, see §12; ADR-064 (P4-T09.b section); no migration, no new dependency. Split: the 86 and publish warning is P4-T09.c |
+| P4-T09.c The warning for a required choice that can no longer be met | ✅ CI green ([CI 442](https://github.com/assemabdelmalak/demo/actions/runs/50441691146), [Docker 390](https://github.com/assemabdelmalak/demo/actions/runs/50441691158), [Lighthouse 149](https://github.com/assemabdelmalak/demo/actions/runs/50441691166)) | Done 2026-12-19, see §12; ADR-052 (P4-T09.c section); no migration, no new dependency |
+| P4-T10 Kitchen display | ✅ CI green ([CI 446](https://github.com/assemabdelmalak/demo/actions/runs/50446901799), [Docker 394](https://github.com/assemabdelmalak/demo/actions/runs/50446901804), [Lighthouse 150](https://github.com/assemabdelmalak/demo/actions/runs/50445307596)) | Done 2026-12-19, see §12; ADR-064 (P4-T10 section); no migration, no new dependency |
+| P4-T11 Waiter calls | ✅ CI green ([CI 451](https://github.com/assemabdelmalak/demo/actions/runs/50452324429), [Docker 399](https://github.com/assemabdelmalak/demo/actions/runs/50452324478), [Lighthouse 153](https://github.com/assemabdelmalak/demo/actions/runs/50450733177)) | Done 2026-12-19, see §12; ADR-065 (P4-T11 section); no migration, no new dependency |
+| P4-T12 The session's life: leave, remove, close, idle tables, thank-you screen | ✅ CI green ([CI 458](https://github.com/assemabdelmalak/demo/actions/runs/50460476381), [Docker 405](https://github.com/assemabdelmalak/demo/actions/runs/50460476427), [Lighthouse 156](https://github.com/assemabdelmalak/demo/actions/runs/50457303104)) | Done 2026-12-19, see §12; ADR-065 (P4-T12 section); migration `0021` (a worker-only function, no table change), no new dependency |
+| P4-T13 Staff-entry mode | ✅ CI green ([CI 461](https://github.com/assemabdelmalak/demo/actions/runs/50463340113), [Docker 408](https://github.com/assemabdelmalak/demo/actions/runs/50463340108), [Lighthouse 158](https://github.com/assemabdelmalak/demo/actions/runs/50463340110)) | Done 2026-12-19, see §12; ADR-065 (P4-T13 section); no migration, no new dependency |
+| P4-T14 Group ordering E2E suite | ✅ CI green ([CI 466](https://github.com/assemabdelmalak/demo/actions/runs/50470199193), [Docker 413](https://github.com/assemabdelmalak/demo/actions/runs/50470199197)) | Done 2026-12-19, see §12; ADR-068; tests and CI only (new job `e2e-group`), no app change |
+| Security review of Phase 4 | ✅ CI green ([CI 470](https://github.com/assemabdelmalak/demo/actions/runs/50473539079), [Docker 417](https://github.com/assemabdelmalak/demo/actions/runs/50473539069), [Lighthouse 160](https://github.com/assemabdelmalak/demo/actions/runs/50473539056)) | Done 2026-12-19, see §12; report `docs/SECURITY_REVIEW_P4.md`; no High or Medium; L1 fixed; no migration, no dependency |
+| Docs pass, acceptance audit, Phase 4 PR | ✅ CI green ([CI 475](https://github.com/assemabdelmalak/demo/actions/runs/50476839939), [Docker 422](https://github.com/assemabdelmalak/demo/actions/runs/50476839967), [CodeQL 77](https://github.com/assemabdelmalak/demo/actions/runs/50476839910)) | Done 2026-12-19, see §12; audit `docs/ACCEPTANCE_P4.md`; [PR #10](https://github.com/assemabdelmalak/demo/pull/10) waits for the owner |
 
 ### Phase 3 tasks
 
@@ -137,15 +169,15 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, Phase 3 docs pass):** lint, typecheck, format and build
-pass. Unit tests: 1973 (shared 1073, console 299, diner 205, api 137, ui 86, config 67, worker
-48, db 43, mail 10, storage 3, api-client 2). Integration: api 292, db 97, worker 34, storage 8,
+**Last verified numbers (2026-12-19, Phase 4 docs pass):** lint, typecheck, format and build
+pass. Unit tests: 2308 (shared 1206, console 342, diner 321, api 154, ui 89, config 68, worker
+48, db 43, api-client 24, mail 10, storage 3). Integration: api 387, db 99, worker 41, storage 8,
 config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in
-CI only (no browser can be downloaded in the agent's container); 176 smoke tests and 4 demo
-screens tests (console and diner, en and ar) in CI, all green. Lighthouse on `/t/<table 1>`
-unchanged since P3-T08.b (accessibility 1.0, really slowed LCP 1.5 s). Time to first byte
-measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 to 43 ms warm
-(316 ms on the first request). No new dependency; images unchanged. Migration `0015` (the last).
+CI only (no browser in the agent's container); e2e-smoke 219 tests (Phase 4's demo pictures are
+taken inside the group suite's scenario 1) and e2e-group (scenarios 5 and 7, en and ar), and the
+demo screens on pull requests. Lighthouse on `/t/<table 1>` unchanged since the security review
+(Lighthouse 160). No new
+dependency. Migration `0021` (the last).
 
 ---
 
@@ -154,13 +186,42 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T02.a Join flow: the API.** Create `phase/04-table-sessions` from
-   `origin/master` first and push it; details in `docs/plans/phase-04-plan.md` (the task list,
-   then ADR-059). Read the notes under "Earlier items and notes" below first.
-2. Then, one per session, in the plan's order: P4-T03.a → P4-T03.b → P4-T04 → P4-T02.b →
-   P4-T05.a → P4-T05.b → P4-T06 → P4-T07 → P4-T08.a → P4-T08.b → P4-T09.a → P4-T09.b → P4-T10 →
-   P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review of Phase 4 → docs pass, acceptance audit
-   and Phase 4 PR (Demo checkpoint P4).
+1. **Owner: review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10)** (Phase 4,
+   Demo checkpoint P4). No session merges it or starts Phase 5 before the owner says go.
+2. **Optional before or after the merge, only if the owner asks** (from the acceptance audit,
+   `docs/ACCEPTANCE_P4.md`): (a) **staff "Let in"**: a staff route and a **Let {name} in** button
+   for a waiting person in the table's detail, beside **Turn {name} away** (the plan's ADR-059
+   "the host and staff see an approve or deny prompt"; today only the host can let people in);
+   (b) **L3**: the table route shows only the number of people where each phone orders on its own.
+   Each is one short session on `phase/04-table-sessions` (before the merge) or on master.
+3. **After the merge and the owner's go: the Phase 5 plan** (bill and per-person tab), in plan
+   mode, as a pull request for the owner's approval; no building before it is approved. Read
+   "Notes from the Phase 4 docs pass" below first.
+4. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
+   owner, 2026-12-19: "as for the overhaul we will leave it till the end").
+
+**Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
+explicitly turn it on". ~~P4-T04.b~~ **done** (ADR-066): migration `0017` makes a new restaurant
+start as a menu only (`browse_only`) with group ordering off; the owner turns them on in the
+console's ordering settings, effective at the next scan. Existing restaurants and the demo seed
+keep ordering on.
+
+**Owner, 2026-12-18 (ordering on, group ordering off):** asked what a table should do when a
+restaurant turns ordering on but leaves group ordering off, the owner answered: "Each phone on its
+own". As passed on with the answer: each diner orders privately, nobody at the table sees the
+others' items, no dish is split, and staff see separate orders, each marked with the table
+number. ~~Today a table with group ordering off still behaves as one group.~~ **Built in
+P4-T08.c (ADR-067, 2026-12-19)** as suggested below. **P4-T08.c** (new,
+after the rounds, before the staff screens of P4-T09.a, so they are built knowing it) builds it
+when `group_ordering_enabled` is false. A suggestion for that session, to settle in its ADR: keep
+one live session per table (E1), so the table code, the staff floor and the bill stay as they
+are, and change what each phone sees and does: each person's own items only (no Table tab in the
+Table sheet, no shared items from P4-T06), each phone sends its own round with only its own
+items and needs no one else's "ready", no host, lock or approval at the join, and staff see each
+round with the table number and the person's name. Tests: two phones at one table with group
+ordering off never see each other's items, and staff get two separate orders for that table.
+P4-T05.a to P4-T08.b: keep the per-person choices easy to switch on the flag; nothing to build for
+it before P4-T08.c.
 
 **Owner, 2026-12-18:** approved the Phase 4 plan with all six defaults. So Phase 4 is built first
 on the current design, using only the shared components and tokens, and the design overhaul gets
@@ -168,13 +229,532 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from the Phase 4 docs pass (2026-12-19) for the next tasks:**
+   - **Not met in Phase 4** (`docs/ACCEPTANCE_P4.md`): staff cannot let a waiting person in (only
+     turn them away; next up 2a); the offline banner does not say that ordering comes back on
+     reconnecting (UX §6.8): a table page could add "Ordering will be back when you reconnect."
+     (en, ar, fr) the next time a diner task touches it, but not on `/r/{slug}`, where nobody
+     orders; the `org:{oid}:imports` room comes with Phase 6.
+   - **Demo pictures** for Phase 4 come from `e2e/console.group.spec.ts` scenario 1 (`demoShot`,
+     to `demo-screens/phase-04/<project>/`, outside `test-results/`, which the next Playwright
+     run in the same job empties); CI uploads them with the `demo-screens` artifact on pull
+     requests. A picture that fails is noted on the test, never a failure.
+   - **Phase 5 starts from** the notes "P5 (bill)" under P4-T12 below, ADR-067's "check
+     `groupOrdering` before offering an even split", TESTING §4 scenarios 6 and 9 (with
+     `@group`), the rate locked at the bill (ADR-059), the money of a shared part (ADR-062,
+     P4-T06), `receiptUrls` on `session.closed`, and "every balance is 0" plus the manager's
+     force close on **Close table** (ADR-065).
+
+0. **Notes from the security review of Phase 4 (`docs/SECURITY_REVIEW_P4.md`) for the next
+   tasks:**
+   - **No High or Medium finding.** L1 fixed: a body or query holding U+0000 is refused with
+     `400 VALIDATION_FAILED` by a Fastify hook (`apps/api/src/common/null-characters.ts`), before
+     any route; it used to reach PostgreSQL and answer `500`. API.md's error section can say so in
+     the docs pass (SECURITY.md already does).
+   - **Docs pass:** list the review in the PR's checklist; L2 to L4 are open in §10. L3 (a private
+     table's initials on the table route) is a small change if the owner wants it before the PR.
+   - **P10:** L2 (anyone holding a table's code can fill its places and ring its calls; today's
+     remedy is printing a new code) goes with the load test and the WAF.
+   - **P9:** L4 (evict a removed or signed-out staff member's live screens at once).
+
+0. **Notes from P4-T14 (the group ordering suite, ADR-068) for the next tasks:**
+   - **Where things are:** `e2e/console.group.spec.ts` (tablet-console and tablet-console-ar)
+     holds scenarios 1, 2, 3, 5, 7 and 8 of TESTING §4; 4 is `diner.table.spec.ts`'s
+     "sending: …" and 10 is `console.floor-table.spec.ts`. Every one is tagged `@group`; 1, 2,
+     3 and 8 (and 4 and 10) are `@smoke`. CI's new **`e2e-group`** job runs the rest
+     (`playwright test --grep @group --grep-invert @smoke --project tablet-console --project
+     tablet-console-ar`): scenario 5 waits the real 120 s join timeout, 7 takes a phone offline.
+   - **Staff in a test are members, not the owner:** the console sends an owner from `/floor` and
+     `/kitchen` to `/r/…`. The suite's owner invites a waiter (`staff`) and a cook (`kitchen`),
+     who sign up from the invitation's mail (`newMember`); the test's page gets the waiter's
+     cookies and the kitchen is a browser of the cook's. A browser opened with
+     `browser.newContext()` inside a test takes the project's `use` settings, including the
+     Arabic project's language cookie, so read its pages with `text()` in the project's language.
+   - **Security review:** the suite's scenario 8 already shows a replayed `Idempotency-Key` on a
+     phone's add and send (`idempotent-replayed: true`, the same body, one line, one order).
+   - **Phase 5:** scenarios 6 (the bill) and 9 (a closed session's old tab: `410` and the
+     thank-you screen) join the suite with `@group` when the bill exists.
+
+0. **Notes from P4-T13 (staff-entry mode, ADR-065) for the next tasks:**
+   - **Where things are:** the phone's switch is `staffTakesOrders(state)` in
+     `apps/diner/src/lib/table-sheet.ts` (the session's `orderingMode` is `staff_entry`); it hides
+     **I'm ready**, the ready count and the ready chips in `components/table-bar.tsx`, and changes
+     the words in `my-drafts.tsx` (`table.order.emptyStaff`, `staffAdded`) and the join pill
+     (`table.joinToFollow`). The send buttons and the dish sheet's add were already hidden
+     (`phonesSend`, `dishCta`). API: `SessionsService.updateMe` refuses `isReady: true` there
+     (`409 ORDERING_DISABLED`). Console: the tile's chip `tile-staff-entry` and the detail's line
+     `detail-staff-entry` (`floor.tables.staffEntry`, `floor.detail.staffEntry`).
+   - **The mode is the session's**, never the restaurant's current one (`ordering_mode_snapshot`);
+     the one exception stays: a restaurant switched to `browse_only` takes no more lines from an
+     open table (`lineContext`). Test: `table-detail.int.test.ts` "keeps the mode a session opened
+     in…".
+   - **P4-T14 (group E2E):** `e2e/console.staff-entry.spec.ts` (`@smoke`, en and ar) builds its
+     own restaurant in a new organisation (a new owner through the API, a waiter invited by mail
+     who signs up in the test's browser and lands on `/floor`). **Do not add a restaurant to the
+     seeded organisation** in a browser test: `console.roles.spec.ts` checks that Beit Tayta's
+     staff see no restaurant switcher, and a second restaurant breaks it while tests run in
+     parallel. Do not change the seeded restaurant's mode either: other tests join it at the same
+     time.
+   - **Not built:** a staff "hold" (a staff draft before the kitchen) and staff sending a table's
+     ready drafts; neither is in the plan's acceptance. Both would be new staff routes.
+
+0. **Notes from P4-T12 (the session's life, ADR-065) for the next tasks:**
+   - **Where things are:** rules `packages/shared/src/ordering/lifecycle.ts`
+     (`ORDERED_LINE_STATUSES`, `hasOrderedLines`, `nextHost`, `hostCanRemove`, `staffCanRemove`,
+     `SESSION_IDLE_MINUTES`, the feedback and close DTOs); queries
+     `packages/db/src/session-lifecycle-queries.ts` (`removePersonDrafts`,
+     `dropPersonFromDraftShares`, `endTableSession`, `cancelOpenSessionCalls`,
+     `recordSessionFeedback`, `listIdleSessions`, `abandonIdleSession`); migration `0021`
+     (`worker_idle_table_sessions`, worker only). API: `SessionsService.leave`, `removeByHost`,
+     `feedback` and `exitPerson` (the one clean-up for leaving and removing, used by staff too),
+     `TableDetailService.removePerson` and `close`; `PendingEvent` `{ kind: 'closed' }`. Worker:
+     `apps/worker/src/sessions/` (`SessionsHousekeeper.run(now)`, the processor, the module;
+     `WorkerModule.register(env, { housekeeping: false })` leaves it out for tests without a
+     database). Diner: `phaseAfterEnd` and `rateVisit` in `lib/table-join.ts`, the phase `closed`
+     and `ThankYouView` in `components/table-ordering.tsx`, `leaveTable` and `removeFromTable` in
+     `lib/table-actions.ts`, `LeaveTable` and `RemovePerson` in `components/table-bar.tsx`.
+     Console: `CloseDialog`, `RemoveDialog` in `components/table-detail/table-dialogs.tsx`,
+     `useCloseTable`, `useRemovePerson`; relay kinds `session` with `close` and `remove-person`.
+     Messages under `table.closed`, `table.leave`, `table.remove` (diner) and
+     `floor.detail.close`, `floor.detail.remove`, `floor.errors.hasItems|roundsPending`.
+   - **Events:** `session.closed { status: 'closed' | 'abandoned', receiptUrls }` to the session,
+     staff and kitchen rooms (registered, strict); the floor and the kitchen re-read on it. A
+     person leaving or removed is `participant.left` plus `item.removed` for each draft and
+     `item.upserted` for each draft whose split changed, and, for a host, `participant.updated`
+     (the new host) and `session.updated`, all at one version.
+   - **P4-T13 (staff-entry):** nothing in this task depends on the mode. A staff-entry phone
+     still has **Leave the table** and the thank-you screen.
+   - **P4-T14 (group E2E):** the scenarios with leaving (TESTING §4) can use `leave-table` and
+     `remove-person` (diner test IDs) and `close-table`, `remove-person` (console).
+   - **P5 (bill):** closing now refuses only while a round waits (`409 ROUNDS_PENDING`); P5 adds
+     "every person's balance is 0" (`session.close`) and the manager's force close
+     (`session.force_close`, `forceClosed`, `closeReason`). `receiptUrls` is empty until then.
+     The rating keeps `{ participantId, rating }` in `table_sessions.feedback`; P8's insights can
+     read it.
+   - **Browser test:** `e2e/console.floor-table.spec.ts` (`@smoke`) now removes Teta, closes the
+     table and rates the visit on Rami's phone. The Table sheet's four reference pictures were
+     made again (they now show **Leave the table**).
+
+0. **Notes from P4-T11 (waiter calls, ADR-065) for the next tasks:**
+   - **Where things are:** rules `packages/shared/src/ordering/calls.ts` (`DINER_CALL_TYPES`,
+     `nextCallStatus`, `guestDisplayName`, the bodies and the floor's call), queries
+     `packages/db/src/waiter-call-queries.ts`; the phone's routes
+     `apps/api/src/sessions/public-waiter-calls.controller.ts` with `waiter-calls.service.ts`
+     (`fromSession`, `fromTable`, the silent "Guest" in `seatSilently`) and `call-limit.ts`;
+     staff's in `apps/api/src/floor/waiter-calls.service.ts` (on `FloorController`). Console:
+     `components/floor/calls-panel.tsx`, `useAnswerCall`, `isNewCall`; relay kind `call`. Diner:
+     `components/call-staff-button.tsx` (header, first JavaScript), `call-staff-sheet.tsx` (loaded
+     on the first tap), `allergy-call-button.tsx`, `lib/call-store.ts`, `lib/call-staff.ts`; the
+     header's `action` slot (`MenuView`'s `call`). Messages under `calls` (diner) and
+     `floor.calls` (console).
+   - **Events:** a call is `{ kind: 'call', call }` in `SessionsService.publish`
+     (`waiter_call.updated` to the caller's table room and staff). Any new change to a call
+     (P4-T12's close) should go through it.
+   - **P4-T12 (lifecycle):** a call can now **open a session in `browse_only`** (the only way one
+     opens there), with a silent "Guest" in it and nothing ever sent: the idle-90-minutes rule
+     must abandon those too. Closing a table should cancel its open calls (`cancelled` exists and
+     is refused by staff's buttons as `CALL_CLOSED`) or resolve them; the floor lists calls of
+     live sessions only, so a closed table's calls leave the floor either way. A silent guest
+     (`isGuestDisplayName`) is never host; host transfer (E2) should skip nobody for that, but
+     may prefer a named person. Leave and remove: a guest who only called has no lines.
+   - **P4-T13 (staff-entry):** calls work in every mode already; nothing to do there.
+   - **P5 (bill):** `request_bill` is only a call today ("the bill only alerts staff", open
+     question 3); P5's `POST …/bill-request` may resolve the table's open bill calls.
+   - **P7 (assistant):** the `other` kind with a note is there for the assistant's StaffHelp.
+   - **Browser test:** the floor's spec has a step where a phone that has not joined calls for
+     water (`e2e/console.floor.spec.ts`), en and ar.
+
+0. **Notes from P4-T10 (the kitchen display, ADR-064) for the next tasks:**
+   - **Where things are:** API `apps/api/src/kitchen/` (`kitchen.controller.ts`,
+     `kitchen.service.ts`, `KitchenModule`), queries `packages/db/src/kitchen-queries.ts`
+     (`readKitchenBoard`, `listReadyLines`, `listRoundLinesToMake`, `setLinesStatus`), rules
+     `packages/shared/src/ordering/kitchen.ts`. Console: `/kitchen` is
+     `apps/console/src/app/(kitchen)/kitchen/page.tsx` (restaurant as the floor picks it,
+     `loadKitchenBoard` in `lib/floor.server.ts`), the screen `components/kitchen/`
+     (`kitchen-screen.tsx`, `ticket-card.tsx`, `use-kitchen-api.ts`), rules `lib/kitchen.ts`; the
+     floor's ready list `components/floor/ready-panel.tsx`. Messages under `kitchen` and
+     `floor.ready`.
+   - **Events:** a change to a line the kitchen has (or just had) is `{ kind: 'item', item,
+     kitchen: true }` in `SessionsService.publish`, which adds the kitchen room. Any new staff
+     change to an accepted, preparing or ready line (P4-T12's remove, P4-T13) should set it.
+   - **P4-T11 (calls):** the floor's right column now has, top to bottom: orders waiting, **Ready
+     to serve**, Calls. The floor rings for a new order and for a ready dish (`isReadyAlert`);
+     ring for a call the same way. The tiles show "N dishes ready".
+   - **P4-T12 (lifecycle):** the board and the floor's ready list show only live sessions, so
+     closing a table takes its dishes off the kitchen. A table never closed keeps its accepted
+     dishes on the kitchen display (the seeded Beit Tayta collects them from every browser test
+     run locally; CI starts clean). Housekeeping should close or flag them.
+   - **P5 (bill):** a dish's status now reaches `served`; billable is still accepted to served.
+   - **Browser test:** `e2e/console.kitchen.spec.ts` runs in its own projects, `kitchen-tablet`
+     and `kitchen-tablet-ar` (1280 × 800); it gives the seeded kitchen member Hassan the PIN
+     `2580` each run (the seed gives him none) and makes a new table `K` + 4 characters.
+   - **No 86 switch on the kitchen display** (kitchen members do not hold `menu.availability`),
+     so the P4-T09.c warning has nowhere to show there.
+
+0. **Notes from P4-T09.c (the required-choice warning, ADR-052) for the next tasks:**
+   - **Where things are:** the rule `unmeetableRequiredChoices` in
+     `packages/shared/src/menu/selection.ts`; the draft summary's `draft.requiredChoiceSoldOut`
+     (`summarizeDraft` in `packages/db/src/menu-snapshot-queries.ts`; `loadSnapshotDraft` now
+     also returns `unavailable: { itemIds, optionIds }`); the console's `dishesLeftWithoutChoice`
+     (`apps/console/src/lib/modifier-groups.ts`), shown by `NoChoiceLeft` in the group drawer and
+     `RequiredChoiceSoldOut` in the publish dialog.
+   - **P4-T10 (kitchen) or any staff screen with a one-tap option switch** (`PATCH
+     …/modifier-options/{id}/availability`, which no console screen calls yet): show the same
+     warning, from `unmeetableRequiredChoices` over the live menu and the 86 sets that
+     `GET …/live/menu` already returns.
+   - The publish dialog shows the list only when there is something to publish (Publish is greyed
+     out otherwise, ADR-041); the group drawer is where an owner sees it at the moment of the 86.
+
+0. **Notes from P4-T09.b (a table's detail, ADR-064) for the next tasks:**
+   - **Where things are:** API `apps/api/src/floor/table-detail.{controller,service}.ts` (in
+     `FloorModule`, which now also provides `SessionItemsService` for `check`, `lineValues` and
+     `lineContext(…, 'staff')`), queries `packages/db/src/table-detail-queries.ts`
+     (`readStaffTableDetail`, `listFreeTables`, `insertStaffLine`, `voidLine`,
+     `moveSessionToTable`), rules `packages/shared/src/ordering/table-detail.ts`
+     (`staffCanReassign`, `voidPermission`). Console: `/floor/sessions/[sid]?r=` is
+     `apps/console/src/app/(staff)/floor/sessions/[sid]/page.tsx` (`loadTableDetail` in
+     `lib/floor.server.ts`), the screen `components/table-detail/` (`table-detail-screen.tsx`,
+     `add-dish-dialog.tsx`, `line-dialogs.tsx`, `table-dialogs.tsx`, `use-table-api.ts`), rules
+     `lib/table-detail.ts`. Messages under `floor.detail` (and new `floor.errors`). Tiles with a
+     live session link there (`floor-table-link`).
+   - **A staff add is accepted at once** in a round of its own (`submittedByParticipantId` the
+     person, `submitted_by_user_id` staff), and goes to the kitchen as `round.submitted` with
+     `kitchen: true`. **P4-T10 (kitchen):** these rounds arrive like `diner_direct` ones.
+     **P4-T13 (staff-entry):** the add already works at a `staff_entry` table (actor `staff`);
+     what is left is hiding the phone's add buttons and, if wanted, a staff "hold" (draft).
+   - **Voids:** `voided` lines carry `voidedReason` (new on the line view). The diner's Table sheet
+     shows a voided line as "Not accepted" with no reason yet; P5's bill must leave voided lines
+     out (they are not `isLive`).
+   - **Transfer:** `session.transferred` `{ fromTableId, tableId, tableLabel }` goes to the session
+     and staff; the phone's reducer only takes its version. The phone's "Table 5" comes from its
+     page, so it shows the old number until it scans the new table (which finds the same session).
+     **P4-T12** may want the phone to follow (reload on `session.transferred`).
+   - **Tablets:** every new staff route a tablet uses needs its relay route; the detail's eight are
+     in `deviceRoutePath` (`staff-menu`, `session` with an action, `line-action`).
+   - **Browser test:** `e2e/console.floor-table.spec.ts` creates its own table per run (label
+     `T` + 4 characters) in the seeded Beit Tayta, then uses Rita's PIN tablet as the floor's does.
+     CI's e2e job runs only tests tagged `@smoke` (`pnpm test:e2e:smoke`): tag a new journey, or
+     it never runs.
+
+0. **Notes from P4-T09.a (the live floor and staff decisions, ADR-064) for the next tasks:**
+   - **Where things are:** API `apps/api/src/floor/` (`floor.controller.ts`, `floor.service.ts`,
+     `floor.module.ts`), queries `packages/db/src/floor-queries.ts` (`readLiveFloor`,
+     `decideLines`, `markRoundDecided`, `setPendingLineQuantity`, `removePendingLine`), rules and
+     DTOs `packages/shared/src/ordering/floor.ts`. Console: `/floor` is
+     `apps/console/src/app/(staff)/floor/page.tsx` (restaurant by `?r=`, else last used, else first;
+     `lib/floor.server.ts`), the screen `components/floor/` (`floor-screen.tsx`, `table-tiles.tsx`,
+     `round-card.tsx`, `decide-dialog.tsx`, `line-dialogs.tsx`, `use-floor-api.ts`,
+     `use-floor-failure.ts`), rules `lib/floor.ts`, the sound `lib/chime.ts`. Messages under `floor`.
+   - **A tablet's calls:** a PIN session's floor calls go to the console's own address, which
+     relays only the routes listed in `deviceRoutePath` (`lib/device-relay.server.ts`,
+     `app/v1/restaurants/[rid]/…`). **Every new staff route a tablet uses needs its relay route
+     there too**, or the API ignores the tablet's PIN session. The client is a getter
+     (`useFloorClient`), because `window.location` does not exist while the server renders.
+   - **P4-T09.b (table detail):** staff add and edit lines for someone need `PATCH
+     …/session-items/{id}` to take options and the note too (today only `quantity`, pending lines
+     only); the table detail can reuse `readLiveFloor`'s pieces and `SessionsService.publish`
+     (`FloorModule` provides its own `SessionsService`). A tile is not a link yet: make it open the
+     table's detail. Staff sending a table's ready drafts (`all_ready` for staff) is still not built.
+     A tablet's floor shows the organisation's first (or last used) restaurant; the remembered
+     device on the tablet (`radd.staffDevice` in `localStorage`) names its restaurant, if a choice
+     is needed before more organisations have two restaurants.
+   - **P4-T10 (kitchen):** an accepted decision sends `round.decided` to the kitchen room with the
+     round and its lines; `diner_direct` rounds still arrive as `round.submitted`. The kitchen note
+     is kept on the round (`order_rounds.kitchen_note`) but not yet in `SessionRoundView`.
+   - **P4-T11 (calls):** the tiles already count open and acknowledged calls
+     (`openCallCount`, state `call` first) and the floor has an empty Calls panel to fill. Ring for
+     a call as for a round (`isNewPendingRound` in `lib/floor.ts`).
+   - **Browser tests on the floor** use the seeded Beit Tayta: the manager makes the browser a
+     tablet through the relay, stores `radd.staffDevice` as the team page would, and Rita switches
+     in with PIN `1234` (`e2e/console.floor.spec.ts`; English on table 11, Arabic on table 12).
+
+0. **Notes from P4-T08.c (each phone on its own, ADR-067) for the next tasks:**
+   - **Where things are:** the session keeps `group_ordering_snapshot` (`groupOrdering` on the
+     session view); `requireGroupOrdering(session)` in `apps/api/src/sessions/sessions.service.ts`
+     refuses group actions with `409 GROUP_ORDERING_OFF`; `publish` routes one person's events to
+     `realtimeRooms.participant(pid)` at such a table; the phone's switch is `ordersAlone(state)`
+     in `apps/diner/src/lib/table-sheet.ts`.
+   - **P4-T09.a (staff floor):** the staff room hears every round of every table, private or not.
+     Show each round as its own order with the table and the sender: `round.submittedByParticipantId`
+     (new on the round view) names the person; look the name up in the session's participants.
+     A decision (`round.decided`) at a table with `groupOrdering` false must go to the sender's room
+     (`tableRoom(...)` in `publish` does it if the event carries the round), never the session's.
+     Staff may still see every person at the table.
+   - **Any new session event:** route it through `publish` and give it the person it concerns, so
+     a private table never sends one person's lines to the session's room. The test "shows each
+     phone only its own person, lines and rounds" in `session-rounds.int.test.ts` checks that no
+     event of such a table names the session's room; extend it for new event types.
+   - **P4-T12 (leave and remove):** at a private table there is no host, so someone staff removed
+     who scans again waits for staff's yes (the join still makes a removed person ask).
+   - **P5 (bill):** a private table's bill is by person; check `groupOrdering` before offering an
+     even split, and keep each person's bill to their own lines.
+
+0. **Notes from P4-T08.b (rounds, the phone, ADR-063) for the next tasks:**
+   - **Where things are:** the buttons and the send confirmation are
+     `apps/diner/src/components/send-sheet.tsx` (`SendControls`, mounted under the drafts in
+     Mine through `MineLists`' `afterDrafts`, and under "1 of 2 ready" in `TableTab` for the
+     host); the rules and the call are `apps/diner/src/lib/send-round.ts` (`sendPlan`,
+     `sendRound`, `readRefusal`, `keepsKey`, `withRound`, `withPriceChanges`). Messages are under
+     `table.send` in en and ar.
+   - **P4-T08.c (each phone on its own):** with group ordering off, hide the host's
+     `SendControls` (`mode="all_ready"`) with the rest of the Table tab; "Send my order" stays.
+     `phonesSend` is where the phone decides whether it sends at all.
+   - **P4-T09.a (staff decisions):** extend `e2e/diner.table.spec.ts` (or the staff test) so a
+     line staff refuse with a reason shows "Not accepted" and "Reason: …" on the phone, and the
+     phone hears it (`table-notice`): the plan's "a rejected line shows its reason" has no
+     browser test yet. The phone's part is done (`refusalReason`, `LineStatus`).
+   - **The three-phone fuzz** in `diner.table.spec.ts` does not send yet; add sends (mind the
+     10 s limit a person) when it next changes.
+   - **`TableOrderInfo`** now carries `restaurantId` (for `send_round`); every page that builds
+     it must pass it.
+
+0. **Notes from P4-T08.a (rounds, the API, ADR-063) for the next tasks:**
+   - **The route** is `POST /v1/public/sessions/{sid}/rounds` with `{ mode: 'mine' | 'all_ready',
+     confirmPriceChanges? }` and an `Idempotency-Key` → `201 { session, round, items }`; pass
+     `session.version` to the store's `confirm()`. The rules are pure in
+     `packages/shared/src/ordering/rounds.ts` (`roundOwners`, `sentStatus`, `priceDiffers`,
+     `ROUND_SEND_INTERVAL_SECONDS`, `sendRoundBodySchema`, `sendRoundResultSchema`); import from a
+     small subpath if the phone needs them (180 KB budget). The service is
+     `apps/api/src/sessions/rounds.service.ts`, queries `packages/db/src/round-queries.ts`.
+   - **P4-T08.b (the phone):** the answers to handle in the send sheet: `409 PRICE_CHANGED`
+     (`changes: [{ itemId, participantId, name, fromMinor, toMinor }]`, `sessionVersion`): the
+     lines are already re-priced and every phone heard `item.upserted` with the flag
+     `price_changed` and `priceChangedFromMinor`, so show "Price updated from $12.00 to $13.00" and
+     send again with `confirmPriceChanges: true` and a **new** key (the same key replays the 409).
+     `409 ITEM_UNAVAILABLE` / `SCHEDULE_CLOSED` / `422 OPTION_RULES` come with `itemIds` and
+     `items: [{ itemId, code }]` (every failing line): mark them and keep the button off. `409
+     NOTHING_TO_SEND`, `403 HOST_ONLY`, `429 RATE_LIMITED` with `Retry-After` (one send a person
+     in 10 s; a turned-back send costs nothing). A retry after a network drop must reuse the same
+     key (E11). After a send the senders' `isReady` is false (`participant.updated` in the same
+     version), so the ready switch turns itself off. `round.submitted` already applies in the
+     store's reducer. Count `send_round` (ADR-056).
+   - **The host's send** takes only ready people, the host too only if ready; the Table tab's
+     "1 of 2 ready" is exactly who goes. Lines of someone not ready stay drafts.
+   - **P4-T08.c:** with group ordering off, refuse `all_ready` (or make it the same as `mine`)
+     and let the send take only the sender's own lines; `roundOwners` is the place.
+   - **P4-T09.a (staff decisions):** a line's own reason is `session_items.rejection_reason`
+     (`rejectionReason` on the view, already shown first by the phone's `refusalReason`); set it
+     per rejected line, and the round's `rejection_reason` for "reject all". Register
+     `round.decided` in `REALTIME_EVENT_PAYLOADS` with `roundPayloadSchema` (`realtime.ts`; the
+     phone's reducer already applies it). A staff "send everyone's ready" for a table can reuse
+     `RoundsService`'s checks; today the send's caller is always a participant
+     (`submitted_by_participant_id`; `submitted_by_user_id` is there for staff).
+   - **P4-T10 (kitchen):** in `diner_direct` the kitchen room gets `round.submitted` itself for
+     now; the kitchen's own `kitchen.item_added` events are P4-T10's.
+
+0. **Notes from P4-T07 (the table bar and the Table sheet, ADR-061) for the next tasks:**
+   - **Where things are:** the bar and the sheet are `apps/diner/src/components/table-bar.tsx`
+     (mounted by `JoinedTable` in `table-ordering.tsx`); the lines are in `my-drafts.tsx`
+     (`MineLists`, `DraftLine`, `OrderLine`, `SharedLine`, `LineStatus`); the pure rules (chips,
+     totals, readiness, the Table tab's groups, what the live region says) in
+     `apps/diner/src/lib/table-sheet.ts`; "I'm ready" and the host's lock in
+     `lib/table-actions.ts`. The six chips are `StatusChip` in `@radd/ui` (tones `draft`,
+     `waiting`, `kitchen`, `ready`, `served`, `refused`); the staff screens should use it too.
+   - **P4-T08.a (send):** a rejected line shows its round's `rejectionReason` for now
+     (`refusalReason`); give each line its own reason in the item view and switch
+     `refusalReason` to it. The chips and the announcements for sent lines are unit-tested only:
+     no browser test has seen a line leave `draft` yet.
+   - **P4-T08.b (send, the phone):** put **Send my order** at the bottom of the Mine tab (under
+     the ready switch's card or the drafts), and the host's **Send everyone's ready orders** in
+     the Table tab next to "1 of 2 ready" (`readiness`). The send confirmation is a full sheet
+     (UX §6.5). Extend `e2e/diner.table.spec.ts` to watch a line go Waiting → In the kitchen and
+     the other phone hear it (`table-notice`), and the fuzz with sends.
+   - **P4-T08.c (each phone on its own):** hide the Table tab, the ready switch and the host's
+     lock when group ordering is off (the sheet keeps Mine only).
+   - **The running total** is each person's own lines in full, before service, tax and any
+     split; the Table tab says so. Phase 5 replaces it with the billing engine's parts.
+   - **Tests that look for a line** must open the sheet first: `openTableSheet(page, 'mine' |
+     'table')` and `closeTableSheet(page)` in `e2e/diner-helpers.ts`. A dish link on the menu
+     needs the sheet closed.
+
+0. **Notes from P4-T06 (shared items, ADR-062) for the next tasks:**
+   - **P4-T07 (Table sheet):** "My order" now has **Share** on each own line (the sheet is
+     `apps/diner/src/components/share-sheet.tsx`, its rules `apps/diner/src/lib/share-draft.ts`)
+     and a second temporary list, **Shared with you** (`shared-with-me`, other people's drafts
+     this person shares, read only). Move both into the Table sheet: the Mine tab keeps the
+     Share button and the shared badge (`draft-shared`); the Table tab shows a shared line under
+     each sharer with their part (`partOfLine` / `shareFraction` in `@radd/shared`). Keep the
+     test IDs or update `e2e/diner.share.spec.ts`. The money of each part is Phase 5's: the
+     running total in the bar may count a shared line by its fraction, but only with the
+     billing engine's exact allocation (`packages/shared/billing`, P5-T01), so until then show
+     the owner's full lines and say the total is before sharing, or leave shared lines out of it.
+   - **P4-T08.a (send):** a shared line is sent with its owner's drafts; the sharers' own
+     "ready" does not matter for it (GO §5.3 sends drafts by owner).
+   - **P4-T08.c (group ordering off):** hide **Share** and refuse `PUT …/shares` when the table
+     orders "each phone on its own" (nothing checks the flag yet).
+   - **P4-T09.b / P4-T10 (staff):** staff may change a split at any time before payment (GO §6);
+     the query `replaceItemShares` and `normalizeShares` are ready for a staff route.
+   - **P4-T12 (leave and remove):** a person who leaves stays on the splits they were in (their
+     share stays theirs, E3); the share route only refuses adding someone who is no longer active.
+
+0. **Notes from P4-T05.b (draft items, the phone, ADR-062) for the next tasks:**
+   - **Every phone task at a table:** the joined table's session is shared with the dish sheet
+     (and any other route over the table page) through `tableOrder`
+     (`apps/diner/src/lib/table-order.ts`): `useTableOrder().handle` gives the state and
+     `add`/`edit`/`remove`; the requests live in `apps/diner/src/lib/draft-items.ts`. Add new
+     actions (share, ready, send) to the handle the same way: show the change with
+     `optimistic()`, `cancel()` on a refusal, `confirm(version)` on the answer.
+   - **P4-T06 (shares):** the "Share with…" sheet can sit next to **Change** and **Remove** on
+     each line of `MyDrafts` (`apps/diner/src/components/my-drafts.tsx`) until P4-T07 moves the
+     lines into the Table sheet.
+   - **P4-T07 (Table sheet):** `MyDrafts` is a temporary list under the menu; replace it with the
+     Table sheet's **Mine** tab and keep its test IDs or update `e2e/diner.draft.spec.ts`. Add the
+     plan's three-phone browser fuzz there, once a phone shows everyone's lines (it was moved
+     from P4-T04 to P4-T05.b and now to P4-T07).
+   - **P4-T08.a / P4-T08.b (send):** the server's line `flags` are still empty; the phone works
+     out "No longer available" from the page's live sold-out sets (`draftUnavailable` in
+     `apps/diner/src/lib/dish-order.ts`). Keep the send button off while any of the person's
+     drafts is flagged, and let the send's own check (E5) stay the final word.
+
+0. **Notes from P4-T05.a (draft items, the API, ADR-062) for the next tasks:**
+   - **P4-T05.b (the phone):** the routes are `POST/PATCH/DELETE /v1/public/sessions/{sid}/items[/{itemId}]`
+     and `POST …/{itemId}/move` (API §3), each with an `Idempotency-Key`; keep the same key for a
+     retry of the same add, since the line remembers it (E12). Answers carry `{ session, item }`
+     (remove: `{ session, itemId }`): pass `session.version` to the store's `confirm()`. The
+     events `item.upserted` and `item.removed` already have reducers (`session-state.ts`) and
+     typed client events. Run `validateOrderLine` (`@radd/shared`, `ordering/`) on the phone
+     before asking, with the menu the phone already has; it needs `OrderLineMenu` (the
+     published snapshot fits) and the live 86 sets. `OPTION_RULES` answers carry `issues[]` with
+     the same codes as `validateOptionSelection` plus `unknown_ingredient`,
+     `ingredient_not_removable` and `duplicate_ingredient`. Mind the diner's 180 KB budget: import
+     the rule from a small module (a `./ordering` subpath export may help) or load it with
+     `import()`.
+   - **P4-T05.b, "No longer available" flag:** line `flags` are still always empty. The plan puts
+     the flag on a draft after an 86 in P4-T05.b: it can be worked out on the phone from the
+     live sold-out events, or by the state route (`toSessionItemView` in
+     `packages/db/src/session-item-queries.ts`).
+   - **P4-T06 (shares):** `move` already adds the new owner to a shared line's sharers
+     (`addItemShare`); `listItemShares` reads them. The view's `shares` come from
+     `session_item_shares`.
+   - **P4-T08.a (send):** use `validateOrderLine` again for each line at send time; lines keep
+     their price from the last add or edit, so compare with the current version for E6
+     (`PRICE_CHANGED`). The line row also holds `kitchen_station_id` and its name for the kitchen
+     screens (P4-T09); there is no foreign key on purpose.
+   - **P4-T10 (staff add for a table):** the rule already takes `actor: 'staff'` (any mode but
+     `browse_only`).
+
+0. **Notes from P4-T04.b (ordering off by default, ADR-066) for the next tasks:**
+   - **Any test that builds a restaurant through the API and then joins, adds or sends** must
+     turn ordering on first, as the owner would: `PATCH /v1/restaurants/{rid}` with
+     `orderingMode` (and `groupOrderingEnabled: true` for group behaviour). See `orderingOn` in
+     `apps/api/test/sessions-join.int.test.ts`, the helper in `realtime-sessions.int.test.ts`, and
+     `ordering()` in `e2e/diner.join.spec.ts`. The seeded Beit Tayta already orders.
+   - The database factory `createRestaurant` (`packages/db/src/testing/factories.ts`) follows the
+     new defaults (`browse_only`, group off); pass `orderingMode` to it where a test needs more.
+   - **P4-T08.c:** a new restaurant now has group ordering off, but until P4-T08.c a table with
+     ordering on and group ordering off still orders as one group (the owner turns group ordering
+     on together with ordering in every test so far).
+
+0. **Notes from P4-T02.b (the phone's join screens, ADR-059) for the next tasks:**
+   - **P4-T04.b:** new restaurants will start with ordering off. `e2e/diner.join.spec.ts` already
+     turns ordering on for its own restaurant (`orderingMode: 'diner_with_approval'`), but check
+     every other browser test that builds a restaurant through the API and then joins or expects
+     a table pill. A `browse_only` table shows no pill and no join button at all
+     (`table-join.tsx`).
+   - **P4-T05.b (adding dishes):** the dish sheet's bottom button is `DishCtaButton`
+     (`apps/diner/src/components/dish-cta-button.tsx`), which reads where the diner sits from the
+     seat store (`apps/diner/src/lib/seat.ts`). Its `add` case renders nothing yet: put the
+     "Add to my order" button there. The joined table's live session is `JoinedTable` in
+     `table-ordering.tsx` (the only place `useTableSession` is mounted); the dish sheet is a
+     separate route over the table page, so share the session through a store as `seat.ts` does.
+   - **P4-T05.b, the browser fuzz:** the plan's fuzz with three browser contexts (asked by P4-T04)
+     needs changes a phone can make; the only ones today are joins and approvals. Add it once
+     phones add dishes. Until then the three-phone fuzz runs as an integration test.
+   - **P4-T07 (Table sheet):** the host has no switch yet to lock or unlock the table
+     (`POST …/lock`, `…/unlock` exist): a table starts locked only from the restaurant's "lock new
+     joiners" setting. The Table sheet is the natural place for it; the plan names no task.
+     People waiting to be let in show under the host's pill (`join-requests`); move them into the
+     Table sheet if it fits better.
+   - **Every task:** the join token and session are kept on the phone in `localStorage`
+     (`radd.table.{qrToken}`), with the name (`radd.diner.name`). A phone at the table never holds
+     two sockets: `menuFeed` (`apps/diner/src/lib/menu-feed.ts`) passes the menu's live events from
+     the participant socket to `LiveMenu`.
+
+0. **Notes from P4-T04 (the state route and the session store, ADR-061) for the next tasks:**
+   - **P4-T02.b:** after a join (or for a phone already `active`), load `useTableSession`
+     (`apps/diner/src/lib/table-session.ts`) with `import()` and mount it with the session ID as
+     the component's React `key`, the API address and the join answer's token. It gives `state`
+     (the whole table, `null` until the first read), `ended`, `status` and `retry()` (from the
+     socket), and `optimistic()`. It opens the participant socket itself; do not also open
+     `LiveMenu`'s public socket at a table (the participant socket hears sold-out events too).
+     Someone waiting for the host's yes gets `refused` with `PARTICIPANT_PENDING`: poll
+     `GET …/participants/me` and call `retry()` once `active`. Add the plan's browser fuzz there
+     (three browser contexts, random changes, the same table everywhere): it runs today as an
+     integration test with three real socket clients, because no page mounts the store yet.
+   - **Every task that adds a session event** (P4-T05 to P4-T12): the phone's reducers are in
+     `packages/shared/src/session-state.ts`; add the event there, its payload schema next to the
+     others (the item payload is `sessionItemViewSchema`; `round.submitted` and `round.decided`
+     carry `{ round, items }` whole, ADR-061), and a reducer test. An event the store does not know
+     makes it re-read the whole state, so nothing breaks, but every change then costs a read.
+   - **Mutations from the phone** should answer the session version they produced, so the
+     screen can call `confirm(version)` on its optimistic change; `cancel()` on a refusal.
+   - **P4-T05.b / P4-T08.a:** the state route's line `flags` are always `[]` until lines are
+     checked against the live menu. **Phase 5:** `billSummary` is `null` until bills exist.
+
+0. **Notes from P4-T03.b (the live clients, ADR-060) for the next tasks:**
+   - **P4-T04:** mount `useSessionSocket` (`apps/diner/src/lib/use-session-socket.ts`) in the
+     session store with the join answer's token and the version from the state route. Its
+     `reread` must fetch the state, replace the store's state, and return the state's
+     `sessionVersion`, or `null` when the session is gone or the person was removed (the feed then
+     ends). Events arrive already in order, one version at a time; apply them as they come. The
+     hook's `status` (connecting, live, reconnecting, refused with a code, ended) and `retry()` are
+     for the screen. Until the state route exists the integration test re-reads
+     `GET …/participants/me`; switch it to the state route.
+   - **P4-T02.b:** at a table, the phone's participant channel replaces `LiveMenu`'s public
+     socket (it is in the public room too, so sold-out events still arrive); do not open both.
+   - **P4-T09 / P4-T10:** mount `useStaffSocket` (`apps/console/src/lib/use-staff-socket.ts`)
+     with the restaurant in scope and `pinSession` from `me.session.pinSession`; `resync` reads
+     the open sessions and replaces the list. The hook picks the console's relay for a tablet.
+
+0. **Notes from P4-T03.a (the live session channel, ADR-060) for the next tasks:**
+   - **P4-T03.b, the phone:** connect to `/diner` with `{ token }` (the join answer's token) and
+     the browser's own `rm_dev` cookie; `createDinerSocket` in `@radd/api-client` is typed for
+     the session events and `presence.ping`. The connection itself counts as a ping; send
+     `presence.ping` every `PRESENCE_PING_INTERVAL_MS` (25 s) after that. A refusal's `data.code` says why:
+     `PARTICIPANT_PENDING` (poll `GET …/participants/me`, connect once `active`),
+     `PARTICIPANT_NOT_ACTIVE`, `SESSION_CLOSED`, `PARTICIPANT_TOKEN_REQUIRED` (token expired or
+     another phone). A refused socket does not reconnect by itself. A disconnect with reason
+     `io server disconnect` means the server dropped it (expiry, or the 5-minute re-check):
+     re-read over REST before trying again.
+   - **P4-T03.b, the console:** a signed-in browser connects to the API's `/staff` directly
+     (WebSockets fine) with `{ restaurantId }`. A tablet with a PIN session must connect to the
+     **console's own** `/socket.io` with `transports: ['polling']` and `addTrailingSlash: false`
+     (the relay refuses WebSockets and the trailing-slash path). The relay is unit-tested and the
+     API side is tested with a polling, no-Origin connection; **no test yet goes through the real
+     Next.js route**: add one in P4-T03.b's browser tests. The kitchen role gets only the kitchen
+     room, which has no events until the kitchen tasks emit them.
+   - **P4-T04:** `SessionPresence.online(sessionId)` (exported by `RealtimeModule`) answers who
+     pinged in the last 60 s, for the state route.
+   - **P4-T12:** call `RealtimeGateway.evictParticipant(sessionId, participantId)` after a leave
+     or remove commits, and for every participant when a session closes; the 5-minute re-check
+     is only a backstop.
+   - Rooms come only from the handshake: there is no `staff.subscribe` (API §7 updated).
+
+1. **Notes from P4-T02.a (join flow API, ADR-059) for the next tasks:**
+   - **The next migration is `0017`**, not `0016` as the plan's P4-T05.a says: `0016` lets the
+     worker append outbox events (`GRANT INSERT ON outbox_events TO app_worker`).
+   - The participant token is `v1.<claims>.<HMAC>` (not a JWT), cookie `rm_pt`; read and check it
+     with `participantOf()` / `ParticipantTokenGuard` in `apps/api/src/sessions/`. A token is
+     accepted only with the same phone's `rm_dev`. P4-T03.a's `/diner` handshake should use
+     `verifyParticipantToken` and the same device check.
+   - Session events already go out through the outbox with `sessionVersion` (the version after the
+     change): `session.opened` (staff room), `session.updated`, `participant.joined`,
+     `participant.join_requested`, `participant.updated`, `participant.left` (session and staff
+     rooms). The listeners are P4-T03.
+   - The join answer is `{ session, participant, token, pendingUntil }`; the full state route
+     (`GET …/state`) is P4-T04. Staff approve and deny (console) are P4-T09; leave and remove are
+     P4-T12; the queries for them are in `packages/db/src/session-queries.ts`.
+   - `lbp_rate_snapshot` stays empty until the bill is asked for (E19); P5 fills it.
+   - The table route (`GET /public/tables/{code}`) is now `no-store` as a whole and carries
+     `orderingMode` and `session` (colours and first letters only).
+
 1. ~~**Owner: review and merge [PR #6](https://github.com/assemabdelmalak/demo/pull/6)**~~
    (Phase 3, Demo checkpoint P3): merged into `master` on 2026-12-17 with the owner's approval.
-2. **Owner: decide when the design overhaul happens.** At the Phase 3 merge (2026-12-17) the
-   owner said the whole UI, theme, fonts and design need an overhaul. Later that day the owner
-   asked for the Phase 4 plan ("Start the Phase 4 plan"); the plan's open question 1 now carries
-   the overhaul's timing. Its scope is still open (§11). No session does design work until the
-   owner describes it.
+2. **The design overhaul waits until the end of the whole build.** At the Phase 3 merge
+   (2026-12-17) the owner said the whole UI, theme, fonts and design need an overhaul. On
+   2026-12-19 the owner said: "as for the overhaul we will leave it till the end", so it comes
+   after every phase (P10 included), not right after Phase 4. Its scope is still open (§11). No
+   session does design work until the owner describes it.
 3. ~~**Phase 4 plan**~~: written 2026-12-17 in `docs/plans/phase-04-plan.md`, approved and merged
    2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults).
    The notes below are from Phase 3 for any later work on the diner (the Phase 4 plan's "Carried
@@ -237,9 +817,10 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/03-diner-menu` for Phase 3, created from
-  `origin/master` on 2026-12-12 by P3-T01.a. Its PR goes to `master` at the end of Phase 3. `phase/01-data-auth-tenancy` and
-  `phase/02-restaurant-menu` are finished and merged: do not push to them.
+- **Phase branch (the shared truth):** `phase/04-table-sessions` for Phase 4, created from
+  `origin/master` on 2026-12-18 by P4-T02.a. Its PR goes to `master` at the end of Phase 4.
+  `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu` and `phase/03-diner-menu` are finished
+  and merged: do not push to them.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
 - **At the start of a session,** find the newest work. The session log (§12) names the branch
@@ -255,11 +836,12 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** Phase 3 is merged into `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6), 2026-12-17), so `master` is the
-  current copy of this file. `phase/03-diner-menu` is finished: do not push to it. The next
-  branch (Phase 4, or the design overhaul if the owner puts it first) starts from
-  `origin/master`. The Phase 4 plan is merged ([PR #9](https://github.com/assemabdelmalak/demo/pull/9)); P4-T02.a creates
-  `phase/04-table-sessions` from `origin/master`.
+- **Right now:** Phase 4 is built on `phase/04-table-sessions`, fast-forwarded to
+  `claude/p4-docs-pass-pr` by the Phase 4 docs pass; [PR #10](https://github.com/assemabdelmalak/demo/pull/10)
+  takes it to `master` once the owner merges it. Until then, a fix the owner asks for goes on the
+  phase branch (start from the newer of it and the last session branch).
+  (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
+  ignore it.)
 
 ## 5. Start of every session (2 minutes)
 
@@ -300,6 +882,8 @@ node infra/scripts/mail-catcher.mjs &                                    # stand
 (cd apps/worker && node --enable-source-maps --env-file=../../.env dist/main.js &)
 (pnpm --filter @radd/console start &) ; (pnpm --filter @radd/diner start &)
 E2E_NO_WEBSERVER=1 E2E_API_URL=http://localhost:4000 pnpm test:e2e
+# the group ordering suite alone (CI: @smoke in e2e-smoke, the rest in e2e-group)
+E2E_NO_WEBSERVER=1 E2E_API_URL=http://localhost:4000 pnpm exec playwright test --grep @group
 # stop every server you started before you finish
 ```
 
@@ -334,7 +918,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0015` are applied; the next is `0016`). A generated migration may get
+  migration (`0000`–`0021` are applied; the next is `0022`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -419,7 +1003,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-058 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-067 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -455,6 +1039,11 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Menu analytics on the phone (ADR-056, P3-T07.b) | queue `apps/diner/src/lib/analytics.ts` (`MenuEventQueue`, `localStorage` key `radd:menu-events`) and its browser wiring `analytics.client.ts` (`menuEvents()`: every 10 s, on hide and on leaving); events `components/menu-analytics.tsx` (`MenuAnalytics` around `MenuView`, `useCategoryViewEvent` in `category-tabs.tsx`, `useSearchEvent` and `useFilterEvent` in `menu-search.tsx`, `DishViewEvent` in `dish-details.tsx`); tests `apps/diner/src/lib/analytics.test.ts`, `e2e/diner.analytics.spec.ts`, the scan in `e2e/diner.menu.spec.ts`; the e2e helper `watchMenuEvents` in `e2e/diner-helpers.ts` |
 | Menu analytics ingest and flush (ADR-056, P3-T07.a) | rules and stream record `packages/shared/src/analytics.ts`; route `apps/api/src/analytics/` (`menu-events.controller.ts`, `menu-events.service.ts` with the Lua dedupe-and-append script, `menu-event-scopes.ts`, `beacon-body.ts` for `text/plain`); queries `packages/db/src/menu-events-queries.ts`, migration `0015_menu_events_partitions.sql`; flush `apps/worker/src/analytics/` (`menu-events-flusher.ts`, `events-flush.processor.ts`, `events-flush.module.ts`); tests `packages/shared/src/analytics.test.ts`, `apps/api/test/events.int.test.ts`, `apps/worker/test/events-flush.int.test.ts` |
 | Offline menu and home screen (ADR-055, P3-T06) | service worker `apps/diner/sw/sw.ts` (bundled by `apps/diner/scripts/build-sw.mjs` into `public/sw.js`, git-ignored), saving rules `apps/diner/src/lib/saved-menus.ts` (`planSave`, `forgetUrl`, `isSavablePath`, `injectSavedAt`); the page's request `components/save-for-offline.tsx` (from `menu-view.tsx`), registration `components/service-worker-setup.tsx`; offline check `lib/connectivity.ts` and `connectivity.client.ts`, banner `components/offline-banner.tsx`, saved-menu line in `dish-allergens.tsx` and `menu-search.tsx` with CSS `[data-saved-note]` in `app/globals.css`; offline page `app/offline/page.tsx` with `components/saved-menus-list.tsx`; manifest `app/r/[slug]/manifest.webmanifest/route.ts` with `lib/manifest.ts`; tests `saved-menus.test.ts`, `connectivity.test.ts`, `manifest.test.ts`, `e2e/diner.offline.spec.ts` |
+| Live floor and staff decisions (ADR-064, P4-T09.a) | API `apps/api/src/floor/*`, queries `packages/db/src/floor-queries.ts`, rules `packages/shared/src/ordering/floor.ts`; console page `apps/console/src/app/(staff)/floor/page.tsx`, `components/floor/*`, `lib/floor.ts`, `lib/floor.server.ts`, `lib/chime.ts`, the tablet relay routes `app/v1/restaurants/[rid]/{live,rounds,session-items}`; tests `apps/api/test/floor.int.test.ts`, `packages/shared/src/ordering/floor.test.ts`, `apps/console/src/lib/floor.test.ts`, `e2e/console.floor.spec.ts` |
+| A table's detail for staff (ADR-064, P4-T09.b) | API `apps/api/src/floor/table-detail.*`, queries `packages/db/src/table-detail-queries.ts`, rules `packages/shared/src/ordering/table-detail.ts`; console page `apps/console/src/app/(staff)/floor/sessions/[sid]/page.tsx`, `components/table-detail/*`, `lib/table-detail.ts`, the tablet relay routes `app/v1/restaurants/[rid]/{live/menu,sessions,session-items/[id]/{move,shares,void}}`; tests `apps/api/test/table-detail.int.test.ts`, `packages/shared/src/ordering/table-detail.test.ts`, `apps/console/src/lib/table-detail.test.ts`, `e2e/console.floor-table.spec.ts` |
+| Kitchen display (ADR-064, P4-T10) | API `apps/api/src/kitchen/*`, queries `packages/db/src/kitchen-queries.ts`, rules `packages/shared/src/ordering/kitchen.ts`; console page `apps/console/src/app/(kitchen)/kitchen/page.tsx`, `components/kitchen/*`, rules `lib/kitchen.ts`; the floor's `components/floor/ready-panel.tsx`; tests `apps/api/test/kitchen.int.test.ts`, `e2e/console.kitchen.spec.ts` |
+| The session's life (ADR-065, P4-T12) | rules `packages/shared/src/ordering/lifecycle.ts`, queries `packages/db/src/session-lifecycle-queries.ts`, migration `0021_session_housekeeping.sql`; API `leave`, `removeByHost`, `feedback`, `exitPerson` in `apps/api/src/sessions/sessions.service.ts`, `removePerson` and `close` in `apps/api/src/floor/table-detail.service.ts`; worker `apps/worker/src/sessions/*`; diner `components/table-ordering.tsx` (`ThankYouView`), `components/table-bar.tsx` (`LeaveTable`, `RemovePerson`), `lib/table-join.ts`, `lib/table-actions.ts`; console `components/table-detail/table-dialogs.tsx` (`CloseDialog`, `RemoveDialog`), relay `app/v1/restaurants/[rid]/sessions/[sid]/{close,participants/[pid]/remove}`; tests `apps/api/test/session-lifecycle.int.test.ts`, `apps/worker/test/sessions-housekeeping.int.test.ts`, `packages/shared/src/ordering/lifecycle.test.ts`, `e2e/console.floor-table.spec.ts` |
+| Waiter calls (ADR-065, P4-T11) | rules `packages/shared/src/ordering/calls.ts`, queries `packages/db/src/waiter-call-queries.ts`; API `apps/api/src/sessions/public-waiter-calls.controller.ts`, `waiter-calls.service.ts`, `call-limit.ts`, staff's `apps/api/src/floor/waiter-calls.service.ts`; console `components/floor/calls-panel.tsx`, relay `app/v1/restaurants/[rid]/waiter-calls/[id]/{ack,resolve}`; diner `components/call-staff-{button,sheet}.tsx`, `allergy-call-button.tsx`, `lib/call-{store,staff}.ts`; tests `apps/api/test/waiter-calls.int.test.ts`, `packages/shared/src/ordering/calls.test.ts`, `apps/diner/src/lib/call-staff.test.ts`, `e2e/console.floor.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -479,6 +1068,226 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in the Phase 4 docs pass:**
+  - Staff cannot let a waiting person in at a locked table (§3, next up 2a). If the host does not
+    answer, the request ends after 120 s and the phone can ask again.
+  - The Phase 4 demo pictures could not be copied into `docs/demo/phase-04/` from the container
+    (the artifact download host is not reachable, as in Phases 2 and 3); they are in the
+    `demo-screens` artifact of PR #10's CI run for 14 days.
+
+- **New in the security review of Phase 4** (details, requests and real outputs in
+  `docs/SECURITY_REVIEW_P4.md`):
+  - **L2:** anyone holding a table's code can fill its 20 places (from one address, 17 fake
+    people filled an open table; 17 waiting requests filled a locked one, since people waiting
+    for the host take a place) and ring up to one call of each kind per place (25 phones, 63 open
+    calls on one table). SECURITY T2. Today: print a new code for that table. P10: count only
+    people at the table toward the 20, cap waiting requests apart, a per-table limit on new
+    people a minute, a WAF rule on the join route.
+  - **L3:** the table route shows the open session's count, colours and initials (no names) to
+    anyone with the code, also at a table where each phone orders on its own (ADR-067). Suggest
+    the count only when group ordering is off.
+  - **L4:** a staff member removed from the team, given a lower role or signed out keeps an open
+    floor or kitchen screen hearing the restaurant's events until the 5-minute re-check; routes
+    refuse them at once. Evict their `/staff` sockets on those changes (P9).
+
+- **New in P4-T14:**
+  - The suite ran only in CI (Playwright's Chromium could not be downloaded into the
+    container again). CI is where it is green.
+  - `e2e-smoke` now takes about 17 of its 30 minutes; the suite's smoke part adds about a
+    minute. Slow scenarios go to `e2e-group`, which has its own 30 minutes.
+  - Scenario 7 drops the phone's connection with the browser's offline switch. A real phone that
+    keeps its network but loses the socket (a proxy closing it) takes the same reconnect path,
+    but no browser test shows it.
+
+- **New in P4-T13:**
+  - The staff-entry browser test ran only in CI (no Playwright browser in the container); it
+    passed in en and ar on the first run.
+  - A phone at a staff-entry table cannot ask to order from the menu: it calls staff ("Call
+    waiter") like any table. If owners want a "We're ready to order" signal, it would be a call
+    kind, not the ready flag (which is refused there).
+  - A restaurant that switches between modes during service leaves each open table in the mode
+    it opened with until staff close it; the floor's chip shows which tables are staff-entry.
+
+- **New in P4-T12:**
+  - The new browser step ran only in CI (no Playwright browser in the container). The phone's
+    leave and the host's remove have unit and API tests but no browser test yet (P4-T14's
+    scenarios can add one).
+  - "Idle" is no change to the session for 90 minutes: a table only reading the menu, with
+    nothing in drafts touched and no call, is let go after 90 minutes and its phones see the
+    thank-you screen. Presence pings do not count (they live in Valkey, not the session).
+  - A table with sent dishes never ends by itself, so its accepted dishes stay on the kitchen
+    display until staff close it (the P4-T10 note expected the housekeeping to do it; GO §3.1
+    says such a table is only flagged). The floor flags it after 4 hours.
+  - The thank-you screen shows only while the page stays open: after a reload the phone is back at
+    the pill (the ticket is forgotten) and cannot rate.
+  - A person removed by the host, scanning again, asks the table to be let in (ADR-059); someone
+    who left comes straight back unless the table is locked.
+  - Staff closing a table with draft lines drops them silently (they stay `draft` in a closed
+    session, out of every view).
+
+- **New in P4-T11:**
+  - The call's browser test ran only in CI (no Playwright browser in the container).
+  - Seen once in CI 451: `diner.layout.spec.ts` (Arabic) ran axe while a `/r/` page was still
+    loading and found no `<title>`; it passed on its retry. Not this task's page, but if it comes
+    back, wait for the title before `expectAccessible()` there.
+  - A phone that called as "Guest" keeps that name until it joins through the join sheet; there
+    is no rename on its own yet. The join recognises the placeholder by its exact words ("Guest",
+    "ضيف"), so a person who typed "Guest" as their name is renamed by their next join.
+  - A call made for a locked table without a person shows "Sent" on that phone until the page
+    reloads: the phone has no token to read how it stands.
+  - In `browse_only`, a guest's phone reads the table's state every 5 s while one of its calls
+    waits; sessions opened by calls stay open until P4-T12's housekeeping abandons them.
+  - Nobody can cancel a call yet (the status exists); staff mark it done.
+
+- **New in P4-T10:**
+  - The kitchen's browser test ran only in CI (no Playwright browser in the container). Its
+    first run found one fault (a dish's button named differently from what it shows, an axe
+    rule), fixed.
+  - The kitchen display reads the whole board again on each event (80 ms apart at most), like
+    the floor; at a table of phones on their own it also hears version gaps and re-reads.
+  - Accepted dishes at a table nobody closes stay on the kitchen display until P4-T12's
+    housekeeping closes the table.
+  - The display's colours are fixed hex values chosen for contrast on the dark cards; the design
+    overhaul should turn them into tokens.
+- **New in P4-T09.c:**
+  - The warning's browser test ran only in CI (no Playwright browser in the container).
+  - The publish dialog's list is seen only when there is something to publish; an owner who 86s
+    options with nothing else changed sees the warning in the group drawer only.
+  - The warning names dishes but does not stop the save: running out of every side is real, and
+    the owner may mean it. Diners see those dishes as "Not available today" (ADR-052).
+  - No staff screen has a one-tap option switch yet; when one is built it must show the same
+    warning (notes in §3).
+- **New in P4-T09.b:**
+  - The detail's browser test ran only in CI (no Playwright browser in the container).
+  - A staff add goes to the kitchen at once; there is no "hold" for staff, and the screen shares
+    a line only in equal parts (the API and the diner's phone take portions).
+  - After a transfer, a phone still says the old table's number until it scans the new table;
+    its order, token and live updates carry on.
+  - A part of a shared line on the detail is rounded down per person, so a column's subtotal can
+    be a cent under; the bill of Phase 5 settles remainders.
+  - Removing a person from the table (and moving their lines first) is P4-T12's; until then a
+    person who left keeps their column while they have a line.
+- **New in P4-T09.a:**
+  - The browser test for the floor ran only in CI (no Playwright browser in the container). It
+    found one fault the local checks missed (the floor's page failed on a tablet), fixed.
+  - The floor reads everything again on each event (80 ms apart at most). Fine for a restaurant's
+    few dozen tables; a busy room with many tablets makes one small read per tablet per change.
+  - Browsers only play sound after a tap on the page; until then the floor says so. A tablet
+    left on the floor page all night after a reload stays silent until someone touches it.
+  - A tablet's floor picks the organisation's first or last used restaurant, not the tablet's
+    own (`?r=` changes it). Every organisation has one restaurant so far.
+  - Staff may accept a line flagged "Sold out" (the dish may already be on its way); nothing
+    stops it beyond the card asking for a review.
+
+- **New in P4-T08.c:**
+  - At a private table (group ordering off) each phone re-reads its state once for every other
+    person's change: the version counts the whole table, and the other phones only see a gap.
+    Fine for a handful of people; watch it if tables get large.
+  - The pill before joining still shows how many people sit at a private table, with colours
+    and initials (no names, no dishes).
+  - The worker's join timeout still sends to the session's room; nobody ever waits at a private
+    table, so it never fires there.
+  - The browser test for a private table ran only in CI (no Playwright browser in the container).
+
+- **New in P4-T08.b:**
+  - The browser tests for sending ran only in CI (no Playwright browser in the container, and
+    the download was refused).
+  - A refused line's reason has not been seen in a browser: staff decisions come with P4-T09.a.
+  - The send confirmation keeps its key only while it is open: a person who closes it after a
+    send with no answer and opens it again gets a new key, so the retry is a second send attempt.
+    The server sends each draft only once (a sent line is no longer a draft), so nothing is sent
+    twice; at worst the second try answers "These dishes were already sent."
+  - The host's sheet lists only lines the phone knows are drafts; a ready person's dish added a
+    moment before the host presses may not be listed yet but is sent (the server reads the table
+    under its lock). The host's phone shows it right after, under that person.
+
+- **New in P4-T08.a:**
+  - The host's `all_ready` with `confirmPriceChanges` confirms a new price for everyone in the
+    send, so a ready person's dish can go at a price only the host saw. Every phone sees the line
+    re-priced and flagged first, and staff approve rounds in `diner_with_approval`. Since P4-T08.b
+    the host's sheet lists each line under its person, with "Price updated from … to …".
+  - A whole send is blocked by one sold-out or closed line (E5), including the host's send for
+    the table; the error names every such line so the phone can point at them.
+  - ~~Nothing sends rounds in a browser yet~~: P4-T08.b's browser test sends rounds.
+
+- **New in P4-T07:**
+  - Only the Draft chip has been seen in a browser: lines leave `draft` only once rounds exist
+    (P4-T08). The other five chips, the refusal reason and their announcements are unit-tested.
+  - The running total counts a shared dish in full for the person who added it; the parts come
+    with the billing engine (Phase 5). The sheet says so in words.
+  - The live region moves into the sheet while it is open (the sheet hides the page from screen
+    readers); a message that arrives exactly as the sheet opens or closes may not be read out.
+  - Browser tests ran only in CI (no Playwright browser in the container).
+
+- **New in P4-T06:**
+  - Someone who leaves the table stays on the splits they were in until the owner saves the
+    split again: the sheet lists only people at the table now and starts without the leaver, so
+    a save drops them, and the server refuses a split that names them (`SHARE_TARGET_INVALID`).
+    P4-T12 (leave and remove) decides whether a leaver's share moves to the owner by itself.
+  - The phone shows each person's part as a fraction only; no per-part amount until the billing
+    engine (Phase 5) allocates shared lines exactly.
+  - ~~With group ordering off a table can still share lines until P4-T08.c~~: refused since
+    P4-T08.c (ADR-067).
+  - Browser tests ran only in CI (no Playwright browser in the container).
+
+- **New in P4-T05.b:**
+  - "No longer available" is worked out on the phone from the page's sold-out sets, which the
+    menu's live updates refresh; a phone that lost its live connection shows the flag only after
+    it reconnects. The server's line `flags` are still empty; the send (P4-T08.a) refuses such a
+    line anyway.
+  - The browser test for adding a dish failed once in CI on its first try (the page had no title
+    for a moment after the dish sheet closed, so the accessibility check failed) and passed on
+    retry. The test now waits for the page's title before that check.
+  - Browser tests ran only in CI (no Playwright browser in the container).
+
+- **New in P4-T05.a:**
+  - A line is priced again on every edit from the menu as it is then, but a line nobody edits
+    keeps the price it was added with until the send checks it (P4-T08.a, E6). Until P4-T08.a the
+    table can show an old price for a while after the owner publishes a new one.
+  - The `item.upserted` event carries the whole line. A dish with very long names in three
+    languages and many options could come near the 8 KB event limit; a test checks a heavy line
+    fits, but a line over the limit would fail its request rather than be cut.
+  - A dish deleted in the console but still in the published menu can be added until the next
+    publish (the same rule the menu's sold-out list follows since P3-T09).
+  - ~~Line `flags` are empty until P4-T05.b~~ The phone now shows "No longer available" on such
+    a draft (P4-T05.b); the server's `flags` stay empty and the send (P4-T08.a) refuses it.
+  - Browser tests did not run locally (no Playwright browser in the container); this task added
+    none.
+
+- **New in P4-T02.b:**
+  - The browser tests for joining (`e2e/diner.join.spec.ts`) ran only in CI: the agent's
+    container could not download Playwright's browser this session.
+  - A waiting phone asks every 3 s whether it was let in, up to 40 times in the 120 s; with many
+    waiting phones this is extra load. The live channel refuses waiting people today, so polling
+    is the simple way; a later task can let a waiting phone listen instead.
+  - The participant token sits in `localStorage`. It is useless without the same phone's
+    HttpOnly `rm_dev` cookie, but a script injected into the page could read it.
+
+- **New in P4-T04:**
+  - The plan's browser fuzz (three browser contexts) still runs as an integration test; it moves
+    to P4-T07, when a phone shows everyone's lines (P4-T05.b).
+
+- **New in P4-T03.b:**
+  - The live clients are written and tested but no screen uses them yet (P4-T04, P4-T09, P4-T10).
+    Until then a phone at a table still hears only the public sold-out events.
+  - A refused phone or staff screen does not retry by itself; the screen has to offer `retry()`.
+
+- **New in P4-T03.a:**
+  - A tablet's live connection goes through the console by long-polling. With more than one API
+    instance, Engine.IO's polling requests must reach the same instance (sticky sessions on the
+    load balancer, or one API instance): a P10 deployment item.
+  - A participant who leaves or is removed keeps hearing the table for up to 5 minutes until
+    P4-T12 calls `evictParticipant`; a closed session the same.
+  - A staff member whose role changes keeps their rooms until the next 5-minute re-check.
+
+- **New in P4-T02.a:**
+  - If Valkey refuses the 120-second timeout job when someone asks to join a locked table, the
+    join still succeeds and only a warning is logged: that person waits until the host or staff
+    answer. A sweep for stale requests is a later housekeeping task.
+  - A restaurant with group ordering switched off (`group_ordering_enabled = false`) still lets
+    everyone at a table join the same session. The owner said on 2026-12-18 that ordering is off
+    by default unless turned on (P4-T04.b, §3); what group ordering off does once ordering is on
+    is still open (§11).
 - A tenant-scoped request holds one pooled connection while Better Auth takes a second
   (organisation rename, invitations). Under load the pool of 20 could stall.
 - Two simultaneous organisation creates can exceed the 3-organisation limit; a slug clash in the
@@ -1083,12 +1892,26 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
+- **Review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10)** (Phase 4, Demo
+  checkpoint P4): try the demo (`OWNER_CHECKLIST.md` §8, "P4") or look at the pictures in the
+  pull request's `demo-screens` file, then say "merge" or what to change. Phase 5 starts only
+  after the merge and your go.
+
+- **Phase 4, two optional choices** (none blocks the merge): (1) a staff **Let in** button for a
+  person waiting at a locked table (the plan had it; today only the host lets people in, staff
+  can turn people away); (2) security review L3: at a table where each phone orders on its own,
+  the table page shows only the number of people instead of their initials. Say which you want.
+
 - ~~**Approve the Phase 4 plan**~~: approved 2026-12-18 with all six defaults ([PR #9](https://github.com/assemabdelmalak/demo/pull/9)).
 
+- ~~**Phase 4, P4-T02.a (ADR-059), group ordering off with ordering on**~~: answered
+  2026-12-18, "Each phone on its own"; built in P4-T08.c (§3).
+
 - **Design overhaul (said at the Phase 3 merge, 2026-12-17):** you noted that the whole UI,
-  theme, fonts and design need an overhaul. Its timing is settled: Phase 4 first on the current
-  design, then the overhaul as its own short phase (Phase 4 plan, question 1, 2026-12-18). Still open for
-  you: what it covers. No session starts design work until you describe it.
+  theme, fonts and design need an overhaul. Its timing is settled: at the end of the whole build,
+  after every phase (you, 2026-12-19: "as for the overhaul we will leave it till the end"; this
+  replaces "right after Phase 4" from the Phase 4 plan's question 1). Still open for you: what it
+  covers. No session starts design work until you describe it.
 
 - ~~**Review and merge PR #6**~~ (Phase 3, Demo checkpoint P3): merged 2026-12-17.
 
@@ -1144,7 +1967,555 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
 ## 12. Session log
 
+### 2026-12-19 — Phase 4 docs pass, acceptance audit, PR #10 · branch `claude/p4-docs-pass-pr`
+- **Result:** [PR #10](https://github.com/assemabdelmalak/demo/pull/10) from `phase/04-table-sessions` to `master` is open for the owner; not merged.
+  `phase/04-table-sessions` fast-forwarded to this work.
+- **Acceptance audit** (`docs/ACCEPTANCE_P4.md`, `a7e35d2`): 101 lines of P4-T01 to P4-T14, the
+  added tasks (P4-T04.b, P4-T08.c, P4-T09.c), the plan's extra lines and the demo checkpoint: 82
+  met, 15 met differently with a recorded decision, 4 not met or later. One is a Phase 4 gap:
+  staff cannot let a waiting person in (only the host can; staff can turn people away). Listed
+  for the owner rather than built here (§3, §11). Also: the offline banner's ordering line, the
+  imports room (P6), the owner's run with real phones.
+- **Docs** (`2956975`): API §6 to the state schema as built; ARCHITECTURE §5 (diner, console,
+  API, worker, packages), §6.2 and §8 as built in Phase 4; DATA_MODEL (`0016`'s grant, `0018`'s
+  columns and index, `0021`'s function, the rating without a comment); UX_SPEC §6.4, §6.5, §6.8
+  and §7 (table detail, staff-entry, close and remove, the required-choice warning);
+  IMPLEMENTATION_PLAN as-built notes for every Phase 4 task; OWNER_CHECKLIST §8's Phase 4
+  script; §2, §3, §4, §10 and §11 here. ADR-059 to ADR-068 were already complete.
+- **Demo pictures** (`63010fe`): the group suite's scenario 1 saves 11 pictures (phones, the
+  floor and its review, the kitchen, the table's detail) per language into
+  `demo-screens/phase-04/`, which CI uploads with `demo-screens` on pull requests; scenario 1
+  now ends by opening the table's detail.
+- **Tests:** unit 2308 (unchanged); integration api 387, db 99, worker 41, storage 8, config 2
+  of 4 (the usual PostgreSQL 17 pair); Playwright in CI only.
+- **CI:** [CI 475](https://github.com/assemabdelmalak/demo/actions/runs/50476839939), [Docker 422](https://github.com/assemabdelmalak/demo/actions/runs/50476839967), [CodeQL 77](https://github.com/assemabdelmalak/demo/actions/runs/50476839910) on the pull request, every job green (e2e-smoke 219 passed, e2e-group 4 passed, the demo screens 48 pictures). Lighthouse did not run (no app change).
+- **Open for the owner:** review and merge PR #10; optionally a staff "Let in" and L3's count
+  only; still the text-size letters, the privacy and allergen drafts, the product name and
+  address, `CLIENT_IP_HEADER` at deploy.
+
+### 2026-12-19 — Security review of Phase 4 · branch `claude/p4-security-review`
+- **Result:** no High or Medium finding. No phone read or changed another table's session, no
+  diner acted for another person beyond GROUP_ORDERING §6, no staff member reached another
+  restaurant, no price came from a request, and no diner name or note reaches logs, Sentry,
+  analytics or the audit log. One Low finding fixed with a test that failed before; three Low
+  items listed for later (§10). Report: `docs/SECURITY_REVIEW_P4.md`. `phase/04-table-sessions`
+  fast-forwarded to this work.
+- **Fixed:** L1, text holding the null character answered `500 INTERNAL` wherever it is stored
+  (line notes, call notes, refusal reasons, kitchen notes, menu names): PostgreSQL cannot store
+  U+0000. A `preValidation` hook now refuses such a body or query with `400 VALIDATION_FAILED`
+  (`54f88ff`).
+- **Probed and held:** the participant token and its device (another phone's cookie, a changed
+  character, no cookie: `401`; another session: `403`; after leaving: `403`); the host's
+  controls (`403 HOST_ONLY`; another session's person `404`); lines (another person's draft
+  `403 NOT_ITEM_OWNER`, another session's line `404`, moving or sharing across sessions `409`);
+  prices (price fields `400`, another restaurant's dish or option refused, the menu's price kept);
+  a private table (only one's own person and lines); staff (a cook on the floor `403`, another
+  organisation's owner `404` on every route); the live channel and idempotency (existing
+  integration tests); names and notes on screens; logs, Sentry, analytics and the audit log.
+- **Docs:** the report; SECURITY.md (input rule).
+- **Tests:** unit 2308 (api 154, +3); integration api 387 (+1), db 99, worker 41, storage 8,
+  config 2 of 4 (the usual PostgreSQL 17 pair); E2E in CI e2e-smoke 219 passed, e2e-group passed.
+- **CI:** [CI 470](https://github.com/assemabdelmalak/demo/actions/runs/50473539079), [Docker 417](https://github.com/assemabdelmalak/demo/actions/runs/50473539069), [Lighthouse 160](https://github.com/assemabdelmalak/demo/actions/runs/50473539056) (on `54f88ff`, the code change; the docs commit after it changes no code).
+- **Owner:** nothing to decide. Optional: whether a table where each phone orders on its own
+  should show only the number of people on the table route (L3).
+
+### 2026-12-19 — P4-T14 the group ordering suite · branch `claude/p4-t14-group-e2e`
+- **Result:** ADR-068. TESTING §4's group ordering scenarios 1–5, 7, 8 and 10 run as browser
+  tests, every one tagged `@group`. New `e2e/console.group.spec.ts` (en and ar): 1 three diners,
+  a shared hummus, two orders, staff accept one and decline Lina's ayran with a reason (shown on
+  all three phones), the kitchen makes both ready and staff serve them, every phone's Table tab
+  the same at each step; 2 three phones join an empty table at once (one host, one session); 3 a
+  dish switched off while in drafts (send off, "No longer available") and in a waiting order (the
+  floor's "Sold out", the review declines it with "Sorry, this dish just sold out.", which the
+  phone shows); 5 a locked table (one phone let in, one turned away after the real 120 s); 7 a
+  phone offline while the others add, share, remove and get ready catches up when back; 8 an add
+  and a send each sent twice with one `Idempotency-Key` (the second answer replayed, one line,
+  one order). 4 and 10 already existed and are tagged. Smoke: 1, 2, 3, 8, 4, 10; CI's new
+  `e2e-group` job runs 5 and 7. Staff are an invited waiter and cook (owners have neither
+  screen). The design overhaul's timing is now "at the end of the whole build" (the owner,
+  2026-12-19). No app change.
+- **Tests:** unit and integration unchanged (no app code). E2E in CI: e2e-smoke 219, 218 passed and 1 flaky (`diner.layout.spec.ts` in Arabic, "one category at a time", not touched here, passed on its retry), +8 (scenarios 1, 2, 3 and 8 in en and ar); e2e-group 4 passed (scenarios 5 and 7 in en and ar).
+  [CI 466](https://github.com/assemabdelmalak/demo/actions/runs/50470199193), [Docker 413](https://github.com/assemabdelmalak/demo/actions/runs/50470199197).
+- **Deviations:** none from the plan; scenarios 6 and 9 wait for the bill (Phase 5), as planned.
+- **Owner:** nothing new to decide.
+
+### 2026-12-19 — P4-T13 staff-entry mode · branch `claude/p4-t13-staff-entry`
+- **Result:** ADR-065 (P4-T13 section). At a restaurant in staff-entry mode the waiter takes the
+  order: a phone joins the table "to see your order", its dish sheet has no add button, and the
+  Table sheet has no **I'm ready**, no ready count and no send; it says the waiter adds the
+  dishes, and the lines staff add show under **On your order** with their live status. The floor
+  tile and the table's detail say "Staff take orders"; the waiter adds each dish for its person
+  from the detail (built in P4-T09.b), accepted at once and sent to the kitchen. A mode change
+  applies to new tables only: an open table keeps the mode it opened with (already true since
+  P4-T02.a; now tested end to end). API: `PATCH …/participants/me` refuses `isReady: true` at a
+  staff-entry table (`409 ORDERING_DISABLED`). No migration, no new dependency.
+- **Tests:** unit 2305 (+1, diner `table-sheet.test.ts`); integration, local: api 386 (+1 in
+  `table-detail.int.test.ts`: a mode change leaves table 5 as it was, table 7 opens in
+  staff-entry, the phone's add, ready and send refused, a waiter's add accepted and heard, the
+  mode switched back leaves both as they were), db 99, worker 41, storage 8, config 2 of 4 (the
+  2 known PostgreSQL-17 checks). E2E in CI: 211 passed, none flaky (+2: the new
+  `console.staff-entry.spec.ts`, en and ar). [CI 461](https://github.com/assemabdelmalak/demo/actions/runs/50463340113), [Docker 408](https://github.com/assemabdelmalak/demo/actions/runs/50463340108), [Lighthouse 158](https://github.com/assemabdelmalak/demo/actions/runs/50463340110).
+- **Deviations:** no staff "hold" and no staff send of a table's ready drafts (neither in the
+  plan's acceptance); see ADR-065.
+- **Owner:** nothing new to decide.
+
+### 2026-12-19 — P4-T12 the session's life · branch `claude/p4-t12-session-lifecycle`
+- **Result:** ADR-065 (P4-T12 section). A diner can **Leave the table** from the Table sheet
+  (what they sent stays on their order; their unsent dishes come off), and the host can
+  **Remove** someone who has nothing sent. When the host leaves or is removed, the earliest-joined
+  person still there with a phone becomes host (never a guest staff added or a phone that only
+  called staff). On a table's detail staff can **Close table** (refused while an order waits for
+  a decision; open calls are cancelled) and **Remove** a person once their dishes went to someone
+  else. When a table closes, every phone at it shows "Thanks for coming!" with a 1–5 rating
+  (only the number is kept, one per person), old tabs get `410 SESSION_CLOSED`, and the next scan
+  starts a new table. Every 5 minutes the worker lets go tables with no change for 90 minutes and
+  nothing sent (`abandoned`); tables with sent dishes never end by themselves and the floor flags
+  them after 4 hours (as built in P4-T09.a). API: `POST /v1/public/sessions/{sid}/participants/me/leave`,
+  `…/participants/{pid}/remove` (host), `…/feedback`, `POST /v1/restaurants/{rid}/sessions/{sid}/participants/{pid}/remove`
+  and `…/close`; `session.closed` registered; codes `PARTICIPANT_HAS_ITEMS`, `ROUNDS_PENDING`,
+  `SESSION_NOT_ENDED`. Migration `0021` adds `worker_idle_table_sessions` (worker only). No new
+  dependency.
+- **Tests:** unit 2304 (+11: shared 6, diner 4, console 1); integration, local: api 385 (+6 in
+  `session-lifecycle.int.test.ts`; `authz.int.test.ts` +5 rows), db 99 (+1, the definer
+  function), worker 41 (+4 in `sessions-housekeeping.int.test.ts`, the worker's clock moved with
+  fake timers), storage 8, config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 209 passed, none flaky (+0 tests, +1 step; the first full run's 2 failures were the Table sheet's four reference pictures, which now show Leave the table and were made again)
+  (`console.floor-table.spec.ts`, en and ar: staff remove Teta, cannot remove Rami, close the
+  table; Rami's phone shows the thank-you screen and keeps a 5). [CI 458](https://github.com/assemabdelmalak/demo/actions/runs/50460476381), [Docker 405](https://github.com/assemabdelmalak/demo/actions/runs/50460476427), [Lighthouse 156](https://github.com/assemabdelmalak/demo/actions/runs/50457303104).
+- **Deviations:** the rating takes no comment; a sharer of a sent dish cannot be removed either;
+  a waiting round blocks the close; long-open tables are worked out by the floor, not written by
+  the worker. All in ADR-065.
+- **Owner:** nothing new to decide.
+
+### 2026-12-19 — P4-T11 waiter calls · branch `claude/p4-t11-waiter-calls`
+- **Result:** ADR-065 (P4-T11 section). Diners can call staff from a table's menu without
+  joining: **Call staff** in the menu header opens **Call waiter**, **Water, please**,
+  **Request the bill** and **Help with an allergy**; the button then reads "Staff called" and
+  "On the way" once staff answer. The Table sheet has **Call staff** too, and the dish sheet's
+  allergen footer has **Call staff** at a table, which asks for allergy help at once. A phone
+  that has not joined joins silently as "Guest" ("ضيف") where joining would let it straight in
+  (it keeps that person and can join with its own name later); at a locked table it calls for
+  the table without a person; in a menu-only restaurant a call opens the table's session so staff
+  see it. One call of each kind a minute; a second tap while one waits changes nothing. The live
+  floor gains a **Calls** list (table, what, who, how long, the note) with **On my way** and
+  **Done**, and rings for a new call. API: `POST /v1/public/sessions/{sid}/waiter-calls`,
+  `POST /v1/public/tables/{qrToken}/waiter-calls`, `POST …/waiter-calls/{id}/ack` and
+  `…/resolve`; each locks the session, one version bump, `waiter_call.updated` (now registered)
+  to the caller's table and staff (only the caller at a table of phones on their own), audited;
+  the floor's read gains `calls`; new code `CALL_CLOSED`. No migration, no new dependency.
+- **Tests:** unit 2293 (+17: shared 7, console 2, diner 8); integration, local: api 379 (+7 in
+  `waiter-calls.int.test.ts`; `authz.int.test.ts` +4 rows), db 98, worker 37, storage 8, config 2
+  of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 208 passed, 1 flaky (`diner.layout.spec.ts` in Arabic: axe ran while a `/r/` page was still loading and found no title; passed on its retry; that page has no call button), with the four Table sheet reference pictures made again (they now show Call staff; the first run's 2 failures were those pictures) (`console.floor.spec.ts`, en
+  and ar: a phone that has not joined calls for water; on the floor within the budget, the floor
+  rings and the tile says "call"; On my way shows "On the way" on the phone; Done clears both).
+  [CI 451](https://github.com/assemabdelmalak/demo/actions/runs/50452324429), [Docker 399](https://github.com/assemabdelmalak/demo/actions/runs/50452324478), [Lighthouse 153](https://github.com/assemabdelmalak/demo/actions/runs/50450733177).
+- **Deviations:** no call is ever cancelled yet; the browser test's budget is 2 s like the
+  floor's own (the plan says 1 s) and records the time measured. All in ADR-065.
+- **Owner:** nothing new to decide.
+
+### 2026-12-19 — P4-T10 the kitchen display · branch `claude/p4-t10-kitchen-screen`
+- **Result:** ADR-064 (P4-T10 section). Kitchen members now have a live, dark kitchen display at
+  `/kitchen`: one card per order in the time it reached the kitchen, the table in large type,
+  a timer that turns amber at 8 and red at 15 minutes, staff's note, and each dish (size,
+  choices, what is left out, the note, whose it is) as a big button: a tap starts it, a second
+  tap makes it ready, Undo goes back a step, **Bump order** makes the rest ready. A station
+  filter (All stations, Cold, Grill…) is kept per tablet; a new order rings. The diner's phone
+  follows every change ("In the kitchen", "Ready", "Served"). The floor gains **Ready to serve**
+  (each dish with **Served**), a "dishes ready" badge on the table's tile, and rings when a dish
+  is ready. API: `GET …/kitchen`, `POST …/session-items/{id}/kitchen-status`,
+  `POST …/rounds/{id}/bump`, `POST …/session-items/{id}/served`, each locking the session, one
+  version bump, `item.upserted` to the table, staff and the kitchen, audited; the floor's read
+  gains `readyLines`; new codes `ITEM_STATUS_CHANGED`, `ITEM_NOT_IN_KITCHEN`, `NOTHING_TO_BUMP`,
+  `ITEM_NOT_READY`. A tablet's calls go through the console's relay (four new relay routes). No
+  migration, no new dependency; the diner's code is unchanged.
+- **Tests:** unit 2276 (+15: shared 6, console 9); integration, local: api 372 (+8 in
+  `kitchen.int.test.ts`; `authz.int.test.ts` +4 rows), db 98, worker 37, storage 8, config 2 of
+  4 (the 2 known PostgreSQL-17 checks). E2E in CI: 209 passed, none flaky (+2; the first run's 2 failures were the new test catching the button's name, fixed) (`console.kitchen.spec.ts` in the new
+  1280 × 800 projects, en and ar: a PIN kitchen tablet sees an accepted falafel with staff's note
+  and rings, taps it to the kitchen and to ready while the diner's phone follows, then it is
+  served and leaves the display). [CI 446](https://github.com/assemabdelmalak/demo/actions/runs/50446901799), [Docker 394](https://github.com/assemabdelmalak/demo/actions/runs/50446901804), [Lighthouse 150](https://github.com/assemabdelmalak/demo/actions/runs/50445307596).
+- **Deviations:** "tap to cycle" stops at ready (served is the floor's, GROUP_ORDERING §3.2) and
+  gains an Undo; no `kitchen.item_*` events of their own (the kitchen room gets `round.*`,
+  `item.upserted` and `session.transferred`); the display is linked from the kitchen shell only.
+  All in ADR-064.
+- **Owner:** nothing new to decide.
+
+### 2026-12-19 — P4-T09.c the required-choice warning · branch `claude/p4-t09c-required-warning`
+- **Result:** ADR-052 (P4-T09.c section). In the console's group drawer, switching options off
+  so that fewer are left on than diners must choose now shows a red message, before saving, that
+  names the dishes diners could no longer order (visible dishes on that group that are not
+  switched off themselves; five, then "and N more"); turning one back on clears it. The publish
+  dialog lists the dishes of the menu whose required choice has run out, with the groups. API:
+  `GET …/menu/draft` gains `draft.requiredChoiceSoldOut` (`{ id, name, groups }`), worked out from
+  the draft and the live 86 sets in one transaction; an 86 never counts as a change to publish.
+  One rule for everything: `unmeetableRequiredChoices` in `@radd/shared` runs the diner's own
+  `unfillableRequiredGroups`. No migration, no new dependency.
+- **Tests:** unit 2261 (+10: shared 5, console 5); integration, local: api 364 (+1 in
+  `publish.int.test.ts`), db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17
+  checks). E2E in CI (`@smoke`, en and ar at 360 px): `console.options.spec.ts` "switching off
+  the last option of a required group warns which dishes diners lose": in the seeded Side group,
+  one option off says nothing, both off name the three grills, one back on clears it, nothing
+  saved (the new test runs on the English and Arabic phones and the English tablet). 207 passed, none flaky. [CI 442](https://github.com/assemabdelmalak/demo/actions/runs/50441691146), [Docker 390](https://github.com/assemabdelmalak/demo/actions/runs/50441691158), [Lighthouse 149](https://github.com/assemabdelmalak/demo/actions/runs/50441691166).
+- **Deviations:** none from the plan. The staff option switch route (`PATCH
+  …/modifier-options/{id}/availability`) has no console screen yet, so the group drawer is where
+  the warning shows; a later staff switch should reuse it (§3 notes).
+- **Owner:** nothing new to decide.
+
+### 2026-12-19 — P4-T09.b a table's detail for staff · branch `claude/p4-t09b-table-detail`
+- **Result:** ADR-064 (P4-T09.b section). On the floor, each table with people at it now opens
+  its own page: one card per person with their dishes, each dish's status (the diner's six chips),
+  choices, what is left out, the note, who shares it, a voided or refused dish's reason, and the
+  person's subtotal. Staff can **add a dish for anyone** from the published menu (search, sizes,
+  required choices checked by the same rules as the phone, "leave out", quantity, note), which
+  goes to the kitchen at once; **add a guest without a phone** ("Teta", marked "Added by staff");
+  **move** a dish to someone else (sent or not); **share** it in equal parts; **void** it with a
+  reason (a waiter before the kitchen starts it, a manager after); and **move the whole table to a
+  free one**. Phones see every change live. API: `GET …/sessions/{sid}`, `GET …/live/menu`,
+  `POST …/sessions/{sid}/guests`, `…/items`, `…/transfer`, `POST …/session-items/{id}/move`,
+  `PUT …/shares`, `POST …/void`, each locking the session, one version bump, published and
+  audited; new event `session.transferred`; the line view gains `voidedReason`; new codes
+  `ITEM_NOT_LIVE`, `ITEM_NOT_VOIDABLE`, `VOID_NEEDS_MANAGER`, `TABLE_NOT_FREE`. A tablet's calls
+  go through the console's relay (eight new relay routes). No migration, no new dependency; the
+  diner's code changed only to take the new event's version.
+- **Tests:** unit 2251 (+11: shared 4, console 7); integration, local: api 363 (+10 in
+  `table-detail.int.test.ts`; `authz.int.test.ts` +8 rows), db 98, worker 37, storage 8, config 2
+  of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 204 passed, none flaky (`console.floor-table.spec.ts` in
+  en and ar: a PIN tablet opens a new table from its tile, adds Teta and a falafel for her, moves
+  it to Rami, whose phone shows it in the kitchen). The first CI run was green but ran the
+  journey not at all (CI runs only `@smoke` tests); it is tagged now. [CI 438](https://github.com/assemabdelmalak/demo/actions/runs/50438511990), [Docker 386](https://github.com/assemabdelmalak/demo/actions/runs/50438511912), [Lighthouse 146](https://github.com/assemabdelmalak/demo/actions/runs/50435492354) (Lighthouse ran on the first push; later pushes touched the console and tests only).
+- **Deviations:** the console warning for an 86 or a publish that leaves a required choice that
+  can no longer be met moved to its own task **P4-T09.c** (§3; it changes the menu editor and the
+  publish summary, not the table). Staff adds are not held as drafts; the screen shares only in
+  equal parts; a phone shows its new table's number once it scans it. All in ADR-064.
+- **Owner:** nothing new to decide.
+
+### 2026-12-19 — P4-T09.a the live floor and staff decisions · branch `claude/p4-t09a-staff-floor`
+- **Result:** ADR-064. Staff now have a live floor at `/floor`: the orders waiting for them,
+  oldest first, and every table by area with its state (call, order waiting, bill asked, seated,
+  free), people, minutes and badges. An order card names the table, the order's number, who sent
+  it and when, each dish with its choices, what is left out and the note, and the total; staff
+  **Accept all**, or **Review** to accept some dishes and decline others with a reason the diner
+  reads on their phone (or **Decline all** with one reason, and a note for the kitchen). A dish
+  switched off since it was sent is marked "Sold out" and starts declined with the reason filled
+  in. Each dish's menu changes its quantity or takes it off (never the order's last dish). A new
+  order rings (two short tones, no file), on by default and switched per tablet. The API:
+  `GET /v1/restaurants/{rid}/live`, `POST …/rounds/{id}/decide`, `PATCH …/session-items/{id}`
+  (quantity) and `POST …/session-items/{id}/remove`, each locking the session, bumping its
+  version once, publishing (`round.decided` to the table, staff and the kitchen) and audited. A
+  tablet's calls go through the console's relay (four new relay routes). No migration, no new
+  dependency; the diner's code is unchanged.
+- **Tests:** unit 2240 (+18: shared 7, console 11); integration, local: api 353 (+9 in
+  `floor.int.test.ts`; `authz.int.test.ts` +4 rows), db 98, worker 37, storage 8, config 2 of 4
+  (the 2 known PostgreSQL-17 checks). E2E in CI: 202 passed, none flaky (`console.floor.spec.ts`
+  in en and ar: a manager makes the browser a tablet, Rita switches in with her PIN, Rami's order
+  reaches the floor in under 2 s and rings, staff accept it and Rami's phone shows it in the
+  kitchen, Nour's ayran is declined with a reason that Nour's phone shows). The first CI run
+  found the floor's page failing on a tablet (the console's own address read while the server
+  rendered, which also broke the team test's landing on `/floor`); fixed before this run.
+  [CI 433](https://github.com/assemabdelmalak/demo/actions/runs/50432368439), [Docker 381](https://github.com/assemabdelmalak/demo/actions/runs/50432368352), [Lighthouse 144](https://github.com/assemabdelmalak/demo/actions/runs/50429775141) (Lighthouse ran on the first push; the fix touched only the console).
+- **Deviations:** the routes keep `/restaurants/{rid}` in front; the line `PATCH` takes the
+  quantity only (options and note come with staff editing in P4-T09.b); staff sending a table's
+  ready drafts is not built; a tablet's floor shows the organisation's first or last used
+  restaurant; the calls panel is a placeholder until P4-T11. All in ADR-064.
+- **Owner:** nothing new to decide.
+
+### 2026-12-19 — P4-T08.c each phone on its own · branch `claude/p4-t08c-solo-ordering`
+- **Result:** ADR-067. When a restaurant has ordering on and group ordering off, each phone at a
+  table now orders on its own, as the owner asked on 2026-12-18. The table still has one session
+  (its code, the staff floor and the bill stay as they are), which keeps the group ordering it
+  opened with (migration `0020`, like the ordering mode). At such a table nobody is host and
+  nobody waits to be let in; each phone sees only its own dishes and orders, and hears only its
+  own changes (one person's events go to their own live room and staff, never the table's room);
+  sharing, moving a dish, "I'm ready", the host's lock and sending everyone's are refused with
+  `409 GROUP_ORDERING_OFF`. Each person sends their own order, and staff get each as a separate
+  order of the table with who sent it (a round now carries `submittedByParticipantId`). On the
+  phone the Table sheet is "Mine" alone, with no tabs, ready switch or Share, and the line "Only
+  you see your order: each person at this table orders on their own." (en and ar). No new
+  dependency; the menu's first JavaScript is unchanged.
+- **Tests:** unit 2222 (+1: diner `ordersAlone`; the shared rooms test also knows the person's room). Integration, local:
+  api 344 (+4 in `session-rounds.int.test.ts`; `realtime-sessions.int.test.ts` now expects the
+  phone's own room), db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17
+  checks). E2E in CI: 200 passed, none flaky (`diner.table.spec.ts` +1 in en and ar: two phones at a private
+  table each see and send only their own dish). [CI 429](https://github.com/assemabdelmalak/demo/actions/runs/50424808940), [Docker 377](https://github.com/assemabdelmalak/demo/actions/runs/50424808922), [Lighthouse 142](https://github.com/assemabdelmalak/demo/actions/runs/50424808931).
+- **Deviations:** none from the suggestion in §3. The staff floor that shows each order with the
+  person's name is P4-T09.a's (the data is there now).
+- **Owner:** nothing new to decide.
+
+### 2026-12-19 — P4-T08.b rounds, the phone · branch `claude/p4-t08b-send-screen`
+- **Result:** ADR-063 (P4-T08.b section). A diner can now send their order from the phone. In
+  the Table sheet, **Send my order** sits under the person's drafts (off, with the reason, while
+  a dish of theirs is no longer available) and the host has **Send everyone's ready orders**
+  under "1 of 2 ready". Both open the send confirmation: each dish with its choices, note and
+  price, the total in dollars and pounds before service and tax, and **Send to staff** (staff
+  approve first) or **Send to the kitchen**. A price changed since the dish was added is shown
+  ("Price updated from $4.50 to $5.00") and sent only once seen; a dish that can't be sent is
+  marked with why; waiting after a send, a lost connection (the retry can't send twice) and the
+  other refusals each have a plain sentence. After a send the dishes show "Waiting for approval"
+  (or "In the kitchen") at once on every phone, and the senders are no longer marked ready.
+  Shown only where diners order from the phone. Counts `send_round`. Messages in en and ar. No
+  migration, no new dependency, no API change; the menu's first JavaScript is unchanged (all of
+  it loads only at a table).
+- **Tests:** unit 2221 (+17: diner 307 with `send-round.test.ts` 17). Integration, local: api
+  340, db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI:
+  198 passed, none flaky (`diner.table.spec.ts` +1 in en and ar: send my order, a price change
+  seen first, the host's send; the Table sheet's reference pictures retaken, as they now show the
+  send buttons). [CI 425](https://github.com/assemabdelmalak/demo/actions/runs/50420716754), [Docker 373](https://github.com/assemabdelmalak/demo/actions/runs/50420716734), [Lighthouse 140](https://github.com/assemabdelmalak/demo/actions/runs/50415409585).
+- **Fixes on the way:** CI 423 failed only on the Table sheet's reference pictures (the send
+  buttons are new); they were removed, CI 424 printed new ones, saved after a look. CI 424 then
+  failed only because Chromium logs the expected `409 PRICE_CHANGED` as a console error; the
+  test's second phone now allows that status, as the join test does.
+- **Deviations:** the plan's "a rejected line shows its reason" has no browser test until staff
+  can refuse a line (P4-T09.a; noted in §3); the three-phone fuzz does not send yet. One commit
+  (`d15eecd`, "test(e2e): …") also holds the screens and messages: the commit before it was
+  refused by the commit-message check and its files went into the next one; pushed history was
+  left as it is.
+- **Owner:** nothing new to decide.
+
+### 2026-12-18 — P4-T08.a rounds, the API · branch `claude/p4-t08a-rounds-api`
+- **Result:** ADR-063. `POST /v1/public/sessions/{sid}/rounds` sends drafts to the restaurant:
+  `mine` (the person's own, a shared dish with its owner) or `all_ready` (host only, the drafts of
+  everyone who said they are ready; never someone who is not). Every line is checked and priced
+  again: a sold-out or closed dish blocks the send and names the lines (E5); a changed price puts
+  the line at the new price, flags it on every phone and asks the person to confirm before it goes
+  (E6); a resent send is the same round, even after its key's record expired (E11); one send a
+  person every 10 s, counted only when a round is made. Staff approve first
+  (`diner_with_approval`) or it goes straight to the kitchen (`diner_direct`); diners send nothing
+  in `staff_entry`. After a send the senders are no longer ready. `round.submitted` to the table
+  and staff (and the kitchen when accepted); audited. Migration `0019_rounds_send`: the round keeps
+  its key, a line keeps its earlier price while waiting for confirmation and gets its own refusal
+  reason, which the phone now shows first. No new dependency; no screen change.
+- **Tests:** unit 2204 (+8: shared 1171 with `rounds.test.ts` 7, diner 290 with 1 for the
+  line's own reason, api 151). Integration, local: api 340 (+10, new `session-rounds.int.test.ts`),
+  db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 196 passed,
+  none flaky (no diner screen changed). [CI 420](https://github.com/assemabdelmalak/demo/actions/runs/50411361035), [Docker 368](https://github.com/assemabdelmalak/demo/actions/runs/50411361073), [Lighthouse 138](https://github.com/assemabdelmalak/demo/actions/runs/50411360962).
+- **Deviations:** no staff route to send for a table yet (P4-T09, P4-T13); the kitchen hears
+  `round.submitted` until its own events (P4-T10); `flags` carries `price_changed` from the server,
+  while `unavailable` stays worked out on the phone.
+- **Owner:** nothing new to decide.
+
+### 2026-12-18 — P4-T07 the table bar and the Table sheet · branch `claude/p4-t07-table-bar`
+- **Result:** ADR-061 (P4-T07 section). Once a phone is at the table, a bar sits at the bottom
+  of the menu: the people's avatars (five, then "+n"), "Table 12", how many dishes are on the
+  person's order and their running total before service and tax. Tapping it opens the **Table
+  sheet**: **Mine** has the person's drafts with Change, Remove and Share (moved from the
+  temporary list under the menu), **I'm ready to order**, the sent lines with their status and
+  "Shared with you"; **Table** shows "1 of 2 ready", the host's **Ask before letting new people
+  in** (the lock had no screen until now), and everyone in join order (the person first) with
+  their lines, the lines they share with their part, and their subtotal. Six status chips (Draft,
+  Waiting for approval, In the kitchen, Ready, Served, Not accepted) are a new shared
+  `StatusChip` in `@radd/ui`, for the staff screens too. One live region says the person's own
+  changes and what others changed that concerns them (a line's new status, someone ready,
+  joining, leaving). Messages in en and ar. No migration, no new dependency, no API change; the
+  first JavaScript is unchanged (all of it loads only at a table).
+- **Tests:** unit 2196 (+19: diner 289 with `table-sheet.test.ts` 17; ui 89 with 3 for
+  `StatusChip`). Integration, local: api 330, db 98, worker 37, storage 8, config 2 of 4 (the 2
+  known PostgreSQL-17 checks). E2E in CI: 196 passed, none flaky (new `diner.table.spec.ts`: two phones and a
+  seeded three-phone fuzz in en and ar, with axe and reference pictures of both tabs saved from
+  CI 416; the draft and share tests now open the sheet). [CI 417](https://github.com/assemabdelmalak/demo/actions/runs/50406466335), [Docker 365](https://github.com/assemabdelmalak/demo/actions/runs/50406466287), [Lighthouse 136](https://github.com/assemabdelmalak/demo/actions/runs/50406466285).
+- **Fix on the way:** CI 416's axe check failed on the bar's button (its label did not contain
+  the words it shows, WCAG 2.5.3); the button now takes its name from its own words, and the
+  table test runs axe with the sheet closed too.
+- **Deviations:** only the Draft chip can be seen in a browser until rounds exist (P4-T08), the
+  other chips and their announcements are unit-tested; a shared dish counts in full for the
+  person who added it until the billing engine (Phase 5); the people waiting to be let in stay
+  under the pill, where the host sees them without opening the sheet.
+- **Owner:** nothing new to decide.
+
+### 2026-12-18 — P4-T06 shared items · branch `claude/p4-t06-shared-items`
+- **Result:** ADR-062 (P4-T06 section). The owner of a draft can share it with others at the
+  table: `PUT /v1/public/sessions/{sid}/items/{itemId}/shares` (API §3) sets the whole split,
+  equal or in custom portions (whole weights 1 to 20); the owner is always in, every sharer must
+  be active at the table, only the owner changes it (a sharer cannot leave a share), only while a
+  draft and the table open; an empty list stops sharing. Each change bumps the version once,
+  sends `item.upserted` with the split and is audited. Two new error codes
+  (`SHARE_OWNER_REQUIRED`, `SHARE_TARGET_INVALID`). On the phone, **Share** on each own line
+  opens **Share with…** (people, custom portions, each part previewed, Stop sharing); a shared
+  line shows the sharers' colours and "Shared · your part ⅓"; lines others share with the
+  person show under **Shared with you**. Messages in en and ar. OpenAPI regenerated. No
+  migration, no new dependency.
+- **Tests:** unit 2177 (+51: shared 1164 with `shares.test.ts` 31; diner 273 with
+  `share-draft.test.ts` 19 and 2 in `draft-items.test.ts`; api 151). Integration, local: api 330
+  (+6, `session-item-shares.int.test.ts`; one new row in the authorization matrix), db 98, worker
+  37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 192
+  passed (+2: the new `diner.share.spec.ts`, three phones, en and ar). [CI 413](https://github.com/assemabdelmalak/demo/actions/runs/50397651167), [Docker 361](https://github.com/assemabdelmalak/demo/actions/runs/50397651577), [Lighthouse 133](https://github.com/assemabdelmalak/demo/actions/runs/50397651245).
+- **Deviations:** fractions only, no money per part (Phase 5's billing engine); staff changes
+  to a split come with the staff screens; "Shared with you" is a temporary list until P4-T07;
+  group ordering off does not hide sharing yet (P4-T08.c).
+- **Owner:** nothing new to decide.
+
+### 2026-12-18 — P4-T05.b draft items, the phone · branch `claude/p4-t05b-draft-phone`
+- **Result:** ADR-062 (P4-T05.b section). At a joined table where diners order, the dish sheet
+  now has the quantity, "No {ingredient}" boxes, a note and **Add to my order · {price}**; the
+  phone checks the line with `validateOrderLine` before sending. The person's own lines show in a
+  temporary "My order" list under the menu with **Change** (the dish sheet again, "Save changes")
+  and **Remove**; a short live message says what happened. A line whose dish or option the kitchen
+  switched off shows "No longer available" within seconds. `add_to_cart` is counted. Messages in
+  en and ar. No migration, no new dependency, no API change.
+- **Tests:** unit 2126 (+22: diner 252). Integration, local: api 324, db 98, worker 37, storage 8,
+  config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 189 passed, 1 flaky (the new
+  draft test on English phone failed once on the page title during the accessibility check, then
+  passed; the test now waits for the title). [CI 409](https://github.com/assemabdelmalak/demo/actions/runs/50386627410), [Docker 357](https://github.com/assemabdelmalak/demo/actions/runs/50386627435), [Lighthouse 131](https://github.com/assemabdelmalak/demo/actions/runs/50386627486).
+- **Deviations:** the list is temporary until the Table sheet (P4-T07); the three-phone browser
+  fuzz moves to P4-T07.
+- **Owner:** nothing new to decide.
+
+### 2026-12-18 — P4-T05.a draft items, the API · branch `claude/p4-t05a-draft-api`
+- **Result:** ADR-062. People at a table can add a dish to the shared draft, change it (size,
+  quantity, options, left-out ingredients, note), take it off and hand it to someone else at the
+  table, through `/v1/public/sessions/{sid}/items` (API §3). One shared rule,
+  `validateOrderLine` (`packages/shared/src/ordering/`), checks every line against the current
+  published menu, its schedules (Beirut time by default) and the live 86 state, and prices it on
+  the server; the phone's body has no price. Each change bumps the table's version once, tells the
+  table and the staff (`item.upserted`, `item.removed`) and is audited without the note's words.
+  A twice-sent add makes one line even after the idempotency record expired (E12). Migration
+  `0018_order_line_names` keeps the size's name, the left-out ingredients' names and the kitchen
+  station on each line, so deleting a station or an ingredient leaves open lines readable. Eight
+  new error codes (API §3). OpenAPI regenerated; typed item events in `@radd/api-client`. No new
+  dependency.
+- **Tests:** unit 2104 (+32: shared 1134 with `order-line.test.ts` 31 and one realtime payload
+  test). Integration, local: api 324 (new `session-items.int.test.ts`, 7 tests; 4 new rows in the
+  authorization matrix), db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17
+  checks). Browser tests ran in CI only.
+- **Owner:** nothing new to decide. Choices made by default and recorded in ADR-062: a restaurant
+  that turns ordering off stops new lines even at tables already open; a line keeps its price
+  until it is edited or sent; rule breaks answer `422`, availability and state `409`.
+
+### 2026-12-18 — P4-T04.b ordering off by default · branch `claude/p4-t04b-ordering-off`
+- **Result:** ADR-066. The owner's answer "No ordering is off by default unless we explicitly
+  turn it on" is built: migration `0017` changes the two column defaults, so a new restaurant
+  starts as "Menu only" with group ordering off. Its tables show no table pill and refuse a join
+  (`409 ORDERING_DISABLED`) until the owner turns ordering on in Settings › Ordering; the next
+  scan then joins, with no publish needed. Existing restaurants keep their settings; the demo
+  seed already turns both on. The console's hint under "Menu only" now says every new restaurant
+  starts there (en and ar). No route change (OpenAPI unchanged), no new dependency.
+- **Tests:** unit 2072 (unchanged). Integration, local: api 318 (+1 new: a new restaurant's
+  defaults, its table answering `browse_only`, a refused join with no session made, then ordering
+  on and the next scan joins; the join and live-channel helpers now turn ordering on first; the
+  settings and table-route tests check the new defaults), db 98, worker 37, storage 8, config 2
+  of 4 (the 2 known PostgreSQL-17 checks). `e2e/console.settings.spec.ts` now checks a new
+  restaurant shows "Menu only" and group ordering off, turns both on and checks they stay after a
+  reload. Browser tests ran in CI only (no Playwright browser in this container).
+- **Owner:** nothing new to decide.
+
+### 2026-12-18 — P4-T02.b the join flow, the phone's screens · branch `claude/p4-t02b-join-screens`
+- **Result:** ADR-059 (P4-T02.b section). A table page (`/t/{qrToken}`) shows the table's pill
+  under the header ("Table 4 · 2 people" with the active people's colours); only that small part
+  is in the first JavaScript, the rest loads with `import()` when the diner taps it (or right after
+  the page loads for a phone that joined before): loading it on every visit pushed Lighthouse's
+  blocking time to 237 ms, over its 200 ms limit. Pressing it opens the join sheet:
+  a name kept on the phone, an optional emoji, "Join table 4", and the line that no account or
+  phone number is needed. A locked table's newcomer waits ("Waiting for your table", checked every
+  3 s) until the host taps "Let in", or sees "Ask your table to let you in" after "Not now" or
+  120 s. Once in, the pill says "You're in as …" and stays live through `useTableSession` (first
+  page to mount it); the participant socket carries the menu's live events too, so `LiveMenu`
+  closes its own (`menu-feed.ts`). A reload keeps the phone at the table; an expired token joins
+  again with the kept name. The dish sheet's button now follows the real seat
+  (`PHASE_4_FEATURES`): "Join table to order" at a table where diners order, which opens the join
+  sheet; nothing yet for "add" (P4-T05.b). Messages in en and ar. No migration, no new dependency.
+- **Owner:** answered (relayed during this session) what a table does with ordering on and group
+  ordering off: "Each phone on its own". Recorded in §3 as a new step, P4-T08.c, after the rounds
+  and before the staff screens; ADR-059 updated. No code changed for it.
+- **Deviations:** the pending screen and the host's prompt are a view in the join sheet and a list
+  under the host's pill; no lock switch on the phone yet (noted for P4-T07); the browser fuzz moves
+  to P4-T05.b, when phones can make changes.
+- **Tests:** unit 2072 (shared 1102, console 307, diner 230, api 151, ui 86, config 68, worker 48,
+  db 43, api-client 24, mail 10, storage 3). New: `table-join.test.ts` (12), `seat.test.ts` (2),
+  `menu-feed.test.ts` (3), one more `dish-cta.test.ts` case (Phase 4 features).
+  `e2e/diner.join.spec.ts` (Playwright, en and ar): two phones join one table and see each other
+  live, a reload keeps the phone in, the dish sheet's "Join table to order", a locked table with
+  the host's yes and no, and the table page's first JavaScript under 180 KB (184 browser tests in CI, 8 new); `diner.dish.spec.ts` now reads the button's state from `dish-cta`. The browser tests ran in
+  CI only (no Playwright browser in the container this session); `pnpm test:int` not run locally
+  (no API change), CI ran it.
+- **CI:** [CI 397](https://github.com/assemabdelmalak/demo/actions/runs/50365616383), [Docker 345](https://github.com/assemabdelmalak/demo/actions/runs/50365616303), [Lighthouse 124](https://github.com/assemabdelmalak/demo/actions/runs/50365616304) on this branch; [CI 398](https://github.com/assemabdelmalak/demo/actions/runs/50365621636), [Docker 346](https://github.com/assemabdelmalak/demo/actions/runs/50365621584), [Lighthouse 125](https://github.com/assemabdelmalak/demo/actions/runs/50365621528) on `phase/04-table-sessions` (the first push's Lighthouse 123 failed on blocking time, 237 ms against 200; fixed by loading the joining code only when asked, now about 60 ms).
+
+### 2026-12-18 — P4-T04 the session state route and the diner's session store · branch `claude/p4-t04-session-state`
+- **Result:** ADR-061. `GET /v1/public/sessions/{sid}/state` answers the whole table at one
+  version (session row read `FOR SHARE`), with who is online from `SessionPresence`; active
+  people only (`403` while waiting or once gone, `410` when closed). `@radd/shared` gains the
+  phone's pure reducers for every GO §9 event and `SessionStore` (for `useSyncExternalStore`,
+  with the phone's own changes laid over until the server's version catches up). The diner gains
+  `useTableSession`, which fills the store from the state route and the socket; not mounted yet
+  (P4-T02.b). Fixed a P4-T03.b bug: the feed dropped the second event of a change that sends two
+  with the same version. Deviations: `billSummary` `null` until Phase 5, line `flags` empty until
+  P4-T05.b/T08.a, round events will carry `{ round, items }`, the fuzz runs with three real socket
+  clients instead of three browsers until a page mounts the store. No migration, no new
+  dependency.
+- **Tests:** unit 2054 (shared 1102, console 307, diner 212, api 151, ui 86, config 68, worker 48,
+  db 43, api-client 24, mail 10, storage 3); integration api 316, db 98, worker 37, storage 8,
+  config 2 of 4 (the two PostgreSQL 17 checks fail locally by design). New:
+  `session-state.test.ts` (18, among them a property test of 200 random runs with repeated and
+  late events), `table-session.test.ts` (7), one more `live.test.ts` case, and in
+  `realtime-sessions.int` the state route and the 50-change fuzz with three phones (passed four
+  runs in a row); the catch-up tests now read the state route into a real store.
+- **CI:** [CI 391](https://github.com/assemabdelmalak/demo/actions/runs/50355536946), [Docker 339](https://github.com/assemabdelmalak/demo/actions/runs/50355536819) on this branch; [CI 392](https://github.com/assemabdelmalak/demo/actions/runs/50355541933), [Docker 340](https://github.com/assemabdelmalak/demo/actions/runs/50355541937), [Lighthouse 122](https://github.com/assemabdelmalak/demo/actions/runs/50355541792) on `phase/04-table-sessions`.
+
+### 2026-12-18 — P4-T03.b the live session channel, the clients · branch `claude/p4-t03b-live-clients`
+- **Result:** ADR-060 (P4-T03.b section). `@radd/api-client` gains the live clients (`live.ts`):
+  the phone's `openSessionChannel` and the console's `openStaffChannel`. Both re-read on every
+  connect, apply session events strictly one version at a time, ignore old or repeated ones,
+  re-read on a gap, queue what arrives during a re-read, and retry with a growing wait. The phone
+  pings presence every 25 s, re-reads before reconnecting after the server drops it, and stops on
+  a refusal or when the re-read says the person is gone. Hooks `useSessionSocket` (diner, loaded
+  with `import()`) and `useStaffSocket` (console, a PIN tablet through the console's relay);
+  neither is mounted yet. The browser test for the tablet's connection through the console's
+  real `/socket.io` route (asked by P4-T03.a) is in `console.team.spec.ts`. No migration, no new
+  outside dependency (`apps/api` uses the workspace's `@radd/api-client` in a test).
+- **Owner:** answered the group-ordering question (relayed during this session): "No ordering is
+  off by default unless we explicitly turn it on". Recorded in §3 with a new Next up item,
+  P4-T04.b, because both are on by default today. No code changed for it in this session.
+- **Tests:** unit 2028 (shared 1084, console 307, diner 205, api 151, ui 86, config 68, worker 48,
+  db 43, api-client 23, mail 10, storage 3); integration api 314, db 98, worker 37, storage 8,
+  config 2 of 4 (the two PostgreSQL 17 checks fail locally by design). New: `live.test.ts` (21),
+  `staff-socket.test.ts` (3), three catch-up tests in `realtime-sessions.int` (passed three runs in
+  a row), the tablet's `/staff` connection in `console.team.spec.ts` (Playwright, CI only).
+- **CI:** [CI 388](https://github.com/assemabdelmalak/demo/actions/runs/50345901454), [Docker 335](https://github.com/assemabdelmalak/demo/actions/runs/50345898737), [Lighthouse 121](https://github.com/assemabdelmalak/demo/actions/runs/50345900042) on this branch; the same commit on `phase/04-table-sessions`.
+
+### 2026-12-18 — P4-T03.a the live session channel, the API's side · branch `claude/p4-t03a-session-channel`
+- **Result:** ADR-060 built. The gateway (renamed `RealtimeGateway`) lets a phone that joined a
+  table connect to `/diner` with its participant token (same phone only); it hears its own
+  table's session events and the restaurant's public ones, and nothing else. People still
+  waiting, removed or at a closed table are refused with a reason. `/staff` lets signed-in
+  members of the restaurant in with the console's cookies: owner, manager and staff get the floor
+  and kitchen rooms, kitchen members the kitchen room. A shared tablet's PIN session counts only
+  with its device cookie, so the console relays Socket.IO long-polling at its own `/socket.io`.
+  Presence (`presence.ping`, online for 60 s) is kept in Valkey. Sockets drop at token expiry
+  and on a 5-minute re-check; `evictParticipant` drops one participant at once (for P4-T12).
+  `resolveAuthSession` is now shared by the HTTP hook and the socket. Typed events in
+  `@radd/api-client`. No migration.
+- **Owner:** nothing new.
+- **Tests:** unit 2004 (shared 1084, console 304, diner 205, api 151, ui 86, config 68, worker 48, db 43, mail 10, storage 3, api-client 2); integration api 311, db 98, worker 37, storage 8,
+  config 2 of 4 (the two PostgreSQL 17 checks fail locally by design). New: `realtime-sessions.int` (9:
+  room isolation, events under 1 s, every refusal, presence, eviction, kitchen-only, the tablet with
+  and without its device cookie and over polling), `participant-handshake` (5), `staff-handshake` (4),
+  `socket-relay` (5). The auth, staff and authz suites pass after the session-reading refactor.
+- **CI:** [CI 384](https://github.com/assemabdelmalak/demo/actions/runs/50339325234),
+  [Docker 332](https://github.com/assemabdelmalak/demo/actions/runs/50339325201),
+  [Lighthouse 119](https://github.com/assemabdelmalak/demo/actions/runs/50339325305) on this
+  branch; the same commit on `phase/04-table-sessions`. The API image is still 243 MB of 250.
+
 Newest first. Each session adds one entry: date, task, branch and head, result, CI, notes.
+
+### 2026-12-18 — P4-T02.a join flow API · branch `claude/p4-t02a-join-api`
+- **Result:** ADR-059 built. `phase/04-table-sessions` created from `origin/master` (`681ee31`)
+  and fast-forwarded to this work. A diner joins a table with `POST /public/tables/{code}/join`
+  (one live session per table even when several phones join at once; same phone comes back as the
+  same person; first person is host; a colour no one at the table has; 20 people at most;
+  `browse_only` refused; a locked table waits for the host, and the worker turns the person away
+  after 120 s). The participant token (`rm_pt`, HMAC, 12 h) works only with the same phone's
+  device cookie. Host routes: approve, deny, lock, unlock; everyone: read and change their own
+  name, emoji, ready and language. The table route shows who is in by colour and first letter.
+  Table codes masked in logs and error reports. Migration `0016` (worker may append outbox
+  events). Deviations in ADR-059 (not a JWT, whole table route `no-store`, 12 h token, rate
+  snapshotted at the bill, cap counts waiting people).
+- **Owner:** one question added to §11 (group ordering switched off).
+- **Tests:** unit 1990 (shared 1084, console 299, diner 205, api 142, ui 86, config 68, worker 48,
+  db 43, mail 10, storage 3, api-client 2); integration api 302, db 98, worker 37, storage 8,
+  config 2 of 4 (the two PostgreSQL 17 checks fail locally by design). New: `sessions-join.int`
+  (10), `session-join-timeout.int` (3), `participant-token` (5), `sessions` (shared), RLS +1,
+  authz matrix +7 rows, route policy +7. Seed twice: second run 0 created, 0 updated.
+- **CI:** [CI 380](https://github.com/assemabdelmalak/demo/actions/runs/50329619092),
+  [Docker 328](https://github.com/assemabdelmalak/demo/actions/runs/50329619122),
+  [Lighthouse 117](https://github.com/assemabdelmalak/demo/actions/runs/50329618950) on this
+  branch; the same commit on `phase/04-table-sessions`.
 
 ### 2026-12-17 — Phase 4 plan · branch `claude/p4-plan`
 - **Result:** `docs/plans/phase-04-plan.md` written in plan mode from the specs and `master`

@@ -8,3 +8,21 @@ export {
   type EventEnvelope,
   type StaffSocket,
 } from './events.js';
+export {
+  LIVE_PRESENCE_PING_MS,
+  LIVE_RETRY_MS,
+  type LiveRefusal,
+  type LiveStatus,
+  type LiveTimers,
+  openSessionChannel,
+  openStaffChannel,
+  type SessionChannel,
+  type SessionChannelOptions,
+  SessionFeed,
+  type SessionFeedOptions,
+  sessionVersionOf,
+  type StaffChannel,
+  type StaffChannelOptions,
+  versionStep,
+  type VersionStep,
+} from './live.js';

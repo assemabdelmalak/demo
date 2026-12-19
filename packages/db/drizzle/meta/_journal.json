@@ -113,6 +113,48 @@
       "when": 1797096946184,
       "tag": "0015_menu_events_partitions",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797607057897,
+      "tag": "0016_worker_session_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797622054799,
+      "tag": "0017_ordering_off_by_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797624201058,
+      "tag": "0018_order_line_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797636121209,
+      "tag": "0019_rounds_send",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797642605733,
+      "tag": "0020_session_group_ordering",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797662745087,
+      "tag": "0021_session_housekeeping",
+      "breakpoints": true
     }
   ]
 }

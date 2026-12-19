@@ -128,6 +128,10 @@ export function PublishDialog({
                 {t('missingTranslations', { count: stats.missingTranslations })}
               </Alert>
             ) : null}
+            <RequiredChoiceSoldOut
+              dishes={summary.draft.requiredChoiceSoldOut}
+              defaultLocale={defaultLocale}
+            />
             {first ? null : (
               <Changes diff={diff} currency={currency} defaultLocale={defaultLocale} />
             )}
@@ -150,6 +154,46 @@ export function PublishDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * The dishes diners cannot order now because a required choice has no option left (P4-T09.c,
+ * ADR-052). Publishing does not change it, since an 86 is live; the dialog says so because this
+ * is the moment an owner checks what diners get.
+ */
+function RequiredChoiceSoldOut({
+  dishes,
+  defaultLocale,
+}: {
+  dishes: MenuDraftSummary['draft']['requiredChoiceSoldOut'];
+  defaultLocale: Locale;
+}) {
+  const t = useTranslations('publish.dialog');
+  const uiLanguage = useLocale();
+  if (dishes.length === 0) return null;
+  const name = (text: Partial<Record<string, string>>) =>
+    localizedName(text, uiLanguage, defaultLocale);
+  const list = new Intl.ListFormat(uiLanguage, { style: 'narrow', type: 'unit' });
+  const shown = dishes.slice(0, SHOWN);
+  const rest = dishes.length - shown.length;
+  return (
+    <Alert tone="danger" data-testid="required-choice-warning">
+      <p>{t('requiredChoiceSoldOut', { count: dishes.length })}</p>
+      <ul className="mt-1 flex list-disc flex-col gap-1 ps-5">
+        {shown.map((dish) => (
+          <li key={dish.id}>
+            <bdi>
+              {t('requiredChoiceDish', {
+                dish: name(dish.name),
+                groups: list.format(dish.groups.map((group) => name(group.name))),
+              })}
+            </bdi>
+          </li>
+        ))}
+        {rest > 0 ? <li className="list-none">{t('more', { count: rest })}</li> : null}
+      </ul>
+    </Alert>
   );
 }
 

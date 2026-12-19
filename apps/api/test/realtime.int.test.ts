@@ -19,8 +19,8 @@ import { RedisEmitterPublisher } from '@radd/shared/realtime-publisher';
 
 import { createApp } from '../src/app.factory';
 import { signDinerDevice } from '../src/public/diner-device-cookie';
-import { DinerGateway, MAIN_NAMESPACE_REFUSAL } from '../src/realtime/diner-gateway';
 import { DINER_SOCKET_LIMIT } from '../src/realtime/diner-handshake';
+import { RealtimeGateway, MAIN_NAMESPACE_REFUSAL } from '../src/realtime/realtime-gateway';
 import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
 import { testEnv } from './support/env';
 
@@ -194,7 +194,7 @@ describe.skipIf(!runtime.ready)('the diners’ live connection (P3-T09, ADR-053)
     const socket = phone({ restaurantId: r.rid });
     expect(await connect(socket)).toEqual({ connected: true });
 
-    const gateway = app.get(DinerGateway);
+    const gateway = app.get(RealtimeGateway);
     const rooms = () => {
       const server = gateway.diner?.sockets.get(socket.id ?? '');
       return server ? [...server.rooms].filter((room) => room !== socket.id) : undefined;

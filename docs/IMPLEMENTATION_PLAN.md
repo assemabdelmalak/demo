@@ -650,6 +650,8 @@ Spec: GO (entire file).
 
 **Test:** unit (sign/verify). Integration.
 
+*As built:* done in Phase 3 (P3-T01.a, ADR-049): `POST /v1/public/devices`, the HMAC-signed `rm_dev` cookie for a year, `last_seen_at` at most once an hour; the plan for Phase 4 counted it as done.
+
 ### P4-T02 Join flow
 
 **Do:**
@@ -672,6 +674,8 @@ Spec: GO (entire file).
 
 **Test:** integration (E1, E2, locked flow). E2E (join from 2 contexts).
 
+*As built (ADR-059):* split into P4-T02.a (the API, migration `0016`) and P4-T02.b (the phone's screens). The token is our own HMAC-signed format (`v1.<claims>.<mac>`, 12 hours), not a JWT, and counts only with the same phone's `rm_dev` cookie. The table route is `no-store` as a whole and shows colours and initials, never names. The 120 s answer is a delayed `sessions.join_timeout` job the worker checks. The rate is not snapshotted at join (the bill locks it, E19). The 20-person cap counts people waiting too. Staff approve and deny from the console's table detail (P4-T09.b) rather than a prompt.
+
 ### P4-T03 Realtime gateway
 
 **Do:**
@@ -687,6 +691,8 @@ Spec: GO (entire file).
 
 **Test:** integration with socket.io-client against the test app. Gap detection test.
 
+*As built (ADR-060):* split into P4-T03.a (the API's side) and P4-T03.b (the clients, in `@radd/api-client` `live.ts`). No connection-state recovery (not available with the classic Redis adapter): every client re-reads on every connect and on a version gap. `staff.subscribe` is dropped: rooms come from the handshake only. Presence is `presence:session:{sid}` in Valkey. A tablet connects through the console's `/socket.io` relay with long-polling. Built before P4-T04 and P4-T02.b (the plan's order: T02.a → T03.a → T03.b → T04 → T02.b).
+
 ### P4-T04 Session state and client store
 
 **Do:**
@@ -698,6 +704,8 @@ Spec: GO (entire file).
 
 **Test:** unit (reducers). E2E fuzz (Playwright, 3 contexts).
 
+*As built (ADR-061):* no Zustand or TanStack Query on the diner (plan question 5, the 180 KB ceiling): a small `SessionStore` with pure reducers in `@radd/shared` and the phone's own changes laid over by version. The 50-operation fuzz runs as an integration test with three real socket clients (P4-T04); the three-browser fuzz was added with the Table sheet (P4-T07). P4-T04.b (added on the owner's word, 2026-12-18, ADR-066): a new restaurant starts with ordering and group ordering off (migration `0017`).
+
 ### P4-T05 Draft items
 
 **Do:**
@@ -707,6 +715,8 @@ Spec: GO (entire file).
 **Accept:** all validation errors have codes (`ITEM_UNAVAILABLE`, `OPTION_RULES`, `SCHEDULE_CLOSED`, `QTY_RANGE`, `NOTE_TOO_LONG`, `ORDERING_DISABLED`, `SESSION_NOT_OPEN`).
 
 **Test:** unit (validation matrix). Integration (each error).
+
+*As built (ADR-062):* split into P4-T05.a (the API, migration `0018`: the size's, left-out ingredients' and station's names kept on the line) and P4-T05.b (the dish sheet's add, change and remove on the phone). The shared rule is `packages/shared/src/ordering/order-line.ts` (`validateOrderLine`); `OPTION_RULES` carries every issue. Prices always come from the server. The temporary "My order" list moved into the Table sheet with P4-T07.
 
 ### P4-T06 Shared items
 
@@ -718,6 +728,8 @@ Spec: GO (entire file).
 
 **Test:** integration + E2E (hummus shared by 3).
 
+*As built (ADR-062, P4-T06 section):* a split is stored reduced and sorted; only the line's owner changes it, so a sharer cannot leave a share (GO §5.2). The money for each part waits for the bill (Phase 5); Phase 4 shows fractions. Staff share in equal parts from the table detail; sharing is refused where each phone orders on its own (ADR-067).
+
 ### P4-T07 Table bar and Table sheet
 
 **Do:** implement UX §6.5 and GO §11 — the Mine / Table tabs (Bill comes in P5), the ready toggle and the status chips.
@@ -725,6 +737,8 @@ Spec: GO (entire file).
 **Accept:** RTL correct. Screen reader announces status changes (live region).
 
 **Test:** E2E visual + a11y.
+
+*As built (ADR-061, P4-T07 section):* the running total is the person's own lines before any split (a shared dish counts in full for the person who added it until Phase 5); the host's lock switch lives in the Table tab. "Not accepted" also covers a voided line. Reference pictures of both tabs in en and ar (`e2e/diner.table.spec.ts-snapshots/`).
 
 ### P4-T08 Rounds (sending)
 
@@ -742,6 +756,8 @@ Spec: GO (entire file).
 
 **Test:** integration + E2E.
 
+*As built (ADR-063):* split into P4-T08.a (the API, migration `0019`: the round's key, a line's earlier price and its own refusal reason) and P4-T08.b (the send sheet). A changed price re-prices and saves the line, then answers `409 PRICE_CHANGED`; a second send with `confirmPriceChanges: true` goes. The 10 s limit counts only a round actually made. After a send the senders are no longer ready. Staff sending a table's ready drafts is not built (no staff route; ADR-065, P4-T13 section). **P4-T08.c** (added on the owner's answer, 2026-12-18, ADR-067, migration `0020`): with group ordering off each phone orders on its own (no host, lock, ready or sharing; each phone sees and hears only its own lines; staff see each person's order with the table).
+
 ### P4-T09 Staff live floor
 
 **Do:**
@@ -751,6 +767,7 @@ Spec: GO (entire file).
   - waiter calls panel;
   - sound and vibration toggle (Web Audio beep; Notification API optional).
 - Table detail view: participants columns, add item for a participant (menu picker), create a guest participant, move/share/void (permissions), transfer table.
+  As built: P4-T09.b (ADR-064), at `/floor/sessions/{sid}`, opened from a table's tile; the console warning for an 86 or a publish that leaves a required choice unmet moved to P4-T09.c.
 
 **Accept:**
 - A new round appears with sound in < 1 s.
@@ -758,6 +775,8 @@ Spec: GO (entire file).
 - Every action is audited.
 
 **Test:** integration (decide round), E2E (staff tablet + 2 diners).
+
+*As built (ADR-064):* the screen is `/floor` (not `/live`) in the staff shell; the routes keep `/restaurants/{rid}` in front (`…/rounds/{id}/decide`, `…/session-items/{id}`); staff change only a pending line's quantity or remove it there (options and note are the detail's add). The sound is two Web Audio tones, on by default per tablet; browser notifications are left out. Split: P4-T09.a (floor and decisions), P4-T09.b (table detail: staff add accepted at once in a round of its own, a guest without a phone, move, share, void, transfer), P4-T09.c (the console's warning when an 86 leaves a required choice unmet, ADR-052). Staff adds have no "hold".
 
 ### P4-T10 Kitchen display
 
@@ -770,6 +789,8 @@ Spec: GO (entire file).
 
 **Test:** E2E status cycle visible on the diner phone.
 
+*As built (ADR-064, P4-T10 section):* a tap moves a dish new → preparing → ready, with Undo; served is the floor's (**Ready to serve** list). No `kitchen.*` events of their own: the kitchen room hears `round.submitted`, `round.decided`, `item.upserted` and `session.transferred` and reads the board again. Built for 1280 × 800 landscape; no prices on the board.
+
 ### P4-T11 Waiter calls
 
 **Do:**
@@ -780,6 +801,8 @@ Spec: GO (entire file).
 **Accept:** rate limit enforced. Visible to staff in < 1 s.
 
 **Test:** integration.
+
+*As built (ADR-065, P4-T11 section):* **Call staff** sits in the menu header (there is no overflow menu), in the Table sheet and in the dish sheet's allergen footer (allergy help at once). A phone that has not joined calls as a silent "Guest", which in `browse_only` opens the table's session. The same call again answers the same call (no `Idempotency-Key`). The browser test fails above 2 s (not 1 s) on CI's slower runners and records what it measured. "Request the bill" only tells staff until Phase 5.
 
 ### P4-T12 Session lifecycle and housekeeping
 
@@ -793,6 +816,8 @@ Spec: GO (entire file).
 
 **Test:** integration with fake timers.
 
+*As built (ADR-065, P4-T12 section, migration `0021`):* the floor flags tables open over 4 hours from `openedAt` itself, so the job writes nothing for them. Staff close a table from its detail (plan question 2), refused while an order waits. The rating keeps the number only (no comment). Integration tests drive the housekeeper with a chosen `now` instead of fake timers.
+
 ### P4-T13 Staff-entry mode
 
 **Do:** in `staff_entry` mode, diners can join and see the tab, but add-to-order is hidden. Staff add items per participant from the table detail.
@@ -801,11 +826,15 @@ Spec: GO (entire file).
 
 **Test:** integration.
 
+*As built (ADR-065, P4-T13 section):* "I'm ready" is refused at a staff-entry table; the phone joins to follow its order; the floor's tile and the detail say staff take the order. No staff "hold" and no staff send of ready drafts (neither is needed there). Browser test `e2e/console.staff-entry.spec.ts`.
+
 ### P4-T14 Group ordering E2E suite
 
 **Do:** implement TEST §4 group ordering scenarios 1–5, 7, 8 and 10.
 
 **Accept:** all green in CI (smoke subset tagged).
+
+*As built (ADR-068):* `e2e/console.group.spec.ts` holds 1, 2, 3, 5, 7 and 8; 4 is in `diner.table.spec.ts` and 10 in `console.floor-table.spec.ts`; all tagged `@group`, with 1, 2, 3, 8 (and 4, 10) also `@smoke`. The slow ones (5 waits the real 120 s, 7 goes offline) run in CI's `e2e-group` job. Scenarios 6 and 9 need the bill (Phase 5). The security review of Phase 4 followed (`docs/SECURITY_REVIEW_P4.md`).
 
 **Demo checkpoint P4:**
 - Four phones at Table 5 join; two share hummus; each sends.

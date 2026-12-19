@@ -90,6 +90,16 @@ export const menuDraftSummarySchema = z.object({
     stats: snapshotStatsSchema,
     /** Against the current version; every dish is added before the first publish. */
     diff: snapshotDiffSchema,
+    /**
+     * Dishes diners cannot order with what is switched off now, because a required choice has
+     * run out (P4-T09.c, ADR-052): each with the groups left with too few options, in menu order.
+     * Diners see these as "Not available today" until an option is back.
+     */
+    requiredChoiceSoldOut: z.array(
+      dishRef.extend({
+        groups: z.array(z.object({ id: z.uuid(), name: localizedTextViewSchema })),
+      }),
+    ),
   }),
   unpublishedChanges: z.boolean(),
 });

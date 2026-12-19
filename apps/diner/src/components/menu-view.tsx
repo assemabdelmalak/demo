@@ -6,6 +6,7 @@ import { type MenuSnapshotContent, type OpenStatus, snapshotMenuLayout } from '@
 import { type UiLocale } from '@radd/shared/i18n';
 import { ThemeProvider } from '@radd/ui';
 
+import { CallStaffButton } from '@/components/call-staff-button';
 import { CategoryTabs } from '@/components/category-tabs';
 import { ClosedCategory } from '@/components/closed-category';
 import { DishAllergens } from '@/components/dish-allergens';
@@ -61,6 +62,8 @@ export async function MenuView({
   filterParams = {},
   preview,
   saveAs,
+  table,
+  call,
 }: {
   snapshot: MenuSnapshotContent;
   locale: UiLocale;
@@ -82,6 +85,10 @@ export async function MenuView({
   preview?: { banner: ReactNode };
   /** The published version shown, for saving it on the phone; not for the preview. */
   saveAs?: { version: number };
+  /** At a table, the joining part under the header (P4-T02.b); left out elsewhere. */
+  table?: ReactNode;
+  /** At a table, **Call staff** in the header (P4-T11, ADR-065): the table's code and the API. */
+  call?: { qrToken: string; apiUrl: string };
 }) {
   const t = await getTranslations('menu');
   const menu = previewMenu(snapshot, locale, lbpRate);
@@ -156,7 +163,20 @@ export async function MenuView({
           cover={menuImage(restaurant.cover, cdnUrl)}
           logo={menuImage(restaurant.logo, cdnUrl)}
           languages={languageOptions(restaurant.locales, locale)}
+          {...(call
+            ? {
+                action: (onCover: boolean) => (
+                  <CallStaffButton
+                    apiUrl={call.apiUrl}
+                    qrToken={call.qrToken}
+                    restaurantId={restaurant.id}
+                    className={onCover ? 'bg-surface' : undefined}
+                  />
+                ),
+              }
+            : {})}
         />
+        {table ? <div className="px-4 pt-3">{table}</div> : null}
         <MenuSearchProvider
           dishes={searchDishes}
           initialQuery={initialQuery}

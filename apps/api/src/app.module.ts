@@ -28,9 +28,11 @@ import { ProblemDetailsFilter } from './common/problem.filter';
 import { REQUEST_ID_HEADER } from './common/request-id';
 import { type ApiEnv, EnvModule } from './config/env.module';
 import { DbModule } from './db/db.module';
+import { FloorModule } from './floor/floor.module';
 import { HealthModule } from './health/health.module';
 import { IdempotencyModule } from './idempotency/idempotency.module';
 import { type IdempotencyOptions } from './idempotency/idempotency.store';
+import { KitchenModule } from './kitchen/kitchen.module';
 import { MailModule } from './mail/mail.module';
 import { type AllergenSuggester } from './menu/allergen-suggestions';
 import { type DinerRevalidator } from './menu/diner-revalidator';
@@ -140,6 +142,8 @@ export class AppModule {
         PublicModule,
         AnalyticsModule,
         TablesModule,
+        FloorModule,
+        KitchenModule,
         AssetsModule,
         StaffModule.register(options.staff),
         AdminModule,

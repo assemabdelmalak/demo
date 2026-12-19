@@ -170,6 +170,34 @@ export function requiredChoiceSoldOut(
   return unfillableRequiredGroups(dish, unavailableOptionIds).length > 0;
 }
 
+/** A dish on a menu whose required choice has run out, with the groups that cannot be filled. */
+export interface UnmeetableRequiredChoice {
+  itemId: string;
+  /** In the order diners see them; never empty. */
+  groupIds: string[];
+}
+
+/**
+ * Every dish on a menu that diners cannot order because a required choice has run out (P4-T09.c,
+ * ADR-052): `unfillableRequiredGroups` for each dish, in menu order. A dish the kitchen switched
+ * off itself is left out, since the owner already knows it cannot be ordered. The console's
+ * publish dialog lists these, so an owner who 86'd the last option of a required group sees which
+ * dishes now show as "Not available today".
+ */
+export function unmeetableRequiredChoices(
+  snapshot: Pick<MenuSnapshotContent, 'items' | 'modifierGroups'>,
+  unavailableOptionIds: ReadonlySet<string> = NONE,
+  unavailableItemIds: ReadonlySet<string> = NONE,
+): UnmeetableRequiredChoice[] {
+  return Object.keys(snapshot.items).flatMap((itemId) => {
+    if (unavailableItemIds.has(itemId)) return [];
+    const dish = selectableDish(snapshot, itemId);
+    if (!dish) return [];
+    const groupIds = unfillableRequiredGroups(dish, unavailableOptionIds);
+    return groupIds.length > 0 ? [{ itemId, groupIds }] : [];
+  });
+}
+
 /**
  * What the dish sheet starts with: the default size (else the first), and each group's default
  * options that are available now, never more than the group allows. A group whose default is

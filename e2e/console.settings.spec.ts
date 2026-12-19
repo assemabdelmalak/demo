@@ -168,12 +168,26 @@ test.describe('restaurant setup @smoke', () => {
     await expectAccessible();
     await saved(page, () => save(theme).click());
 
-    // Ordering: diners order directly.
+    // Ordering starts off for a new restaurant (ADR-066): a menu only, group ordering off. The
+    // owner turns it on: diners order directly, together.
     const ordering = page.locator('section#ordering');
+    const groupOrdering = ordering.getByRole('switch', {
+      name: text('settings.ordering.group'),
+    });
+    await expect(
+      ordering.getByRole('radio', { name: text('settings.ordering.modes.browse_only') }),
+    ).toBeChecked();
+    await expect(ordering.getByText(text('settings.ordering.modeHints.browse_only'))).toBeVisible();
+    await expect(groupOrdering).not.toBeChecked();
     await ordering
       .getByRole('radio', { name: text('settings.ordering.modes.diner_direct') })
       .click();
-    await saved(page, () => save(ordering).click());
+    await groupOrdering.click();
+    const orderingSave = await saved(page, () => save(ordering).click());
+    expect(await orderingSave.json()).toMatchObject({
+      orderingMode: 'diner_direct',
+      groupOrderingEnabled: true,
+    });
 
     // Menu layout (ADR-050): one list by default; the owner picks one category at a time, and the
     // hint under the choice follows it.
@@ -233,6 +247,7 @@ test.describe('restaurant setup @smoke', () => {
     await expect(
       ordering.getByRole('radio', { name: text('settings.ordering.modes.diner_direct') }),
     ).toBeChecked();
+    await expect(groupOrdering).toBeChecked();
     await expect(
       layout.getByRole('radio', { name: text('settings.layout.layouts.category') }),
     ).toBeChecked();

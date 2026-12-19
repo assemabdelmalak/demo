@@ -4,6 +4,7 @@ import { allergenName } from '@radd/shared';
 import { type UiLocale } from '@radd/shared/i18n';
 import { AllergenIcon, AllergenStatusIcon } from '@radd/ui';
 
+import { AllergyCallButton } from '@/components/allergy-call-button';
 import { formatPreviewDate, type PreviewDish } from '@/lib/preview';
 
 const GROUP_LABEL = {
@@ -19,8 +20,8 @@ const GROUP_LABEL = {
  * present (confirmed), Not confirmed), each status with its own shape and each allergen with its
  * icon and name, so nothing rests on colour; then the restaurant's own notes, set apart and
  * attributed to it. A dish never confirmed gets the single "not confirmed" line instead. The
- * kitchen footer closes the section either way. The Call staff button arrives with waiter calls
- * (P4-T11); until then the footer asks diners to tell their server.
+ * kitchen footer closes the section either way, with **Call staff** under it at a table (P4-T11,
+ * ADR-065), which asks staff for allergy help.
  *
  * Built only from the published snapshot (`previewMenu`'s grouping), never from AI text. Shared
  * by the dish sheet, the dish page and the owner's preview, so all three say the same words.
@@ -118,6 +119,7 @@ export async function DishAllergens({
       <p className="border-t border-line pt-3 text-muted" data-testid="allergens-footer">
         {t('footer')}
       </p>
+      <AllergyCallButton />
       {/* Shown by CSS only on a saved copy or offline (P3-T06): the phone may hold an old menu. */}
       <p className="font-semibold" data-saved-note data-testid="allergens-saved-note">
         {t('savedNote')}

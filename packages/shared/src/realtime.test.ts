@@ -13,7 +13,11 @@ import {
   realtimeRooms,
   menuAvailabilityChangedPayloads,
   menuPublishedPayloadSchema,
+  itemRemovedPayloadSchema,
+  itemUpsertedPayloadSchema,
+  participantLeftPayloadSchema,
   restaurantSettingsChangedPayloadSchema,
+  sessionUpdatedPayloadSchema,
 } from './realtime.js';
 
 const ID = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
@@ -21,6 +25,7 @@ const ID = '0199f2a4-5b6c-7d8e-9f01-23456789abcd';
 describe('realtime rooms', () => {
   it('maps every room kind to its namespaces, and staff rooms never to the diner one', () => {
     expect(namespacesForRoom(realtimeRooms.session(ID))).toEqual(['/diner', '/staff']);
+    expect(namespacesForRoom(realtimeRooms.participant(ID))).toEqual(['/diner']);
     expect(namespacesForRoom(realtimeRooms.restaurantPublic(ID))).toEqual(['/diner']);
     expect(namespacesForRoom(realtimeRooms.restaurantStaff(ID))).toEqual(['/staff']);
     expect(namespacesForRoom(realtimeRooms.restaurantKitchen(ID))).toEqual(['/staff']);
@@ -30,6 +35,7 @@ describe('realtime rooms', () => {
   it('knows no other room', () => {
     for (const room of [
       'session:not-a-uuid',
+      'participant:not-a-uuid',
       `restaurant:${ID}:admin`,
       `restaurant:${ID}`,
       `session:${ID}:extra`,
@@ -216,5 +222,83 @@ describe('menu.availability_changed (P2-T09, ADR-042)', () => {
     expect(schema.safeParse({ itemIds: [id(1)], optionIds: [], available: true }).success).toBe(
       true,
     );
+  });
+});
+
+describe('session event payloads (ADR-059)', () => {
+  const sessionId = '0190c2a1-0000-7000-8000-000000000001';
+  const participant = {
+    id: '0190c2a1-0000-7000-8000-000000000002',
+    displayName: 'Maya',
+    color: '#17BEBB',
+    emoji: null,
+    role: 'guest',
+    status: 'removed',
+    isReady: false,
+    locale: 'en',
+    joinedAt: '2026-12-18T12:00:00.000Z',
+    addedByStaff: false,
+  };
+  const base = { sessionId, sessionVersion: 3, at: '2026-12-18T12:02:00.000Z' };
+
+  it('says why a person left, from the known reasons only', () => {
+    expect(
+      participantLeftPayloadSchema.safeParse({ ...base, participant, reason: 'timed_out' }).success,
+    ).toBe(true);
+    expect(
+      participantLeftPayloadSchema.safeParse({ ...base, participant, reason: 'bored' }).success,
+    ).toBe(false);
+  });
+
+  it('carries the version after the change, never zero', () => {
+    const updated = { ...base, status: 'open', isLocked: true, hostParticipantId: null };
+    expect(sessionUpdatedPayloadSchema.safeParse(updated).success).toBe(true);
+    expect(sessionUpdatedPayloadSchema.safeParse({ ...updated, sessionVersion: 0 }).success).toBe(
+      false,
+    );
+  });
+
+  it('carries a whole line on item.upserted and only its ID on item.removed (P4-T05.a)', () => {
+    const name = { en: 'x'.repeat(120), ar: 'س'.repeat(120), fr: 'y'.repeat(120) };
+    const id = (n: number) => `0190c2a1-0000-7000-8000-${String(n).padStart(12, '0')}`;
+    // A heavy line: a long note and ten options, each named in three languages.
+    const item = {
+      id: id(10),
+      participantId: participant.id,
+      menuItemId: id(11),
+      variantId: id(12),
+      quantity: 20,
+      optionIds: Array.from({ length: 10 }, (_, n) => id(100 + n)),
+      removedIngredientIds: [id(200)],
+      note: 'n'.repeat(140),
+      unitPriceMinor: 1900,
+      optionsPriceMinor: 300,
+      lineTotalMinor: 44_000,
+      name,
+      variantName: name,
+      optionsSnapshot: Array.from({ length: 10 }, (_, n) => ({
+        optionId: id(100 + n),
+        groupId: id(300),
+        name,
+        priceDeltaMinor: 30,
+      })),
+      removedIngredients: [{ ingredientId: id(200), name }],
+      status: 'draft',
+      roundId: null,
+      shares: [],
+      flags: [],
+      priceChangedFromMinor: null,
+      rejectionReason: null,
+      voidedReason: null,
+    };
+    const upserted = { ...base, item };
+    expect(itemUpsertedPayloadSchema.parse(upserted)).toEqual(upserted);
+    expect(JSON.stringify(upserted).length).toBeLessThan(MAX_REALTIME_PAYLOAD_BYTES);
+    expect(itemUpsertedPayloadSchema.safeParse({ ...upserted, extra: 1 }).success).toBe(false);
+    expect(itemRemovedPayloadSchema.parse({ ...base, itemId: item.id })).toEqual({
+      ...base,
+      itemId: item.id,
+    });
+    expect(itemRemovedPayloadSchema.safeParse({ ...base, itemId: 'x' }).success).toBe(false);
   });
 });

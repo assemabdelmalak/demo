@@ -96,6 +96,104 @@ export const ERROR_CATALOGUE = {
   // Diner analytics (P3-T07.a, ADR-056)
   /** A diner route that counts per device was called without a genuine `rm_dev` cookie. */
   DEVICE_REQUIRED: { status: 401, title: 'A device cookie is required' },
+
+  // Table sessions (P4-T02.a, ADR-059)
+  /** No participant token, or one that is forged, expired or another phone's. */
+  PARTICIPANT_TOKEN_REQUIRED: { status: 401, title: 'Join the table first' },
+  /** The token's person is waiting for the table's yes, left, or was removed or turned away. */
+  PARTICIPANT_NOT_ACTIVE: { status: 403, title: 'You are not at this table right now' },
+  /** Only the table's host (or staff) may do this. */
+  HOST_ONLY: { status: 403, title: 'Only the host of the table can do this' },
+  /** The table has as many people as a session allows. */
+  SESSION_FULL: { status: 409, title: 'This table is full' },
+  /** The person was not waiting to join: already let in, turned away or gone. */
+  NOT_PENDING: { status: 409, title: 'This person is no longer waiting to join' },
+
+  // Draft items (P4-T05.a, ADR-062). `ITEM_UNAVAILABLE` and `ORDERING_DISABLED` above serve too.
+  /** The size, options or left-out ingredients break the dish's rules; carries `issues`. */
+  OPTION_RULES: { status: 422, title: 'These choices do not fit this dish' },
+  /** The dish or its category is outside its hours now. */
+  SCHEDULE_CLOSED: { status: 409, title: 'This dish is not served at this time' },
+  /** Quantity outside 1 to 20. */
+  QTY_RANGE: { status: 422, title: 'Quantity must be between 1 and 20' },
+  /** A note over 140 characters. */
+  NOTE_TOO_LONG: { status: 422, title: 'The note is too long' },
+  /** The table asked for the bill (or the session ended): nothing more can be added or changed. */
+  SESSION_NOT_OPEN: { status: 409, title: 'This table is no longer taking orders' },
+  /** Only the person whose line it is may change it (staff come with P4-T10). */
+  NOT_ITEM_OWNER: { status: 403, title: 'This line belongs to someone else' },
+  /** The line was already sent: it can no longer be changed from the phone. */
+  ITEM_NOT_DRAFT: { status: 409, title: 'This line was already sent' },
+  /** A line can only move to someone active at the same table. */
+  MOVE_TARGET_INVALID: { status: 409, title: 'That person is not at this table' },
+
+  // Shared lines (P4-T06, ADR-062; GROUP_ORDERING §5.2)
+  /** A split that leaves out the line's owner: the owner always shares their own line. */
+  SHARE_OWNER_REQUIRED: { status: 422, title: 'The person who added the dish must share it' },
+  /** A sharer who is not active at this table (gone, waiting, turned away or unknown). */
+  SHARE_TARGET_INVALID: { status: 409, title: 'Someone in this split is not at this table' },
+
+  // Rounds (P4-T08.a, ADR-063). `PRICE_CHANGED` and `ITEM_UNAVAILABLE` above serve too.
+  /** A send with no drafts in it: nothing of this person's, or nobody ready. */
+  NOTHING_TO_SEND: { status: 409, title: 'There is nothing to send' },
+
+  // Each phone on its own (P4-T08.c, ADR-067)
+  /**
+   * A group action (a host's lock or yes, "I'm ready", sharing a line, sending everyone's) at a
+   * table where each phone orders on its own.
+   */
+  GROUP_ORDERING_OFF: { status: 409, title: 'Each person orders on their own at this table' },
+
+  // Staff decisions on rounds (P4-T09.a, ADR-063, ADR-064)
+  /** The round is no longer waiting for staff: someone already accepted or turned it down. */
+  ROUND_ALREADY_DECIDED: { status: 409, title: 'This order was already decided' },
+  /** The decision does not name exactly the round's pending lines: read the floor again. */
+  ROUND_OUT_OF_DATE: { status: 409, title: 'This order changed; check it again' },
+  /** Only a line waiting for staff can be changed or taken off from the floor. */
+  ITEM_NOT_PENDING: { status: 409, title: 'This line is no longer waiting for staff' },
+  /** Taking off the round's last pending line: turn the round down instead, with a reason. */
+  ROUND_LAST_LINE: {
+    status: 409,
+    title: 'This is the order’s last line; decline the order instead',
+  },
+
+  // Table detail (P4-T09.b, ADR-064; GROUP_ORDERING §3.2, §5.1, §6, E14)
+  /** A line turned down, voided or taken off: nothing more can be done with it. */
+  ITEM_NOT_LIVE: { status: 409, title: 'This line is no longer on the order' },
+  /** Only a line the restaurant took on (accepted or later) can be voided. */
+  ITEM_NOT_VOIDABLE: { status: 409, title: 'This line cannot be voided' },
+  /** The kitchen started the line: only a manager can void it now. */
+  VOID_NEEDS_MANAGER: { status: 403, title: 'Ask a manager to void a dish the kitchen started' },
+  /** The table to move to is not free: it has a live session, or is switched off or gone. */
+  TABLE_NOT_FREE: { status: 409, title: 'That table is not free' },
+
+  // Kitchen display (P4-T10, ADR-064)
+  /**
+   * The line is no longer where the kitchen tablet saw it (another tablet, the floor or a void got
+   * there first); `currentStatus` says where it is now.
+   */
+  ITEM_STATUS_CHANGED: { status: 409, title: 'This dish changed on another screen' },
+  /** Only a line in the kitchen (accepted, preparing or ready) moves on the kitchen display. */
+  ITEM_NOT_IN_KITCHEN: { status: 409, title: 'This dish is not in the kitchen' },
+  /** Nothing of the order is left to make: every line is ready, served or off the order. */
+  NOTHING_TO_BUMP: { status: 409, title: 'Nothing left to make in this order' },
+  /** Only a ready dish is marked served. */
+  ITEM_NOT_READY: { status: 409, title: 'This dish is not ready yet' },
+
+  // Waiter calls (P4-T11, ADR-065)
+  /** The call was already marked done (or cancelled): nothing more to do with it. */
+  CALL_CLOSED: { status: 409, title: 'This call is already done' },
+
+  // The session's life (P4-T12, ADR-065; GROUP_ORDERING §3.1, §3.4)
+  /**
+   * The person has dishes that were sent (or shares one): the host cannot remove them, and staff
+   * move those dishes to someone else first.
+   */
+  PARTICIPANT_HAS_ITEMS: { status: 409, title: 'This person still has dishes on the order' },
+  /** An order still waits for staff: accept or decline it before closing the table. */
+  ROUNDS_PENDING: { status: 409, title: 'An order is still waiting for a decision' },
+  /** A rating before the table was closed: the thank-you screen comes after closing. */
+  SESSION_NOT_ENDED: { status: 409, title: 'This table is still open' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

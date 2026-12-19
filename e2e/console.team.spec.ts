@@ -21,7 +21,8 @@ import { expect, test } from './fixtures';
  * screen; the invitee opens the link from the mail catcher in their own browser, signs up and
  * lands on the staff view. The owner then gives them a PIN, registers this browser as a shared
  * tablet and opens the switch page: a wrong PIN is refused with a message, the right one (typed
- * on the keyboard, in Arabic digits on the Arabic run) opens the staff view as the new member.
+ * on the keyboard, in Arabic digits on the Arabic run) opens the staff view as the new member,
+ * whose live connection then opens through the console's own address (P4-T03.b).
  */
 
 const STAFF_NAME = { en: 'Karim Saade', ar: 'كريم صعب' } as const;
@@ -76,6 +77,7 @@ test.describe('team and shared tablets @smoke', () => {
     await page.getByRole('button', { name: text('createRestaurant.submit') }).click();
     await expect(page).toHaveURL(/\/r\/[0-9a-f-]{36}\/settings$/);
     const teamUrl = page.url().replace(/\/settings$/, '/team');
+    const restaurantId = /\/r\/([0-9a-f-]{36})\//.exec(teamUrl)?.[1] ?? '';
     await page.goto(teamUrl);
     await expect(page.getByRole('heading', { level: 1, name: text('nav.team') })).toBeVisible();
 
@@ -229,6 +231,26 @@ test.describe('team and shared tablets @smoke', () => {
       // cookie on the console's host, where every page request carries it.
       expect(new URL(answer.url()).origin).toBe(new URL(page.url()).origin);
       await expect(page).toHaveURL(/\/floor$/);
+
+      // The tablet's live connection goes through the console's own address (P4-T03.b, ADR-060):
+      // Socket.IO's long-polling, spoken by hand, through the real Next.js route to `/staff`.
+      const live = await page.evaluate(async (rid) => {
+        const path = (sid?: string) =>
+          `/socket.io/?EIO=4&transport=polling${sid ? `&sid=${sid}` : ''}&t=${String(Date.now())}`;
+        const opened = await fetch(path());
+        const open = await opened.text();
+        const { sid } = JSON.parse(open.slice(1)) as { sid: string };
+        const sent = await fetch(path(sid), {
+          method: 'POST',
+          body: `40/staff,${JSON.stringify({ restaurantId: rid })}`,
+        });
+        const answer = await (await fetch(path(sid))).text();
+        return { opened: opened.status, open: open[0], sent: sent.status, answer };
+      }, restaurantId);
+      expect(live).toMatchObject({ opened: 200, open: '0', sent: 200 });
+      // `40/staff,{"sid":…}` is a connection accepted; a refusal would be `44/staff,{…}`.
+      expect(live.answer).toMatch(/^40\/staff,\{"sid":"[\w-]+"\}/);
+
       const deviceCookie = (await page.context().cookies(page.url())).find((cookie) =>
         /^(?:__Host-)?radd_device$/.test(cookie.name),
       );
