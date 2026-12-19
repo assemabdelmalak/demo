@@ -18,23 +18,24 @@ type RemovedResult = components['schemas']['PendingLineRemovedResultDto'];
 /**
  * Where the floor's calls go (P4-T09.a, ADR-026): a signed-in browser calls the API; a shared
  * tablet's PIN session calls the console's own address, which relays them with the device cookie
- * that the console's host keeps.
+ * that the console's host keeps. A getter, called only when a request is made: the console's own
+ * address is the browser's (`window.location`), which the server's render does not have.
  */
-export function useFloorClient(pinSession: boolean): ApiClient {
+export function useFloorClient(pinSession: boolean): () => ApiClient {
   const api = useApiClient();
-  return pinSession ? deviceApiClient() : api;
+  return useCallback(() => (pinSession ? deviceApiClient() : api), [api, pinSession]);
 }
 
 export const floorQueryKey = (rid: string) => ['floor', rid] as const;
 
 /** Reads the floor; a failure keeps what is shown and says the floor could not be refreshed. */
 export function useLiveFloor(rid: string, pinSession: boolean, initial: LiveFloor) {
-  const api = useFloorClient(pinSession);
+  const client = useFloorClient(pinSession);
   return useQuery({
     queryKey: floorQueryKey(rid),
     queryFn: async (): Promise<LiveFloor> => {
       const result = await runApi(() =>
-        api.GET('/v1/restaurants/{rid}/live', { params: { path: { rid } } }),
+        client().GET('/v1/restaurants/{rid}/live', { params: { path: { rid } } }),
       );
       if (!result.ok) throw Object.assign(new Error('floor'), { failure: result.failure });
       return result.data;
@@ -56,14 +57,14 @@ export function useRefreshFloor(rid: string): () => Promise<void> {
 }
 
 export function useDecideRound(rid: string, pinSession: boolean) {
-  const api = useFloorClient(pinSession);
+  const client = useFloorClient(pinSession);
   return useIdempotentMutation(
     (
       { roundId, body }: { roundId: string; body: DecisionBody },
       key,
     ): Promise<Result<DecideResult>> =>
       runApi(() =>
-        api.POST('/v1/restaurants/{rid}/rounds/{id}/decide', {
+        client().POST('/v1/restaurants/{rid}/rounds/{id}/decide', {
           params: { path: { rid, id: roundId }, header: { 'idempotency-key': key } },
           body,
         }),
@@ -72,14 +73,14 @@ export function useDecideRound(rid: string, pinSession: boolean) {
 }
 
 export function useChangeQuantity(rid: string, pinSession: boolean) {
-  const api = useFloorClient(pinSession);
+  const client = useFloorClient(pinSession);
   return useIdempotentMutation(
     (
       { itemId, quantity }: { itemId: string; quantity: number },
       key,
     ): Promise<Result<LineResult>> =>
       runApi(() =>
-        api.PATCH('/v1/restaurants/{rid}/session-items/{id}', {
+        client().PATCH('/v1/restaurants/{rid}/session-items/{id}', {
           params: { path: { rid, id: itemId }, header: { 'idempotency-key': key } },
           body: { quantity },
         }),
@@ -88,10 +89,10 @@ export function useChangeQuantity(rid: string, pinSession: boolean) {
 }
 
 export function useRemoveLine(rid: string, pinSession: boolean) {
-  const api = useFloorClient(pinSession);
+  const client = useFloorClient(pinSession);
   return useIdempotentMutation((itemId: string, key): Promise<Result<RemovedResult>> =>
     runApi(() =>
-      api.POST('/v1/restaurants/{rid}/session-items/{id}/remove', {
+      client().POST('/v1/restaurants/{rid}/session-items/{id}/remove', {
         params: { path: { rid, id: itemId }, header: { 'idempotency-key': key } },
       }),
     ),

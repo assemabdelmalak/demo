@@ -150,6 +150,15 @@ test.describe('the live floor @smoke', () => {
         },
       );
       expect(registered.status(), await registered.text()).toBe(201);
+      // What the team page's "Register this browser" keeps on the tablet, for its switch page.
+      const device = (await registered.json()) as {
+        id: string;
+        name: string;
+        restaurantId: string;
+      };
+      await page.evaluate((value) => {
+        window.localStorage.setItem('radd.staffDevice', JSON.stringify(value));
+      }, device);
 
       await page.goto('/switch');
       await page.getByTestId('switch-member').filter({ hasText: STAFF.name }).click();
