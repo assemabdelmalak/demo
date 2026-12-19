@@ -40,6 +40,7 @@ import { expect, test } from './fixtures';
  *   with "Sorry, this dish just sold out.", which Rami's phone then shows.
  * - 5. Locked table: the host locks the table, lets one phone in, and a third phone nobody
  *   answers is turned away when its 120 seconds run out (the worker's `sessions.join_timeout`).
+ *   5b (`@smoke`): staff let a waiting phone in from the table's detail (ADR-059).
  * - 7. Reconnect: one phone loses its connection; the others add, share and get ready meanwhile;
  *   when it reconnects its table is the same as theirs.
  * - 8. Idempotency (`@smoke`): the phone's add and its send each reach the API twice with the same
@@ -859,6 +860,55 @@ test.describe.serial('group ordering @group', () => {
       await expect(lateSheet.getByRole('heading')).toHaveText(dinerText('table.turnedAway.title'));
       await expect(karim).toHaveCount(0, { timeout: LIVE_WITHIN_MS });
       await expect(host.page.getByTestId('table-pill')).toHaveAttribute('data-count', '2');
+      for (const each of all) expect(each.errors).toEqual([]);
+    } finally {
+      for (const each of all) await each.context.close();
+    }
+  });
+
+  test('5b. a locked table: staff let a waiting phone in from the table’s detail @smoke', async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    const table = await newTable('W');
+    const host = await phone(browser);
+    const waiting = await phone(browser);
+    const all = [host, waiting];
+    try {
+      await joinTable(host.page, table, pick(PEOPLE.rami));
+      const own = await openTableSheet(host.page, 'table');
+      const lock = own.getByTestId('lock-switch');
+      await lock.click();
+      await expect(lock).toHaveAttribute('aria-checked', 'true');
+      await closeTableSheet(host.page);
+
+      // Nour waits; the waiter opens the table's detail and lets her in (ADR-059).
+      await openTable(waiting.page, table.qrToken);
+      await askToJoin(waiting.page, table.label, pick(PEOPLE.nour));
+      await expect(waiting.page.getByTestId('join-sheet')).toHaveAttribute('data-phase', 'waiting');
+      await openFloor(page);
+      await page
+        .getByTestId('floor-table-link')
+        .filter({ has: page.locator(`[data-testid="floor-table"][data-table="${table.label}"]`) })
+        .click();
+      await expect(page.getByTestId('table-detail')).toHaveAttribute('data-live', 'live');
+      const nour = page.locator(
+        `[data-testid="detail-person"][data-person="${pick(PEOPLE.nour)}"]`,
+      );
+      await expect(nour).toContainText(text('floor.detail.column.waiting'), {
+        timeout: LIVE_WITHIN_MS,
+      });
+      await nour.getByTestId('let-in-person').click();
+      await expect(waiting.page.getByTestId('table-pill')).toHaveAttribute('data-join', 'in', {
+        timeout: LIVE_WITHIN_MS,
+      });
+      await expect(nour.getByTestId('let-in-person')).toHaveCount(0, { timeout: LIVE_WITHIN_MS });
+      await expect(host.page.getByTestId('table-pill')).toHaveAttribute('data-count', '2', {
+        timeout: LIVE_WITHIN_MS,
+      });
+      // The host's own prompt for her is gone too.
+      await expect(host.page.getByTestId('join-request')).toHaveCount(0);
       for (const each of all) expect(each.errors).toEqual([]);
     } finally {
       for (const each of all) await each.context.close();
