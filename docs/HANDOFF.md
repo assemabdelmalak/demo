@@ -90,6 +90,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T14 Group ordering E2E suite | ✅ CI green ([CI 466](https://github.com/assemabdelmalak/demo/actions/runs/50470199193), [Docker 413](https://github.com/assemabdelmalak/demo/actions/runs/50470199197)) | Done 2026-12-19, see §12; ADR-068; tests and CI only (new job `e2e-group`), no app change |
 | Security review of Phase 4 | ✅ CI green ([CI 470](https://github.com/assemabdelmalak/demo/actions/runs/50473539079), [Docker 417](https://github.com/assemabdelmalak/demo/actions/runs/50473539069), [Lighthouse 160](https://github.com/assemabdelmalak/demo/actions/runs/50473539056)) | Done 2026-12-19, see §12; report `docs/SECURITY_REVIEW_P4.md`; no High or Medium; L1 fixed; no migration, no dependency |
 | Docs pass, acceptance audit, Phase 4 PR | ✅ CI green ([CI 475](https://github.com/assemabdelmalak/demo/actions/runs/50476839939), [Docker 422](https://github.com/assemabdelmalak/demo/actions/runs/50476839967), [CodeQL 77](https://github.com/assemabdelmalak/demo/actions/runs/50476839910)) | Done 2026-12-19, see §12; audit `docs/ACCEPTANCE_P4.md`; [PR #10](https://github.com/assemabdelmalak/demo/pull/10) waits for the owner |
+| Staff let in a waiting person (the owner, 2026-12-19) | ✅ CI green ([CI 489](https://github.com/assemabdelmalak/demo/actions/runs/50509260080), [Docker 436](https://github.com/assemabdelmalak/demo/actions/runs/50509260088), [CodeQL 82](https://github.com/assemabdelmalak/demo/actions/runs/50509260154)) | Done 2026-12-19, see §12; ADR-059 (staff section); no migration, no dependency; in PR #10 |
 
 ### Phase 3 tasks
 
@@ -171,10 +172,10 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 
 **Last verified numbers (2026-12-19, Phase 4 docs pass):** lint, typecheck, format and build
 pass. Unit tests: 2308 (shared 1206, console 342, diner 321, api 154, ui 89, config 68, worker
-48, db 43, api-client 24, mail 10, storage 3). Integration: api 387, db 99, worker 41, storage 8,
+48, db 43, api-client 24, mail 10, storage 3). Integration: api 388, db 99, worker 41, storage 8,
 config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in
-CI only (no browser in the agent's container); e2e-smoke 219 tests (Phase 4's demo pictures are
-taken inside the group suite's scenario 1) and e2e-group (scenarios 5 and 7, en and ar), and the
+CI only (no browser in the agent's container); e2e-smoke 221 tests (Phase 4's demo pictures are
+taken inside the group suite's scenario 1; 5b, staff let in, added 2) and e2e-group (scenarios 5 and 7, en and ar), and the
 demo screens on pull requests. Lighthouse on `/t/<table 1>` unchanged since the security review
 (Lighthouse 160). No new
 dependency. Migration `0021` (the last).
@@ -188,16 +189,18 @@ are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
 1. **Owner: review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10)** (Phase 4,
    Demo checkpoint P4). No session merges it or starts Phase 5 before the owner says go.
-2. **Optional before or after the merge, only if the owner asks** (from the acceptance audit,
-   `docs/ACCEPTANCE_P4.md`): (a) **staff "Let in"**: a staff route and a **Let {name} in** button
-   for a waiting person in the table's detail, beside **Turn {name} away** (the plan's ADR-059
-   "the host and staff see an approve or deny prompt"; today only the host can let people in);
-   (b) **L3**: the table route shows only the number of people where each phone orders on its own.
-   Each is one short session on `phase/04-table-sessions` (before the merge) or on master.
-3. **After the merge and the owner's go: the Phase 5 plan** (bill and per-person tab), in plan
+2. **Owner: [PR #11](https://github.com/assemabdelmalak/demo/pull/11)** (opened from ChatGPT, base
+   `phase/04-table-sessions`): diner request keys that also work on a phone opening the demo over
+   plain HTTP on the local network. Reviewed 2026-12-19: correct, every diner call site covered,
+   retries keep their key; recommended to merge it into the phase branch **before** #10. Merged only
+   on the owner's word. The console has the same gap (§10).
+3. **Optional, only if the owner asks:** **L3**, the table route shows only the number of people
+   where each phone orders on its own. (The other option, staff **Let in**, is done: the owner said
+   yes on 2026-12-19 and it is on the phase branch, ADR-059 staff section.)
+4. **After the merge and the owner's go: the Phase 5 plan** (bill and per-person tab), in plan
    mode, as a pull request for the owner's approval; no building before it is approved. Read
    "Notes from the Phase 4 docs pass" below first.
-4. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
+5. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
    owner, 2026-12-19: "as for the overhaul we will leave it till the end").
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
@@ -230,8 +233,8 @@ its own plan once the owner describes it.
 **Earlier items and notes:**
 
 0. **Notes from the Phase 4 docs pass (2026-12-19) for the next tasks:**
-   - **Not met in Phase 4** (`docs/ACCEPTANCE_P4.md`): staff cannot let a waiting person in (only
-     turn them away; next up 2a); the offline banner does not say that ordering comes back on
+   - **Not met in Phase 4** (`docs/ACCEPTANCE_P4.md`): ~~staff cannot let a waiting person in~~
+     (added the same day: **Let {name} in** in the table's detail, ADR-059 staff section); the offline banner does not say that ordering comes back on
      reconnecting (UX §6.8): a table page could add "Ordering will be back when you reconnect."
      (en, ar, fr) the next time a diner task touches it, but not on `/r/{slug}`, where nobody
      orders; the `org:{oid}:imports` room comes with Phase 6.
@@ -1069,8 +1072,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 ## 10. Known risks, not yet addressed
 
 - **New in the Phase 4 docs pass:**
-  - Staff cannot let a waiting person in at a locked table (§3, next up 2a). If the host does not
-    answer, the request ends after 120 s and the phone can ask again.
+  - ~~Staff cannot let a waiting person in at a locked table~~: added 2026-12-19 on the owner's
+    word (ADR-059 staff section).
+  - **Plain HTTP on the local network** (found by PR #11, 2026-12-19): `crypto.randomUUID()`
+    exists only on HTTPS and `localhost`. PR #11 gives the diner a fallback
+    (`orderRequestId`, `getRandomValues`); the console still calls `crypto.randomUUID()` for every
+    write's `Idempotency-Key` (`apps/console/src/lib/use-idempotent-mutation.ts`,
+    `components/uploads/use-upload.ts`), so a staff tablet opening the console by the computer's
+    plain-HTTP address cannot save anything. Staging and production are HTTPS, so only local
+    demos are affected; the same small fallback would fix it.
   - The Phase 4 demo pictures could not be copied into `docs/demo/phase-04/` from the container
     (the artifact download host is not reachable, as in Phases 2 and 3); they are in the
     `demo-screens` artifact of PR #10's CI run for 14 days.
@@ -1897,10 +1907,13 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   pull request's `demo-screens` file, then say "merge" or what to change. Phase 5 starts only
   after the merge and your go.
 
-- **Phase 4, two optional choices** (none blocks the merge): (1) a staff **Let in** button for a
-  person waiting at a locked table (the plan had it; today only the host lets people in, staff
-  can turn people away); (2) security review L3: at a table where each phone orders on its own,
-  the table page shows only the number of people instead of their initials. Say which you want.
+- **[PR #11](https://github.com/assemabdelmalak/demo/pull/11)** (ChatGPT's fix for phones on the
+  demo's plain-HTTP local address): reviewed, recommended to merge into the phase branch before
+  #10. Say "merge" when you want it in.
+
+- **Phase 4, optional:** security review L3: at a table where each phone orders on its own, the
+  table page shows only the number of people instead of their initials. (The staff **Let in**
+  button you asked for on 2026-12-19 is done and in PR #10.)
 
 - ~~**Approve the Phase 4 plan**~~: approved 2026-12-18 with all six defaults ([PR #9](https://github.com/assemabdelmalak/demo/pull/9)).
 
@@ -1966,6 +1979,35 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — Staff let in, and a review of PR #11 · branch `claude/p4-docs-pass-pr`
+- **Asked by the owner** after testing Phase 4 ("everything is fine… yes staff should let in
+  people waiting"): review PR #11 before merging, and add staff **Let in**. Nothing merged.
+- **Staff let in** (ADR-059 staff section; `7530fa6`, `bc38c5d`, `c0f459d`, `5007c17`, `44e088b`):
+  `POST /v1/restaurants/{rid}/sessions/{sid}/participants/{pid}/approve` (`session.lock`), the
+  host's approve for staff, plus: a host-less group table is led by the person let in. Console:
+  **Let {name} in** beside **Turn {name} away** in the table's detail; the PIN tablet's relay route
+  `person` takes `remove` or `approve`; `NOT_PENDING` says "They are no longer waiting".
+  **Fixed on the way** (`d47f7c3`): the table detail's columns hid people waiting to be let in
+  (only people at the table or with a line were kept), so P4-T12's **Turn {name} away** could
+  never be reached either; the new browser test 5b found it.
+  API.md, GROUP_ORDERING §3.4, UX_SPEC §7, IMPLEMENTATION_PLAN and the audit updated (the audit's
+  line is now met: 83 met, 15 differently, 3 later). `phase/04-table-sessions` fast-forwarded.
+- **PR #11** (ChatGPT, `fix/p4-diner-lan-ordering` → `phase/04-table-sessions`, one commit
+  `8d46c49`): `orderRequestId()` uses `crypto.randomUUID()` where it exists, else 16 bytes from
+  `getRandomValues` through the existing `uuidFromBytes` (version and variant bits set), on every
+  diner call that sends an `Idempotency-Key` (add, edit, remove, share, send, ready, lock, leave,
+  remove, let in or turn away, rating). Checked: no `randomUUID` left in the diner outside it and
+  the analytics queue (which already had the same fallback); the send's and the add's retry keys
+  are unchanged (`key.current ??=`, `sent.current`); diner 323 tests, typecheck and ESLint pass
+  here. Recommendation: merge it into the phase branch before #10 (no overlap with the let-in
+  files). The console has the same gap (§10).
+- **Tests:** unit 2308 (unchanged in count; the relay test covers both actions, the columns test
+  a waiting person); integration api 388 (+1, `session-lifecycle.int.test.ts`); e2e-smoke 221
+  passed (+2: scenario 5b in en and ar), e2e-group 4 passed, 48 demo pictures.
+- **CI:** [CI 489](https://github.com/assemabdelmalak/demo/actions/runs/50509260080), [Docker 436](https://github.com/assemabdelmalak/demo/actions/runs/50509260088), [CodeQL 82](https://github.com/assemabdelmalak/demo/actions/runs/50509260154) on PR #10's head `d47f7c3`, every job green. PR #11's own run
+  ([CI 480](https://github.com/assemabdelmalak/demo/actions/runs/50504800266)) is green too, and it
+  still merges cleanly onto the phase branch.
 
 ### 2026-12-19 — Phase 4 docs pass, acceptance audit, PR #10 · branch `claude/p4-docs-pass-pr`
 - **Result:** [PR #10](https://github.com/assemabdelmalak/demo/pull/10) from `phase/04-table-sessions` to `master` is open for the owner; not merged.
