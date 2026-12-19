@@ -8,7 +8,16 @@ import {
   pendingLineResultSchema,
   roundParamsSchema,
   sessionItemRemovedResultSchema,
+  staffAddGuestBodySchema,
+  staffAddItemBodySchema,
+  staffAddItemResultSchema,
+  staffMenuSchema,
+  staffSessionParamsSchema,
+  staffTableDetailSchema,
+  transferSessionBodySchema,
+  transferSessionResultSchema,
   updatePendingLineBodySchema,
+  voidItemBodySchema,
 } from '@radd/shared';
 
 export class LiveFloorDto extends createZodDto(liveFloorSchema) {}
@@ -19,3 +28,14 @@ export class DecideRoundResultDto extends createZodDto(decideRoundResultSchema) 
 export class UpdatePendingLineBodyDto extends createZodDto(updatePendingLineBodySchema) {}
 export class PendingLineResultDto extends createZodDto(pendingLineResultSchema) {}
 export class PendingLineRemovedResultDto extends createZodDto(sessionItemRemovedResultSchema) {}
+
+// Table detail (P4-T09.b, ADR-064)
+export class StaffSessionParamsDto extends createZodDto(staffSessionParamsSchema) {}
+export class StaffTableDetailDto extends createZodDto(staffTableDetailSchema) {}
+export class StaffMenuDto extends createZodDto(staffMenuSchema) {}
+export class StaffAddGuestBodyDto extends createZodDto(staffAddGuestBodySchema) {}
+export class StaffAddItemBodyDto extends createZodDto(staffAddItemBodySchema) {}
+export class StaffAddItemResultDto extends createZodDto(staffAddItemResultSchema) {}
+export class VoidItemBodyDto extends createZodDto(voidItemBodySchema) {}
+export class TransferSessionBodyDto extends createZodDto(transferSessionBodySchema) {}
+export class TransferSessionResultDto extends createZodDto(transferSessionResultSchema) {}

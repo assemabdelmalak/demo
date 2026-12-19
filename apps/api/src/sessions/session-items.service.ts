@@ -301,12 +301,13 @@ export class SessionItemsService {
   }
 
   /** Runs the order-line rule against the menu as it is now, or throws its code. */
-  private async check(
+  async check(
     tx: DbTransaction,
     session: SessionRow,
     request: OrderLineRequest,
+    actor: OrderLineContext['actor'] = 'diner',
   ): Promise<PricedOrderLine> {
-    const result = validateOrderLine(await this.lineContext(tx, session), request);
+    const result = validateOrderLine(await this.lineContext(tx, session, actor), request);
     if (!result.ok) {
       throw new DomainError(result.code, {
         extensions:
@@ -323,7 +324,11 @@ export class SessionItemsService {
    * `browse_only` once the restaurant turned ordering off), the current published menu and the
    * live 86 sets. A send checks every line against one context (P4-T08.a).
    */
-  async lineContext(tx: DbTransaction, session: SessionRow): Promise<OrderLineContext> {
+  async lineContext(
+    tx: DbTransaction,
+    session: SessionRow,
+    actor: OrderLineContext['actor'] = 'diner',
+  ): Promise<OrderLineContext> {
     const ordering = await findRestaurantOrdering(tx, session.restaurantId);
     // A mode change applies to new sessions (ADR-065), but a restaurant that turned ordering off
     // takes no more lines from a table that is still open.
@@ -336,7 +341,7 @@ export class SessionItemsService {
     return {
       sessionStatus: session.status,
       orderingMode,
-      actor: 'diner',
+      actor,
       menu,
       unavailableItemIds: new Set(off.itemIds),
       unavailableOptionIds: new Set(off.optionIds),
@@ -345,7 +350,7 @@ export class SessionItemsService {
   }
 
   /** A published version, parsed once per process. */
-  private async menu(tx: DbTransaction, menuVersionId: string): Promise<OrderLineMenu> {
+  async menu(tx: DbTransaction, menuVersionId: string): Promise<OrderLineMenu> {
     const cached = this.menus.get(menuVersionId);
     if (cached) return cached;
     const raw = await findMenuVersionSnapshot(tx, menuVersionId);
@@ -360,7 +365,7 @@ export class SessionItemsService {
   }
 
   /** What the line stores: the priced choices, the names as they are, and the kitchen station. */
-  private async lineValues(tx: DbTransaction, line: PricedOrderLine): Promise<DraftLineValues> {
+  async lineValues(tx: DbTransaction, line: PricedOrderLine): Promise<DraftLineValues> {
     const station = await findDishStation(tx, line.menuItemId);
     return {
       variantId: line.variantId,

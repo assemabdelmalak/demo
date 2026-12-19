@@ -78,6 +78,8 @@ export interface TableSessionSummary {
 export type PendingEvent =
   | { kind: 'opened' }
   | { kind: 'session' }
+  /** Staff moved the party to another table (P4-T09.b, E14): `session.tableId` is the new one. */
+  | { kind: 'transferred'; fromTableId: string; tableLabel: string }
   | { kind: 'participant'; type: 'joined' | 'updated' | 'join_requested'; row: ParticipantRow }
   | { kind: 'left'; row: ParticipantRow; reason: ParticipantExitReason }
   | { kind: 'item'; item: SessionItemView }
@@ -579,6 +581,19 @@ export class SessionsService {
               status: session.status,
               isLocked: session.isLocked,
               hostParticipantId: session.hostParticipantId,
+            },
+          };
+          break;
+        case 'transferred':
+          input = {
+            type: 'session.transferred',
+            aggregate,
+            rooms: [sessionRoom, staffRoom],
+            payload: {
+              ...base,
+              fromTableId: event.fromTableId,
+              tableId: session.tableId,
+              tableLabel: event.tableLabel,
             },
           };
           break;

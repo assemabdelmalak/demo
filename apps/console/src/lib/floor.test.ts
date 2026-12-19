@@ -50,6 +50,7 @@ function line(n: number, changes: Partial<PendingLine> = {}): PendingLine {
     flags: [],
     priceChangedFromMinor: null,
     rejectionReason: null,
+    voidedReason: null,
     ...changes,
   };
 }
