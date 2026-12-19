@@ -1814,8 +1814,8 @@
       "ready": "Ready"
     },
     "action": {
-      "next": "{name}: {status}. Tap to mark it {next}.",
-      "ready": "{name}: ready. Waiting for the floor.",
+      "next": "Tap to mark it {next}.",
+      "ready": "Waiting for the floor.",
       "undo": "Undo {name}"
     },
     "errors": {

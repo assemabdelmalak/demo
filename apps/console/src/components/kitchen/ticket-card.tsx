@@ -122,11 +122,6 @@ export function TicketCard({ ticket, now, busy, onMove, onBump }: TicketCardProp
                 data-status={line.status}
                 aria-disabled={next === null || busy}
                 aria-busy={busy && pressed === line.id}
-                aria-label={
-                  next
-                    ? t('action.next', { name, status, next: t(`status.${next}`) })
-                    : t('action.ready', { name })
-                }
                 onClick={() => {
                   move(line, next);
                 }}
@@ -172,6 +167,10 @@ export function TicketCard({ ticket, now, busy, onMove, onBump }: TicketCardProp
                 ) : null}
                 <span className="text-small text-muted-foreground">
                   <bdi>{t('ticket.forPerson', { name: line.personName })}</bdi>
+                </span>
+                {/* The button's name is what it shows; screen readers also hear what a tap does. */}
+                <span className="sr-only">
+                  {next ? t('action.next', { next: t(`status.${next}`) }) : t('action.ready')}
                 </span>
               </button>
               {back ? (

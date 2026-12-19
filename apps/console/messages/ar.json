@@ -1814,8 +1814,8 @@
       "ready": "جاهز"
     },
     "action": {
-      "next": "{name}: {status}. المس لتجعله {next}.",
-      "ready": "{name}: جاهز. بانتظار الصالة.",
+      "next": "المس لتجعله {next}.",
+      "ready": "بانتظار الصالة.",
       "undo": "تراجع عن {name}"
     },
     "errors": {
