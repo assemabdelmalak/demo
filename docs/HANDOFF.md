@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c and P4-T10 done, next P4-T11** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10 and P4-T11 done, next P4-T12** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -84,6 +84,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T09.b Staff table detail | ✅ CI green ([CI 438](https://github.com/assemabdelmalak/demo/actions/runs/50438511990), [Docker 386](https://github.com/assemabdelmalak/demo/actions/runs/50438511912), [Lighthouse 146](https://github.com/assemabdelmalak/demo/actions/runs/50435492354)) | Done 2026-12-19, see §12; ADR-064 (P4-T09.b section); no migration, no new dependency. Split: the 86 and publish warning is P4-T09.c |
 | P4-T09.c The warning for a required choice that can no longer be met | ✅ CI green ([CI 442](https://github.com/assemabdelmalak/demo/actions/runs/50441691146), [Docker 390](https://github.com/assemabdelmalak/demo/actions/runs/50441691158), [Lighthouse 149](https://github.com/assemabdelmalak/demo/actions/runs/50441691166)) | Done 2026-12-19, see §12; ADR-052 (P4-T09.c section); no migration, no new dependency |
 | P4-T10 Kitchen display | ✅ CI green ([CI 446](https://github.com/assemabdelmalak/demo/actions/runs/50446901799), [Docker 394](https://github.com/assemabdelmalak/demo/actions/runs/50446901804), [Lighthouse 150](https://github.com/assemabdelmalak/demo/actions/runs/50445307596)) | Done 2026-12-19, see §12; ADR-064 (P4-T10 section); no migration, no new dependency |
+| P4-T11 Waiter calls | ✅ CI green ([CI 451](https://github.com/assemabdelmalak/demo/actions/runs/50452324429), [Docker 399](https://github.com/assemabdelmalak/demo/actions/runs/50452324478), [Lighthouse 153](https://github.com/assemabdelmalak/demo/actions/runs/50450733177)) | Done 2026-12-19, see §12; ADR-065 (P4-T11 section); no migration, no new dependency |
 
 ### Phase 3 tasks
 
@@ -180,15 +181,16 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T11 Waiter calls** (plan §P4‑T11, ADR-065): public and session call routes with their
-   limits; the buttons in the menu header and the Table sheet; **Call staff** in the allergen
-   footer; the silent "Guest" join; staff acknowledge and resolve on the floor; "On the way" on
-   the phone; `waiter_call`. Tests: integration (limits, a call without joining, ack and
-   resolve); E2E (a call reaches the floor in under 1 s). Read "Notes from P4-T10" and "Notes
-   from P4-T09.a" below first.
+1. **P4-T12 Session lifecycle and housekeeping** (plan §P4‑T12, ADR-065): `sessions.housekeeping`
+   in the worker (every 5 min: idle 90 minutes with nothing sent → `abandoned`; open over 4 hours
+   → flagged on the floor); leave and remove (GROUP_ORDERING §3.4); host transfer to the
+   earliest-joined active person (E2); staff close a table from its detail (open question 2);
+   `410 SESSION_CLOSED`, the thank-you screen with a 1–5 rating; the floor's "Long-open table"
+   flag. Tests: integration with fake timers (E2, E3, E13, E15; idle 90 minutes; 4 hours flagged).
+   Read "Notes from P4-T11" and "Notes from P4-T10" below first.
 2. Then, one per session, in the plan's order:
-   P4-T12 → P4-T13 → P4-T14 → security review
-   of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
+   P4-T13 → P4-T14 → security review of Phase 4 → docs pass, acceptance audit and Phase 4 PR
+   (Demo checkpoint P4).
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
 explicitly turn it on". ~~P4-T04.b~~ **done** (ADR-066): migration `0017` makes a new restaurant
@@ -218,6 +220,35 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T11 (waiter calls, ADR-065) for the next tasks:**
+   - **Where things are:** rules `packages/shared/src/ordering/calls.ts` (`DINER_CALL_TYPES`,
+     `nextCallStatus`, `guestDisplayName`, the bodies and the floor's call), queries
+     `packages/db/src/waiter-call-queries.ts`; the phone's routes
+     `apps/api/src/sessions/public-waiter-calls.controller.ts` with `waiter-calls.service.ts`
+     (`fromSession`, `fromTable`, the silent "Guest" in `seatSilently`) and `call-limit.ts`;
+     staff's in `apps/api/src/floor/waiter-calls.service.ts` (on `FloorController`). Console:
+     `components/floor/calls-panel.tsx`, `useAnswerCall`, `isNewCall`; relay kind `call`. Diner:
+     `components/call-staff-button.tsx` (header, first JavaScript), `call-staff-sheet.tsx` (loaded
+     on the first tap), `allergy-call-button.tsx`, `lib/call-store.ts`, `lib/call-staff.ts`; the
+     header's `action` slot (`MenuView`'s `call`). Messages under `calls` (diner) and
+     `floor.calls` (console).
+   - **Events:** a call is `{ kind: 'call', call }` in `SessionsService.publish`
+     (`waiter_call.updated` to the caller's table room and staff). Any new change to a call
+     (P4-T12's close) should go through it.
+   - **P4-T12 (lifecycle):** a call can now **open a session in `browse_only`** (the only way one
+     opens there), with a silent "Guest" in it and nothing ever sent: the idle-90-minutes rule
+     must abandon those too. Closing a table should cancel its open calls (`cancelled` exists and
+     is refused by staff's buttons as `CALL_CLOSED`) or resolve them; the floor lists calls of
+     live sessions only, so a closed table's calls leave the floor either way. A silent guest
+     (`isGuestDisplayName`) is never host; host transfer (E2) should skip nobody for that, but
+     may prefer a named person. Leave and remove: a guest who only called has no lines.
+   - **P4-T13 (staff-entry):** calls work in every mode already; nothing to do there.
+   - **P5 (bill):** `request_bill` is only a call today ("the bill only alerts staff", open
+     question 3); P5's `POST …/bill-request` may resolve the table's open bill calls.
+   - **P7 (assistant):** the `other` kind with a note is there for the assistant's StaffHelp.
+   - **Browser test:** the floor's spec has a step where a phone that has not joined calls for
+     water (`e2e/console.floor.spec.ts`), en and ar.
 
 0. **Notes from P4-T10 (the kitchen display, ADR-064) for the next tasks:**
    - **Where things are:** API `apps/api/src/kitchen/` (`kitchen.controller.ts`,
@@ -692,7 +723,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t10-kitchen-screen` by P4-T10. Start the next session from the newer of the two.
+  `claude/p4-t11-waiter-calls` by P4-T11. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -854,7 +885,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-058 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-067 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -893,6 +924,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Live floor and staff decisions (ADR-064, P4-T09.a) | API `apps/api/src/floor/*`, queries `packages/db/src/floor-queries.ts`, rules `packages/shared/src/ordering/floor.ts`; console page `apps/console/src/app/(staff)/floor/page.tsx`, `components/floor/*`, `lib/floor.ts`, `lib/floor.server.ts`, `lib/chime.ts`, the tablet relay routes `app/v1/restaurants/[rid]/{live,rounds,session-items}`; tests `apps/api/test/floor.int.test.ts`, `packages/shared/src/ordering/floor.test.ts`, `apps/console/src/lib/floor.test.ts`, `e2e/console.floor.spec.ts` |
 | A table's detail for staff (ADR-064, P4-T09.b) | API `apps/api/src/floor/table-detail.*`, queries `packages/db/src/table-detail-queries.ts`, rules `packages/shared/src/ordering/table-detail.ts`; console page `apps/console/src/app/(staff)/floor/sessions/[sid]/page.tsx`, `components/table-detail/*`, `lib/table-detail.ts`, the tablet relay routes `app/v1/restaurants/[rid]/{live/menu,sessions,session-items/[id]/{move,shares,void}}`; tests `apps/api/test/table-detail.int.test.ts`, `packages/shared/src/ordering/table-detail.test.ts`, `apps/console/src/lib/table-detail.test.ts`, `e2e/console.floor-table.spec.ts` |
 | Kitchen display (ADR-064, P4-T10) | API `apps/api/src/kitchen/*`, queries `packages/db/src/kitchen-queries.ts`, rules `packages/shared/src/ordering/kitchen.ts`; console page `apps/console/src/app/(kitchen)/kitchen/page.tsx`, `components/kitchen/*`, rules `lib/kitchen.ts`; the floor's `components/floor/ready-panel.tsx`; tests `apps/api/test/kitchen.int.test.ts`, `e2e/console.kitchen.spec.ts` |
+| Waiter calls (ADR-065, P4-T11) | rules `packages/shared/src/ordering/calls.ts`, queries `packages/db/src/waiter-call-queries.ts`; API `apps/api/src/sessions/public-waiter-calls.controller.ts`, `waiter-calls.service.ts`, `call-limit.ts`, staff's `apps/api/src/floor/waiter-calls.service.ts`; console `components/floor/calls-panel.tsx`, relay `app/v1/restaurants/[rid]/waiter-calls/[id]/{ack,resolve}`; diner `components/call-staff-{button,sheet}.tsx`, `allergy-call-button.tsx`, `lib/call-{store,staff}.ts`; tests `apps/api/test/waiter-calls.int.test.ts`, `packages/shared/src/ordering/calls.test.ts`, `apps/diner/src/lib/call-staff.test.ts`, `e2e/console.floor.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -916,6 +948,20 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T11:**
+  - The call's browser test ran only in CI (no Playwright browser in the container).
+  - Seen once in CI 451: `diner.layout.spec.ts` (Arabic) ran axe while a `/r/` page was still
+    loading and found no `<title>`; it passed on its retry. Not this task's page, but if it comes
+    back, wait for the title before `expectAccessible()` there.
+  - A phone that called as "Guest" keeps that name until it joins through the join sheet; there
+    is no rename on its own yet. The join recognises the placeholder by its exact words ("Guest",
+    "ضيف"), so a person who typed "Guest" as their name is renamed by their next join.
+  - A call made for a locked table without a person shows "Sent" on that phone until the page
+    reloads: the phone has no token to read how it stands.
+  - In `browse_only`, a guest's phone reads the table's state every 5 s while one of its calls
+    waits; sessions opened by calls stay open until P4-T12's housekeeping abandons them.
+  - Nobody can cancel a call yet (the status exists); staff mark it done.
 
 - **New in P4-T10:**
   - The kitchen's browser test ran only in CI (no Playwright browser in the container). Its
@@ -1733,6 +1779,32 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — P4-T11 waiter calls · branch `claude/p4-t11-waiter-calls`
+- **Result:** ADR-065 (P4-T11 section). Diners can call staff from a table's menu without
+  joining: **Call staff** in the menu header opens **Call waiter**, **Water, please**,
+  **Request the bill** and **Help with an allergy**; the button then reads "Staff called" and
+  "On the way" once staff answer. The Table sheet has **Call staff** too, and the dish sheet's
+  allergen footer has **Call staff** at a table, which asks for allergy help at once. A phone
+  that has not joined joins silently as "Guest" ("ضيف") where joining would let it straight in
+  (it keeps that person and can join with its own name later); at a locked table it calls for
+  the table without a person; in a menu-only restaurant a call opens the table's session so staff
+  see it. One call of each kind a minute; a second tap while one waits changes nothing. The live
+  floor gains a **Calls** list (table, what, who, how long, the note) with **On my way** and
+  **Done**, and rings for a new call. API: `POST /v1/public/sessions/{sid}/waiter-calls`,
+  `POST /v1/public/tables/{qrToken}/waiter-calls`, `POST …/waiter-calls/{id}/ack` and
+  `…/resolve`; each locks the session, one version bump, `waiter_call.updated` (now registered)
+  to the caller's table and staff (only the caller at a table of phones on their own), audited;
+  the floor's read gains `calls`; new code `CALL_CLOSED`. No migration, no new dependency.
+- **Tests:** unit 2293 (+17: shared 7, console 2, diner 8); integration, local: api 379 (+7 in
+  `waiter-calls.int.test.ts`; `authz.int.test.ts` +4 rows), db 98, worker 37, storage 8, config 2
+  of 4 (the 2 known PostgreSQL-17 checks). E2E in CI: 208 passed, 1 flaky (`diner.layout.spec.ts` in Arabic: axe ran while a `/r/` page was still loading and found no title; passed on its retry; that page has no call button), with the four Table sheet reference pictures made again (they now show Call staff; the first run's 2 failures were those pictures) (`console.floor.spec.ts`, en
+  and ar: a phone that has not joined calls for water; on the floor within the budget, the floor
+  rings and the tile says "call"; On my way shows "On the way" on the phone; Done clears both).
+  [CI 451](https://github.com/assemabdelmalak/demo/actions/runs/50452324429), [Docker 399](https://github.com/assemabdelmalak/demo/actions/runs/50452324478), [Lighthouse 153](https://github.com/assemabdelmalak/demo/actions/runs/50450733177).
+- **Deviations:** no call is ever cancelled yet; the browser test's budget is 2 s like the
+  floor's own (the plan says 1 s) and records the time measured. All in ADR-065.
+- **Owner:** nothing new to decide.
 
 ### 2026-12-19 — P4-T10 the kitchen display · branch `claude/p4-t10-kitchen-screen`
 - **Result:** ADR-064 (P4-T10 section). Kitchen members now have a live, dark kitchen display at
