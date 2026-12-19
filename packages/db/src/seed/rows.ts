@@ -442,6 +442,7 @@ function sessionRows(session: SeedSession, rows: SessionRows): void {
     version: 1 + session.participants.length + session.items.length + (accepted ? 2 : 1),
     isLocked: false,
     orderingModeSnapshot: SEED_RESTAURANT.orderingMode,
+    groupOrderingSnapshot: SEED_RESTAURANT.groupOrderingEnabled,
     lbpRateSnapshot: null,
     splitMode: 'by_person',
     billRequestedAt: null,

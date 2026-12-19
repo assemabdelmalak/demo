@@ -73,6 +73,7 @@ function table() {
       isLocked: false,
       hostParticipantId: host.id,
       orderingMode: 'diner_with_approval',
+      groupOrdering: true,
       openedAt: '2026-12-18T17:00:00.000Z',
       splitMode: 'by_person',
       lbpRateSnapshot: null,
@@ -316,6 +317,7 @@ describe('applySessionEvent: each event', () => {
       number: 1,
       status: 'pending_approval',
       submittedAt: AT,
+      submittedByParticipantId: null,
       decidedAt: null,
       rejectionReason: null,
     };

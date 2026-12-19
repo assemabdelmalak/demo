@@ -51,6 +51,7 @@ export function toRoundView(row: RoundRow): SessionRoundView {
     number: row.number,
     status: row.status,
     submittedAt: row.submittedAt.toISOString(),
+    submittedByParticipantId: row.submittedByParticipantId,
     decidedAt: row.decidedAt?.toISOString() ?? null,
     rejectionReason: row.rejectionReason,
   };

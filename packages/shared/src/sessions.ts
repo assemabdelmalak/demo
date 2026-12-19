@@ -162,6 +162,11 @@ export const sessionViewSchema = z.object({
   isLocked: z.boolean(),
   hostParticipantId: z.uuid().nullable(),
   orderingMode: z.enum(ORDERING_MODES),
+  /**
+   * The restaurant's group ordering when the session opened (P4-T08.c, ADR-067). Off: each phone
+   * orders on its own: no host, lock, ready or sharing, and a phone sees only its own lines.
+   */
+  groupOrdering: z.boolean(),
   openedAt: z.iso.datetime(),
 });
 export type SessionView = z.infer<typeof sessionViewSchema>;
@@ -283,6 +288,8 @@ export const sessionRoundViewSchema = z.object({
   number: z.int().min(1),
   status: z.enum(ROUND_STATUSES),
   submittedAt: z.iso.datetime(),
+  /** Who sent it (P4-T08.c); null when staff sent it for the table. */
+  submittedByParticipantId: z.uuid().nullable(),
   decidedAt: z.iso.datetime().nullable(),
   rejectionReason: z.string().nullable(),
 });

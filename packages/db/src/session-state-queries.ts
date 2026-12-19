@@ -36,6 +36,15 @@ export interface SessionStateRest {
 export async function readSessionStateRest(
   tx: DbExecutor,
   sessionId: string,
+  {
+    onlyParticipantId,
+  }: {
+    /**
+     * Only this person's lines and rounds: a table where each phone orders on its own (P4-T08.c,
+     * ADR-067). Nobody else's line is read, so none can leak into the answer.
+     */
+    onlyParticipantId?: string;
+  } = {},
 ): Promise<SessionStateRest> {
   const [session] = await tx
     .select({
@@ -51,7 +60,15 @@ export async function readSessionStateRest(
   const items = await tx
     .select(sessionItemColumns)
     .from(sessionItems)
-    .where(and(eq(sessionItems.sessionId, sessionId), ne(sessionItems.status, 'removed')))
+    .where(
+      and(
+        eq(sessionItems.sessionId, sessionId),
+        ne(sessionItems.status, 'removed'),
+        onlyParticipantId === undefined
+          ? undefined
+          : eq(sessionItems.participantId, onlyParticipantId),
+      ),
+    )
     .orderBy(asc(sessionItems.id));
 
   const shares =
@@ -84,11 +101,19 @@ export async function readSessionStateRest(
       number: orderRounds.number,
       status: orderRounds.status,
       submittedAt: orderRounds.submittedAt,
+      submittedByParticipantId: orderRounds.submittedByParticipantId,
       decidedAt: orderRounds.decidedAt,
       rejectionReason: orderRounds.rejectionReason,
     })
     .from(orderRounds)
-    .where(eq(orderRounds.sessionId, sessionId))
+    .where(
+      onlyParticipantId === undefined
+        ? eq(orderRounds.sessionId, sessionId)
+        : and(
+            eq(orderRounds.sessionId, sessionId),
+            eq(orderRounds.submittedByParticipantId, onlyParticipantId),
+          ),
+    )
     .orderBy(asc(orderRounds.number));
 
   const calls = await tx

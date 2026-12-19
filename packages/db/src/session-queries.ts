@@ -32,6 +32,8 @@ export interface SessionRow {
   hostParticipantId: string | null;
   isLocked: boolean;
   orderingMode: OrderingMode;
+  /** Off: each phone at the table orders on its own (P4-T08.c, ADR-067). */
+  groupOrdering: boolean;
   openedAt: Date;
 }
 
@@ -61,6 +63,7 @@ const sessionColumns = {
   hostParticipantId: tableSessions.hostParticipantId,
   isLocked: tableSessions.isLocked,
   orderingMode: tableSessions.orderingModeSnapshot,
+  groupOrdering: tableSessions.groupOrderingSnapshot,
   openedAt: tableSessions.openedAt,
 };
 
@@ -96,6 +99,7 @@ export function toSessionView(row: SessionRow): SessionView {
     isLocked: row.isLocked,
     hostParticipantId: row.hostParticipantId,
     orderingMode: row.orderingMode,
+    groupOrdering: row.groupOrdering,
     openedAt: row.openedAt.toISOString(),
   };
 }
@@ -147,6 +151,7 @@ export async function lockDiningTable(
 export interface RestaurantJoinSettings {
   orderingMode: OrderingMode;
   lockNewJoinersDefault: boolean;
+  groupOrderingEnabled: boolean;
 }
 
 /** The restaurant settings a new session starts from. */
@@ -158,6 +163,7 @@ export async function findRestaurantJoinSettings(
     .select({
       orderingMode: restaurants.orderingMode,
       lockNewJoinersDefault: restaurants.lockNewJoinersDefault,
+      groupOrderingEnabled: restaurants.groupOrderingEnabled,
     })
     .from(restaurants)
     .where(and(eq(restaurants.id, restaurantId), isNull(restaurants.deletedAt)));
@@ -186,6 +192,8 @@ export interface NewSession {
   restaurantId: string;
   tableId: string;
   orderingMode: OrderingMode;
+  /** The restaurant's group ordering now; off means each phone on its own (ADR-067). */
+  groupOrdering: boolean;
   isLocked: boolean;
 }
 
@@ -205,7 +213,9 @@ export async function openTableSession(
       restaurantId: session.restaurantId,
       tableId: session.tableId,
       orderingModeSnapshot: session.orderingMode,
-      isLocked: session.isLocked,
+      groupOrderingSnapshot: session.groupOrdering,
+      // Nobody waits for a yes at a table where each phone orders on its own.
+      isLocked: session.groupOrdering && session.isLocked,
     })
     .onConflictDoNothing({
       target: tableSessions.tableId,

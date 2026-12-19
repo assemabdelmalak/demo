@@ -71,6 +71,12 @@ export const tableSessions = pgTable(
     /** New joiners need host or staff approval. */
     isLocked: boolean('is_locked').notNull().default(false),
     orderingModeSnapshot: orderingModeEnum('ordering_mode_snapshot').notNull(),
+    /**
+     * The restaurant's group ordering when the session opened (P4-T08.c, ADR-067). Off: each
+     * phone orders on its own (no host, lock, ready or sharing; a phone sees only its own lines).
+     * Sessions from before `0020` were groups, hence the default.
+     */
+    groupOrderingSnapshot: boolean('group_ordering_snapshot').notNull().default(true),
     /** Locked when the bill is requested. */
     lbpRateSnapshot: integer('lbp_rate_snapshot'),
     splitMode: splitModeEnum('split_mode').notNull().default('by_person'),

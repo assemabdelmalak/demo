@@ -141,6 +141,13 @@
       "when": 1797636121209,
       "tag": "0019_rounds_send",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797642605733,
+      "tag": "0020_session_group_ordering",
+      "breakpoints": true
     }
   ]
 }
