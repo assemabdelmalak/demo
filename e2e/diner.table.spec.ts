@@ -75,11 +75,16 @@ async function write<T>(method: 'post' | 'patch', path: string, data?: unknown):
   return (await response.json()) as T;
 }
 
-/** Another phone: its own browser context with the test's size and language. */
+/**
+ * Another phone: its own browser context with the test's size and language. Chromium logs every
+ * 4xx answer as a console error; a test that provokes one on purpose (a price change turning a
+ * send back) names its status in `allowed`, and every other console error still fails it.
+ */
 async function phone(
   browser: Browser,
   baseURL: string,
   locale: string,
+  allowed: readonly number[] = [],
 ): Promise<{ page: Page; context: BrowserContext; errors: string[] }> {
   const context = await browser.newContext({
     baseURL,
@@ -107,7 +112,10 @@ async function phone(
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (message.type() !== 'error') return;
+    const status = /Failed to load resource: .*status of (\d{3})/.exec(message.text())?.[1];
+    if (status && allowed.includes(Number(status))) return;
+    errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
   return { page, context, errors };
@@ -456,7 +464,8 @@ test.describe.serial('the table bar and the Table sheet @smoke', () => {
     const nour = pick(PEOPLE.nour);
     const table = world.tables.send;
     await joinTable(page, table, rami);
-    const second = await phone(browser, baseURL ?? '', locale ?? 'en-US');
+    // Nour's first send is turned back on purpose: `409 PRICE_CHANGED`.
+    const second = await phone(browser, baseURL ?? '', locale ?? 'en-US', [409]);
     try {
       await joinTable(second.page, table, nour);
 
