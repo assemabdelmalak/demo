@@ -514,7 +514,7 @@ export class TableDetailService {
   }
 
   /**
-   * `POST …/sessions/{sid}/participants/{pid}/approve` (GROUP_ORDERING §3.1 "the host and staff get
+   * `POST …/sessions/{sid}/participants/{pid}/approve` (GROUP_ORDERING §3.4 "the host and staff get
    * an approve/deny prompt", ADR-059): staff let in someone waiting at a locked table, as the host
    * can. Someone no longer waiting is `409 NOT_PENDING` (the host, the worker's 120 s or another
    * tablet answered first). At a group table with no host there now, the person let in becomes

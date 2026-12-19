@@ -127,7 +127,7 @@ export function useRemovePerson(rid: string, sid: string, pinSession: boolean) {
   );
 }
 
-/** Staff let in someone waiting at a locked table (GO §3.1, ADR-059), as the host can. */
+/** Staff let in someone waiting at a locked table (GO §3.4, ADR-059), as the host can. */
 export function useLetIn(rid: string, sid: string, pinSession: boolean) {
   const client = useFloorClient(pinSession);
   return useIdempotentMutation((pid: string, key): Promise<Result<GuestResult>> =>

@@ -153,7 +153,7 @@ export class TableDetailController {
   }
 
   /**
-   * Lets in someone waiting at a locked table (GROUP_ORDERING §3.1, ADR-059), as the host can.
+   * Lets in someone waiting at a locked table (GROUP_ORDERING §3.4, ADR-059), as the host can.
    * `409 NOT_PENDING` when they are no longer waiting.
    */
   @Post('sessions/:sid/participants/:pid/approve')
