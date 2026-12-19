@@ -674,7 +674,7 @@ Spec: GO (entire file).
 
 **Test:** integration (E1, E2, locked flow). E2E (join from 2 contexts).
 
-*As built (ADR-059):* split into P4-T02.a (the API, migration `0016`) and P4-T02.b (the phone's screens). The token is our own HMAC-signed format (`v1.<claims>.<mac>`, 12 hours), not a JWT, and counts only with the same phone's `rm_dev` cookie. The table route is `no-store` as a whole and shows colours and initials, never names. The 120 s answer is a delayed `sessions.join_timeout` job the worker checks. The rate is not snapshotted at join (the bill locks it, E19). The 20-person cap counts people waiting too. Staff approve and deny from the console's table detail (P4-T09.b) rather than a prompt.
+*As built (ADR-059):* split into P4-T02.a (the API, migration `0016`) and P4-T02.b (the phone's screens). The token is our own HMAC-signed format (`v1.<claims>.<mac>`, 12 hours), not a JWT, and counts only with the same phone's `rm_dev` cookie. The table route is `no-store` as a whole and shows colours and initials, never names. The 120 s answer is a delayed `sessions.join_timeout` job the worker checks. The rate is not snapshotted at join (the bill locks it, E19). The 20-person cap counts people waiting too. Staff answer a waiting person from the console's table detail rather than a prompt: **Turn {name} away** (P4-T12) and **Let {name} in** (added after the docs pass at the owner's request, 2026-12-19).
 
 ### P4-T03 Realtime gateway
 

@@ -7,14 +7,15 @@ demo checkpoint, checked on 2026-12-19 against the code on `phase/04-table-sessi
 security review, `621f97f`). The detailed design is in `docs/plans/phase-04-plan.md` and ADR-059 to
 ADR-068; each task's session log is in HANDOFF §12.
 
-**Result:** 101 lines. 82 met; 15 met differently, each with a recorded decision (most from the
+**Result:** 101 lines. 83 met; 15 met differently, each with a recorded decision (most from the
 plan's own defaults: our own token instead of a JWT, our own small store instead of Zustand, a
-re-read on every reconnect instead of connection-state recovery, the floor at `/floor`); 4 not
-met or left for later with a reason. Of those, one is a gap in Phase 4 itself: **staff cannot let
-a waiting person in** at a locked table (they can turn them away; the host lets people in). It
-is listed for the owner (HANDOFF §11) rather than built in this docs pass. The others: the offline
-banner does not yet say that ordering comes back on reconnecting, the imports room waits for
-Phase 6, and the run with real phones is the owner's by hand. Nothing else needed fixing.
+re-read on every reconnect instead of connection-state recovery, the floor at `/floor`); 3 not
+met or later with a reason. The audit first found one gap in Phase 4 itself: **staff could not
+let a waiting person in** at a locked table (only turn them away). The owner asked for it the
+same day and it was added to the Phase 4 branch (ADR-059, staff section), so that line is now
+met. The other three: the offline banner does not yet say that ordering comes back on
+reconnecting, the imports room waits for Phase 6, and the run with real phones is the owner's by
+hand. Nothing else needed fixing.
 
 States: ✅ met · ↔ met differently (decision recorded) · ⏭ not met or later (reason given).
 
@@ -39,7 +40,7 @@ States: ✅ met · ↔ met differently (decision recorded) · ⏭ not met or lat
 | JWT issue (`rm_pt` cookie and body) | ↔ | Our own HMAC token (`v1.<claims>.<mac>`, 12 h) in the `rm_pt` cookie and the body, valid only with the same phone's `rm_dev` (ADR-059; the plan's default, no new library) |
 | Diner: join sheet (UX §6.4); the name kept in localStorage | ✅ | `table-join.tsx`, `table-ordering.tsx` (`radd.diner.name`), P4-T02.b |
 | Host approval: a live prompt on the host's phone, 120 s auto-deny | ✅ | **Let in** / **Not now** under the host's pill; the worker turns the person away after 120 s |
-| Staff can also approve | ⏭ | **Not built.** Staff see "asking to join" on the tile and can **Turn {name} away** from the table's detail (P4-T12), but have no **Let {name} in**; the host's route is host-only. Low impact (the host answers; an unanswered request ends after 120 s), but it is in the approved plan (ADR-059). Listed for the owner (HANDOFF §3, §11) |
+| Staff can also approve | ✅ | **Added after this audit** (the owner, 2026-12-19): **Let {name} in** beside **Turn {name} away** in the table's detail, `POST …/sessions/{sid}/participants/{pid}/approve` (`session.lock`), ADR-059 staff section; `session-lifecycle.int.test.ts`, `console.group.spec.ts` scenario 5b. The audit had found it missing |
 | Accept: E1 (concurrent join) | ✅ | `sessions-join.int.test.ts` "puts two phones scanning at once in one session"; browser: `console.group.spec.ts` scenario 2 |
 | Accept: the same device rejoins as the same participant | ✅ | `sessions-join.int.test.ts` (E13) |
 | Accept: locked tables require approval | ✅ | `sessions-join.int.test.ts`; `diner.join.spec.ts`; `console.group.spec.ts` scenario 5 |

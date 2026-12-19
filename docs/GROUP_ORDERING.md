@@ -111,6 +111,7 @@ pending_approval ──accept all──► accepted
   - Staff can always remove. Their items must first be moved to someone else.
 - **As built** (P4-T12, ADR-065): leaving or being removed takes the person's drafts off and takes them out of the splits of others' drafts; their sent lines stay theirs. Neither the host nor staff can remove someone who owns **or shares** a sent line (`409 PARTICIPANT_HAS_ITEMS`); staff move it first. The host answers a waiting person with "Not now", not remove. The new host (E2) is the earliest-joined active person with a phone, never a guest staff added nor a phone that only called staff ("Guest"); with nobody, the next person to join becomes host.
 - **Locked table:** a new joiner is created as `pending_approval`. The host and staff get an approve/deny prompt. Unanswered prompts auto-deny after 120 s, and the diner sees "Ask your table to let you in".
+  - As built: the host answers under the table's pill (**Let in** / **Not now**, P4-T02.b); staff answer in the table's detail (**Let {name} in** / **Turn {name} away**, ADR-059 staff section and P4-T12). Whoever answers first wins; the others are told the person is no longer waiting.
 
 ---
 
