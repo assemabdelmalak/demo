@@ -712,4 +712,44 @@ describe.skipIf(!runtime.ready)('draft items at a table (P4-T05.a, ADR-062)', ()
     );
     expect(now?.station).toBeNull();
   });
+
+  it('refuses the null character in a note, a call or a menu name with 400, not 500 (security review of Phase 4, L1)', async () => {
+    const t = await table('nul');
+    const before = await version(t.sessionId);
+    const refused = (res: Awaited<ReturnType<typeof call>>) => {
+      expect(res.statusCode, res.body).toBe(400);
+      expect(res.json()).toMatchObject({ code: 'VALIDATION_FAILED' });
+    };
+    // Before the fix each of these reached PostgreSQL, which cannot store U+0000: 500 INTERNAL.
+    refused(
+      await call(t.rami, 'POST', items(t.sessionId), {
+        menuItemId: t.fattoush.id,
+        optionIds: [t.lemon],
+        quantity: 1,
+        note: 'no\u0000ice',
+      }),
+    );
+    refused(
+      await call(t.lina, 'POST', `/v1/public/sessions/${t.sessionId}/waiter-calls`, {
+        type: 'other',
+        note: 'a\u0000b',
+      }),
+    );
+    refused(await t.client.post(`${base(t.rid)}/categories`, { name: { en: 'a\u0000b' } }, key()));
+    expect(await version(t.sessionId)).toBe(before);
+    const kept = await query<{ n: string }>(
+      'select count(*) as n from waiter_calls where session_id = $1',
+      [t.sessionId],
+    );
+    expect(kept[0]?.n).toBe('0');
+
+    // Other control characters are still the diner's own words, kept as typed.
+    const fine = await call(t.rami, 'POST', items(t.sessionId), {
+      menuItemId: t.fattoush.id,
+      optionIds: [t.lemon],
+      quantity: 1,
+      note: 'no ice\nthanks',
+    });
+    expect(fine.statusCode, fine.body).toBe(201);
+  });
 });

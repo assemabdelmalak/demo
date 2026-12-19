@@ -20,6 +20,7 @@ import { AUTH, AUTH_OPTIONS, AUTH_RATE_LIMITER, type AuthModuleOptions } from '.
 import { authUrlParts, LOCALE_HEADER } from './auth/auth.utils';
 import { PinSessionGate } from './auth/pin-session';
 import { resolveClientIp } from './common/actor';
+import { registerNullCharacterRefusal } from './common/null-characters';
 import {
   allowedOriginsFor,
   originPolicyFrom,
@@ -122,6 +123,10 @@ export async function createApp(
 
   // The analytics beacon may send its JSON as `text/plain` (ADR-056).
   registerBeaconBodies(fastify);
+
+  // After the beacon's body is parsed: PostgreSQL cannot store U+0000, so a string holding it
+  // is refused here rather than failing at the database (security review of Phase 4, L1).
+  registerNullCharacterRefusal(fastify, typeBase);
 
   // After the auth bridge: its root hook resolves the session this plugin's guard reads (ADR-027).
   const queues = app.get(QueueProducer);

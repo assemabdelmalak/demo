@@ -53,6 +53,7 @@ Baseline is OWASP ASVS L1 for the whole system, with L2 for authentication, sess
 
 **Input / output**
 - zod validation on every endpoint, including socket handshake payloads and webhook bodies.
+- A request whose body or query holds the null character (U+0000), which PostgreSQL cannot store, is refused with `400 VALIDATION_FAILED` before any route runs (`apps/api/src/common/null-characters.ts`, security review of Phase 4, L1).
 - Output encoding by React. Chat markdown subset: bold, italics, line breaks only.
 - SQL only via Drizzle or parameterised SQL.
 
