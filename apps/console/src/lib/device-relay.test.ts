@@ -94,6 +94,23 @@ describe('deviceRoutePath', () => {
     }
   });
 
+  it('builds the floor’s waiter call paths (P4-T11)', () => {
+    const base = `/v1/restaurants/${RESTAURANT}`;
+    for (const action of ['ack', 'resolve'] as const) {
+      expect(
+        deviceRoutePath({ kind: 'call', restaurantId: RESTAURANT, callId: DEVICE, action }),
+      ).toBe(`${base}/waiter-calls/${DEVICE}/${action}`);
+    }
+    for (const id of ['..', `${DEVICE}/..`, '%2e%2e', '']) {
+      expect(
+        deviceRoutePath({ kind: 'call', restaurantId: RESTAURANT, callId: id, action: 'ack' }),
+      ).toBeNull();
+      expect(
+        deviceRoutePath({ kind: 'call', restaurantId: id, callId: DEVICE, action: 'resolve' }),
+      ).toBeNull();
+    }
+  });
+
   it('refuses anything that is not a UUID, so no other API path can be reached', () => {
     for (const id of ['..', '../members', `${DEVICE}/..`, '%2e%2e', '', 'abc']) {
       expect(deviceRoutePath({ kind: 'switch', deviceId: id })).toBeNull();

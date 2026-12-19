@@ -14,6 +14,7 @@ import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
 type DecideResult = components['schemas']['DecideRoundResultDto'];
 type LineResult = components['schemas']['PendingLineResultDto'];
 type RemovedResult = components['schemas']['PendingLineRemovedResultDto'];
+type CallResult = components['schemas']['StaffWaiterCallResultDto'];
 
 /**
  * Where the floor's calls go (P4-T09.a, ADR-026): a signed-in browser calls the API; a shared
@@ -96,5 +97,25 @@ export function useRemoveLine(rid: string, pinSession: boolean) {
         params: { path: { rid, id: itemId }, header: { 'idempotency-key': key } },
       }),
     ),
+  );
+}
+
+/** "On my way" (`ack`) or "Done" (`resolve`) for a waiter call (P4-T11, ADR-065). */
+export function useAnswerCall(rid: string, pinSession: boolean) {
+  const client = useFloorClient(pinSession);
+  return useIdempotentMutation(
+    (
+      { callId, action }: { callId: string; action: 'ack' | 'resolve' },
+      key,
+    ): Promise<Result<CallResult>> =>
+      runApi(() =>
+        action === 'ack'
+          ? client().POST('/v1/restaurants/{rid}/waiter-calls/{id}/ack', {
+              params: { path: { rid, id: callId }, header: { 'idempotency-key': key } },
+            })
+          : client().POST('/v1/restaurants/{rid}/waiter-calls/{id}/resolve', {
+              params: { path: { rid, id: callId }, header: { 'idempotency-key': key } },
+            }),
+      ),
   );
 }

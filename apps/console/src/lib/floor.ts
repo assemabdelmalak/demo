@@ -15,6 +15,7 @@ export type PendingLine = PendingRound['items'][number];
 export type FloorPerson = PendingRound['people'][number];
 /** A dish the kitchen marked ready, waiting to be taken to its table (P4-T10). */
 export type ReadyLine = LiveFloor['readyLines'][number];
+export type FloorCall = LiveFloor['calls'][number];
 
 /** A table open this long gets the "Long-open table" badge (GROUP_ORDERING §3.1). */
 export const LONG_OPEN_HOURS = 4;
@@ -202,6 +203,17 @@ export function isReadyAlert(type: string, payload: unknown): boolean {
   return (payload as { item?: { status?: unknown } }).item?.status === 'ready';
 }
 
+/**
+ * Whether an event means a table just called staff (P4-T11, ADR-065): a `waiter_call.updated`
+ * for a call still `open`. "On my way" and "Done" change a call too, but ring nothing.
+ */
+export function isNewCall(type: string, payload: unknown): boolean {
+  if (type !== 'waiter_call.updated' || typeof payload !== 'object' || payload === null) {
+    return false;
+  }
+  return (payload as { call?: { status?: unknown } }).call?.status === 'open';
+}
+
 /** The tables with dishes ready to take to them, and how many each. */
 export function readyCountBySession(lines: readonly ReadyLine[]): Map<string, number> {
   const counts = new Map<string, number>();
@@ -222,6 +234,7 @@ export const FLOOR_EVENTS: ReadonlySet<string> = new Set([
   'round.submitted',
   'round.decided',
   'menu.availability_changed',
+  'waiter_call.updated',
 ]);
 
 /** The restaurant the floor shows: the one asked for, else the one used last, else the first. */

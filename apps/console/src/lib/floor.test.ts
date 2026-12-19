@@ -8,6 +8,7 @@ import {
   FLOOR_SOUND_KEY,
   floorSections,
   isLongOpen,
+  isNewCall,
   isNewPendingRound,
   lineDetails,
   localized,
@@ -210,6 +211,14 @@ describe('the live floor (P4-T09.a, ADR-064)', () => {
       false,
     );
     expect(isNewPendingRound('round.submitted', null)).toBe(false);
+  });
+
+  it('rings for a new waiter call, not for "On my way" or "Done" (P4-T11)', () => {
+    expect(isNewCall('waiter_call.updated', { call: { status: 'open' } })).toBe(true);
+    expect(isNewCall('waiter_call.updated', { call: { status: 'acknowledged' } })).toBe(false);
+    expect(isNewCall('waiter_call.updated', { call: { status: 'resolved' } })).toBe(false);
+    expect(isNewCall('round.submitted', { call: { status: 'open' } })).toBe(false);
+    expect(isNewCall('waiter_call.updated', null)).toBe(false);
   });
 
   it('keeps the sound switch per tablet, on by default, and survives a storage that refuses', () => {

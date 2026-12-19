@@ -64,7 +64,9 @@ export type DeviceRoute =
     }
   // The kitchen display (P4-T10, ADR-064): its read and "Bump order".
   | { kind: 'kitchen'; restaurantId: string }
-  | { kind: 'bump'; restaurantId: string; roundId: string };
+  | { kind: 'bump'; restaurantId: string; roundId: string }
+  // Waiter calls on the floor (P4-T11, ADR-065): "On my way" and "Done".
+  | { kind: 'call'; restaurantId: string; callId: string; action: 'ack' | 'resolve' };
 
 const restaurantPath = (restaurantId: string) => `/v1/restaurants/${restaurantId.toLowerCase()}`;
 
@@ -104,6 +106,10 @@ export function deviceRoutePath(route: DeviceRoute): string | null {
     case 'bump':
       return ID.test(route.restaurantId) && ID.test(route.roundId)
         ? `${restaurantPath(route.restaurantId)}/rounds/${route.roundId.toLowerCase()}/bump`
+        : null;
+    case 'call':
+      return ID.test(route.restaurantId) && ID.test(route.callId)
+        ? `${restaurantPath(route.restaurantId)}/waiter-calls/${route.callId.toLowerCase()}/${route.action}`
         : null;
     case 'line-action':
       return ID.test(route.restaurantId) && ID.test(route.itemId)

@@ -1531,8 +1531,25 @@
       "none": "No orders are waiting. New ones appear here."
     },
     "calls": {
-      "title": "Calls",
-      "none": "Calls from tables appear here once diners can call staff."
+      "title": "{count, plural, =0 {Calls} other {Calls (#)}}",
+      "none": "Calls from tables appear here: the waiter, water, the bill or help with an allergy.",
+      "table": "Table {label}",
+      "type": {
+        "call_waiter": "Waiter",
+        "water": "Water",
+        "request_bill": "The bill",
+        "allergy_help": "Allergy help",
+        "other": "Help"
+      },
+      "from": "From {name}",
+      "ago": "{minutes, plural, =0 {just now} one {# min ago} other {# min ago}}",
+      "onTheWay": "On the way",
+      "ack": "On my way",
+      "ackLabel": "On my way to table {label} ({kind})",
+      "resolve": "Done",
+      "resolveLabel": "Mark table {label}’s call done ({kind})",
+      "acked": "Table {label} sees that you are on the way.",
+      "resolved": "Table {label}’s call is done."
     },
     "tables": {
       "title": "Tables",
@@ -1635,7 +1652,8 @@
       "sessionNotOpen": "This table asked for the bill, so nothing more can be added.",
       "orderingOff": "Ordering is off for this restaurant.",
       "eachOnOwn": "Each person orders on their own at this table, so dishes are not shared.",
-      "notReady": "The kitchen has not marked this dish ready yet."
+      "notReady": "The kitchen has not marked this dish ready yet.",
+      "callClosed": "Someone already marked this call done."
     },
     "detail": {
       "back": "Back to the floor",

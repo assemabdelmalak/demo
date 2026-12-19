@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { type Currency } from '@radd/shared';
 import { Alert, Label, Switch } from '@radd/ui';
 
+import { CallsPanel } from './calls-panel';
 import { ReadyPanel } from './ready-panel';
 import { RoundCard } from './round-card';
 import { TableTiles } from './table-tiles';
@@ -15,6 +16,7 @@ import { useLiveFloor, useRefreshFloor } from './use-floor-api';
 import { chimeReady, playChime, unlockChime } from '@/lib/chime';
 import {
   FLOOR_EVENTS,
+  isNewCall,
   isNewPendingRound,
   isReadyAlert,
   type LiveFloor,
@@ -71,7 +73,7 @@ export interface FloorScreenProps {
  * The live floor (P4-T09.a, ADR-064; UX §7): the orders waiting for staff, oldest first, and
  * every table by area with its state and timers. The `/staff` channel says when something
  * changed and the floor reads it again from the API (Postgres is the truth, CLAUDE §3.6); a new
- * order rings, unless this tablet turned the sound off. Works in portrait on a phone (the orders
+ * order, a ready dish or a call rings, unless this tablet turned the sound off. Works in portrait on a phone (the orders
  * come first) and side by side on a tablet.
  */
 export function FloorScreen({
@@ -132,9 +134,12 @@ export function FloorScreen({
     pinSession,
     onEvent: (type, envelope) => {
       if (!FLOOR_EVENTS.has(type)) return;
-      // A new order to decide, or a dish the kitchen just finished (P4-T10), rings the floor.
+      // A new order to decide, a dish the kitchen just finished (P4-T10) or a table calling staff
+      // (P4-T11) rings the floor.
       const alert =
-        isNewPendingRound(type, envelope.payload) || isReadyAlert(type, envelope.payload);
+        isNewPendingRound(type, envelope.payload) ||
+        isReadyAlert(type, envelope.payload) ||
+        isNewCall(type, envelope.payload);
       if (alert && soundRef.current) {
         setChimes((count) => count + 1);
         if (!playChime()) setSoundBlocked(true);
@@ -215,10 +220,13 @@ export function FloorScreen({
             now={now}
             onChanged={refresh}
           />
-          <h2 id="floor-calls" className="mt-2 text-body font-semibold">
-            {t('calls.title')}
-          </h2>
-          <p className="text-small text-muted">{t('calls.none')}</p>
+          <CallsPanel
+            calls={floor.calls}
+            restaurantId={restaurantId}
+            pinSession={pinSession}
+            now={now}
+            onChanged={refresh}
+          />
         </section>
 
         <section aria-labelledby="floor-tables" className="flex flex-col gap-3 lg:order-1">
