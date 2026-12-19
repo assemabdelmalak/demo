@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { type z } from 'zod';
 
 import {
   itemRemovedPayloadSchema,
@@ -6,6 +6,7 @@ import {
   participantLeftPayloadSchema,
   participantPayloadSchema,
   roundPayloadSchema,
+  sessionClosedPayloadSchema,
   sessionTransferredPayloadSchema,
   sessionUpdatedPayloadSchema,
   waiterCallUpdatedPayloadSchema,
@@ -37,12 +38,6 @@ import {
 /** Session statuses a phone can still order in; the others end the phone's view. */
 const LIVE_STATUSES: ReadonlySet<string> = new Set(['open', 'bill_requested']);
 
-const eventBase = {
-  sessionId: z.uuid(),
-  sessionVersion: z.int().min(1),
-  at: z.iso.datetime(),
-};
-
 // The order's events, as later Phase 4 tasks emit them (P4-T05 to P4-T12). They carry whole DTOs,
 // as `GET …/state` shows them, so a phone needs no second read to show a change.
 
@@ -52,8 +47,8 @@ const eventBase = {
 // with the other registered events in `realtime.ts`.
 // `waiter_call.updated` (P4-T11) carries `waiterCallUpdatedPayloadSchema`, kept with the other
 // registered events in `realtime.ts`.
-/** `session.closed`: staff closed the table (Phase 5 adds the receipts' links). */
-export const sessionClosedPayloadSchema = z.object(eventBase);
+// `session.closed` (P4-T12) carries `sessionClosedPayloadSchema`, kept with the other registered
+// events in `realtime.ts`: staff closed the table, or the worker let an idle one go.
 
 export type SessionEventResult =
   /** The event moved the state on. */
@@ -141,8 +136,9 @@ function reduce(
       return state;
     }
     case 'session.closed': {
-      if (!sessionClosedPayloadSchema.safeParse(payload).success) return undefined;
-      return { ...state, session: { ...state.session, status: 'closed' } };
+      const read = sessionClosedPayloadSchema.safeParse(payload);
+      if (!read.success) return undefined;
+      return { ...state, session: { ...state.session, status: read.data.status } };
     }
     case 'participant.joined':
     case 'participant.updated':

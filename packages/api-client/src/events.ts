@@ -175,6 +175,16 @@ interface SessionEvents {
   'waiter_call.updated': (
     event: EventEnvelope<'waiter_call.updated', SessionEventBase & { call: SessionWaiterCallView }>,
   ) => void;
+  /**
+   * The table ended (P4-T12, ADR-065): staff closed it or it sat idle; the phone shows the
+   * thank-you screen. Also heard by the kitchen, whose tickets for the table go.
+   */
+  'session.closed': (
+    event: EventEnvelope<
+      'session.closed',
+      SessionEventBase & { status: 'closed' | 'abandoned'; receiptUrls: string[] }
+    >,
+  ) => void;
 }
 
 /**

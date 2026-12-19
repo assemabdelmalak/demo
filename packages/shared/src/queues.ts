@@ -89,6 +89,12 @@ export const sessionJoinTimeoutPayloadSchema = z.strictObject({
   requestedAt: z.iso.datetime({ offset: true }),
 });
 
+/**
+ * `sessions.housekeeping` (P4-T12, ADR-065): a scheduler tick every 5 minutes; the job carries
+ * nothing, the worker reads the clock.
+ */
+export const sessionsHousekeepingPayloadSchema = z.strictObject({});
+
 /** `notify.email`: one variant per template sent through the queue. */
 export const notifyEmailPayloadSchema = z.discriminatedUnion('template', [
   invitationEmailJobSchema,
@@ -177,8 +183,8 @@ export const QUEUES = {
   }),
   'sessions.housekeeping': queue({
     concurrency: 1,
-    payload: notYetDefined,
-    description: 'abandon idle sessions, flag long ones (every 5 min)',
+    payload: sessionsHousekeepingPayloadSchema,
+    description: 'let tables idle 90 minutes with nothing sent go (every 5 min)',
   }),
   'sessions.join_timeout': queue({
     concurrency: 4,

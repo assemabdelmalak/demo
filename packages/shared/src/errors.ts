@@ -183,6 +183,17 @@ export const ERROR_CATALOGUE = {
   // Waiter calls (P4-T11, ADR-065)
   /** The call was already marked done (or cancelled): nothing more to do with it. */
   CALL_CLOSED: { status: 409, title: 'This call is already done' },
+
+  // The session's life (P4-T12, ADR-065; GROUP_ORDERING §3.1, §3.4)
+  /**
+   * The person has dishes that were sent (or shares one): the host cannot remove them, and staff
+   * move those dishes to someone else first.
+   */
+  PARTICIPANT_HAS_ITEMS: { status: 409, title: 'This person still has dishes on the order' },
+  /** An order still waits for staff: accept or decline it before closing the table. */
+  ROUNDS_PENDING: { status: 409, title: 'An order is still waiting for a decision' },
+  /** A rating before the table was closed: the thank-you screen comes after closing. */
+  SESSION_NOT_ENDED: { status: 409, title: 'This table is still open' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

@@ -2,7 +2,12 @@ import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 
 import { uuidv7 } from './ids.js';
-import { applySessionEvent, normalizeSessionState, SessionStore } from './session-state.js';
+import {
+  applySessionEvent,
+  normalizeSessionState,
+  sessionStateEnded,
+  SessionStore,
+} from './session-state.js';
 import {
   type SessionItemView,
   type SessionRoundView,
@@ -198,8 +203,24 @@ describe('applySessionEvent: each event', () => {
     );
     expect(moved.session).toMatchObject({ status: 'bill_requested', isLocked: true });
     expect(moved.participants.find((p) => p.id === guest.id)?.role).toBe('host');
-    const closed = applied(applySessionEvent(moved, 'session.closed', base(sid, 5)));
+    const closed = applied(
+      applySessionEvent(moved, 'session.closed', {
+        ...base(sid, 5),
+        status: 'closed',
+        receiptUrls: [],
+      }),
+    );
     expect(closed.session.status).toBe('closed');
+    // The worker let an idle table go (P4-T12): the phone ends the same way.
+    const abandoned = applied(
+      applySessionEvent(state, 'session.closed', {
+        ...base(sid, 4),
+        status: 'abandoned',
+        receiptUrls: [],
+      }),
+    );
+    expect(abandoned.session.status).toBe('abandoned');
+    expect(sessionStateEnded(abandoned)).toBe(true);
   });
 
   it('session.transferred keeps the state and takes the version (P4-T09.b, E14)', () => {
@@ -501,7 +522,9 @@ describe('SessionStore (ADR-061)', () => {
 
     const closed = new SessionStore();
     closed.replace(state);
-    closed.receive('session.closed', { payload: base(sid, 4) });
+    closed.receive('session.closed', {
+      payload: { ...base(sid, 4), status: 'closed', receiptUrls: [] },
+    });
     expect(closed.getSnapshot().ended).toBe(true);
 
     const stopped = new SessionStore();
@@ -509,7 +532,11 @@ describe('SessionStore (ADR-061)', () => {
     stopped.optimistic((s) => s);
     stopped.end();
     expect(stopped.getSnapshot()).toMatchObject({ ended: true, pending: 0 });
-    expect(stopped.receive('session.closed', { payload: base(sid, 4) })).toBe('ignored');
+    expect(
+      stopped.receive('session.closed', {
+        payload: { ...base(sid, 4), status: 'closed', receiptUrls: [] },
+      }),
+    ).toBe('ignored');
   });
 });
 

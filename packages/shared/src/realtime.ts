@@ -307,6 +307,19 @@ export const waiterCallUpdatedPayloadSchema = z.strictObject({
 });
 export type WaiterCallUpdatedPayload = z.infer<typeof waiterCallUpdatedPayloadSchema>;
 
+/**
+ * `session.closed` (P4-T12, ADR-065; GROUP_ORDERING §3.1, E15): staff closed the table (`closed`)
+ * or the worker let an idle one go (`abandoned`). To the table, staff and the kitchen; each phone
+ * shows the thank-you screen and its token answers `410 SESSION_CLOSED` from now on. Phase 5 fills
+ * `receiptUrls`.
+ */
+export const sessionClosedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  status: z.enum(['closed', 'abandoned']),
+  receiptUrls: z.array(z.string()).max(20),
+});
+export type SessionClosedPayload = z.infer<typeof sessionClosedPayloadSchema>;
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
@@ -324,6 +337,7 @@ export const REALTIME_EVENT_PAYLOADS = {
   'round.submitted': roundPayloadSchema,
   'round.decided': roundPayloadSchema,
   'waiter_call.updated': waiterCallUpdatedPayloadSchema,
+  'session.closed': sessionClosedPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 
