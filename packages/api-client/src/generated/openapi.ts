@@ -2798,6 +2798,20 @@ export interface components {
                         to: number;
                     }[];
                 };
+                requiredChoiceSoldOut: {
+                    /** Format: uuid */
+                    id: string;
+                    name: {
+                        [key: string]: string;
+                    };
+                    groups: {
+                        /** Format: uuid */
+                        id: string;
+                        name: {
+                            [key: string]: string;
+                        };
+                    }[];
+                }[];
             };
             unpublishedChanges: boolean;
         };
