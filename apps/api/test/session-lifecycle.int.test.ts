@@ -512,6 +512,70 @@ describe.skipIf(!runtime.ready)('the table session’s life (P4-T12, ADR-065)', 
     expect((await staffRemove(t, pid(t.nour), kitchen)).statusCode).toBe(403);
   });
 
+  it('lets staff let in someone waiting at a locked table, who leads it when nobody else is there (ADR-059)', async () => {
+    const t = await table('staff-let-in');
+    const locked = await call(t.rami, 'POST', `${sessions(t.sessionId)}/lock`);
+    expect(locked.statusCode, locked.body).toBe(200);
+    const karim = await phone();
+    const omar = await phone();
+    expect((await join(karim, t.t5.qrToken, 'Karim')).statusCode).toBe(202);
+    expect((await join(omar, t.t5.qrToken, 'Omar')).statusCode).toBe(202);
+    const letIn = (who: string, client: TestBrowser = t.client) =>
+      client.post(`${base(t.rid)}/sessions/${t.sessionId}/participants/${who}/approve`, {}, key());
+
+    // A kitchen member cannot; nobody by an unknown ID; someone already in is not waiting.
+    const kitchen = await member(t, 'kitchen');
+    expect((await letIn(pid(karim), kitchen)).statusCode).toBe(403);
+    expect((await letIn(uuidv7())).statusCode).toBe(404);
+    const inAlready = await letIn(pid(t.lina));
+    expect(inAlready.statusCode, inAlready.body).toBe(409);
+    expect(inAlready.json<{ code: string }>().code).toBe('NOT_PENDING');
+
+    // A waiter lets Karim in: one version, the table and staff hear it, the host stays host.
+    const waiter = await member(t, 'staff');
+    const before = await version(t.sessionId);
+    const res = await letIn(pid(karim), waiter);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    const answer = res.json<SessionParticipantResult>();
+    expect(answer.participant).toMatchObject({ id: pid(karim), status: 'active', role: 'guest' });
+    expect(answer.session.hostParticipantId).toBe(pid(t.rami));
+    expect(await version(t.sessionId)).toBe((before ?? 0) + 1);
+    const joined = (await events(t.sessionId)).at(-1);
+    expect(joined?.type).toBe('participant.joined');
+    expect(joined?.room).toEqual(
+      expect.arrayContaining([
+        realtimeRooms.session(t.sessionId),
+        realtimeRooms.restaurantStaff(t.rid),
+      ]),
+    );
+    expect((await auditOf(pid(karim))).at(-1)).toMatchObject({
+      action: 'session.join_approve',
+      actor_type: 'user',
+      after: { status: 'active', by: 'staff', becameHost: false },
+    });
+    // Karim's phone, which asks while it waits, now finds itself in and reads the table.
+    const me = await call(karim, 'GET', `${sessions(t.sessionId)}/participants/me`);
+    expect(me.json<MyParticipant>().participant.status).toBe('active');
+    expect((await state(t, karim)).participants.map((p) => p.id)).toContain(pid(karim));
+    // A second tablet answering the same person is told it is done.
+    expect((await letIn(pid(karim))).json<{ code: string }>().code).toBe('NOT_PENDING');
+
+    // Everyone in leaves while Omar still waits; let in, Omar leads the table.
+    for (const who of [t.rami, t.lina, t.nour, karim]) {
+      expect((await leave(t, who)).statusCode).toBe(200);
+    }
+    const omarIn = await letIn(pid(omar), waiter);
+    expect(omarIn.statusCode, omarIn.body).toBe(200);
+    const led = omarIn.json<SessionParticipantResult>();
+    expect(led.participant).toMatchObject({ status: 'active', role: 'host' });
+    expect(led.session.hostParticipantId).toBe(pid(omar));
+    expect((await events(t.sessionId)).slice(-2).map((e) => e.type)).toEqual([
+      'participant.joined',
+      'session.updated',
+    ]);
+  });
+
   it('closes a table: phones get the thank-you screen, old tabs 410, a new scan a new session (E13, E15)', async () => {
     const t = await table('close');
     const { round } = await sent(t, t.lina);

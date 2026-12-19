@@ -735,6 +735,9 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/close', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/close`,
           expected: [404, 404, 404, 403, 404, 404, 401] },
+        // Staff let in someone waiting at a locked table (`session.lock`, ADR-059).
+        { name: 'POST /v1/restaurants/:rid/sessions/:sid/participants/:pid/approve', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/participants/${uuidv7()}/approve`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/session-items/:id/move', method: 'POST', url: () => `${menuBase}/session-items/${uuidv7()}/move`,
           body: () => ({ toParticipantId: uuidv7() }),
           expected: [404, 404, 404, 403, 404, 404, 401] },

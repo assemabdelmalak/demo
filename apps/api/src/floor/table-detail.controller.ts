@@ -153,6 +153,28 @@ export class TableDetailController {
   }
 
   /**
+   * Lets in someone waiting at a locked table (GROUP_ORDERING §3.1, ADR-059), as the host can.
+   * `409 NOT_PENDING` when they are no longer waiting.
+   */
+  @Post('sessions/:sid/participants/:pid/approve')
+  @HttpCode(200)
+  @RequirePermission('session.lock')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: SessionParticipantResultDto })
+  @ApiNotFoundResponse({ description: '`NOT_FOUND`: nobody by that ID at the table' })
+  @ApiConflictResponse({ description: '`NOT_PENDING`: no longer waiting' })
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  letIn(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: StaffSessionParticipantParamsDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<SessionParticipantResult> {
+    void reply.header('cache-control', 'no-store');
+    return this.tables.letIn(actor, params.rid, params.sid, params.pid);
+  }
+
+  /**
    * Takes someone off the table, or turns away someone waiting (GROUP_ORDERING §3.4): their sent
    * dishes first go to someone else (`409 PARTICIPANT_HAS_ITEMS`).
    */

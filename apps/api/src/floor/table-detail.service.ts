@@ -38,6 +38,7 @@ import {
   toSessionItemView,
   toParticipantView,
   toSessionView,
+  updateSessionParticipant,
   voidLine,
 } from '@radd/db';
 import {
@@ -510,6 +511,61 @@ export class TableDetailService {
       session: toSessionView(result.session),
       participant: toParticipantView(result.participant),
     };
+  }
+
+  /**
+   * `POST …/sessions/{sid}/participants/{pid}/approve` (GROUP_ORDERING §3.1 "the host and staff get
+   * an approve/deny prompt", ADR-059): staff let in someone waiting at a locked table, as the host
+   * can. Someone no longer waiting is `409 NOT_PENDING` (the host, the worker's 120 s or another
+   * tablet answered first). At a group table with no host there now, the person let in becomes
+   * host, as the first person in would; where each phone orders on its own nobody does (ADR-067).
+   * Their phone, which asks every 3 s, then joins the table's channel.
+   */
+  async letIn(
+    actor: MemberActor,
+    restaurantId: string,
+    sid: string,
+    participantId: string,
+  ): Promise<SessionParticipantResult> {
+    assertCan(actor, 'session.lock');
+    const tx = scopeTx();
+    const session = await this.lockSession(tx, restaurantId, sid);
+    const person = await findSessionParticipant(tx, session.id, participantId);
+    if (!person) throw new DomainError('NOT_FOUND', { detail: 'Nobody by that ID at this table' });
+    if (person.status !== 'pending_approval') throw new DomainError('NOT_PENDING');
+    const people = await listSessionParticipants(tx, session.id);
+    const host = people.find(
+      (row) => row.id === session.hostParticipantId && row.status === 'active',
+    );
+    const becomesHost = session.groupOrdering && !host;
+    const admitted = await updateSessionParticipant(tx, person.id, {
+      status: 'active',
+      ...(becomesHost ? { role: 'host' as const } : {}),
+    });
+    if (becomesHost) {
+      const formerHost = people.find((row) => row.role === 'host' && row.id !== person.id);
+      if (formerHost) await updateSessionParticipant(tx, formerHost.id, { role: 'guest' });
+    }
+    const bumped = await bumpTableSession(
+      tx,
+      session.id,
+      becomesHost ? { hostParticipantId: admitted.id } : {},
+    );
+    await this.sessions.publish(tx, bumped, [
+      { kind: 'participant', type: 'joined', row: admitted },
+      ...(becomesHost ? [{ kind: 'session' as const }] : []),
+    ]);
+    await this.audit.record(
+      {
+        action: 'session.join_approve',
+        entityType: 'session_participant',
+        entityId: person.id,
+        before: { status: person.status },
+        after: { status: admitted.status, by: 'staff', becameHost: becomesHost },
+      },
+      { restaurantId },
+    );
+    return { session: toSessionView(bumped), participant: toParticipantView(admitted) };
   }
 
   /**
