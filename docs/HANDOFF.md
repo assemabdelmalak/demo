@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10, P4-T11, P4-T12, P4-T13, P4-T14 and the security review done, next the docs pass, acceptance audit and Phase 4 PR** |
+| **P4** | **Table sessions and group ordering** | **🟨 built and reviewed on `phase/04-table-sessions`: every task, the security review and the docs pass with its acceptance audit done (`docs/ACCEPTANCE_P4.md`); [PR #10](https://github.com/assemabdelmalak/demo/pull/10) to `master` waits for the owner's review (Demo checkpoint P4)** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -89,6 +89,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T13 Staff-entry mode | ✅ CI green ([CI 461](https://github.com/assemabdelmalak/demo/actions/runs/50463340113), [Docker 408](https://github.com/assemabdelmalak/demo/actions/runs/50463340108), [Lighthouse 158](https://github.com/assemabdelmalak/demo/actions/runs/50463340110)) | Done 2026-12-19, see §12; ADR-065 (P4-T13 section); no migration, no new dependency |
 | P4-T14 Group ordering E2E suite | ✅ CI green ([CI 466](https://github.com/assemabdelmalak/demo/actions/runs/50470199193), [Docker 413](https://github.com/assemabdelmalak/demo/actions/runs/50470199197)) | Done 2026-12-19, see §12; ADR-068; tests and CI only (new job `e2e-group`), no app change |
 | Security review of Phase 4 | ✅ CI green ([CI 470](https://github.com/assemabdelmalak/demo/actions/runs/50473539079), [Docker 417](https://github.com/assemabdelmalak/demo/actions/runs/50473539069), [Lighthouse 160](https://github.com/assemabdelmalak/demo/actions/runs/50473539056)) | Done 2026-12-19, see §12; report `docs/SECURITY_REVIEW_P4.md`; no High or Medium; L1 fixed; no migration, no dependency |
+| Docs pass, acceptance audit, Phase 4 PR | ✅ CI green ([CI 475](https://github.com/assemabdelmalak/demo/actions/runs/50476839939), [Docker 422](https://github.com/assemabdelmalak/demo/actions/runs/50476839967), [CodeQL 77](https://github.com/assemabdelmalak/demo/actions/runs/50476839910)) | Done 2026-12-19, see §12; audit `docs/ACCEPTANCE_P4.md`; [PR #10](https://github.com/assemabdelmalak/demo/pull/10) waits for the owner |
 
 ### Phase 3 tasks
 
@@ -168,15 +169,15 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-12, Phase 3 docs pass):** lint, typecheck, format and build
-pass. Unit tests: 1973 (shared 1073, console 299, diner 205, api 137, ui 86, config 67, worker
-48, db 43, mail 10, storage 3, api-client 2). Integration: api 292, db 97, worker 34, storage 8,
+**Last verified numbers (2026-12-19, Phase 4 docs pass):** lint, typecheck, format and build
+pass. Unit tests: 2308 (shared 1206, console 342, diner 321, api 154, ui 89, config 68, worker
+48, db 43, api-client 24, mail 10, storage 3). Integration: api 387, db 99, worker 41, storage 8,
 config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in
-CI only (no browser can be downloaded in the agent's container); 176 smoke tests and 4 demo
-screens tests (console and diner, en and ar) in CI, all green. Lighthouse on `/t/<table 1>`
-unchanged since P3-T08.b (accessibility 1.0, really slowed LCP 1.5 s). Time to first byte
-measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 to 43 ms warm
-(316 ms on the first request). No new dependency; images unchanged. Migration `0015` (the last).
+CI only (no browser in the agent's container); e2e-smoke 219 tests (Phase 4's demo pictures are
+taken inside the group suite's scenario 1) and e2e-group (scenarios 5 and 7, en and ar), and the
+demo screens on pull requests. Lighthouse on `/t/<table 1>` unchanged since the security review
+(Lighthouse 160). No new
+dependency. Migration `0021` (the last).
 
 ---
 
@@ -185,10 +186,18 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **Docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4)** (plan §"Docs pass,
-   acceptance audit, Phase 4 PR, Demo checkpoint P4"). Do not merge; the owner reviews. Read
-   "Notes from the security review of Phase 4" below first.
-2. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
+1. **Owner: review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10)** (Phase 4,
+   Demo checkpoint P4). No session merges it or starts Phase 5 before the owner says go.
+2. **Optional before or after the merge, only if the owner asks** (from the acceptance audit,
+   `docs/ACCEPTANCE_P4.md`): (a) **staff "Let in"**: a staff route and a **Let {name} in** button
+   for a waiting person in the table's detail, beside **Turn {name} away** (the plan's ADR-059
+   "the host and staff see an approve or deny prompt"; today only the host can let people in);
+   (b) **L3**: the table route shows only the number of people where each phone orders on its own.
+   Each is one short session on `phase/04-table-sessions` (before the merge) or on master.
+3. **After the merge and the owner's go: the Phase 5 plan** (bill and per-person tab), in plan
+   mode, as a pull request for the owner's approval; no building before it is approved. Read
+   "Notes from the Phase 4 docs pass" below first.
+4. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
    owner, 2026-12-19: "as for the overhaul we will leave it till the end").
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
@@ -219,6 +228,22 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from the Phase 4 docs pass (2026-12-19) for the next tasks:**
+   - **Not met in Phase 4** (`docs/ACCEPTANCE_P4.md`): staff cannot let a waiting person in (only
+     turn them away; next up 2a); the offline banner does not say that ordering comes back on
+     reconnecting (UX §6.8): a table page could add "Ordering will be back when you reconnect."
+     (en, ar, fr) the next time a diner task touches it, but not on `/r/{slug}`, where nobody
+     orders; the `org:{oid}:imports` room comes with Phase 6.
+   - **Demo pictures** for Phase 4 come from `e2e/console.group.spec.ts` scenario 1 (`demoShot`,
+     to `demo-screens/phase-04/<project>/`, outside `test-results/`, which the next Playwright
+     run in the same job empties); CI uploads them with the `demo-screens` artifact on pull
+     requests. A picture that fails is noted on the test, never a failure.
+   - **Phase 5 starts from** the notes "P5 (bill)" under P4-T12 below, ADR-067's "check
+     `groupOrdering` before offering an even split", TESTING §4 scenarios 6 and 9 (with
+     `@group`), the rate locked at the bill (ADR-059), the money of a shared part (ADR-062,
+     P4-T06), `receiptUrls` on `session.closed`, and "every balance is 0" plus the manager's
+     force close on **Close table** (ADR-065).
 
 0. **Notes from the security review of Phase 4 (`docs/SECURITY_REVIEW_P4.md`) for the next
    tasks:**
@@ -811,8 +836,10 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-security-review` by the security review of Phase 4. Start the next session from the newer of the two.
+- **Right now:** Phase 4 is built on `phase/04-table-sessions`, fast-forwarded to
+  `claude/p4-docs-pass-pr` by the Phase 4 docs pass; [PR #10](https://github.com/assemabdelmalak/demo/pull/10)
+  takes it to `master` once the owner merges it. Until then, a fix the owner asks for goes on the
+  phase branch (start from the newer of it and the last session branch).
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -1040,6 +1067,13 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in the Phase 4 docs pass:**
+  - Staff cannot let a waiting person in at a locked table (§3, next up 2a). If the host does not
+    answer, the request ends after 120 s and the phone can ask again.
+  - The Phase 4 demo pictures could not be copied into `docs/demo/phase-04/` from the container
+    (the artifact download host is not reachable, as in Phases 2 and 3); they are in the
+    `demo-screens` artifact of PR #10's CI run for 14 days.
 
 - **New in the security review of Phase 4** (details, requests and real outputs in
   `docs/SECURITY_REVIEW_P4.md`):
@@ -1858,6 +1892,16 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
+- **Review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10)** (Phase 4, Demo
+  checkpoint P4): try the demo (`OWNER_CHECKLIST.md` §8, "P4") or look at the pictures in the
+  pull request's `demo-screens` file, then say "merge" or what to change. Phase 5 starts only
+  after the merge and your go.
+
+- **Phase 4, two optional choices** (none blocks the merge): (1) a staff **Let in** button for a
+  person waiting at a locked table (the plan had it; today only the host lets people in, staff
+  can turn people away); (2) security review L3: at a table where each phone orders on its own,
+  the table page shows only the number of people instead of their initials. Say which you want.
+
 - ~~**Approve the Phase 4 plan**~~: approved 2026-12-18 with all six defaults ([PR #9](https://github.com/assemabdelmalak/demo/pull/9)).
 
 - ~~**Phase 4, P4-T02.a (ADR-059), group ordering off with ordering on**~~: answered
@@ -1922,6 +1966,32 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — Phase 4 docs pass, acceptance audit, PR #10 · branch `claude/p4-docs-pass-pr`
+- **Result:** [PR #10](https://github.com/assemabdelmalak/demo/pull/10) from `phase/04-table-sessions` to `master` is open for the owner; not merged.
+  `phase/04-table-sessions` fast-forwarded to this work.
+- **Acceptance audit** (`docs/ACCEPTANCE_P4.md`, `a7e35d2`): 101 lines of P4-T01 to P4-T14, the
+  added tasks (P4-T04.b, P4-T08.c, P4-T09.c), the plan's extra lines and the demo checkpoint: 82
+  met, 15 met differently with a recorded decision, 4 not met or later. One is a Phase 4 gap:
+  staff cannot let a waiting person in (only the host can; staff can turn people away). Listed
+  for the owner rather than built here (§3, §11). Also: the offline banner's ordering line, the
+  imports room (P6), the owner's run with real phones.
+- **Docs** (`2956975`): API §6 to the state schema as built; ARCHITECTURE §5 (diner, console,
+  API, worker, packages), §6.2 and §8 as built in Phase 4; DATA_MODEL (`0016`'s grant, `0018`'s
+  columns and index, `0021`'s function, the rating without a comment); UX_SPEC §6.4, §6.5, §6.8
+  and §7 (table detail, staff-entry, close and remove, the required-choice warning);
+  IMPLEMENTATION_PLAN as-built notes for every Phase 4 task; OWNER_CHECKLIST §8's Phase 4
+  script; §2, §3, §4, §10 and §11 here. ADR-059 to ADR-068 were already complete.
+- **Demo pictures** (`63010fe`): the group suite's scenario 1 saves 11 pictures (phones, the
+  floor and its review, the kitchen, the table's detail) per language into
+  `demo-screens/phase-04/`, which CI uploads with `demo-screens` on pull requests; scenario 1
+  now ends by opening the table's detail.
+- **Tests:** unit 2308 (unchanged); integration api 387, db 99, worker 41, storage 8, config 2
+  of 4 (the usual PostgreSQL 17 pair); Playwright in CI only.
+- **CI:** [CI 475](https://github.com/assemabdelmalak/demo/actions/runs/50476839939), [Docker 422](https://github.com/assemabdelmalak/demo/actions/runs/50476839967), [CodeQL 77](https://github.com/assemabdelmalak/demo/actions/runs/50476839910) on the pull request, every job green (e2e-smoke 219 passed, e2e-group 4 passed, the demo screens 48 pictures). Lighthouse did not run (no app change).
+- **Open for the owner:** review and merge PR #10; optionally a staff "Let in" and L3's count
+  only; still the text-size letters, the privacy and allergen drafts, the product name and
+  address, `CLIENT_IP_HEADER` at deploy.
 
 ### 2026-12-19 — Security review of Phase 4 · branch `claude/p4-security-review`
 - **Result:** no High or Medium finding. No phone read or changed another table's session, no
