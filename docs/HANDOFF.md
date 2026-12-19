@@ -78,7 +78,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T06 Shared items | ✅ CI green ([CI 413](https://github.com/assemabdelmalak/demo/actions/runs/50397651167), [Docker 361](https://github.com/assemabdelmalak/demo/actions/runs/50397651577), [Lighthouse 133](https://github.com/assemabdelmalak/demo/actions/runs/50397651245)) | Done 2026-12-18, see §12; ADR-062 (P4-T06 section); no migration, no new dependency |
 | P4-T07 The table bar and the Table sheet | ✅ CI green ([CI 417](https://github.com/assemabdelmalak/demo/actions/runs/50406466335), [Docker 365](https://github.com/assemabdelmalak/demo/actions/runs/50406466287), [Lighthouse 136](https://github.com/assemabdelmalak/demo/actions/runs/50406466285)) | Done 2026-12-18, see §12; ADR-061 (P4-T07 section); no migration, no new dependency, no API change |
 | P4-T08.a Rounds: the API | ✅ CI green ([CI 420](https://github.com/assemabdelmalak/demo/actions/runs/50411361035), [Docker 368](https://github.com/assemabdelmalak/demo/actions/runs/50411361073), [Lighthouse 138](https://github.com/assemabdelmalak/demo/actions/runs/50411360962)) | Done 2026-12-18, see §12; ADR-063; migration `0019` (round's key, a line's earlier price and own refusal reason); no new dependency |
-| P4-T08.b Rounds: the phone | ✅ CI green ([CI 423](https://github.com/assemabdelmalak/demo/actions/runs/50415409608), [Docker 371](https://github.com/assemabdelmalak/demo/actions/runs/50415409611), [Lighthouse 140](https://github.com/assemabdelmalak/demo/actions/runs/50415409585)) | Done 2026-12-19, see §12; ADR-063 (P4-T08.b section); no migration, no new dependency, no API change |
+| P4-T08.b Rounds: the phone | ✅ CI green ([CI 425](https://github.com/assemabdelmalak/demo/actions/runs/50420716754), [Docker 373](https://github.com/assemabdelmalak/demo/actions/runs/50420716734), [Lighthouse 140](https://github.com/assemabdelmalak/demo/actions/runs/50415409585)) | Done 2026-12-19, see §12; ADR-063 (P4-T08.b section); no migration, no new dependency, no API change |
 
 ### Phase 3 tasks
 
@@ -1561,9 +1561,15 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   Shown only where diners order from the phone. Counts `send_round`. Messages in en and ar. No
   migration, no new dependency, no API change; the menu's first JavaScript is unchanged (all of
   it loads only at a table).
-- **Tests:** unit 2221 (+17: diner 307 with `send-round.test.ts` 17). Integration, local: see
-  below. E2E in CI: `diner.table.spec.ts` +1 in en and ar (send my order, a price change seen
-  first, the host's send). [CI 423](https://github.com/assemabdelmalak/demo/actions/runs/50415409608), [Docker 371](https://github.com/assemabdelmalak/demo/actions/runs/50415409611), [Lighthouse 140](https://github.com/assemabdelmalak/demo/actions/runs/50415409585).
+- **Tests:** unit 2221 (+17: diner 307 with `send-round.test.ts` 17). Integration, local: api
+  340, db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17 checks). E2E in CI:
+  198 passed, none flaky (`diner.table.spec.ts` +1 in en and ar: send my order, a price change
+  seen first, the host's send; the Table sheet's reference pictures retaken, as they now show the
+  send buttons). [CI 425](https://github.com/assemabdelmalak/demo/actions/runs/50420716754), [Docker 373](https://github.com/assemabdelmalak/demo/actions/runs/50420716734), [Lighthouse 140](https://github.com/assemabdelmalak/demo/actions/runs/50415409585).
+- **Fixes on the way:** CI 423 failed only on the Table sheet's reference pictures (the send
+  buttons are new); they were removed, CI 424 printed new ones, saved after a look. CI 424 then
+  failed only because Chromium logs the expected `409 PRICE_CHANGED` as a console error; the
+  test's second phone now allows that status, as the join test does.
 - **Deviations:** the plan's "a rejected line shows its reason" has no browser test until staff
   can refuse a line (P4-T09.a; noted in §3); the three-phone fuzz does not send yet. One commit
   (`d15eecd`, "test(e2e): …") also holds the screens and messages: the commit before it was
