@@ -58,14 +58,16 @@ export interface PersonColumn {
 }
 
 /**
- * The table's columns, in join order: everyone at the table now, and anyone who left or was
- * removed but still has a line, since what they ordered stays theirs.
+ * The table's columns, in join order: everyone at the table now, anyone waiting to be let in,
+ * and anyone who left or was removed but still has a line, since what they ordered stays theirs.
  */
 export function personColumns(detail: Pick<TableDetail, 'participants' | 'items'>): PersonColumn[] {
   return detail.participants
     .filter(
       (person) =>
         person.status === 'active' ||
+        // Someone waiting at a locked table: staff let them in or turn them away here (ADR-059).
+        person.status === 'pending_approval' ||
         detail.items.some(
           (line) =>
             line.participantId === person.id ||

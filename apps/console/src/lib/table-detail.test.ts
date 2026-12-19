@@ -67,8 +67,9 @@ describe('the table’s columns (P4-T09.b)', () => {
   const teta = person(3, 'Teta', { addedByStaff: true });
   const gone = person(4, 'Sami', { status: 'left' });
   const away = person(5, 'Nour', { status: 'left' });
+  const waiting = person(6, 'Omar', { status: 'pending_approval' });
 
-  it('lists everyone at the table, and people gone who still have a line, with their parts', () => {
+  it('lists everyone at the table, people waiting to be let in, and people gone who still have a line, with their parts', () => {
     const shared = line(10, 1, {
       lineTotalMinor: 900,
       shares: [
@@ -79,7 +80,7 @@ describe('the table’s columns (P4-T09.b)', () => {
     const voided = line(11, 2, { status: 'voided', voidedReason: 'Mistake' });
     const samis = line(12, 4, { lineTotalMinor: 400 });
     const columns = personColumns({
-      participants: [rami, lina, teta, gone, away],
+      participants: [rami, lina, teta, gone, away, waiting],
       items: [shared, voided, samis],
     });
     expect(columns.map((column) => column.person.displayName)).toEqual([
@@ -87,6 +88,7 @@ describe('the table’s columns (P4-T09.b)', () => {
       'Lina',
       'Teta',
       'Sami',
+      'Omar',
     ]);
     const [ramis, linas, tetas, samisColumn] = columns;
     expect(ramis?.own.map((entry) => entry.id)).toEqual([shared.id]);
