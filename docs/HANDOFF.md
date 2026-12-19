@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10, P4-T11, P4-T12, P4-T13 and P4-T14 done, next the security review of Phase 4** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10, P4-T11, P4-T12, P4-T13, P4-T14 and the security review done, next the docs pass, acceptance audit and Phase 4 PR** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -88,6 +88,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T12 The session's life: leave, remove, close, idle tables, thank-you screen | ✅ CI green ([CI 458](https://github.com/assemabdelmalak/demo/actions/runs/50460476381), [Docker 405](https://github.com/assemabdelmalak/demo/actions/runs/50460476427), [Lighthouse 156](https://github.com/assemabdelmalak/demo/actions/runs/50457303104)) | Done 2026-12-19, see §12; ADR-065 (P4-T12 section); migration `0021` (a worker-only function, no table change), no new dependency |
 | P4-T13 Staff-entry mode | ✅ CI green ([CI 461](https://github.com/assemabdelmalak/demo/actions/runs/50463340113), [Docker 408](https://github.com/assemabdelmalak/demo/actions/runs/50463340108), [Lighthouse 158](https://github.com/assemabdelmalak/demo/actions/runs/50463340110)) | Done 2026-12-19, see §12; ADR-065 (P4-T13 section); no migration, no new dependency |
 | P4-T14 Group ordering E2E suite | ✅ CI green ([CI 466](https://github.com/assemabdelmalak/demo/actions/runs/50470199193), [Docker 413](https://github.com/assemabdelmalak/demo/actions/runs/50470199197)) | Done 2026-12-19, see §12; ADR-068; tests and CI only (new job `e2e-group`), no app change |
+| Security review of Phase 4 | ✅ CI green ([CI 470](https://github.com/assemabdelmalak/demo/actions/runs/50473539079), [Docker 417](https://github.com/assemabdelmalak/demo/actions/runs/50473539069), [Lighthouse 160](https://github.com/assemabdelmalak/demo/actions/runs/50473539056)) | Done 2026-12-19, see §12; report `docs/SECURITY_REVIEW_P4.md`; no High or Medium; L1 fixed; no migration, no dependency |
 
 ### Phase 3 tasks
 
@@ -184,16 +185,10 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **Security review of Phase 4** (plan §"Security review of Phase 4"): the join and its limits,
-   the participant token and device binding, the `/diner` and `/staff` handshakes (a phone
-   reading another table's session, a staff member of another restaurant, a tablet without its
-   cookie), the session routes against the GO §6 permissions, idempotency, prices never taken
-   from the phone, names and notes rendered safely on staff and kitchen screens, no diner names in
-   logs, Sentry or analytics. Report in `docs/SECURITY_REVIEW_P4.md`. Read "Notes from P4-T14"
-   below first.
-2. Then: docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4). Do not merge; the owner
-   reviews.
-3. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
+1. **Docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4)** (plan §"Docs pass,
+   acceptance audit, Phase 4 PR, Demo checkpoint P4"). Do not merge; the owner reviews. Read
+   "Notes from the security review of Phase 4" below first.
+2. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
    owner, 2026-12-19: "as for the overhaul we will leave it till the end").
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
@@ -224,6 +219,18 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from the security review of Phase 4 (`docs/SECURITY_REVIEW_P4.md`) for the next
+   tasks:**
+   - **No High or Medium finding.** L1 fixed: a body or query holding U+0000 is refused with
+     `400 VALIDATION_FAILED` by a Fastify hook (`apps/api/src/common/null-characters.ts`), before
+     any route; it used to reach PostgreSQL and answer `500`. API.md's error section can say so in
+     the docs pass (SECURITY.md already does).
+   - **Docs pass:** list the review in the PR's checklist; L2 to L4 are open in §10. L3 (a private
+     table's initials on the table route) is a small change if the owner wants it before the PR.
+   - **P10:** L2 (anyone holding a table's code can fill its places and ring its calls; today's
+     remedy is printing a new code) goes with the load test and the WAF.
+   - **P9:** L4 (evict a removed or signed-out staff member's live screens at once).
 
 0. **Notes from P4-T14 (the group ordering suite, ADR-068) for the next tasks:**
    - **Where things are:** `e2e/console.group.spec.ts` (tablet-console and tablet-console-ar)
@@ -805,7 +812,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t14-group-e2e` by P4-T14. Start the next session from the newer of the two.
+  `claude/p4-security-review` by the security review of Phase 4. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -1033,6 +1040,21 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in the security review of Phase 4** (details, requests and real outputs in
+  `docs/SECURITY_REVIEW_P4.md`):
+  - **L2:** anyone holding a table's code can fill its 20 places (from one address, 17 fake
+    people filled an open table; 17 waiting requests filled a locked one, since people waiting
+    for the host take a place) and ring up to one call of each kind per place (25 phones, 63 open
+    calls on one table). SECURITY T2. Today: print a new code for that table. P10: count only
+    people at the table toward the 20, cap waiting requests apart, a per-table limit on new
+    people a minute, a WAF rule on the join route.
+  - **L3:** the table route shows the open session's count, colours and initials (no names) to
+    anyone with the code, also at a table where each phone orders on its own (ADR-067). Suggest
+    the count only when group ordering is off.
+  - **L4:** a staff member removed from the team, given a lower role or signed out keeps an open
+    floor or kitchen screen hearing the restaurant's events until the 5-minute re-check; routes
+    refuse them at once. Evict their `/staff` sockets on those changes (P9).
 
 - **New in P4-T14:**
   - The suite ran only in CI (Playwright's Chromium could not be downloaded into the
@@ -1900,6 +1922,32 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — Security review of Phase 4 · branch `claude/p4-security-review`
+- **Result:** no High or Medium finding. No phone read or changed another table's session, no
+  diner acted for another person beyond GROUP_ORDERING §6, no staff member reached another
+  restaurant, no price came from a request, and no diner name or note reaches logs, Sentry,
+  analytics or the audit log. One Low finding fixed with a test that failed before; three Low
+  items listed for later (§10). Report: `docs/SECURITY_REVIEW_P4.md`. `phase/04-table-sessions`
+  fast-forwarded to this work.
+- **Fixed:** L1, text holding the null character answered `500 INTERNAL` wherever it is stored
+  (line notes, call notes, refusal reasons, kitchen notes, menu names): PostgreSQL cannot store
+  U+0000. A `preValidation` hook now refuses such a body or query with `400 VALIDATION_FAILED`
+  (`54f88ff`).
+- **Probed and held:** the participant token and its device (another phone's cookie, a changed
+  character, no cookie: `401`; another session: `403`; after leaving: `403`); the host's
+  controls (`403 HOST_ONLY`; another session's person `404`); lines (another person's draft
+  `403 NOT_ITEM_OWNER`, another session's line `404`, moving or sharing across sessions `409`);
+  prices (price fields `400`, another restaurant's dish or option refused, the menu's price kept);
+  a private table (only one's own person and lines); staff (a cook on the floor `403`, another
+  organisation's owner `404` on every route); the live channel and idempotency (existing
+  integration tests); names and notes on screens; logs, Sentry, analytics and the audit log.
+- **Docs:** the report; SECURITY.md (input rule).
+- **Tests:** unit 2308 (api 154, +3); integration api 387 (+1), db 99, worker 41, storage 8,
+  config 2 of 4 (the usual PostgreSQL 17 pair); E2E in CI e2e-smoke 219 passed, e2e-group passed.
+- **CI:** [CI 470](https://github.com/assemabdelmalak/demo/actions/runs/50473539079), [Docker 417](https://github.com/assemabdelmalak/demo/actions/runs/50473539069), [Lighthouse 160](https://github.com/assemabdelmalak/demo/actions/runs/50473539056) (on `54f88ff`, the code change; the docs commit after it changes no code).
+- **Owner:** nothing to decide. Optional: whether a table where each phone orders on its own
+  should show only the number of people on the table route (L3).
 
 ### 2026-12-19 — P4-T14 the group ordering suite · branch `claude/p4-t14-group-e2e`
 - **Result:** ADR-068. TESTING §4's group ordering scenarios 1–5, 7, 8 and 10 run as browser
