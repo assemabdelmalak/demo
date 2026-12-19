@@ -85,7 +85,7 @@ draft ──send──► pending_approval ──staff accept──► accepted 
 ```
 
 - **`diner_direct`:** sending goes straight to `accepted`.
-- **`staff_entry`:** staff-added items start as `accepted` (or `draft` if staff choose "hold").
+- **`staff_entry`:** staff-added items start as `accepted` ("hold" as a `draft` is not built, ADR-065 P4-T13 section). Phones join to follow their own lines: they add, send and mark "ready" nothing (`409 ORDERING_DISABLED`). The mode is the one the session opened with; a change applies to new sessions only.
 - **Voiding:**
   - `waiter` can void before `preparing`.
   - `manager` can void at any time.

@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10, P4-T11 and P4-T12 done, next P4-T13** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c, P4-T10, P4-T11, P4-T12 and P4-T13 done, next P4-T14** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -86,6 +86,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T10 Kitchen display | ✅ CI green ([CI 446](https://github.com/assemabdelmalak/demo/actions/runs/50446901799), [Docker 394](https://github.com/assemabdelmalak/demo/actions/runs/50446901804), [Lighthouse 150](https://github.com/assemabdelmalak/demo/actions/runs/50445307596)) | Done 2026-12-19, see §12; ADR-064 (P4-T10 section); no migration, no new dependency |
 | P4-T11 Waiter calls | ✅ CI green ([CI 451](https://github.com/assemabdelmalak/demo/actions/runs/50452324429), [Docker 399](https://github.com/assemabdelmalak/demo/actions/runs/50452324478), [Lighthouse 153](https://github.com/assemabdelmalak/demo/actions/runs/50450733177)) | Done 2026-12-19, see §12; ADR-065 (P4-T11 section); no migration, no new dependency |
 | P4-T12 The session's life: leave, remove, close, idle tables, thank-you screen | ✅ CI green ([CI 458](https://github.com/assemabdelmalak/demo/actions/runs/50460476381), [Docker 405](https://github.com/assemabdelmalak/demo/actions/runs/50460476427), [Lighthouse 156](https://github.com/assemabdelmalak/demo/actions/runs/50457303104)) | Done 2026-12-19, see §12; ADR-065 (P4-T12 section); migration `0021` (a worker-only function, no table change), no new dependency |
+| P4-T13 Staff-entry mode | ✅ CI green ([CI 461](https://github.com/assemabdelmalak/demo/actions/runs/50463340113), [Docker 408](https://github.com/assemabdelmalak/demo/actions/runs/50463340108), [Lighthouse 158](https://github.com/assemabdelmalak/demo/actions/runs/50463340110)) | Done 2026-12-19, see §12; ADR-065 (P4-T13 section); no migration, no new dependency |
 
 ### Phase 3 tasks
 
@@ -182,15 +183,12 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T13 Staff-entry mode** (plan §P4‑T13, ADR-065): at a `staff_entry` table diners join
-   and see their items, the phone's add buttons are hidden, and staff add items per person from
-   the table's detail (that add already works, P4-T09.b); the ordering mode is snapshotted on new
-   sessions only, so a mode change leaves live sessions as they were. Tests: integration (a mode
-   change leaves live sessions as they were); E2E (staff add, the diner sees it). Read "Notes from
-   P4-T12" and "Notes from P4-T09.b" below first.
+1. **P4-T14 Group ordering E2E suite** (plan §P4‑T14): TESTING §4 group ordering scenarios
+   1–5, 7, 8 and 10 (6 and 9 need the bill, Phase 5), with a smoke subset tagged `@smoke` for
+   every pull request. Accept: all green in CI. Read "Notes from P4-T13" and "Notes from P4-T12"
+   below first.
 2. Then, one per session, in the plan's order:
-   P4-T14 → security review of Phase 4 → docs pass, acceptance audit and Phase 4 PR
-   (Demo checkpoint P4).
+   security review of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
 explicitly turn it on". ~~P4-T04.b~~ **done** (ADR-066): migration `0017` makes a new restaurant
@@ -220,6 +218,29 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T13 (staff-entry mode, ADR-065) for the next tasks:**
+   - **Where things are:** the phone's switch is `staffTakesOrders(state)` in
+     `apps/diner/src/lib/table-sheet.ts` (the session's `orderingMode` is `staff_entry`); it hides
+     **I'm ready**, the ready count and the ready chips in `components/table-bar.tsx`, and changes
+     the words in `my-drafts.tsx` (`table.order.emptyStaff`, `staffAdded`) and the join pill
+     (`table.joinToFollow`). The send buttons and the dish sheet's add were already hidden
+     (`phonesSend`, `dishCta`). API: `SessionsService.updateMe` refuses `isReady: true` there
+     (`409 ORDERING_DISABLED`). Console: the tile's chip `tile-staff-entry` and the detail's line
+     `detail-staff-entry` (`floor.tables.staffEntry`, `floor.detail.staffEntry`).
+   - **The mode is the session's**, never the restaurant's current one (`ordering_mode_snapshot`);
+     the one exception stays: a restaurant switched to `browse_only` takes no more lines from an
+     open table (`lineContext`). Test: `table-detail.int.test.ts` "keeps the mode a session opened
+     in…".
+   - **P4-T14 (group E2E):** `e2e/console.staff-entry.spec.ts` (`@smoke`, en and ar) builds its
+     own restaurant in a new organisation (a new owner through the API, a waiter invited by mail
+     who signs up in the test's browser and lands on `/floor`). **Do not add a restaurant to the
+     seeded organisation** in a browser test: `console.roles.spec.ts` checks that Beit Tayta's
+     staff see no restaurant switcher, and a second restaurant breaks it while tests run in
+     parallel. Do not change the seeded restaurant's mode either: other tests join it at the same
+     time.
+   - **Not built:** a staff "hold" (a staff draft before the kitchen) and staff sending a table's
+     ready drafts; neither is in the plan's acceptance. Both would be new staff routes.
 
 0. **Notes from P4-T12 (the session's life, ADR-065) for the next tasks:**
    - **Where things are:** rules `packages/shared/src/ordering/lifecycle.ts`
@@ -760,7 +781,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t12-session-lifecycle` by P4-T12. Start the next session from the newer of the two.
+  `claude/p4-t13-staff-entry` by P4-T13. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -986,6 +1007,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   leaves undone.
 
 ## 10. Known risks, not yet addressed
+
+- **New in P4-T13:**
+  - The staff-entry browser test ran only in CI (no Playwright browser in the container); it
+    passed in en and ar on the first run.
+  - A phone at a staff-entry table cannot ask to order from the menu: it calls staff ("Call
+    waiter") like any table. If owners want a "We're ready to order" signal, it would be a call
+    kind, not the ready flag (which is refused there).
+  - A restaurant that switches between modes during service leaves each open table in the mode
+    it opened with until staff close it; the floor's chip shows which tables are staff-entry.
 
 - **New in P4-T12:**
   - The new browser step ran only in CI (no Playwright browser in the container). The phone's
@@ -1834,6 +1864,26 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — P4-T13 staff-entry mode · branch `claude/p4-t13-staff-entry`
+- **Result:** ADR-065 (P4-T13 section). At a restaurant in staff-entry mode the waiter takes the
+  order: a phone joins the table "to see your order", its dish sheet has no add button, and the
+  Table sheet has no **I'm ready**, no ready count and no send; it says the waiter adds the
+  dishes, and the lines staff add show under **On your order** with their live status. The floor
+  tile and the table's detail say "Staff take orders"; the waiter adds each dish for its person
+  from the detail (built in P4-T09.b), accepted at once and sent to the kitchen. A mode change
+  applies to new tables only: an open table keeps the mode it opened with (already true since
+  P4-T02.a; now tested end to end). API: `PATCH …/participants/me` refuses `isReady: true` at a
+  staff-entry table (`409 ORDERING_DISABLED`). No migration, no new dependency.
+- **Tests:** unit 2305 (+1, diner `table-sheet.test.ts`); integration, local: api 386 (+1 in
+  `table-detail.int.test.ts`: a mode change leaves table 5 as it was, table 7 opens in
+  staff-entry, the phone's add, ready and send refused, a waiter's add accepted and heard, the
+  mode switched back leaves both as they were), db 99, worker 41, storage 8, config 2 of 4 (the
+  2 known PostgreSQL-17 checks). E2E in CI: 211 passed, none flaky (+2: the new
+  `console.staff-entry.spec.ts`, en and ar). [CI 461](https://github.com/assemabdelmalak/demo/actions/runs/50463340113), [Docker 408](https://github.com/assemabdelmalak/demo/actions/runs/50463340108), [Lighthouse 158](https://github.com/assemabdelmalak/demo/actions/runs/50463340110).
+- **Deviations:** no staff "hold" and no staff send of a table's ready drafts (neither in the
+  plan's acceptance); see ADR-065.
+- **Owner:** nothing new to decide.
 
 ### 2026-12-19 — P4-T12 the session's life · branch `claude/p4-t12-session-lifecycle`
 - **Result:** ADR-065 (P4-T12 section). A diner can **Leave the table** from the Table sheet
