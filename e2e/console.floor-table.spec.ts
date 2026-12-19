@@ -70,7 +70,7 @@ async function joinTable(page: Page, qrToken: string, label: string, name: strin
 }
 
 test.describe('a table’s detail @smoke', () => {
-  test('staff add a guest without a phone and a dish for her, then move the dish to Rami', async ({
+  test('staff add a guest without a phone and a dish for her, then move the dish to Rami @group', async ({
     page,
     browser,
     expectAccessible,

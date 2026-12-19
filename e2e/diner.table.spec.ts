@@ -460,7 +460,7 @@ test.describe.serial('the table bar and the Table sheet @smoke', () => {
     }
   });
 
-  test('sending: my order, a price change seen first, the host sends the ready ones', async ({
+  test('sending: my order, a price change seen first, the host sends the ready ones @group', async ({
     page,
     browser,
     baseURL,
