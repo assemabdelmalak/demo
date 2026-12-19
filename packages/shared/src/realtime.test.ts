@@ -289,6 +289,7 @@ describe('session event payloads (ADR-059)', () => {
       flags: [],
       priceChangedFromMinor: null,
       rejectionReason: null,
+      voidedReason: null,
     };
     const upserted = { ...base, item };
     expect(itemUpsertedPayloadSchema.parse(upserted)).toEqual(upserted);

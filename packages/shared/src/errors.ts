@@ -156,6 +156,16 @@ export const ERROR_CATALOGUE = {
     status: 409,
     title: 'This is the order’s last line; decline the order instead',
   },
+
+  // Table detail (P4-T09.b, ADR-064; GROUP_ORDERING §3.2, §5.1, §6, E14)
+  /** A line turned down, voided or taken off: nothing more can be done with it. */
+  ITEM_NOT_LIVE: { status: 409, title: 'This line is no longer on the order' },
+  /** Only a line the restaurant took on (accepted or later) can be voided. */
+  ITEM_NOT_VOIDABLE: { status: 409, title: 'This line cannot be voided' },
+  /** The kitchen started the line: only a manager can void it now. */
+  VOID_NEEDS_MANAGER: { status: 403, title: 'Ask a manager to void a dish the kitchen started' },
+  /** The table to move to is not free: it has a live session, or is switched off or gone. */
+  TABLE_NOT_FREE: { status: 409, title: 'That table is not free' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

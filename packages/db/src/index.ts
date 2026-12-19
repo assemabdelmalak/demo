@@ -13,6 +13,7 @@ export * from './session-state-queries.js';
 export * from './session-item-queries.js';
 export * from './round-queries.js';
 export * from './floor-queries.js';
+export * from './table-detail-queries.js';
 export * from './repositories/assets.js';
 export * from './repositories/dining.js';
 export * from './repositories/kitchen-stations.js';

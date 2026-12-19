@@ -6,6 +6,7 @@ import {
   participantLeftPayloadSchema,
   participantPayloadSchema,
   roundPayloadSchema,
+  sessionTransferredPayloadSchema,
   sessionUpdatedPayloadSchema,
 } from './realtime.js';
 import {
@@ -136,6 +137,11 @@ function reduce(
       if (!read.success) return undefined;
       const { status, isLocked, hostParticipantId } = read.data;
       return { ...state, session: { ...state.session, status, isLocked, hostParticipantId } };
+    }
+    case 'session.transferred': {
+      // The table's number is the page's, not the state's: the phone keeps its state as it is.
+      if (!sessionTransferredPayloadSchema.safeParse(payload).success) return undefined;
+      return state;
     }
     case 'session.closed': {
       if (!sessionClosedPayloadSchema.safeParse(payload).success) return undefined;

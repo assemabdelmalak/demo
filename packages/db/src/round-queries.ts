@@ -126,7 +126,12 @@ export interface NewRound {
   sessionId: string;
   status: Extract<RoundStatus, 'pending_approval' | 'accepted'>;
   submittedByParticipantId: string;
-  clientMutationId: string;
+  /** Null for a round staff made (P4-T09.b): the line's own key guards a retry. */
+  clientMutationId: string | null;
+  /** Staff who added the round's line for the person (P4-T09.b). */
+  submittedByUserId?: string | null;
+  /** Staff decided it as they made it (P4-T09.b). */
+  decidedByUserId?: string | null;
 }
 
 /**

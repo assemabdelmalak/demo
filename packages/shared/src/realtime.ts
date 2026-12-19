@@ -239,6 +239,18 @@ export const sessionUpdatedPayloadSchema = z.strictObject({
 export type SessionUpdatedPayload = z.infer<typeof sessionUpdatedPayloadSchema>;
 
 /**
+ * `session.transferred` (P4-T09.b, GROUP_ORDERING E14): staff moved the whole party to another
+ * table; the session, its people and lines carry on there.
+ */
+export const sessionTransferredPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  fromTableId: z.uuid(),
+  tableId: z.uuid(),
+  tableLabel: z.string(),
+});
+export type SessionTransferredPayload = z.infer<typeof sessionTransferredPayloadSchema>;
+
+/**
  * `participant.joined` (someone is in), `participant.updated` (renamed, ready, new emoji or
  * language, became host) and `participant.join_requested` (waiting for the host's or staff's yes
  * on a locked table).
@@ -291,6 +303,7 @@ export const REALTIME_EVENT_PAYLOADS = {
   'menu.availability_changed': menuAvailabilityChangedPayloadSchema,
   'session.opened': sessionOpenedPayloadSchema,
   'session.updated': sessionUpdatedPayloadSchema,
+  'session.transferred': sessionTransferredPayloadSchema,
   'participant.joined': participantPayloadSchema,
   'participant.updated': participantPayloadSchema,
   'participant.join_requested': participantPayloadSchema,

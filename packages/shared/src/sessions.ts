@@ -279,6 +279,8 @@ export const sessionItemViewSchema = z.object({
   priceChangedFromMinor: z.int().min(0).nullable(),
   /** Why staff did not accept this line (E7); null unless the line is `rejected`. */
   rejectionReason: z.string().nullable(),
+  /** Why staff voided the line (GROUP_ORDERING §3.2, P4-T09.b); null unless it is `voided`. */
+  voidedReason: z.string().nullable(),
 });
 export type SessionItemView = z.infer<typeof sessionItemViewSchema>;
 

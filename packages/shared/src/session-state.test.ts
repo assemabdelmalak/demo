@@ -56,6 +56,7 @@ function item(id: string, participantId: string, overrides: Partial<SessionItemV
     flags: [],
     priceChangedFromMinor: null,
     rejectionReason: null,
+    voidedReason: null,
     ...overrides,
   } satisfies SessionItemView;
 }
@@ -199,6 +200,20 @@ describe('applySessionEvent: each event', () => {
     expect(moved.participants.find((p) => p.id === guest.id)?.role).toBe('host');
     const closed = applied(applySessionEvent(moved, 'session.closed', base(sid, 5)));
     expect(closed.session.status).toBe('closed');
+  });
+
+  it('session.transferred keeps the state and takes the version (P4-T09.b, E14)', () => {
+    const { sid, state } = table();
+    const moved = applied(
+      applySessionEvent(state, 'session.transferred', {
+        ...base(sid, 4),
+        fromTableId: uuidv7(),
+        tableId: uuidv7(),
+        tableLabel: '7',
+      }),
+    );
+    expect(moved.session).toEqual({ ...state.session, version: 4 });
+    expect(moved.items).toEqual(state.items);
   });
 
   it('participant.joined, join_requested and updated add or change a person, in join order', () => {

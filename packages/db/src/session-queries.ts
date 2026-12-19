@@ -304,13 +304,15 @@ export interface NewParticipant {
   organizationId: string;
   restaurantId: string;
   sessionId: string;
-  deviceId: string;
+  /** Null for a guest without a phone, whom staff added (GROUP_ORDERING E16). */
+  deviceId: string | null;
   displayName: string;
   color: string;
   emoji: string | null;
   role: ParticipantRole;
   status: Extract<ParticipantStatus, 'active' | 'pending_approval'>;
   locale: Locale;
+  createdByStaffUserId?: string | null;
 }
 
 export async function insertSessionParticipant(

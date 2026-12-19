@@ -51,6 +51,7 @@ export interface SessionItemRow {
   roundId: string | null;
   priceChangedFromMinor: number | null;
   rejectionReason: string | null;
+  voidedReason: string | null;
 }
 
 /** The columns a line is read with, for the phone (`SessionItemView`) and the server alike. */
@@ -75,6 +76,7 @@ export const sessionItemColumns = {
   roundId: sessionItems.roundId,
   priceChangedFromMinor: sessionItems.priceChangedFromMinor,
   rejectionReason: sessionItems.rejectionReason,
+  voidedReason: sessionItems.voidedReason,
 };
 
 export interface ItemShare {
@@ -164,7 +166,7 @@ export interface NewDraftLine extends DraftLineValues {
   clientMutationId: string | null;
 }
 
-function lineColumns(values: DraftLineValues) {
+export function lineColumns(values: DraftLineValues) {
   return {
     variantId: values.variantId,
     quantity: values.quantity,
