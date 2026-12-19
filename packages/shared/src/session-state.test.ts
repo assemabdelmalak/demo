@@ -361,17 +361,24 @@ describe('applySessionEvent: each event', () => {
 
   it('waiter_call.updated adds or changes a call', () => {
     const { sid, state } = table();
-    const call = { id: uuidv7(), type: 'water', status: 'open', createdAt: AT } as const;
+    const call = {
+      id: uuidv7(),
+      type: 'water',
+      status: 'open',
+      participantId: null,
+      createdAt: AT,
+      acknowledgedAt: null,
+    } as const;
     const made = applied(
       applySessionEvent(state, 'waiter_call.updated', { ...base(sid, 4), call }),
     );
     const acked = applied(
       applySessionEvent(made, 'waiter_call.updated', {
         ...base(sid, 5),
-        call: { ...call, status: 'acknowledged' },
+        call: { ...call, status: 'acknowledged', acknowledgedAt: AT },
       }),
     );
-    expect(acked.waiterCalls).toEqual([{ ...call, status: 'acknowledged' }]);
+    expect(acked.waiterCalls).toEqual([{ ...call, status: 'acknowledged', acknowledgedAt: AT }]);
   });
 });
 

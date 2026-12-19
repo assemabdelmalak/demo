@@ -8,6 +8,7 @@ import {
   roundPayloadSchema,
   sessionTransferredPayloadSchema,
   sessionUpdatedPayloadSchema,
+  waiterCallUpdatedPayloadSchema,
 } from './realtime.js';
 import {
   type SessionItemView,
@@ -15,7 +16,6 @@ import {
   type SessionState,
   type SessionStateParticipant,
   type SessionWaiterCallView,
-  sessionWaiterCallViewSchema,
 } from './sessions.js';
 
 /**
@@ -50,11 +50,8 @@ const eventBase = {
 // other registered events in `realtime.ts`.
 // `round.submitted` (P4-T08.a) and `round.decided` (P4-T09.a) carry `roundPayloadSchema`, kept
 // with the other registered events in `realtime.ts`.
-/** `waiter_call.updated`: a call was made, acknowledged or resolved. */
-export const waiterCallUpdatedPayloadSchema = z.object({
-  ...eventBase,
-  call: sessionWaiterCallViewSchema,
-});
+// `waiter_call.updated` (P4-T11) carries `waiterCallUpdatedPayloadSchema`, kept with the other
+// registered events in `realtime.ts`.
 /** `session.closed`: staff closed the table (Phase 5 adds the receipts' links). */
 export const sessionClosedPayloadSchema = z.object(eventBase);
 

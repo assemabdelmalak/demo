@@ -6,6 +6,7 @@ import {
   participantViewSchema,
   sessionItemViewSchema,
   sessionRoundViewSchema,
+  sessionWaiterCallViewSchema,
 } from './sessions.js';
 
 // Realtime notifications (ARCHITECTURE §8, ADR-028). Postgres is the source of truth: an event
@@ -296,6 +297,16 @@ export const roundPayloadSchema = z.strictObject({
 });
 export type RoundPayload = z.infer<typeof roundPayloadSchema>;
 
+/**
+ * `waiter_call.updated` (P4-T11, ADR-065): a call was made, staff are on the way, or it is done.
+ * To the caller's table (only the caller at a table of phones on their own) and staff.
+ */
+export const waiterCallUpdatedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  call: sessionWaiterCallViewSchema,
+});
+export type WaiterCallUpdatedPayload = z.infer<typeof waiterCallUpdatedPayloadSchema>;
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
@@ -312,6 +323,7 @@ export const REALTIME_EVENT_PAYLOADS = {
   'item.removed': itemRemovedPayloadSchema,
   'round.submitted': roundPayloadSchema,
   'round.decided': roundPayloadSchema,
+  'waiter_call.updated': waiterCallUpdatedPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 

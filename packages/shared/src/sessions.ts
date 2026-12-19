@@ -302,7 +302,14 @@ export const sessionWaiterCallViewSchema = z.object({
   id: z.uuid(),
   type: z.enum(WAITER_CALL_TYPES),
   status: z.enum(WAITER_CALL_STATUSES),
+  /**
+   * Who called (P4-T11, ADR-065), so a phone shows "On the way" on its own calls; null for a
+   * call made for the table by a phone that is not one of its people (a locked table).
+   */
+  participantId: z.uuid().nullable(),
   createdAt: z.iso.datetime(),
+  /** When staff said they are on the way; null until then. */
+  acknowledgedAt: z.iso.datetime().nullable(),
 });
 export type SessionWaiterCallView = z.infer<typeof sessionWaiterCallViewSchema>;
 

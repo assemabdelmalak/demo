@@ -179,6 +179,10 @@ export const ERROR_CATALOGUE = {
   NOTHING_TO_BUMP: { status: 409, title: 'Nothing left to make in this order' },
   /** Only a ready dish is marked served. */
   ITEM_NOT_READY: { status: 409, title: 'This dish is not ready yet' },
+
+  // Waiter calls (P4-T11, ADR-065)
+  /** The call was already marked done (or cancelled): nothing more to do with it. */
+  CALL_CLOSED: { status: 409, title: 'This call is already done' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

@@ -110,6 +110,17 @@ export interface SessionRoundView {
   rejectionReason: string | null;
 }
 
+/** A waiter call as `sessionWaiterCallViewSchema` in `@radd/shared` describes it (P4-T11). */
+export interface SessionWaiterCallView {
+  id: string;
+  type: 'call_waiter' | 'request_bill' | 'water' | 'allergy_help' | 'other';
+  status: 'open' | 'acknowledged' | 'resolved' | 'cancelled';
+  /** Who called; null for a call made for the table without a person. */
+  participantId: string | null;
+  createdAt: string;
+  acknowledgedAt: string | null;
+}
+
 type ParticipantEvent<T extends string> = (
   event: EventEnvelope<T, SessionEventBase & { participant: ParticipantView }>,
 ) => void;
@@ -159,6 +170,10 @@ interface SessionEvents {
       'round.decided',
       SessionEventBase & { round: SessionRoundView; items: SessionItemView[] }
     >,
+  ) => void;
+  /** A waiter call was made, staff are on the way, or it is done (P4-T11, ADR-065). */
+  'waiter_call.updated': (
+    event: EventEnvelope<'waiter_call.updated', SessionEventBase & { call: SessionWaiterCallView }>,
   ) => void;
 }
 

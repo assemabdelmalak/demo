@@ -26,6 +26,7 @@ import {
   type ParticipantRow,
   toParticipantView,
 } from './session-queries.js';
+import { listFloorCalls } from './waiter-call-queries.js';
 
 /**
  * The staff's live floor and their decisions on rounds (P4-T09.a, ADR-064, ADR-063). Every
@@ -264,6 +265,7 @@ export async function readLiveFloor(
     }),
     pendingRounds,
     readyLines: await listReadyLines(tx, restaurantId),
+    calls: await listFloorCalls(tx, restaurantId),
   };
 }
 

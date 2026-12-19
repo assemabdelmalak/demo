@@ -17,6 +17,7 @@ import {
   waiterCalls,
 } from './schema/sessions.js';
 import { sessionItemColumns, toSessionItemView } from './session-item-queries.js';
+import { toWaiterCallView, waiterCallColumns } from './waiter-call-queries.js';
 
 /**
  * What `GET /public/sessions/{sid}/state` reads besides the session and its people (P4-T04,
@@ -116,15 +117,16 @@ export async function readSessionStateRest(
     )
     .orderBy(asc(orderRounds.number));
 
+  // At a table of phones on their own, only this person's calls (P4-T11): nobody else's is read.
   const calls = await tx
-    .select({
-      id: waiterCalls.id,
-      type: waiterCalls.type,
-      status: waiterCalls.status,
-      createdAt: waiterCalls.createdAt,
-    })
+    .select(waiterCallColumns)
     .from(waiterCalls)
-    .where(eq(waiterCalls.sessionId, sessionId))
+    .where(
+      and(
+        eq(waiterCalls.sessionId, sessionId),
+        ...(onlyParticipantId ? [eq(waiterCalls.participantId, onlyParticipantId)] : []),
+      ),
+    )
     .orderBy(asc(waiterCalls.createdAt), asc(waiterCalls.id));
 
   return {
@@ -137,7 +139,7 @@ export async function readSessionStateRest(
       submittedAt: round.submittedAt.toISOString(),
       decidedAt: round.decidedAt?.toISOString() ?? null,
     })),
-    waiterCalls: calls.map((call) => ({ ...call, createdAt: call.createdAt.toISOString() })),
+    waiterCalls: calls.map(toWaiterCallView),
     billSummary: null,
   };
 }

@@ -9,6 +9,7 @@ import {
   sessionRoundViewSchema,
   sessionViewSchema,
 } from '../sessions.js';
+import { floorCallSchema } from './calls.js';
 import { MAX_LINE_QUANTITY } from './order-line.js';
 
 /**
@@ -162,7 +163,7 @@ export const floorSessionSchema = z.object({
   pendingRoundCount: z.int().min(0),
   /** When the oldest round still waiting for staff was sent; null when none waits. */
   oldestPendingAt: z.iso.datetime().nullable(),
-  /** Calls not yet resolved (waiter calls come with P4-T11; zero until then). */
+  /** Waiter calls staff have not marked done yet (P4-T11): open or on the way. */
   openCallCount: z.int().min(0),
 });
 export type FloorSession = z.infer<typeof floorSessionSchema>;
@@ -226,6 +227,8 @@ export const liveFloorSchema = z.object({
   pendingRounds: z.array(floorPendingRoundSchema),
   /** Dishes ready in the kitchen, oldest first, until staff mark them served (P4-T10). */
   readyLines: z.array(floorReadyLineSchema),
+  /** Waiter calls not yet done, oldest first (P4-T11, ADR-065). */
+  calls: z.array(floorCallSchema),
 });
 export type LiveFloor = z.infer<typeof liveFloorSchema>;
 
