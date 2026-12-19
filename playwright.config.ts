@@ -69,9 +69,9 @@ export default defineConfig({
       },
     },
     {
-      // The account journeys, the seeded roles and the live floor again in Arabic (TESTING: every screen in ar and en).
+      // The account journeys, the seeded roles, the live floor and staff-entry again in Arabic (TESTING: every screen in ar and en).
       name: 'tablet-console-ar',
-      testMatch: /console\.(auth|roles|floor|floor-table)\.spec\.ts/,
+      testMatch: /console\.(auth|roles|floor|floor-table|staff-entry)\.spec\.ts/,
       use: {
         viewport: { width: 1024, height: 768 },
         baseURL: CONSOLE_URL,
