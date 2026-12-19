@@ -214,7 +214,11 @@ Error codes added in Phase 4 by P4-T05.a (ADR-062): `OPTION_RULES` (422, with `i
 - `GET /restaurants/{rid}/reports/daily?date=` (+ `.csv`)
 
 **Kitchen**
-- `GET /restaurants/{rid}/kitchen?stationId=` — accepted, preparing and ready items grouped by round and table
+- ✅ `GET /restaurants/{rid}/kitchen?stationId=` — accepted, preparing and ready items grouped by round and table. As built (P4-T10, ADR-064): `kitchen.read` → `{ at, stations: [{ id, name }], tickets: [{ roundId, roundNumber, sessionId, tableId, tableLabel, acceptedAt, kitchenNote, lines: [{ id, participantId, name, variantName, quantity, optionsSnapshot, removedIngredients, note, status, statusChangedAt, personName, personColor, kitchenStationId }] }] }`, live tables only, oldest accepted first (`acceptedAt` is staff's yes, or the send where nobody approves); no prices; with `stationId`, that station's lines only. `no-store`.
+- ✅ `POST /restaurants/{rid}/session-items/{id}/kitchen-status` with `{ from, to }` (`accepted`, `preparing`, `ready`; `kitchen.bump`; `Idempotency-Key`) → `200 { session, item }`: the kitchen's tap, forwards or back one step. `409 ITEM_STATUS_CHANGED` with `currentStatus` when the line is no longer `from` (nothing changes); `409 ITEM_NOT_IN_KITCHEN`; `410 SESSION_CLOSED`. Audited `session_item.kitchen_status`.
+- ✅ `POST /restaurants/{rid}/rounds/{id}/bump` with `{ stationId? }` (`kitchen.bump`) → `200 { session, items }`: the round's lines still `accepted` or `preparing` (that station's, if named) become `ready`, one version; `409 NOTHING_TO_BUMP`. Audited `order_round.bump`.
+- ✅ `POST /restaurants/{rid}/session-items/{id}/served` (`kitchen.bump`, floor staff too) → `200 { session, item }`: a `ready` line is served (`409 ITEM_NOT_READY` with `currentStatus` otherwise). Audited `session_item.serve`.
+- Each change: `item.upserted` to the table (the person's room at a table of phones on their own), staff and the kitchen. `GET …/live` (the floor) gains `readyLines`: `[{ item, sessionId, tableId, tableLabel, roundNumber, personName, readyAt }]`, oldest ready first.
 
 **Insights**
 - `GET /restaurants/{rid}/insights/overview?from&to`
@@ -296,7 +300,7 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
 - **Server → client events:**
   - Session events are listed in GROUP_ORDERING §9.
   - Staff room adds `round.submitted` (✅ P4-T08.a, also to the table; to the kitchen room too when the round goes straight there), `waiter_call.created`, `bill.requested`, `session.opened`, `session.flagged`.
-  - Kitchen room adds `kitchen.item_added`, `kitchen.item_updated`.
+  - Kitchen room adds `kitchen.item_added`, `kitchen.item_updated`. As built (P4-T10, ADR-064): no events of their own; the kitchen room gets `round.submitted` (sent straight to the kitchen), `round.decided` (anything accepted), `item.upserted` for a line the kitchen has or just had (a kitchen move, served, a void, a staff move) and `session.transferred`, and the display reads the board again on each.
   - Public room adds `menu.availability_changed { itemIds, optionIds, available }` (✅ P2-T09, also on the staff room; at most 100 IDs per event, ADR-042), `menu.published { version }` (✅ P2-T08.a, also on the staff room), `restaurant.settings_changed { restaurantId, fields: ['lbpRate'], lbpRate }` (also on the staff room; sent today only when the exchange rate changes, ADR-037). Payload schemas are registered in `REALTIME_EVENT_PAYLOADS` (`packages/shared/src/realtime.ts`).
   - Imports room adds `import.progress { importId, stage, pagesDone, pagesTotal }`, `import.ready`, `import.failed`.
 - **Event envelope** (`realtimeEnvelopeSchema`, `packages/shared/src/realtime.ts`):

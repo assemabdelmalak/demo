@@ -242,6 +242,7 @@ Allergen states always pair colour with an icon and text.
 - **Team:** members with initials (never profile pictures), roles, PINs, invitations (send again, withdraw) and shared tablets; a tablet's `/switch` page shows who can switch in and a PIN pad (ADR-044).
 
 **As built in Phase 4** (P4-T09.a, ADR-064):
+- **Kitchen display** (P4-T10, ADR-064): dark, one card per order in the time it was accepted (table in 32 px, dishes in 24 px), a timer that turns amber at 8 and red at 15 minutes, staff's note, each dish a big button that moves it new → preparing → ready with Undo beside a started dish, **Bump order** for the rest and "Ready for the floor" when all is ready; station filter kept per tablet; a new order rings. Built for 1280 × 800 landscape. The floor lists the ready dishes ("Ready to serve", each with **Served**), badges the table's tile and rings when a dish is ready.
 - **Live floor:** the orders waiting first on a phone, beside the tables on a tablet; each order with its table, sender, minutes, lines (size, choices, left out, note) and total, **Accept all** and **Review** (accept or decline each line with a reason the diner reads, **Decline all**, a note for the kitchen); a line's menu changes its quantity or takes it off; tiles by area with the state in words and a coloured edge (call, order waiting, bill asked, seated, free), people, minutes, badges; a sound for new orders, on by default, switched per tablet. Calls are a placeholder until P4-T11.
 
 ## 8. Microcopy (core strings; full catalogs in `messages/*.json`)

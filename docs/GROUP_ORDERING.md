@@ -89,6 +89,10 @@ draft ──send──► pending_approval ──staff accept──► accepted 
   - `waiter` can void before `preparing`.
   - `manager` can void at any time.
   - A reason is required, and the void is audited.
+- **As built for the kitchen** (P4-T10, ADR-064): the kitchen display moves a line accepted →
+  preparing → ready, and back one step (Undo, for a mistaken tap); staff mark a ready line
+  served from the floor. Each move names the status the tablet saw, so a line another screen
+  moved first is not moved twice.
 
 ### 3.3 Round
 
