@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07 and P4-T08.a done, next P4-T08.b** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a and P4-T08.b done, next P4-T08.c** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -78,6 +78,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T06 Shared items | ✅ CI green ([CI 413](https://github.com/assemabdelmalak/demo/actions/runs/50397651167), [Docker 361](https://github.com/assemabdelmalak/demo/actions/runs/50397651577), [Lighthouse 133](https://github.com/assemabdelmalak/demo/actions/runs/50397651245)) | Done 2026-12-18, see §12; ADR-062 (P4-T06 section); no migration, no new dependency |
 | P4-T07 The table bar and the Table sheet | ✅ CI green ([CI 417](https://github.com/assemabdelmalak/demo/actions/runs/50406466335), [Docker 365](https://github.com/assemabdelmalak/demo/actions/runs/50406466287), [Lighthouse 136](https://github.com/assemabdelmalak/demo/actions/runs/50406466285)) | Done 2026-12-18, see §12; ADR-061 (P4-T07 section); no migration, no new dependency, no API change |
 | P4-T08.a Rounds: the API | ✅ CI green ([CI 420](https://github.com/assemabdelmalak/demo/actions/runs/50411361035), [Docker 368](https://github.com/assemabdelmalak/demo/actions/runs/50411361073), [Lighthouse 138](https://github.com/assemabdelmalak/demo/actions/runs/50411360962)) | Done 2026-12-18, see §12; ADR-063; migration `0019` (round's key, a line's earlier price and own refusal reason); no new dependency |
+| P4-T08.b Rounds: the phone | ✅ CI green ([CI 423](https://github.com/assemabdelmalak/demo/actions/runs/50415409608), [Docker 371](https://github.com/assemabdelmalak/demo/actions/runs/50415409611), [Lighthouse 140](https://github.com/assemabdelmalak/demo/actions/runs/50415409585)) | Done 2026-12-19, see §12; ADR-063 (P4-T08.b section); no migration, no new dependency, no API change |
 
 ### Phase 3 tasks
 
@@ -174,12 +175,12 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T08.b Rounds: the phone.** Details in `docs/plans/phase-04-plan.md` (P4-T08, ADR-063,
-   UX §6.5). Read "Notes from P4-T08.a" and "Notes from P4-T07" under "Earlier items and notes"
-   below first.
+1. **P4-T08.c Group ordering off: each phone orders on its own** (the owner, 2026-12-18; see
+   "Owner, 2026-12-18 (ordering on, group ordering off)" below). Read "Notes from P4-T08.b",
+   "Notes from P4-T08.a", "Notes from P4-T07" and "Notes from P4-T06" under "Earlier items and
+   notes" below first: each names what to switch on the flag.
 2. Then, one per session, in the plan's order:
-   **P4-T08.c Group ordering off: each phone orders on its own** (the owner, 2026-12-18; see
-   below) → P4-T09.a → P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
+   P4-T09.a → P4-T09.b → P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
    of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
@@ -209,6 +210,25 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T08.b (rounds, the phone, ADR-063) for the next tasks:**
+   - **Where things are:** the buttons and the send confirmation are
+     `apps/diner/src/components/send-sheet.tsx` (`SendControls`, mounted under the drafts in
+     Mine through `MineLists`' `afterDrafts`, and under "1 of 2 ready" in `TableTab` for the
+     host); the rules and the call are `apps/diner/src/lib/send-round.ts` (`sendPlan`,
+     `sendRound`, `readRefusal`, `keepsKey`, `withRound`, `withPriceChanges`). Messages are under
+     `table.send` in en and ar.
+   - **P4-T08.c (each phone on its own):** with group ordering off, hide the host's
+     `SendControls` (`mode="all_ready"`) with the rest of the Table tab; "Send my order" stays.
+     `phonesSend` is where the phone decides whether it sends at all.
+   - **P4-T09.a (staff decisions):** extend `e2e/diner.table.spec.ts` (or the staff test) so a
+     line staff refuse with a reason shows "Not accepted" and "Reason: …" on the phone, and the
+     phone hears it (`table-notice`): the plan's "a rejected line shows its reason" has no
+     browser test yet. The phone's part is done (`refusalReason`, `LineStatus`).
+   - **The three-phone fuzz** in `diner.table.spec.ts` does not send yet; add sends (mind the
+     10 s limit a person) when it next changes.
+   - **`TableOrderInfo`** now carries `restaurantId` (for `send_round`); every page that builds
+     it must pass it.
 
 0. **Notes from P4-T08.a (rounds, the API, ADR-063) for the next tasks:**
    - **The route** is `POST /v1/public/sessions/{sid}/rounds` with `{ mode: 'mine' | 'all_ready',
@@ -539,7 +559,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t08a-rounds-api` by P4-T08.a. Start the next session from the newer of the two.
+  `claude/p4-t08b-send-screen` by P4-T08.b. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -761,14 +781,26 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P4-T08.b:**
+  - The browser tests for sending ran only in CI (no Playwright browser in the container, and
+    the download was refused).
+  - A refused line's reason has not been seen in a browser: staff decisions come with P4-T09.a.
+  - The send confirmation keeps its key only while it is open: a person who closes it after a
+    send with no answer and opens it again gets a new key, so the retry is a second send attempt.
+    The server sends each draft only once (a sent line is no longer a draft), so nothing is sent
+    twice; at worst the second try answers "These dishes were already sent."
+  - The host's sheet lists only lines the phone knows are drafts; a ready person's dish added a
+    moment before the host presses may not be listed yet but is sent (the server reads the table
+    under its lock). The host's phone shows it right after, under that person.
+
 - **New in P4-T08.a:**
   - The host's `all_ready` with `confirmPriceChanges` confirms a new price for everyone in the
     send, so a ready person's dish can go at a price only the host saw. Every phone sees the line
-    re-priced and flagged first, and staff approve rounds in `diner_with_approval`; P4-T08.b should
-    name whose lines changed in the host's sheet.
+    re-priced and flagged first, and staff approve rounds in `diner_with_approval`. Since P4-T08.b
+    the host's sheet lists each line under its person, with "Price updated from … to …".
   - A whole send is blocked by one sold-out or closed line (E5), including the host's send for
     the table; the error names every such line so the phone can point at them.
-  - Nothing sends rounds in a browser yet (P4-T08.b), so only the API's tests have seen a round.
+  - ~~Nothing sends rounds in a browser yet~~: P4-T08.b's browser test sends rounds.
 
 - **New in P4-T07:**
   - Only the Draft chip has been seen in a browser: lines leave `draft` only once rounds exist
@@ -1514,6 +1546,30 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — P4-T08.b rounds, the phone · branch `claude/p4-t08b-send-screen`
+- **Result:** ADR-063 (P4-T08.b section). A diner can now send their order from the phone. In
+  the Table sheet, **Send my order** sits under the person's drafts (off, with the reason, while
+  a dish of theirs is no longer available) and the host has **Send everyone's ready orders**
+  under "1 of 2 ready". Both open the send confirmation: each dish with its choices, note and
+  price, the total in dollars and pounds before service and tax, and **Send to staff** (staff
+  approve first) or **Send to the kitchen**. A price changed since the dish was added is shown
+  ("Price updated from $4.50 to $5.00") and sent only once seen; a dish that can't be sent is
+  marked with why; waiting after a send, a lost connection (the retry can't send twice) and the
+  other refusals each have a plain sentence. After a send the dishes show "Waiting for approval"
+  (or "In the kitchen") at once on every phone, and the senders are no longer marked ready.
+  Shown only where diners order from the phone. Counts `send_round`. Messages in en and ar. No
+  migration, no new dependency, no API change; the menu's first JavaScript is unchanged (all of
+  it loads only at a table).
+- **Tests:** unit 2221 (+17: diner 307 with `send-round.test.ts` 17). Integration, local: see
+  below. E2E in CI: `diner.table.spec.ts` +1 in en and ar (send my order, a price change seen
+  first, the host's send). [CI 423](https://github.com/assemabdelmalak/demo/actions/runs/50415409608), [Docker 371](https://github.com/assemabdelmalak/demo/actions/runs/50415409611), [Lighthouse 140](https://github.com/assemabdelmalak/demo/actions/runs/50415409585).
+- **Deviations:** the plan's "a rejected line shows its reason" has no browser test until staff
+  can refuse a line (P4-T09.a; noted in §3); the three-phone fuzz does not send yet. One commit
+  (`d15eecd`, "test(e2e): …") also holds the screens and messages: the commit before it was
+  refused by the commit-message check and its files went into the next one; pushed history was
+  left as it is.
+- **Owner:** nothing new to decide.
 
 ### 2026-12-18 — P4-T08.a rounds, the API · branch `claude/p4-t08a-rounds-api`
 - **Result:** ADR-063. `POST /v1/public/sessions/{sid}/rounds` sends drafts to the restaurant:
