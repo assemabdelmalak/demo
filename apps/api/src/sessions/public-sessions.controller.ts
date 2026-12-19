@@ -168,6 +168,10 @@ export class PublicSessionsController {
   @ApiOkResponse({ type: MyParticipantDto })
   @ApiUnauthorizedResponse({ description: '`PARTICIPANT_TOKEN_REQUIRED`' })
   @ApiForbiddenResponse({ description: '`PARTICIPANT_NOT_ACTIVE`' })
+  @ApiConflictResponse({
+    description:
+      '`GROUP_ORDERING_OFF` or `ORDERING_DISABLED` (staff-entry): "ready" where nobody sends for others or nobody sends at all',
+  })
   @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
   async updateMe(
     @Param() _params: SessionParamsDto,

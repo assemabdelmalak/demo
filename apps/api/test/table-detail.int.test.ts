@@ -18,6 +18,9 @@ import {
   type ModifierGroupView,
   type OrderingMode,
   type MemberRole,
+  type MyParticipant,
+  type PublicTable,
+  type SendRoundResult,
   type SessionItemResult,
   type SessionParticipantResult,
   type StaffAddItemResult,
@@ -774,6 +777,98 @@ describe.skipIf(!runtime.ready)('a table’s detail for staff (P4-T09.b, ADR-064
     expect(moved.statusCode, moved.body).toBe(200);
     expect((await state(t, t.lina)).items).toEqual([]);
     expect((await state(t, t.rami)).items.map((line) => line.id)).toEqual([item.id]);
+  });
+
+  it('keeps the mode a session opened in when the owner changes it; staff add for a staff-entry table (P4-T13, ADR-065)', async () => {
+    // Table 5 opened while diners order with staff's approval.
+    const t = await table('mode-change');
+    const toEntry = await t.client.patch(base(t.rid), { orderingMode: 'staff_entry' }, key());
+    expect(toEntry.statusCode, toEntry.body).toBe(200);
+
+    // The live table carries on as it was: its phones add and send, and staff approve.
+    expect((await state(t, t.rami)).session.orderingMode).toBe('diner_with_approval');
+    const live = await app.inject({ method: 'GET', url: `/v1/public/tables/${t.t5.qrToken}` });
+    expect(live.json<PublicTable>().orderingMode).toBe('diner_with_approval');
+    await add(t, t.rami, 'hummus');
+    const sent = await send(t, t.rami, { mode: 'mine' });
+    expect(sent.statusCode, sent.body).toBe(201);
+    expect(sent.json<SendRoundResult>().round.status).toBe('pending_approval');
+    const ready = await call(
+      t.lina,
+      'PATCH',
+      `/v1/public/sessions/${t.sessionId}/participants/me`,
+      {
+        isReady: true,
+      },
+    );
+    expect(ready.statusCode, ready.body).toBe(200);
+
+    // Table 7 opens after the change, in staff-entry: the phone joins to follow its order.
+    const free = await app.inject({ method: 'GET', url: `/v1/public/tables/${t.t7.qrToken}` });
+    expect(free.json<PublicTable>()).toMatchObject({ orderingMode: 'staff_entry', session: null });
+    const sami = await phone();
+    const joined = await join(sami, t.t7.qrToken, 'Sami');
+    expect(joined.statusCode, joined.body).toBe(201);
+    const opened = joined.json<JoinTableResult>().session;
+    expect(opened.orderingMode).toBe('staff_entry');
+    const entry: Table = { ...t, sessionId: opened.id };
+    const samiId = sami.participantId ?? '';
+
+    // The phone adds nothing, is never "ready" and sends nothing.
+    const tryAdd = await call(sami, 'POST', `/v1/public/sessions/${entry.sessionId}/items`, {
+      menuItemId: t.hummus.id,
+      quantity: 1,
+    });
+    expect(tryAdd.statusCode, tryAdd.body).toBe(409);
+    expect(tryAdd.json()).toMatchObject({ code: 'ORDERING_DISABLED' });
+    const tryReady = await call(
+      sami,
+      'PATCH',
+      `/v1/public/sessions/${entry.sessionId}/participants/me`,
+      { isReady: true },
+    );
+    expect(tryReady.statusCode, tryReady.body).toBe(409);
+    expect(tryReady.json()).toMatchObject({ code: 'ORDERING_DISABLED' });
+    const notReady = await call(
+      sami,
+      'PATCH',
+      `/v1/public/sessions/${entry.sessionId}/participants/me`,
+      { isReady: false },
+    );
+    expect(notReady.statusCode, notReady.body).toBe(200);
+    expect(notReady.json<MyParticipant>().participant.isReady).toBe(false);
+    const trySend = await send(entry, sami, { mode: 'mine' });
+    expect(trySend.statusCode, trySend.body).toBe(409);
+    expect(trySend.json()).toMatchObject({ code: 'ORDERING_DISABLED' });
+
+    // A waiter adds a hummus for Sami: accepted at once, to the kitchen, and Sami's phone hears it.
+    const eventsBefore = (await events(entry.sessionId)).length;
+    const waiter = await member(entry, 'staff');
+    const byWaiter = await staffAdd(entry, hummusFor(entry, samiId, 2), key(), waiter);
+    expect(byWaiter.statusCode, byWaiter.body).toBe(201);
+    const heard = (await events(entry.sessionId)).slice(eventsBefore);
+    expect(heard.some((event) => event.room.includes(realtimeRooms.session(entry.sessionId)))).toBe(
+      true,
+    );
+    expect(heard.some((event) => event.room.includes(realtimeRooms.restaurantKitchen(t.rid)))).toBe(
+      true,
+    );
+    const seen = await state(entry, sami);
+    expect(seen.items.map((line) => [line.participantId, line.status, line.quantity])).toEqual([
+      [samiId, 'accepted', 2],
+    ]);
+
+    // The owner switches back: the staff-entry table stays one, table 5 stays as it was.
+    const back = await t.client.patch(base(t.rid), { orderingMode: 'diner_direct' }, key());
+    expect(back.statusCode, back.body).toBe(200);
+    expect((await state(entry, sami)).session.orderingMode).toBe('staff_entry');
+    const stillNo = await call(sami, 'POST', `/v1/public/sessions/${entry.sessionId}/items`, {
+      menuItemId: t.hummus.id,
+      quantity: 1,
+    });
+    expect(stillNo.json()).toMatchObject({ code: 'ORDERING_DISABLED' });
+    expect((await state(t, t.nour)).session.orderingMode).toBe('diner_with_approval');
+    expect((await detail(entry)).session.orderingMode).toBe('staff_entry');
   });
 
   it('refuses changes once the table’s session has ended', async () => {

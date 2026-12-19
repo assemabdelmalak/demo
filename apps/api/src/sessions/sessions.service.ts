@@ -59,6 +59,7 @@ import {
   isGuestDisplayName,
   nextHost,
   type SessionFeedbackResult,
+  sentStatus,
 } from '@radd/shared';
 
 import { AuditService } from '../audit/audit.service';
@@ -455,6 +456,11 @@ export class SessionsService {
     return this.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
       // Nobody sends for anyone else at a table of phones on their own, so "ready" means nothing.
       if (changes.isReady === true) requireGroupOrdering(session);
+      // Nobody at a staff-entry table sends (P4-T13, ADR-065): staff add for each person, so
+      // "ready" would promise a send that never comes.
+      if (changes.isReady === true && sentStatus(session.orderingMode) === null) {
+        throw new DomainError('ORDERING_DISABLED');
+      }
       const changed = Object.fromEntries(
         Object.entries(changes).filter(([key, value]) => me[key as keyof typeof changes] !== value),
       ) as typeof changes;

@@ -7682,6 +7682,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description `GROUP_ORDERING_OFF` or `ORDERING_DISABLED` (staff-entry): "ready" where nobody sends for others or nobody sends at all */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description `SESSION_CLOSED` */
             410: {
                 headers: {

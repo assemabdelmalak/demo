@@ -3421,6 +3421,9 @@
           "403": {
             "description": "`PARTICIPANT_NOT_ACTIVE`"
           },
+          "409": {
+            "description": "`GROUP_ORDERING_OFF` or `ORDERING_DISABLED` (staff-entry): \"ready\" where nobody sends for others or nobody sends at all"
+          },
           "410": {
             "description": "`SESSION_CLOSED`"
           },
