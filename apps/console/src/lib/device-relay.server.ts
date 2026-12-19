@@ -46,7 +46,21 @@ export type DeviceRoute =
   | { kind: 'live'; restaurantId: string }
   | { kind: 'decide'; restaurantId: string; roundId: string }
   | { kind: 'line'; restaurantId: string; itemId: string }
-  | { kind: 'remove-line'; restaurantId: string; itemId: string };
+  | { kind: 'remove-line'; restaurantId: string; itemId: string }
+  // A table's detail (P4-T09.b, ADR-064): its read, the menu to add from, and staff's changes.
+  | { kind: 'staff-menu'; restaurantId: string }
+  | {
+      kind: 'session';
+      restaurantId: string;
+      sessionId: string;
+      action?: 'guests' | 'items' | 'transfer';
+    }
+  | {
+      kind: 'line-action';
+      restaurantId: string;
+      itemId: string;
+      action: 'move' | 'shares' | 'void';
+    };
 
 const restaurantPath = (restaurantId: string) => `/v1/restaurants/${restaurantId.toLowerCase()}`;
 
@@ -74,6 +88,17 @@ export function deviceRoutePath(route: DeviceRoute): string | null {
       const line = `${restaurantPath(route.restaurantId)}/session-items/${route.itemId.toLowerCase()}`;
       return route.kind === 'line' ? line : `${line}/remove`;
     }
+    case 'staff-menu':
+      return ID.test(route.restaurantId) ? `${restaurantPath(route.restaurantId)}/live/menu` : null;
+    case 'session': {
+      if (!ID.test(route.restaurantId) || !ID.test(route.sessionId)) return null;
+      const session = `${restaurantPath(route.restaurantId)}/sessions/${route.sessionId.toLowerCase()}`;
+      return route.action ? `${session}/${route.action}` : session;
+    }
+    case 'line-action':
+      return ID.test(route.restaurantId) && ID.test(route.itemId)
+        ? `${restaurantPath(route.restaurantId)}/session-items/${route.itemId.toLowerCase()}/${route.action}`
+        : null;
   }
 }
 

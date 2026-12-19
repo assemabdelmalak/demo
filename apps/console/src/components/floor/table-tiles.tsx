@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { cn } from '@radd/ui';
@@ -25,7 +26,15 @@ const STATE_CLASSES: Record<TileState, string> = {
 };
 
 /** The floor's tables by area (UX §7): each tile's state, people, timers and badges. */
-export function TableTiles({ floor, now }: { floor: LiveFloor; now: number }) {
+export function TableTiles({
+  floor,
+  now,
+  restaurantId,
+}: {
+  floor: LiveFloor;
+  now: number;
+  restaurantId: string;
+}) {
   const t = useTranslations('floor.tables');
   const locale = useLocale();
   const sections = floorSections(floor);
@@ -43,7 +52,7 @@ export function TableTiles({ floor, now }: { floor: LiveFloor; now: number }) {
             >
               {section.tables.map((table) => (
                 <li key={table.id}>
-                  <TableTile table={table} now={now} />
+                  <TableTile table={table} now={now} restaurantId={restaurantId} />
                 </li>
               ))}
             </ul>
@@ -54,9 +63,33 @@ export function TableTiles({ floor, now }: { floor: LiveFloor; now: number }) {
   );
 }
 
-function TableTile({ table, now }: { table: FloorTable; now: number }) {
-  const t = useTranslations('floor.tables');
+/** A table with a live session opens its detail (P4-T09.b): the whole tile is the link. */
+function TableTile({
+  table,
+  now,
+  restaurantId,
+}: {
+  table: FloorTable;
+  now: number;
+  restaurantId: string;
+}) {
   const state = tileState(table);
+  const session = table.session;
+  const tile = <TileBody table={table} now={now} state={state} />;
+  if (!session) return tile;
+  return (
+    <Link
+      href={`/floor/sessions/${session.id}?r=${restaurantId}`}
+      data-testid="floor-table-link"
+      className="block h-full rounded-sheet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      {tile}
+    </Link>
+  );
+}
+
+function TileBody({ table, now, state }: { table: FloorTable; now: number; state: TileState }) {
+  const t = useTranslations('floor.tables');
   const session = table.session;
   return (
     <div

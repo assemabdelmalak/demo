@@ -213,7 +213,7 @@ export function FloorScreen({
           <h2 id="floor-tables" className="text-body font-semibold">
             {t('tables.title')}
           </h2>
-          <TableTiles floor={floor} now={now} />
+          <TableTiles floor={floor} now={now} restaurantId={restaurantId} />
         </section>
       </div>
     </div>

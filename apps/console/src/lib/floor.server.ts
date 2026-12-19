@@ -1,11 +1,12 @@
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import { serverApiClient } from './api.server';
 import { type LiveFloor, pickRestaurant } from './floor';
 import { LAST_RESTAURANT_COOKIE, signInHref } from './navigation';
 import { loadRestaurants, type Restaurant } from './restaurant.server';
 import { requestedPath } from './session.server';
+import { type TableDetail } from './table-detail';
 
 /**
  * The restaurant the floor shows (P4-T09.a): `?r=` when it names one of the organisation's, else
@@ -29,4 +30,18 @@ export async function loadLiveFloor(rid: string): Promise<LiveFloor> {
   if (data) return data;
   if (response.status === 401) redirect(signInHref(await requestedPath()));
   throw new Error(`GET /v1/restaurants/{rid}/live answered ${String(response.status)}`);
+}
+
+/**
+ * `GET /v1/restaurants/{rid}/sessions/{sid}` for a table detail's first paint (P4-T09.b); a
+ * session of another restaurant, or none, is the page's 404.
+ */
+export async function loadTableDetail(rid: string, sid: string): Promise<TableDetail> {
+  const { data, response } = await (
+    await serverApiClient()
+  ).GET('/v1/restaurants/{rid}/sessions/{sid}', { params: { path: { rid, sid } } });
+  if (data) return data;
+  if (response.status === 401) redirect(signInHref(await requestedPath()));
+  if (response.status === 404 || response.status === 400) notFound();
+  throw new Error(`GET /v1/restaurants/{rid}/sessions/{sid} answered ${String(response.status)}`);
 }

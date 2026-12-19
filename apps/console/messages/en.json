@@ -1618,7 +1618,144 @@
       "alreadyDecided": "Someone already decided this order. The floor now shows it as it is.",
       "outOfDate": "This order changed meanwhile. Check it again.",
       "lastLine": "This is the order’s last dish. Decline the order instead, with a reason.",
-      "sessionClosed": "This table’s visit has ended."
+      "sessionClosed": "This table’s visit has ended.",
+      "needsManager": "The kitchen has started this dish. Ask a manager to void it.",
+      "tableNotFree": "That table is not free any more. Pick another one.",
+      "personGone": "That person is no longer at the table.",
+      "sessionFull": "This table already has as many people as it can take.",
+      "dishUnavailable": "This dish cannot be ordered right now.",
+      "dishClosed": "This dish is not served at this time.",
+      "optionRules": "Choose what the dish needs first.",
+      "sessionNotOpen": "This table asked for the bill, so nothing more can be added.",
+      "orderingOff": "Ordering is off for this restaurant.",
+      "eachOnOwn": "Each person orders on their own at this table, so dishes are not shared."
+    },
+    "detail": {
+      "back": "Back to the floor",
+      "title": "Table {label}",
+      "status": {
+        "open": "Open",
+        "bill_requested": "Bill asked",
+        "closed": "Closed",
+        "abandoned": "Left"
+      },
+      "seatedFor": "Seated {minutes} min",
+      "people": "{count, plural, =0 {Nobody} one {# person} other {# people}}",
+      "eachOnOwn": "Each person orders on their own",
+      "stale": "The table could not be refreshed. What you see may be out of date.",
+      "ended": "This table’s visit has ended.",
+      "addGuest": "Add a guest without a phone",
+      "moveTable": "Move to another table",
+      "column": {
+        "addedByStaff": "Added by staff",
+        "host": "Host",
+        "left": "Left",
+        "removed": "Removed",
+        "waiting": "Waiting to join",
+        "none": "Nothing ordered yet.",
+        "sharedWith": "Shared with {name}",
+        "subtotal": "Subtotal before service and tax",
+        "addDish": "Add a dish for {name}"
+      },
+      "line": {
+        "quantity": "{quantity}×",
+        "without": "Without: {names}",
+        "note": "Note:",
+        "sharedBy": "Shared by {names}",
+        "voided": "Voided: {reason}",
+        "refused": "Not accepted: {reason}",
+        "menu": "More for {name}",
+        "move": "Move to someone else",
+        "share": "Share",
+        "void": "Void",
+        "status": {
+          "draft": "Draft",
+          "pending_approval": "Waiting for approval",
+          "accepted": "In the kitchen",
+          "preparing": "Being prepared",
+          "ready": "Ready",
+          "served": "Served",
+          "rejected": "Not accepted",
+          "voided": "Voided",
+          "removed": "Removed"
+        }
+      },
+      "move": {
+        "close": "Close",
+        "title": "Move {name} to…",
+        "intro": "The dish moves to this person’s order, and their phone shows it.",
+        "cancel": "Cancel",
+        "done": "{name} moved to {person}.",
+        "nobody": "Nobody else is at the table."
+      },
+      "share": {
+        "close": "Close",
+        "title": "Who shares {name}?",
+        "intro": "Each person ticked pays an equal part. {owner} always shares their own dish.",
+        "owner": "{name} (ordered it)",
+        "cancel": "Cancel",
+        "save": "Save",
+        "done": "{name}: sharing saved."
+      },
+      "void": {
+        "close": "Close",
+        "title": "Void {name}?",
+        "intro": "It comes off the bill and the kitchen stops it. The reason is kept with the order.",
+        "reason": "Reason",
+        "reasonHint": "For example: sent by mistake.",
+        "reasonMissing": "Say why the dish is voided.",
+        "cancel": "Cancel",
+        "confirm": "Void",
+        "done": "{name} voided."
+      },
+      "guest": {
+        "close": "Close",
+        "title": "Add a guest without a phone",
+        "intro": "For someone at the table who has no phone. They get their own column, marked as added by staff.",
+        "name": "Name",
+        "nameHint": "Up to 24 characters.",
+        "nameMissing": "Enter a name of 1 to 24 characters.",
+        "cancel": "Cancel",
+        "save": "Add guest",
+        "done": "{name} added to the table."
+      },
+      "transfer": {
+        "close": "Close",
+        "title": "Move table {label} to…",
+        "intro": "Everyone, their dishes and orders move to the free table. Phones keep working; scanning the new table’s code finds the same order.",
+        "none": "No table is free right now.",
+        "table": "Table {label}",
+        "cancel": "Cancel",
+        "done": "The table moved to table {label}."
+      },
+      "add": {
+        "close": "Close",
+        "title": "Add a dish for {name}",
+        "search": "Search the menu",
+        "loading": "Loading the menu…",
+        "failed": "The menu could not be loaded. Try again.",
+        "empty": "Nothing published matches.",
+        "noMenu": "Nothing is published yet.",
+        "unavailable": "Not available now",
+        "back": "Back to the menu",
+        "size": "Size",
+        "rule": {
+          "optional": "Optional",
+          "upTo": "Up to {max}",
+          "exactly": "Choose {count}",
+          "between": "Choose {min} to {max}"
+        },
+        "needsChoice": "Choose here first.",
+        "soldOut": "sold out",
+        "without": "Leave out",
+        "quantity": "Quantity",
+        "note": "Note for the kitchen (optional)",
+        "noteHint": "Up to 140 characters.",
+        "cancel": "Cancel",
+        "submit": "Add {total}",
+        "intro": "It goes to the kitchen at once.",
+        "done": "{name} added for {person}."
+      }
     }
   }
 }

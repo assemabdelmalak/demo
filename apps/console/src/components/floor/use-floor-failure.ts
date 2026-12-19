@@ -8,7 +8,18 @@ import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
 import { type Failure, failureMessage } from '@/lib/auth-errors';
 
 /** Refusals that mean someone else changed the order first: say so and show it as it is now. */
-const OUT_OF_DATE = new Set(['ROUND_ALREADY_DECIDED', 'ROUND_OUT_OF_DATE', 'ITEM_NOT_PENDING']);
+const OUT_OF_DATE = new Set([
+  'ROUND_ALREADY_DECIDED',
+  'ROUND_OUT_OF_DATE',
+  'ITEM_NOT_PENDING',
+  // A table's detail (P4-T09.b): the line, the person or the free table changed meanwhile.
+  'ITEM_NOT_LIVE',
+  'ITEM_NOT_VOIDABLE',
+  'TABLE_NOT_FREE',
+  'MOVE_TARGET_INVALID',
+  'SHARE_TARGET_INVALID',
+  'ITEM_UNAVAILABLE',
+]);
 const FLOOR_CODES: Readonly<Record<string, string>> = {
   ROUND_ALREADY_DECIDED: 'alreadyDecided',
   ROUND_OUT_OF_DATE: 'outOfDate',
@@ -16,11 +27,25 @@ const FLOOR_CODES: Readonly<Record<string, string>> = {
   ROUND_LAST_LINE: 'lastLine',
   SESSION_CLOSED: 'sessionClosed',
   NOT_FOUND: 'outOfDate',
+  ITEM_NOT_LIVE: 'outOfDate',
+  ITEM_NOT_VOIDABLE: 'outOfDate',
+  VOID_NEEDS_MANAGER: 'needsManager',
+  TABLE_NOT_FREE: 'tableNotFree',
+  MOVE_TARGET_INVALID: 'personGone',
+  SHARE_TARGET_INVALID: 'personGone',
+  SESSION_FULL: 'sessionFull',
+  ITEM_UNAVAILABLE: 'dishUnavailable',
+  SCHEDULE_CLOSED: 'dishClosed',
+  OPTION_RULES: 'optionRules',
+  SESSION_NOT_OPEN: 'sessionNotOpen',
+  ORDERING_DISABLED: 'orderingOff',
+  GROUP_ORDERING_OFF: 'eachOnOwn',
 };
 
 /**
- * What the floor says when a change is refused (P4-T09.a): the floor's own words for its codes,
- * the console's for the rest, and a fresh read when the order changed under the tablet's feet.
+ * What the floor and a table's detail say when a change is refused (P4-T09.a, P4-T09.b): their
+ * own words for their codes, the console's for the rest, and a fresh read when the order changed
+ * under the tablet's feet.
  * Returns the message it showed, for a dialog that keeps it in view.
  */
 export function useFloorFailure(refresh: () => Promise<void>) {
