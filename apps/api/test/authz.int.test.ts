@@ -694,6 +694,10 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/public/tables/:qrToken/join', method: 'POST', url: () => '/v1/public/tables/AAAAAAAAAAAA/join',
           body: () => ({ displayName: 'Rami', locale: 'en' }),
           expected: [404, 404, 404, 404, 404, 404, 401] },
+        // So does a waiter call without joining (ADR-065).
+        { name: 'POST /v1/public/tables/:qrToken/waiter-calls', method: 'POST', url: () => '/v1/public/tables/AAAAAAAAAAAA/waiter-calls',
+          body: () => ({ type: 'water', locale: 'en' }),
+          expected: [404, 404, 404, 404, 404, 404, 401] },
         // A session's routes need its participant token: a signed-in session is no substitute.
         { name: 'GET /v1/public/sessions/:sid/participants/me', method: 'GET', url: () => `/v1/public/sessions/${uuidv7()}/participants/me`,
           expected: [401, 401, 401, 401, 401, 401, 401] },
@@ -733,6 +737,12 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/session-items/:id/void', method: 'POST', url: () => `${menuBase}/session-items/${uuidv7()}/void`,
           body: () => ({ reason: 'Wrong dish' }),
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        // Waiter calls (P4-T11): floor staff, managers and owners (`waiter_call.handle`); a call
+        // of no one's is 404 to them.
+        { name: 'POST /v1/restaurants/:rid/waiter-calls/:id/ack', method: 'POST', url: () => `${menuBase}/waiter-calls/${uuidv7()}/ack`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/waiter-calls/:id/resolve', method: 'POST', url: () => `${menuBase}/waiter-calls/${uuidv7()}/resolve`,
           expected: [404, 404, 404, 403, 404, 404, 401] },
         // The kitchen display (P4-T10): kitchen members too (`kitchen.read`, `kitchen.bump`);
         // a round or line of no one's is 404 to all of them.
@@ -777,6 +787,10 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         // Sending a round (ADR-063) needs the same token.
         { name: 'POST /v1/public/sessions/:sid/rounds', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/rounds`,
           body: () => ({ mode: 'mine' }),
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        // A waiter call from a person at the table (ADR-065) needs the same token.
+        { name: 'POST /v1/public/sessions/:sid/waiter-calls', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/waiter-calls`,
+          body: () => ({ type: 'water' }),
           expected: [401, 401, 401, 401, 401, 401, 401] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },

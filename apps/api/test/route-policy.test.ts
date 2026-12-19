@@ -132,6 +132,11 @@ describe('route access policies (ADR-024)', () => {
       'PublicSessionsController.state',
       'PublicSessionsController.unlock',
       'PublicSessionsController.updateMe',
+      // Waiter calls (ADR-065): from a person at the table (the same token and device, still
+      // there), or from a phone with a genuine device cookie that has not joined, which joins
+      // silently only where a join would let it straight in; one call of each kind a minute.
+      'PublicWaiterCallsController.fromSession',
+      'PublicWaiterCallsController.fromTable',
       // The members a shared tablet may switch to (ADR-044): only with that device's own cookie,
       // refused like a failed switch otherwise; staff and kitchen with a PIN, no email or user ID.
       'StaffDevicesController.members',
