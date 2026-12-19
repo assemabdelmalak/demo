@@ -1,6 +1,7 @@
 import { myParticipantSchema, type SessionState, sessionViewSchema } from '@radd/shared';
 
 import { type Optimistic } from './draft-items';
+import { orderRequestId } from './order-request-id';
 
 /**
  * The Table sheet's own changes (P4-T07): "I'm ready" (GO §5.3) and, for the host, whether
@@ -57,7 +58,7 @@ export async function setReady(
     sessionId,
     optimistic,
     fetchImpl = fetch,
-    newKey = () => crypto.randomUUID(),
+    newKey = () => orderRequestId(),
   }: TableActionOptions,
   isReady: boolean,
 ): Promise<boolean> {
@@ -90,7 +91,7 @@ export async function setLocked(
     sessionId,
     optimistic,
     fetchImpl = fetch,
-    newKey = () => crypto.randomUUID(),
+    newKey = () => orderRequestId(),
   }: TableActionOptions,
   isLocked: boolean,
 ): Promise<boolean> {
@@ -144,7 +145,7 @@ export function leaveTable({
   apiUrl,
   sessionId,
   fetchImpl = fetch,
-  newKey = () => crypto.randomUUID(),
+  newKey = () => orderRequestId(),
 }: Omit<TableActionOptions, 'optimistic'>): Promise<ExitAnswer> {
   return exitCall(
     fetchImpl,
@@ -159,7 +160,7 @@ export function removeFromTable(
     apiUrl,
     sessionId,
     fetchImpl = fetch,
-    newKey = () => crypto.randomUUID(),
+    newKey = () => orderRequestId(),
   }: Omit<TableActionOptions, 'optimistic'>,
   participantId: string,
 ): Promise<ExitAnswer> {

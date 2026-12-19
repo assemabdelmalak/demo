@@ -35,6 +35,7 @@ import {
   removableIngredients,
 } from '@/lib/dish-order';
 import { type DishState } from '@/lib/menu-availability';
+import { orderRequestId } from '@/lib/order-request-id';
 import { useSeat } from '@/lib/seat';
 import { tableOrder, type TableOrderHandle, useTableOrder } from '@/lib/table-order';
 
@@ -234,7 +235,7 @@ function DishChoicesForm({
       answer = await ordering.handle.edit(ordering.draftId, request, checked.line);
     } else {
       const body = JSON.stringify(request);
-      if (sent.current?.body !== body) sent.current = { body, key: crypto.randomUUID() };
+      if (sent.current?.body !== body) sent.current = { body, key: orderRequestId() };
       answer = await ordering.handle.add(request, checked.line, sent.current.key);
     }
     setBusy(false);
