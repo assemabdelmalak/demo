@@ -115,3 +115,57 @@ export async function setLocked(
   shown.confirm(version);
   return true;
 }
+
+/** What leaving or removing answered: done, or the API's code (`PARTICIPANT_HAS_ITEMS`…). */
+export type ExitAnswer = { ok: true } | { ok: false; code: string | null };
+
+async function exitCall(fetchImpl: FetchImpl, url: string, key: string): Promise<ExitAnswer> {
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { ...JSON_HEADERS, 'idempotency-key': key },
+      body: '{}',
+    });
+    if (res.ok) return { ok: true };
+    const body = (await res.json().catch(() => null)) as { code?: unknown } | null;
+    return { ok: false, code: typeof body?.code === 'string' ? body.code : null };
+  } catch {
+    return { ok: false, code: null };
+  }
+}
+
+/**
+ * This person leaves the table (P4-T12, GROUP_ORDERING §3.4): what they sent stays theirs. The
+ * table's event then ends this phone's view; nothing is shown before the server agrees.
+ */
+export function leaveTable({
+  apiUrl,
+  sessionId,
+  fetchImpl = fetch,
+  newKey = () => crypto.randomUUID(),
+}: Omit<TableActionOptions, 'optimistic'>): Promise<ExitAnswer> {
+  return exitCall(
+    fetchImpl,
+    `${apiUrl}/v1/public/sessions/${encodeURIComponent(sessionId)}/participants/me/leave`,
+    newKey(),
+  );
+}
+
+/** The host takes someone with nothing sent off the table (GROUP_ORDERING §3.4). */
+export function removeFromTable(
+  {
+    apiUrl,
+    sessionId,
+    fetchImpl = fetch,
+    newKey = () => crypto.randomUUID(),
+  }: Omit<TableActionOptions, 'optimistic'>,
+  participantId: string,
+): Promise<ExitAnswer> {
+  return exitCall(
+    fetchImpl,
+    `${apiUrl}/v1/public/sessions/${encodeURIComponent(sessionId)}/participants/${encodeURIComponent(participantId)}/remove`,
+    newKey(),
+  );
+}

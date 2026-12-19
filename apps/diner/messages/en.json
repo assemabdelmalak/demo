@@ -388,6 +388,31 @@
         "OFFLINE": "Your phone seems offline. Check your connection and try again; your order won't be sent twice.",
         "FAILED": "That didn't go through. Try again; your order won't be sent twice."
       }
+    },
+    "closed": {
+      "pill": "Thanks for coming",
+      "title": "Thanks for coming!",
+      "body": "Your table is closed. How was your visit?",
+      "rate": "{rating} out of 5",
+      "thanks": "Thank you for your rating.",
+      "failed": "Your rating did not go through. Try again.",
+      "done": "Back to the menu"
+    },
+    "leave": {
+      "button": "Leave the table",
+      "title": "Leave the table?",
+      "body": "What you already sent stays on your order. Dishes you have not sent are taken off.",
+      "confirm": "Leave",
+      "cancel": "Stay",
+      "failed": "You could not leave just now. Try again."
+    },
+    "remove": {
+      "button": "Remove {name}",
+      "title": "Remove {name} from the table?",
+      "body": "Their dishes that were not sent are taken off. They can ask to join again.",
+      "confirm": "Remove",
+      "cancel": "Keep",
+      "failed": "This did not work. Someone may have sent a dish for them; ask a waiter."
     }
   },
   "calls": {

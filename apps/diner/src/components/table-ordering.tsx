@@ -33,8 +33,10 @@ import {
   type JoinPhase,
   type NameProblem,
   nameProblem,
+  phaseAfterEnd,
   phaseAfterJoin,
   phaseAfterMe,
+  rateVisit,
   readMe,
   saveName,
   savedName,
@@ -98,7 +100,7 @@ export function TableOrdering(props: TableOrderingProps) {
   useEffect(() => {
     if (phase.kind === 'in' || phase.kind === 'waiting') {
       saveTicket(qrToken, { sessionId: phase.sessionId, token: phase.token });
-    } else if (phase.kind === 'turnedAway') {
+    } else if (phase.kind === 'turnedAway' || phase.kind === 'closed') {
       forgetTicket(qrToken);
     }
   }, [phase, qrToken]);
@@ -208,9 +210,18 @@ export function TableOrdering(props: TableOrderingProps) {
         order={order}
         onEnded={() => {
           forgetTicket(qrToken);
-          setPhase({ kind: 'out' });
-          // The pill's people come from the table's code again.
-          router.refresh();
+          const sessionId = phase.sessionId;
+          // Why the view ended (P4-T12): the table closed (the thank-you screen), someone removed
+          // this person ("Ask your table to let you in"), or they left (back to the pill).
+          void readMe(apiUrl, sessionId)
+            .catch(() => null)
+            .then((read) => {
+              const next = phaseAfterEnd(sessionId, read);
+              setPhase(next);
+              if (next.kind !== 'out') setSheetOpen(true);
+              // The pill's people come from the table's code again.
+              router.refresh();
+            });
         }}
       />
     );
@@ -222,7 +233,9 @@ export function TableOrdering(props: TableOrderingProps) {
       ? t('waiting.pill')
       : phase.kind === 'turnedAway'
         ? t('turnedAway.title')
-        : t('join');
+        : phase.kind === 'closed'
+          ? t('closed.pill')
+          : t('join');
 
   return (
     <>
@@ -235,7 +248,14 @@ export function TableOrdering(props: TableOrderingProps) {
           setSheetOpen(true);
         }}
       />
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+      <Sheet
+        open={sheetOpen}
+        onOpenChange={(next) => {
+          setSheetOpen(next);
+          // After the thank-you screen, the pill offers to join the table's next session (E13).
+          if (!next && phase.kind === 'closed') setPhase({ kind: 'out' });
+        }}
+      >
         <SheetContent
           side="bottom"
           className="mx-auto max-w-md"
@@ -244,7 +264,16 @@ export function TableOrdering(props: TableOrderingProps) {
           // Every view but the brief look-up has its own description.
           {...(phase.kind === 'restoring' ? { 'aria-describedby': undefined } : {})}
         >
-          {phase.kind === 'waiting' ? (
+          {phase.kind === 'closed' ? (
+            <ThankYouView
+              apiUrl={apiUrl}
+              sessionId={phase.sessionId}
+              onDone={() => {
+                setSheetOpen(false);
+                setPhase({ kind: 'out' });
+              }}
+            />
+          ) : phase.kind === 'waiting' ? (
             <WaitingView />
           ) : phase.kind === 'turnedAway' ? (
             <TurnedAwayView
@@ -392,6 +421,68 @@ function TurnedAwayView({ onAskAgain }: { onAskAgain: () => void }) {
       <SheetDescription className="text-body text-muted">{t('turnedAway.body')}</SheetDescription>
       <Button type="button" onClick={onAskAgain}>
         {t('turnedAway.again')}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * The table closed while the phone was at it (P4-T12, GROUP_ORDERING §3.1, E15): "Thanks for
+ * coming!" and a 1–5 rating, sent once and changeable. Phase 5 adds the receipt's link.
+ */
+function ThankYouView({
+  apiUrl,
+  sessionId,
+  onDone,
+}: {
+  apiUrl: string;
+  sessionId: string;
+  onDone: () => void;
+}) {
+  const t = useTranslations('table.closed');
+  const [rating, setRating] = useState<number | null>(null);
+  const [state, setState] = useState<'idle' | 'busy' | 'kept' | 'failed'>('idle');
+  const rate = async (value: number) => {
+    setRating(value);
+    setState('busy');
+    setState((await rateVisit(apiUrl, sessionId, value)) ? 'kept' : 'failed');
+  };
+  return (
+    <div className="flex flex-col gap-3" data-testid="thank-you">
+      <SheetTitle>{t('title')}</SheetTitle>
+      <SheetDescription className="text-body text-muted">{t('body')}</SheetDescription>
+      <div className="flex gap-2" role="group" aria-label={t('body')} data-testid="rating">
+        {[1, 2, 3, 4, 5].map((value) => {
+          const chosen = rating !== null && value <= rating;
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-label={t('rate', { rating: String(value) })}
+              aria-pressed={rating === value}
+              disabled={state === 'busy'}
+              data-rating={value}
+              className={cn(
+                'inline-flex size-11 items-center justify-center rounded-full border text-title focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                chosen ? 'border-primary bg-primary/10 text-primary' : 'border-line text-muted',
+              )}
+              onClick={() => void rate(value)}
+            >
+              <span aria-hidden>{chosen ? '★' : '☆'}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p role="status" className="text-small" data-testid="rating-status">
+        {state === 'kept' ? t('thanks') : null}
+      </p>
+      {state === 'failed' ? (
+        <p role="alert" className="text-small font-semibold text-danger-text">
+          {t('failed')}
+        </p>
+      ) : null}
+      <Button type="button" variant="secondary" onClick={onDone}>
+        {t('done')}
       </Button>
     </div>
   );

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { participantInitial, type SessionState } from '@radd/shared';
+import { hostCanRemove, participantInitial, type SessionState } from '@radd/shared';
 import { type Locale } from '@radd/shared/i18n';
 import { formatPrice } from '@radd/shared/money';
 import {
@@ -29,7 +29,7 @@ import { type PillPerson } from '@/components/table-pill';
 import { callStore } from '@/lib/call-store';
 import { type Optimistic } from '@/lib/draft-items';
 import { pickText } from '@/lib/preview';
-import { setLocked, setReady } from '@/lib/table-actions';
+import { leaveTable, removeFromTable, setLocked, setReady } from '@/lib/table-actions';
 import { tableOrder, type TableOrderHandle, useTableOrder } from '@/lib/table-order';
 import {
   announcements,
@@ -240,6 +240,7 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
               </TabsContent>
             </Tabs>
           )}
+          {state ? <LeaveTable apiUrl={apiUrl} sessionId={sessionId} /> : null}
         </SheetContent>
       </Sheet>
     </>
@@ -462,6 +463,8 @@ function TableTab({
           order={order}
           locale={locale}
           people={people}
+          apiUrl={apiUrl}
+          sessionId={sessionId}
         />
       ))}
       <p className="text-caption text-muted">{t('sharedNote')}</p>
@@ -475,17 +478,25 @@ function PersonCard({
   order,
   locale,
   people,
+  apiUrl,
+  sessionId,
 }: {
   group: ReturnType<typeof tableGroups>[number];
   state: SessionState;
   order: TableOrderInfo;
   locale: Locale;
   people: People;
+  apiUrl: string;
+  sessionId: string;
 }) {
   const t = useTranslations('table.order');
   const { person } = group;
   const isMe = person.id === state.me.participantId;
   const isHost = person.id === state.session.hostParticipantId;
+  // The host may take someone with nothing sent off the table (GO §3.4, P4-T12).
+  const removable =
+    state.session.hostParticipantId === state.me.participantId &&
+    hostCanRemove(person, state.session.hostParticipantId, state.items);
   const subtotal = formatPrice(group.subtotalMinor, order.currency, order.lbpRate, locale);
   const headingId = `person-${person.id}`;
   const empty = group.lines.length === 0 && group.shared.length === 0;
@@ -560,6 +571,155 @@ function PersonCard({
         <span className="text-muted">{t('subtotal')}</span>
         <Price primary={subtotal.primary} secondary={subtotal.secondary} />
       </p>
+      {removable ? (
+        <RemovePerson
+          apiUrl={apiUrl}
+          sessionId={sessionId}
+          name={person.displayName}
+          id={person.id}
+        />
+      ) : null}
     </section>
+  );
+}
+
+/**
+ * A step that asks before it acts: the button, then the question with its two answers in place
+ * (no second sheet over the Table sheet).
+ */
+function Confirming({
+  button,
+  title,
+  body,
+  confirm,
+  cancel,
+  failed,
+  testId,
+  onConfirm,
+}: {
+  button: string;
+  title: string;
+  body: string;
+  confirm: string;
+  cancel: string;
+  failed: string;
+  testId: string;
+  onConfirm: () => Promise<boolean>;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const titleId = useId();
+  if (!asking) {
+    return (
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        className="self-start"
+        data-testid={testId}
+        onClick={() => {
+          setAsking(true);
+          setError(false);
+        }}
+      >
+        {button}
+      </Button>
+    );
+  }
+  return (
+    <div
+      role="group"
+      aria-labelledby={titleId}
+      className="flex flex-col gap-2 rounded-image border border-line p-3"
+      data-testid={`${testId}-confirm`}
+    >
+      <p id={titleId} className="text-body font-semibold">
+        {title}
+      </p>
+      <p className="text-small text-muted">{body}</p>
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="danger"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            setError(false);
+            void onConfirm().then((done) => {
+              setBusy(false);
+              if (done) setAsking(false);
+              else setError(true);
+            });
+          }}
+        >
+          {confirm}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => {
+            setAsking(false);
+          }}
+        >
+          {cancel}
+        </Button>
+      </div>
+      {error ? (
+        <p role="alert" className="text-caption font-semibold text-danger-text">
+          {failed}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * "Leave the table" (P4-T12, GROUP_ORDERING §3.4): what the person sent stays on their order; the
+ * table's event then ends this phone's view and the pill offers to join again.
+ */
+function LeaveTable({ apiUrl, sessionId }: { apiUrl: string; sessionId: string }) {
+  const t = useTranslations('table.leave');
+  return (
+    <Confirming
+      button={t('button')}
+      title={t('title')}
+      body={t('body')}
+      confirm={t('confirm')}
+      cancel={t('cancel')}
+      failed={t('failed')}
+      testId="leave-table"
+      onConfirm={async () => (await leaveTable({ apiUrl, sessionId })).ok}
+    />
+  );
+}
+
+/** The host's "Remove Nour" under a person with nothing sent (GROUP_ORDERING §3.4). */
+function RemovePerson({
+  apiUrl,
+  sessionId,
+  name,
+  id,
+}: {
+  apiUrl: string;
+  sessionId: string;
+  name: string;
+  id: string;
+}) {
+  const t = useTranslations('table.remove');
+  return (
+    <Confirming
+      button={t('button', { name })}
+      title={t('title', { name })}
+      body={t('body')}
+      confirm={t('confirm')}
+      cancel={t('cancel')}
+      failed={t('failed')}
+      testId="remove-person"
+      onConfirm={async () => (await removeFromTable({ apiUrl, sessionId }, id)).ok}
+    />
   );
 }

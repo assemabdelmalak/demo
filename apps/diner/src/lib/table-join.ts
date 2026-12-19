@@ -7,6 +7,7 @@ import {
   participantEmojiSchema,
   participantNameSchema,
   type SessionParticipantResult,
+  sessionFeedbackResultSchema,
   sessionParticipantResultSchema,
 } from '@radd/shared';
 
@@ -100,8 +101,10 @@ export type MeRead =
   | { kind: 'me'; me: MyParticipant }
   /** The token ran out (or this is another phone): joining again brings the same person back. */
   | { kind: 'expired' }
-  /** Not a person of this session any more, or the session closed: forget it. */
-  | { kind: 'gone' };
+  /** Not a person of this session any more: forget it. */
+  | { kind: 'gone' }
+  /** The session ended: staff closed the table, or it sat idle (P4-T12, `410 SESSION_CLOSED`). */
+  | { kind: 'closed' };
 
 /** `GET /v1/public/sessions/{sid}/participants/me`; throws on a passing failure. */
 export async function readMe(
@@ -114,7 +117,8 @@ export async function readMe(
     { credentials: 'include', cache: 'no-store', headers: { accept: 'application/json' } },
   );
   if (res.status === 401) return { kind: 'expired' };
-  if (res.status === 403 || res.status === 404 || res.status === 410) return { kind: 'gone' };
+  if (res.status === 410) return { kind: 'closed' };
+  if (res.status === 403 || res.status === 404) return { kind: 'gone' };
   if (!res.ok) throw new Error(`Where the phone stands answered ${String(res.status)}.`);
   const parsed = myParticipantSchema.safeParse(await res.json());
   if (!parsed.success) throw new Error('Where the phone stands could not be read.');
@@ -149,6 +153,30 @@ export async function decideJoin(
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
+  }
+}
+
+/** The thank-you screen's rating (`POST …/feedback`, P4-T12): true once the server kept it. */
+export async function rateVisit(
+  apiUrl: string,
+  sessionId: string,
+  rating: number,
+  fetchImpl: FetchImpl = fetch,
+): Promise<boolean> {
+  try {
+    const res = await fetchImpl(
+      `${apiUrl}/v1/public/sessions/${encodeURIComponent(sessionId)}/feedback`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: { ...JSON_HEADERS, 'idempotency-key': crypto.randomUUID() },
+        body: JSON.stringify({ rating }),
+      },
+    );
+    return res.ok && sessionFeedbackResultSchema.safeParse(await res.json()).success;
+  } catch {
+    return false;
   }
 }
 
@@ -256,7 +284,12 @@ export type JoinPhase =
   /** Joining did not work; the sheet says why. */
   | { kind: 'refused'; code: JoinRefusal }
   /** At the table. */
-  | { kind: 'in'; sessionId: string; token: string };
+  | { kind: 'in'; sessionId: string; token: string }
+  /**
+   * The table ended while the phone was at it (P4-T12, GROUP_ORDERING §3.1, E15): the thank-you
+   * screen with its rating. The next join opens a new session (E13).
+   */
+  | { kind: 'closed'; sessionId: string };
 
 /** Where a join's answer leaves the phone. */
 export function phaseAfterJoin(answer: JoinAnswer): JoinPhase {
@@ -287,6 +320,18 @@ export function phaseAfterMe(me: MyParticipant, token: string): JoinPhase {
     default:
       return { kind: 'turnedAway' };
   }
+}
+
+/**
+ * Where the phone goes once its table view ended (P4-T12), from a look at where it stands: the
+ * thank-you screen when the table closed, "Ask your table to let you in" when someone removed it,
+ * and back to the pill when it left (or the look failed).
+ */
+export function phaseAfterEnd(sessionId: string, read: MeRead | null): JoinPhase {
+  if (read?.kind === 'closed') return { kind: 'closed', sessionId };
+  if (read?.kind === 'me' && read.me.participant.status === 'removed')
+    return { kind: 'turnedAway' };
+  return { kind: 'out' };
 }
 
 /** How often a waiting phone asks whether it was let in (the answer comes within 120 s). */

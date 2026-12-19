@@ -9,8 +9,10 @@ import {
   joinTable,
   type KeyValueStore,
   nameProblem,
+  phaseAfterEnd,
   phaseAfterJoin,
   phaseAfterMe,
+  rateVisit,
   readMe,
   savedName,
   saveName,
@@ -128,7 +130,9 @@ describe('readMe', () => {
     const { token: _token, ...me } = result('pending_approval');
     expect(await readMe(API, me.session.id, () => reply(200, me))).toEqual({ kind: 'me', me });
     expect(await readMe(API, me.session.id, () => reply(401))).toEqual({ kind: 'expired' });
-    for (const status of [403, 404, 410]) {
+    // The session ended (P4-T12): the phone shows the thank-you screen.
+    expect(await readMe(API, me.session.id, () => reply(410))).toEqual({ kind: 'closed' });
+    for (const status of [403, 404]) {
       expect(await readMe(API, me.session.id, () => reply(status))).toEqual({ kind: 'gone' });
     }
     await expect(readMe(API, me.session.id, () => reply(503))).rejects.toThrow();
@@ -186,6 +190,39 @@ describe('where the join stands', () => {
     expect(phaseAfterMe(waiting, 'kept').kind).toBe('waiting');
     const { token: _r, ...removed } = result('removed');
     expect(phaseAfterMe(removed, 'kept')).toEqual({ kind: 'turnedAway' });
+  });
+});
+
+describe('when the table view ends (P4-T12)', () => {
+  it('shows the thank-you screen when the table closed, and "ask again" when removed', () => {
+    const joined = result();
+    const me = (status: JoinTableResult['participant']['status']) => ({
+      kind: 'me' as const,
+      me: { ...joined, participant: { ...joined.participant, status }, pendingUntil: null },
+    });
+    const sid = joined.session.id;
+    expect(phaseAfterEnd(sid, { kind: 'closed' })).toEqual({ kind: 'closed', sessionId: sid });
+    expect(phaseAfterEnd(sid, me('removed'))).toEqual({ kind: 'turnedAway' });
+    expect(phaseAfterEnd(sid, me('left'))).toEqual({ kind: 'out' });
+    expect(phaseAfterEnd(sid, { kind: 'gone' })).toEqual({ kind: 'out' });
+    expect(phaseAfterEnd(sid, null)).toEqual({ kind: 'out' });
+  });
+
+  it('sends the rating with an idempotency key, and says whether it was kept', async () => {
+    const fetchImpl = vi.fn((_url: RequestInfo | URL, _init?: RequestInit) =>
+      reply(200, { rating: 4 }),
+    );
+    expect(await rateVisit(API, 'sid-1', 4, fetchImpl)).toBe(true);
+    const [url, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(url).toBe(`${API}/v1/public/sessions/sid-1/feedback`);
+    expect(init).toMatchObject({ method: 'POST', credentials: 'include', body: '{"rating":4}' });
+    expect(new Headers(init?.headers).get('idempotency-key')).toBeTruthy();
+    expect(await rateVisit(API, 'sid-1', 4, () => reply(409, { code: 'SESSION_NOT_ENDED' }))).toBe(
+      false,
+    );
+    expect(await rateVisit(API, 'sid-1', 4, () => Promise.reject(new Error('offline')))).toBe(
+      false,
+    );
   });
 });
 
