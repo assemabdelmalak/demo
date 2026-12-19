@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a and P4-T09.b done, next P4-T09.c** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b and P4-T09.c done, next P4-T10** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -82,6 +82,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T08.c Group ordering off: each phone orders on its own | ✅ CI green ([CI 429](https://github.com/assemabdelmalak/demo/actions/runs/50424808940), [Docker 377](https://github.com/assemabdelmalak/demo/actions/runs/50424808922), [Lighthouse 142](https://github.com/assemabdelmalak/demo/actions/runs/50424808931)) | Done 2026-12-19, see §12; ADR-067; migration `0020` (the session keeps the group ordering it opened with); no new dependency |
 | P4-T09.a Staff live floor: the floor and decisions | ✅ CI green ([CI 433](https://github.com/assemabdelmalak/demo/actions/runs/50432368439), [Docker 381](https://github.com/assemabdelmalak/demo/actions/runs/50432368352), [Lighthouse 144](https://github.com/assemabdelmalak/demo/actions/runs/50429775141)) | Done 2026-12-19, see §12; ADR-064; no migration, no new dependency |
 | P4-T09.b Staff table detail | ✅ CI green ([CI 438](https://github.com/assemabdelmalak/demo/actions/runs/50438511990), [Docker 386](https://github.com/assemabdelmalak/demo/actions/runs/50438511912), [Lighthouse 146](https://github.com/assemabdelmalak/demo/actions/runs/50435492354)) | Done 2026-12-19, see §12; ADR-064 (P4-T09.b section); no migration, no new dependency. Split: the 86 and publish warning is P4-T09.c |
+| P4-T09.c The warning for a required choice that can no longer be met | ✅ CI green ([CI 442](https://github.com/assemabdelmalak/demo/actions/runs/50441691146), [Docker 390](https://github.com/assemabdelmalak/demo/actions/runs/50441691158), [Lighthouse 149](https://github.com/assemabdelmalak/demo/actions/runs/50441691166)) | Done 2026-12-19, see §12; ADR-052 (P4-T09.c section); no migration, no new dependency |
 
 ### Phase 3 tasks
 
@@ -178,18 +179,13 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T09.c The warning for a required choice that can no longer be met** (split from P4-T09.b;
-   plan §P4‑T09 .b, ADR-052, the P2-T09 list): in the console, when switching an option off (86)
-   leaves a required group of a dish with fewer available options than it needs, say so before or
-   when it is switched (the group sheet and the option's availability switch), and the publish
-   dialog lists the dishes whose required choice cannot be met (the draft summary needs that list
-   from the API, worked out with `unfillableRequiredGroups` from `packages/shared/src/menu/selection.ts`
-   against the draft and the live 86 sets). Diners already see such a dish as unavailable
-   (ADR-052) and the staff picker marks it (P4-T09.b). Tests: unit (the check), integration (the
-   draft summary's list), E2E (switching the last option of a required group shows the warning).
-   Read "Notes from P4-T09.b" below first.
+1. **P4-T10 Kitchen display** (plan §P4‑T10, ADR-064): `/kitchen` with rounds by time accepted,
+   station filter, tap to cycle a line's status, bump a round, timers at 8 and 15 minutes, ready
+   alerts to the floor, served from the floor. Tests: E2E (a status change on the kitchen tablet
+   shows on the diner's phone), checked at 1280 × 800 landscape, en and ar. Read "Notes from
+   P4-T09.b", "Notes from P4-T09.a" and "Notes from P4-T09.c" below first.
 2. Then, one per session, in the plan's order:
-   P4-T10 → P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
+   P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
    of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
@@ -220,6 +216,20 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T09.c (the required-choice warning, ADR-052) for the next tasks:**
+   - **Where things are:** the rule `unmeetableRequiredChoices` in
+     `packages/shared/src/menu/selection.ts`; the draft summary's `draft.requiredChoiceSoldOut`
+     (`summarizeDraft` in `packages/db/src/menu-snapshot-queries.ts`; `loadSnapshotDraft` now
+     also returns `unavailable: { itemIds, optionIds }`); the console's `dishesLeftWithoutChoice`
+     (`apps/console/src/lib/modifier-groups.ts`), shown by `NoChoiceLeft` in the group drawer and
+     `RequiredChoiceSoldOut` in the publish dialog.
+   - **P4-T10 (kitchen) or any staff screen with a one-tap option switch** (`PATCH
+     …/modifier-options/{id}/availability`, which no console screen calls yet): show the same
+     warning, from `unmeetableRequiredChoices` over the live menu and the 86 sets that
+     `GET …/live/menu` already returns.
+   - The publish dialog shows the list only when there is something to publish (Publish is greyed
+     out otherwise, ADR-041); the group drawer is where an owner sees it at the moment of the 86.
 
 0. **Notes from P4-T09.b (a table's detail, ADR-064) for the next tasks:**
    - **Where things are:** API `apps/api/src/floor/table-detail.{controller,service}.ts` (in
@@ -653,7 +663,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t09b-table-detail` by P4-T09.b. Start the next session from the newer of the two.
+  `claude/p4-t09c-required-warning` by P4-T09.c. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -877,6 +887,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P4-T09.c:**
+  - The warning's browser test ran only in CI (no Playwright browser in the container).
+  - The publish dialog's list is seen only when there is something to publish; an owner who 86s
+    options with nothing else changed sees the warning in the group drawer only.
+  - The warning names dishes but does not stop the save: running out of every side is real, and
+    the owner may mean it. Diners see those dishes as "Not available today" (ADR-052).
+  - No staff screen has a one-tap option switch yet; when one is built it must show the same
+    warning (notes in §3).
 - **New in P4-T09.b:**
   - The detail's browser test ran only in CI (no Playwright browser in the container).
   - A staff add goes to the kitchen at once; there is no "hold" for staff, and the screen shares
@@ -1675,6 +1693,27 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — P4-T09.c the required-choice warning · branch `claude/p4-t09c-required-warning`
+- **Result:** ADR-052 (P4-T09.c section). In the console's group drawer, switching options off
+  so that fewer are left on than diners must choose now shows a red message, before saving, that
+  names the dishes diners could no longer order (visible dishes on that group that are not
+  switched off themselves; five, then "and N more"); turning one back on clears it. The publish
+  dialog lists the dishes of the menu whose required choice has run out, with the groups. API:
+  `GET …/menu/draft` gains `draft.requiredChoiceSoldOut` (`{ id, name, groups }`), worked out from
+  the draft and the live 86 sets in one transaction; an 86 never counts as a change to publish.
+  One rule for everything: `unmeetableRequiredChoices` in `@radd/shared` runs the diner's own
+  `unfillableRequiredGroups`. No migration, no new dependency.
+- **Tests:** unit 2261 (+10: shared 5, console 5); integration, local: api 364 (+1 in
+  `publish.int.test.ts`), db 98, worker 37, storage 8, config 2 of 4 (the 2 known PostgreSQL-17
+  checks). E2E in CI (`@smoke`, en and ar at 360 px): `console.options.spec.ts` "switching off
+  the last option of a required group warns which dishes diners lose": in the seeded Side group,
+  one option off says nothing, both off name the three grills, one back on clears it, nothing
+  saved (the new test runs on the English and Arabic phones and the English tablet). 207 passed, none flaky. [CI 442](https://github.com/assemabdelmalak/demo/actions/runs/50441691146), [Docker 390](https://github.com/assemabdelmalak/demo/actions/runs/50441691158), [Lighthouse 149](https://github.com/assemabdelmalak/demo/actions/runs/50441691166).
+- **Deviations:** none from the plan. The staff option switch route (`PATCH
+  …/modifier-options/{id}/availability`) has no console screen yet, so the group drawer is where
+  the warning shows; a later staff switch should reuse it (§3 notes).
+- **Owner:** nothing new to decide.
 
 ### 2026-12-19 — P4-T09.b a table's detail for staff · branch `claude/p4-t09b-table-detail`
 - **Result:** ADR-064 (P4-T09.b section). On the floor, each table with people at it now opens
