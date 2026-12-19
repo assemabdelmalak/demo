@@ -51,7 +51,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b and P4-T09.c done, next P4-T10** |
+| **P4** | **Table sessions and group ordering** | **🟨 in progress on `phase/04-table-sessions`: plan approved 2026-12-18 ([PR #9](https://github.com/assemabdelmalak/demo/pull/9), all six defaults; `docs/plans/phase-04-plan.md`, ADR-059 to ADR-065, 20 sessions); P4-T02.a, P4-T03.a, P4-T03.b, P4-T04, P4-T02.b, P4-T04.b, P4-T05.a, P4-T05.b, P4-T06, P4-T07, P4-T08.a, P4-T08.b, P4-T08.c, P4-T09.a, P4-T09.b, P4-T09.c and P4-T10 done, next P4-T11** |
 | P5 | Bill and per-person tab | ⬜ |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
@@ -83,6 +83,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | P4-T09.a Staff live floor: the floor and decisions | ✅ CI green ([CI 433](https://github.com/assemabdelmalak/demo/actions/runs/50432368439), [Docker 381](https://github.com/assemabdelmalak/demo/actions/runs/50432368352), [Lighthouse 144](https://github.com/assemabdelmalak/demo/actions/runs/50429775141)) | Done 2026-12-19, see §12; ADR-064; no migration, no new dependency |
 | P4-T09.b Staff table detail | ✅ CI green ([CI 438](https://github.com/assemabdelmalak/demo/actions/runs/50438511990), [Docker 386](https://github.com/assemabdelmalak/demo/actions/runs/50438511912), [Lighthouse 146](https://github.com/assemabdelmalak/demo/actions/runs/50435492354)) | Done 2026-12-19, see §12; ADR-064 (P4-T09.b section); no migration, no new dependency. Split: the 86 and publish warning is P4-T09.c |
 | P4-T09.c The warning for a required choice that can no longer be met | ✅ CI green ([CI 442](https://github.com/assemabdelmalak/demo/actions/runs/50441691146), [Docker 390](https://github.com/assemabdelmalak/demo/actions/runs/50441691158), [Lighthouse 149](https://github.com/assemabdelmalak/demo/actions/runs/50441691166)) | Done 2026-12-19, see §12; ADR-052 (P4-T09.c section); no migration, no new dependency |
+| P4-T10 Kitchen display | ✅ CI green ([CI 446](https://github.com/assemabdelmalak/demo/actions/runs/50446901799), [Docker 394](https://github.com/assemabdelmalak/demo/actions/runs/50446901804), [Lighthouse 150](https://github.com/assemabdelmalak/demo/actions/runs/50445307596)) | Done 2026-12-19, see §12; ADR-064 (P4-T10 section); no migration, no new dependency |
 
 ### Phase 3 tasks
 
@@ -179,13 +180,14 @@ measured locally for the audit: `/t/<table 1>` 30 to 48 ms, `/r/beit-tayta` 29 t
 Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
-1. **P4-T10 Kitchen display** (plan §P4‑T10, ADR-064): `/kitchen` with rounds by time accepted,
-   station filter, tap to cycle a line's status, bump a round, timers at 8 and 15 minutes, ready
-   alerts to the floor, served from the floor. Tests: E2E (a status change on the kitchen tablet
-   shows on the diner's phone), checked at 1280 × 800 landscape, en and ar. Read "Notes from
-   P4-T09.b", "Notes from P4-T09.a" and "Notes from P4-T09.c" below first.
+1. **P4-T11 Waiter calls** (plan §P4‑T11, ADR-065): public and session call routes with their
+   limits; the buttons in the menu header and the Table sheet; **Call staff** in the allergen
+   footer; the silent "Guest" join; staff acknowledge and resolve on the floor; "On the way" on
+   the phone; `waiter_call`. Tests: integration (limits, a call without joining, ack and
+   resolve); E2E (a call reaches the floor in under 1 s). Read "Notes from P4-T10" and "Notes
+   from P4-T09.a" below first.
 2. Then, one per session, in the plan's order:
-   P4-T11 → P4-T12 → P4-T13 → P4-T14 → security review
+   P4-T12 → P4-T13 → P4-T14 → security review
    of Phase 4 → docs pass, acceptance audit and Phase 4 PR (Demo checkpoint P4).
 
 **Owner, 2026-12-18 (ordering off by default):** "No ordering is off by default unless we
@@ -216,6 +218,33 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P4-T10 (the kitchen display, ADR-064) for the next tasks:**
+   - **Where things are:** API `apps/api/src/kitchen/` (`kitchen.controller.ts`,
+     `kitchen.service.ts`, `KitchenModule`), queries `packages/db/src/kitchen-queries.ts`
+     (`readKitchenBoard`, `listReadyLines`, `listRoundLinesToMake`, `setLinesStatus`), rules
+     `packages/shared/src/ordering/kitchen.ts`. Console: `/kitchen` is
+     `apps/console/src/app/(kitchen)/kitchen/page.tsx` (restaurant as the floor picks it,
+     `loadKitchenBoard` in `lib/floor.server.ts`), the screen `components/kitchen/`
+     (`kitchen-screen.tsx`, `ticket-card.tsx`, `use-kitchen-api.ts`), rules `lib/kitchen.ts`; the
+     floor's ready list `components/floor/ready-panel.tsx`. Messages under `kitchen` and
+     `floor.ready`.
+   - **Events:** a change to a line the kitchen has (or just had) is `{ kind: 'item', item,
+     kitchen: true }` in `SessionsService.publish`, which adds the kitchen room. Any new staff
+     change to an accepted, preparing or ready line (P4-T12's remove, P4-T13) should set it.
+   - **P4-T11 (calls):** the floor's right column now has, top to bottom: orders waiting, **Ready
+     to serve**, Calls. The floor rings for a new order and for a ready dish (`isReadyAlert`);
+     ring for a call the same way. The tiles show "N dishes ready".
+   - **P4-T12 (lifecycle):** the board and the floor's ready list show only live sessions, so
+     closing a table takes its dishes off the kitchen. A table never closed keeps its accepted
+     dishes on the kitchen display (the seeded Beit Tayta collects them from every browser test
+     run locally; CI starts clean). Housekeeping should close or flag them.
+   - **P5 (bill):** a dish's status now reaches `served`; billable is still accepted to served.
+   - **Browser test:** `e2e/console.kitchen.spec.ts` runs in its own projects, `kitchen-tablet`
+     and `kitchen-tablet-ar` (1280 × 800); it gives the seeded kitchen member Hassan the PIN
+     `2580` each run (the seed gives him none) and makes a new table `K` + 4 characters.
+   - **No 86 switch on the kitchen display** (kitchen members do not hold `menu.availability`),
+     so the P4-T09.c warning has nowhere to show there.
 
 0. **Notes from P4-T09.c (the required-choice warning, ADR-052) for the next tasks:**
    - **Where things are:** the rule `unmeetableRequiredChoices` in
@@ -663,7 +692,7 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is being built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-t09c-required-warning` by P4-T09.c. Start the next session from the newer of the two.
+  `claude/p4-t10-kitchen-screen` by P4-T10. Start the next session from the newer of the two.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -863,6 +892,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Offline menu and home screen (ADR-055, P3-T06) | service worker `apps/diner/sw/sw.ts` (bundled by `apps/diner/scripts/build-sw.mjs` into `public/sw.js`, git-ignored), saving rules `apps/diner/src/lib/saved-menus.ts` (`planSave`, `forgetUrl`, `isSavablePath`, `injectSavedAt`); the page's request `components/save-for-offline.tsx` (from `menu-view.tsx`), registration `components/service-worker-setup.tsx`; offline check `lib/connectivity.ts` and `connectivity.client.ts`, banner `components/offline-banner.tsx`, saved-menu line in `dish-allergens.tsx` and `menu-search.tsx` with CSS `[data-saved-note]` in `app/globals.css`; offline page `app/offline/page.tsx` with `components/saved-menus-list.tsx`; manifest `app/r/[slug]/manifest.webmanifest/route.ts` with `lib/manifest.ts`; tests `saved-menus.test.ts`, `connectivity.test.ts`, `manifest.test.ts`, `e2e/diner.offline.spec.ts` |
 | Live floor and staff decisions (ADR-064, P4-T09.a) | API `apps/api/src/floor/*`, queries `packages/db/src/floor-queries.ts`, rules `packages/shared/src/ordering/floor.ts`; console page `apps/console/src/app/(staff)/floor/page.tsx`, `components/floor/*`, `lib/floor.ts`, `lib/floor.server.ts`, `lib/chime.ts`, the tablet relay routes `app/v1/restaurants/[rid]/{live,rounds,session-items}`; tests `apps/api/test/floor.int.test.ts`, `packages/shared/src/ordering/floor.test.ts`, `apps/console/src/lib/floor.test.ts`, `e2e/console.floor.spec.ts` |
 | A table's detail for staff (ADR-064, P4-T09.b) | API `apps/api/src/floor/table-detail.*`, queries `packages/db/src/table-detail-queries.ts`, rules `packages/shared/src/ordering/table-detail.ts`; console page `apps/console/src/app/(staff)/floor/sessions/[sid]/page.tsx`, `components/table-detail/*`, `lib/table-detail.ts`, the tablet relay routes `app/v1/restaurants/[rid]/{live/menu,sessions,session-items/[id]/{move,shares,void}}`; tests `apps/api/test/table-detail.int.test.ts`, `packages/shared/src/ordering/table-detail.test.ts`, `apps/console/src/lib/table-detail.test.ts`, `e2e/console.floor-table.spec.ts` |
+| Kitchen display (ADR-064, P4-T10) | API `apps/api/src/kitchen/*`, queries `packages/db/src/kitchen-queries.ts`, rules `packages/shared/src/ordering/kitchen.ts`; console page `apps/console/src/app/(kitchen)/kitchen/page.tsx`, `components/kitchen/*`, rules `lib/kitchen.ts`; the floor's `components/floor/ready-panel.tsx`; tests `apps/api/test/kitchen.int.test.ts`, `e2e/console.kitchen.spec.ts` |
 | Console account pages and shells | `apps/console/src/app/(auth)`, `(owner)`, `(staff)`, `(kitchen)`, `(admin)`; gates in `apps/console/src/lib/session.server.ts` |
 | Integration test patterns | `apps/api/test/*.int.test.ts`, `apps/api/test/support/*` |
 | Demo seed (Beit Tayta) | `packages/db/src/seed/*` (`data.ts` is SEED_DATA as code; `run.ts` writes it; `main.ts` is `pnpm db:seed`), export `@radd/db/seed` |
@@ -887,6 +917,16 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P4-T10:**
+  - The kitchen's browser test ran only in CI (no Playwright browser in the container). Its
+    first run found one fault (a dish's button named differently from what it shows, an axe
+    rule), fixed.
+  - The kitchen display reads the whole board again on each event (80 ms apart at most), like
+    the floor; at a table of phones on their own it also hears version gaps and re-reads.
+  - Accepted dishes at a table nobody closes stay on the kitchen display until P4-T12's
+    housekeeping closes the table.
+  - The display's colours are fixed hex values chosen for contrast on the dark cards; the design
+    overhaul should turn them into tokens.
 - **New in P4-T09.c:**
   - The warning's browser test ran only in CI (no Playwright browser in the container).
   - The publish dialog's list is seen only when there is something to publish; an owner who 86s
@@ -1693,6 +1733,33 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-19 — P4-T10 the kitchen display · branch `claude/p4-t10-kitchen-screen`
+- **Result:** ADR-064 (P4-T10 section). Kitchen members now have a live, dark kitchen display at
+  `/kitchen`: one card per order in the time it reached the kitchen, the table in large type,
+  a timer that turns amber at 8 and red at 15 minutes, staff's note, and each dish (size,
+  choices, what is left out, the note, whose it is) as a big button: a tap starts it, a second
+  tap makes it ready, Undo goes back a step, **Bump order** makes the rest ready. A station
+  filter (All stations, Cold, Grill…) is kept per tablet; a new order rings. The diner's phone
+  follows every change ("In the kitchen", "Ready", "Served"). The floor gains **Ready to serve**
+  (each dish with **Served**), a "dishes ready" badge on the table's tile, and rings when a dish
+  is ready. API: `GET …/kitchen`, `POST …/session-items/{id}/kitchen-status`,
+  `POST …/rounds/{id}/bump`, `POST …/session-items/{id}/served`, each locking the session, one
+  version bump, `item.upserted` to the table, staff and the kitchen, audited; the floor's read
+  gains `readyLines`; new codes `ITEM_STATUS_CHANGED`, `ITEM_NOT_IN_KITCHEN`, `NOTHING_TO_BUMP`,
+  `ITEM_NOT_READY`. A tablet's calls go through the console's relay (four new relay routes). No
+  migration, no new dependency; the diner's code is unchanged.
+- **Tests:** unit 2276 (+15: shared 6, console 9); integration, local: api 372 (+8 in
+  `kitchen.int.test.ts`; `authz.int.test.ts` +4 rows), db 98, worker 37, storage 8, config 2 of
+  4 (the 2 known PostgreSQL-17 checks). E2E in CI: 209 passed, none flaky (+2; the first run's 2 failures were the new test catching the button's name, fixed) (`console.kitchen.spec.ts` in the new
+  1280 × 800 projects, en and ar: a PIN kitchen tablet sees an accepted falafel with staff's note
+  and rings, taps it to the kitchen and to ready while the diner's phone follows, then it is
+  served and leaves the display). [CI 446](https://github.com/assemabdelmalak/demo/actions/runs/50446901799), [Docker 394](https://github.com/assemabdelmalak/demo/actions/runs/50446901804), [Lighthouse 150](https://github.com/assemabdelmalak/demo/actions/runs/50445307596).
+- **Deviations:** "tap to cycle" stops at ready (served is the floor's, GROUP_ORDERING §3.2) and
+  gains an Undo; no `kitchen.item_*` events of their own (the kitchen room gets `round.*`,
+  `item.upserted` and `session.transferred`); the display is linked from the kitchen shell only.
+  All in ADR-064.
+- **Owner:** nothing new to decide.
 
 ### 2026-12-19 — P4-T09.c the required-choice warning · branch `claude/p4-t09c-required-warning`
 - **Result:** ADR-052 (P4-T09.c section). In the console's group drawer, switching options off
