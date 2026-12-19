@@ -27,9 +27,14 @@ import { expect, test } from './fixtures';
  * - Three phones making random changes (adds, removes, ready) end with the same table on every
  *   phone, and the one the changes add up to (the browser fuzz planned in P4-T04).
  *
- * The other chips (waiting, in the kitchen, ready, served, not accepted) need a sent order, which
- * comes with P4-T08: their words and their announcements are unit-tested until then
- * (`apps/diner/src/lib/table-sheet.test.ts`).
+ * - Sending (P4-T08.b): "Send my order" opens the send confirmation and the line goes from Draft
+ *   to Waiting for approval, which the other phone sees; a price changed since the dish was added
+ *   is shown ("Price updated from…") and sent once seen; the host's "Send everyone's ready
+ *   orders" sends a ready person's dish, and that person's phone hears it and is no longer ready.
+ *
+ * The later chips (in the kitchen, ready, served, not accepted with staff's reason) need staff's
+ * decisions, which come with P4-T09.a: their words and their announcements are unit-tested until
+ * then (`apps/diner/src/lib/table-sheet.test.ts`).
  */
 
 const CONSOLE_URL = process.env.E2E_CONSOLE_URL ?? 'http://localhost:3001';
@@ -49,7 +54,9 @@ const pick = (text: { en: string; ar: string }) => text[localeOf()];
 interface World {
   owner: BrowserContext;
   api: APIRequestContext;
-  tables: { two: Table; fuzz: Table };
+  rid: string;
+  falafelId: string;
+  tables: { two: Table; fuzz: Table; send: Table };
 }
 
 interface Table {
@@ -222,11 +229,13 @@ test.describe.serial('the table bar and the Table sheet @smoke', () => {
       name: HUMMUS,
       basePriceMinor: 600,
     });
-    await write('post', `/v1/restaurants/${rid}/items`, {
+    const falafel = await write<{ id: string }>('post', `/v1/restaurants/${rid}/items`, {
       categoryId,
       name: FALAFEL,
       basePriceMinor: 450,
     });
+    world.rid = rid;
+    world.falafelId = falafel.id;
     await write('post', `/v1/restaurants/${rid}/menu/publish`, {});
     const table = async (label: string): Promise<Table> => {
       const { qrToken } = await write<{ qrToken: string }>(
@@ -236,7 +245,7 @@ test.describe.serial('the table bar and the Table sheet @smoke', () => {
       );
       return { label, qrToken };
     };
-    world.tables = { two: await table('12'), fuzz: await table('14') };
+    world.tables = { two: await table('12'), fuzz: await table('14'), send: await table('15') };
   });
 
   test.afterAll(async () => {
@@ -431,6 +440,125 @@ test.describe.serial('the table bar and the Table sheet @smoke', () => {
       for (const other of others) expect(other.errors).toEqual([]);
     } finally {
       for (const other of others) await other.context.close();
+    }
+  });
+
+  test('sending: my order, a price change seen first, the host sends the ready ones', async ({
+    page,
+    browser,
+    baseURL,
+    locale,
+    expectAccessible,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 360, height: 780 });
+    const rami = pick(PEOPLE.rami);
+    const nour = pick(PEOPLE.nour);
+    const table = world.tables.send;
+    await joinTable(page, table, rami);
+    const second = await phone(browser, baseURL ?? '', locale ?? 'en-US');
+    try {
+      await joinTable(second.page, table, nour);
+
+      // Rami sends his hummus from Mine, through the send confirmation.
+      await addDish(page, HUMMUS);
+      let sheet = await openTableSheet(page, 'mine');
+      await sheet.getByTestId('send-mine').click();
+      const confirm = page.getByTestId('send-sheet');
+      await expect(confirm).toBeVisible();
+      await expect(confirm.getByRole('heading', { level: 2 })).toHaveText(
+        dinerText('table.send.mine'),
+      );
+      await expect(confirm.getByTestId('send-line')).toHaveCount(1);
+      await expect(confirm.getByTestId('send-line-name')).toHaveText(pick(HUMMUS));
+      await expect(confirm.getByTestId('send-total')).toBeVisible();
+      await expectAccessible();
+      await confirm
+        .getByRole('button', { name: dinerText('table.send.toStaff'), exact: true })
+        .click();
+      const ramiSentAt = Date.now();
+      await expect(confirm).toBeHidden();
+      await expect(sheet.getByTestId('my-drafts')).toBeHidden();
+      const sent = sheet.getByTestId('my-sent').getByTestId('order-line');
+      await expect(sent).toHaveCount(1);
+      await expect(sent.getByTestId('line-status')).toHaveAttribute('data-chip', 'waiting');
+      await expect(page.getByTestId('table-notice')).toHaveText(
+        dinerText('table.said.line', {
+          name: pick(HUMMUS),
+          status: dinerText('table.status.waiting'),
+        }),
+      );
+      // Nothing left to send: the button is gone.
+      await expect(sheet.getByTestId('send-mine')).toHaveCount(0);
+
+      // Nour's phone sees Rami's dish waiting for approval.
+      const theirTable = await openTableSheet(second.page, 'table');
+      const ramis = theirTable.getByTestId('person-group').nth(1);
+      await expect(ramis.getByTestId('line-status')).toHaveAttribute('data-chip', 'waiting', {
+        timeout: LIVE_WITHIN_MS,
+      });
+      // Only the host sends everyone's.
+      await expect(theirTable.getByTestId('send-all-ready')).toHaveCount(0);
+
+      // Nour adds falafel; the restaurant then raises its price. The first send shows the new
+      // price and sends nothing; the second, once seen, goes.
+      await addDish(second.page, FALAFEL);
+      await write('patch', `/v1/restaurants/${world.rid}/items/${world.falafelId}`, {
+        basePriceMinor: 500,
+      });
+      await write('post', `/v1/restaurants/${world.rid}/menu/publish`, {});
+      const theirs = await openTableSheet(second.page, 'mine');
+      await theirs.getByTestId('send-mine').click();
+      const theirConfirm = second.page.getByTestId('send-sheet');
+      await expect(theirConfirm.getByTestId('send-line-price')).toHaveCount(0);
+      await theirConfirm.getByTestId('send-confirm').click();
+      await expect(theirConfirm.getByTestId('send-problem')).toHaveAttribute(
+        'data-problem',
+        'PRICE_CHANGED',
+      );
+      await expect(theirConfirm.getByTestId('send-line-price')).toBeVisible();
+      await expect(theirConfirm.getByTestId('send-price-note')).toHaveText(
+        dinerText('table.send.priceNote'),
+      );
+      await expect(theirs.getByTestId('draft-line')).toHaveCount(1);
+      await theirConfirm.getByTestId('send-confirm').click();
+      await expect(theirConfirm).toBeHidden();
+      await expect(
+        theirs.getByTestId('my-sent').getByTestId('line-status').first(),
+      ).toHaveAttribute('data-chip', 'waiting');
+
+      // Nour adds hummus and says they're ready; Rami, the host, sends the ready ones.
+      await addDish(second.page, HUMMUS);
+      await (await openTableSheet(second.page, 'mine')).getByTestId('ready-switch').click();
+      sheet = await openTableSheet(page, 'table');
+      await expect(sheet.getByTestId('ready-count')).toHaveText(
+        dinerText('table.order.readyCount', { ready: '1', of: '2' }),
+        { timeout: LIVE_WITHIN_MS },
+      );
+      const sendReady = sheet.getByTestId('send-all-ready');
+      await expect(sendReady).toBeEnabled();
+      // One send a person in 10 seconds (API §8): Rami sent his own a moment ago.
+      await page.waitForTimeout(Math.max(0, ramiSentAt + 10_500 - Date.now()));
+      await sendReady.click();
+      const all = page.getByTestId('send-sheet');
+      await expect(all).toHaveAttribute('data-mode', 'all_ready');
+      await expect(all.getByTestId('send-group')).toHaveCount(1);
+      await expect(all.getByTestId('send-line-name')).toHaveText(pick(HUMMUS));
+      await all.getByTestId('send-confirm').click();
+      await expect(all).toBeHidden();
+
+      // Nour's phone hears it, and Nour is no longer marked ready.
+      await expect(second.page.getByTestId('table-notice')).toContainText(
+        dinerText('table.status.waiting'),
+        { timeout: LIVE_WITHIN_MS },
+      );
+      const nours = await openTableSheet(second.page, 'mine');
+      await expect(nours.getByTestId('ready-switch')).toHaveAttribute('aria-checked', 'false');
+      await expect(nours.getByTestId('my-drafts')).toBeHidden();
+      await expect(nours.getByTestId('my-sent').getByTestId('order-line')).toHaveCount(2);
+      expect(second.errors).toEqual([]);
+    } finally {
+      await second.context.close();
     }
   });
 });

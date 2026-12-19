@@ -352,6 +352,40 @@
       "notReady": "{name} is no longer ready",
       "joined": "{name} joined the table",
       "left": "{name} left the table"
+    },
+    "send": {
+      "mine": "Send my order",
+      "allReady": "Send everyone's ready orders",
+      "approval": "A staff member checks your order, then sends it to the kitchen.",
+      "direct": "Your order goes straight to the kitchen.",
+      "you": "{name} (you)",
+      "total": "Total",
+      "beforeService": "Before service and tax",
+      "toKitchen": "Send to the kitchen",
+      "toStaff": "Send to staff",
+      "sending": "Sending…",
+      "back": "Back",
+      "empty": "Nothing to send right now.",
+      "nobodyReady": "Nobody who is ready has dishes to send yet.",
+      "blockedHint": "A dish on your order is no longer available. Change or remove it first.",
+      "blockedMine": "Change or remove the dishes marked below, then send.",
+      "blockedAll": "Some dishes can't be sent now. The person who added each one needs to change or remove it.",
+      "priceNote": "Some prices changed since these dishes were added. Sending accepts the new prices.",
+      "priceUpdated": "Price updated from {from} to {to}",
+      "lineUnavailable": "No longer available",
+      "lineClosed": "Not served at this time",
+      "lineChoices": "Its choices need changing",
+      "problem": {
+        "PRICE_CHANGED": "Some prices just changed. Check them, then send again.",
+        "RATE_LIMITED": "You just sent an order. Try again in {seconds} seconds.",
+        "NOTHING_TO_SEND": "These dishes were already sent.",
+        "HOST_ONLY": "Only the table's host can send everyone's orders.",
+        "ORDERING_DISABLED": "This restaurant isn't taking orders from phones right now. A staff member will take your order.",
+        "SESSION_NOT_OPEN": "This table is no longer taking orders.",
+        "NOT_AT_TABLE": "You're no longer at this table.",
+        "OFFLINE": "Your phone seems offline. Check your connection and try again; your order won't be sent twice.",
+        "FAILED": "That didn't go through. Try again; your order won't be sent twice."
+      }
     }
   }
 }

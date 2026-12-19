@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { participantInitial, type SessionItemView, type SessionState } from '@radd/shared';
 import { type Locale } from '@radd/shared/i18n';
@@ -30,11 +30,14 @@ export function MineLists({
   handle,
   order,
   onNavigate,
+  afterDrafts,
 }: {
   handle: TableOrderHandle;
   order: TableOrderInfo;
   /** Called before a line's **Change** opens the dish sheet, so the Table sheet closes. */
   onNavigate: () => void;
+  /** Shown under the drafts: "Send my order" (P4-T08.b). */
+  afterDrafts?: ReactNode;
 }) {
   const t = useTranslations('table.drafts');
   const tOrder = useTranslations('table.order');
@@ -82,6 +85,7 @@ export function MineLists({
           ))}
         </ul>
       </section>
+      {afterDrafts}
       <section
         aria-labelledby="my-sent-title"
         className="flex flex-col gap-2"

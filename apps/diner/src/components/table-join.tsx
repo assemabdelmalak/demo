@@ -26,6 +26,8 @@ export interface TableJoinProps {
 }
 
 export interface TableOrderInfo {
+  /** The restaurant, for what the phone reports (`send_round`, ADR-056). */
+  restaurantId: string;
   /** The restaurant's address name, for a draft's "Change" link to its dish. */
   slug: string;
   currency: CurrencyDisplay;

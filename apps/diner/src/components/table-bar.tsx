@@ -21,6 +21,7 @@ import {
 } from '@radd/ui';
 
 import { MineLists, OrderLine, type People, peopleOf, SharedLine } from '@/components/my-drafts';
+import { SendControls } from '@/components/send-sheet';
 import { PersonDot } from '@/components/share-sheet';
 import { type TableOrderInfo } from '@/components/table-join';
 import { type PillPerson } from '@/components/table-pill';
@@ -57,7 +58,8 @@ export interface TableBarProps {
  * opens the Table sheet: **Mine** (one's own drafts to change, share or remove, "I'm ready", sent
  * lines with their live status, lines shared with one) and **Table** (everyone's lines by person,
  * with "3 of 4 ready" and, for the host, whether newcomers wait for a yes). The Bill tab comes
- * with Phase 5; sending comes with P4-T08.b.
+ * with Phase 5. **Send my order** sits under the drafts in Mine, and the host's **Send everyone's
+ * ready orders** under "1 of 2 ready" (P4-T08.b, `SendControls`).
  *
  * One live region says what changed: the person's own taps ("Fattoush added") and what others did
  * that concerns them (a line of theirs now "In the kitchen", "Nour is ready"). While the sheet is
@@ -182,6 +184,18 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
                 onNavigate={() => {
                   setOpen(false);
                 }}
+                afterDrafts={
+                  state ? (
+                    <SendControls
+                      mode="mine"
+                      state={state}
+                      order={order}
+                      apiUrl={apiUrl}
+                      sessionId={sessionId}
+                      optimistic={optimistic}
+                    />
+                  ) : null
+                }
               />
             </TabsContent>
             <TabsContent value="table" className="flex flex-col gap-4" data-testid="table-tab">
@@ -393,6 +407,16 @@ function TableTab({
       <p className="text-small font-semibold" data-testid="ready-count">
         {t('readyCount', { ready: String(counted.ready), of: String(counted.of) })}
       </p>
+      {isHost ? (
+        <SendControls
+          mode="all_ready"
+          state={state}
+          order={order}
+          apiUrl={apiUrl}
+          sessionId={sessionId}
+          optimistic={optimistic}
+        />
+      ) : null}
       {isHost ? (
         <LockSwitch
           apiUrl={apiUrl}

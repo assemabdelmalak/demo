@@ -88,6 +88,7 @@ export default async function TablePage({ params, searchParams }: Props) {
           summary={table.value.session}
           apiUrl={loadPublicEnv('diner').NEXT_PUBLIC_API_URL}
           order={{
+            restaurantId: restaurant.id,
             slug: restaurant.slug,
             currency: loaded.snapshot.restaurant.currency,
             lbpRate,
