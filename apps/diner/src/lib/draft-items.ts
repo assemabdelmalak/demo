@@ -8,6 +8,7 @@ import {
 import { type OrderLineRequest, type PricedOrderLine } from '@radd/shared/ordering/order-line';
 
 import { draftProblem } from './dish-order';
+import { orderRequestId } from './order-request-id';
 import { shareProblem } from './share-draft';
 import { type DraftAnswer, type ShareAnswer, type TableOrderHandle } from './table-order';
 
@@ -123,7 +124,7 @@ export function draftHandle({
   state,
   optimistic,
   fetchImpl = fetch,
-  newKey = () => crypto.randomUUID(),
+  newKey = () => orderRequestId(),
 }: DraftHandleOptions): TableOrderHandle {
   const items = `${apiUrl}/v1/public/sessions/${encodeURIComponent(sessionId)}/items`;
   const readItem = (json: unknown) => {

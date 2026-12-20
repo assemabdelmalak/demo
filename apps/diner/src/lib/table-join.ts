@@ -11,6 +11,8 @@ import {
   sessionParticipantResultSchema,
 } from '@radd/shared';
 
+import { orderRequestId } from './order-request-id';
+
 /**
  * The phone's side of joining a table (P4-T02.b, ADR-059; GROUP_ORDERING §4): the calls, what the
  * phone keeps, and where the join stands. Only a table page loads this, with `import()`, after
@@ -144,7 +146,7 @@ export async function decideJoin(
         method: 'POST',
         credentials: 'include',
         cache: 'no-store',
-        headers: { ...JSON_HEADERS, 'idempotency-key': crypto.randomUUID() },
+        headers: { ...JSON_HEADERS, 'idempotency-key': orderRequestId() },
         body: '{}',
       },
     );
@@ -170,7 +172,7 @@ export async function rateVisit(
         method: 'POST',
         credentials: 'include',
         cache: 'no-store',
-        headers: { ...JSON_HEADERS, 'idempotency-key': crypto.randomUUID() },
+        headers: { ...JSON_HEADERS, 'idempotency-key': orderRequestId() },
         body: JSON.stringify({ rating }),
       },
     );

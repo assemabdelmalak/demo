@@ -12,6 +12,7 @@ import { type TableOrderInfo } from '@/components/table-join';
 import { menuEvents } from '@/lib/analytics.client';
 import { draftDetails, type Unavailable } from '@/lib/dish-order';
 import { type Optimistic } from '@/lib/draft-items';
+import { orderRequestId } from '@/lib/order-request-id';
 import { pickText } from '@/lib/preview';
 import {
   keepsKey,
@@ -132,7 +133,7 @@ function SendSheet({
   const send = async () => {
     setBusy(true);
     setAnswer(null);
-    key.current ??= crypto.randomUUID();
+    key.current ??= orderRequestId();
     const sent = await sendRound(
       { apiUrl, sessionId, optimistic },
       plan,
