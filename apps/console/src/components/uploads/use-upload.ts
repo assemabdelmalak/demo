@@ -6,6 +6,7 @@ import { useApiClient } from '@radd/api-client/react';
 import { type AssetView, type UploadableAssetKind } from '@radd/shared';
 
 import { runApi } from '@/lib/auth-errors';
+import { requestKey } from '@/lib/request-key';
 import {
   type PutResult,
   type UploadDeps,
@@ -82,7 +83,7 @@ function useUploadDeps(): UploadDeps {
         ),
       read: (id) => runApi(() => api.GET('/v1/assets/{id}', { params: { path: { id } } })),
       sleep,
-      newKey: () => crypto.randomUUID(),
+      newKey: requestKey,
     }),
     [api],
   );

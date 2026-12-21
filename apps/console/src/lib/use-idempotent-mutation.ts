@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import { type Failure, type Result } from './auth-errors';
+import { requestKey } from './request-key';
 
 /**
  * Idempotency keys for one form's writes (API §1, ADR-015), generalised from the onboarding form.
@@ -52,7 +53,7 @@ export function fingerprint(input: unknown): string {
 /** The pure core of `useIdempotentMutation`, so the key rules can be tested without React. */
 export function idempotentMutation<I, T>(
   mutate: Mutation<I, T>,
-  newKey: () => string = () => crypto.randomUUID(),
+  newKey: () => string = requestKey,
 ): (input: I) => Promise<Result<T>> {
   let attempt: { fingerprint: string; key: string } | null = null;
   return async (input) => {
