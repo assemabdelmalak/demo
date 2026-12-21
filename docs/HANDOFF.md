@@ -91,6 +91,7 @@ its design decisions (ADR-059 to ADR-065) are binding. Each ADR is written into
 | Security review of Phase 4 | ✅ CI green ([CI 470](https://github.com/assemabdelmalak/demo/actions/runs/50473539079), [Docker 417](https://github.com/assemabdelmalak/demo/actions/runs/50473539069), [Lighthouse 160](https://github.com/assemabdelmalak/demo/actions/runs/50473539056)) | Done 2026-12-19, see §12; report `docs/SECURITY_REVIEW_P4.md`; no High or Medium; L1 fixed; no migration, no dependency |
 | Docs pass, acceptance audit, Phase 4 PR | ✅ CI green ([CI 475](https://github.com/assemabdelmalak/demo/actions/runs/50476839939), [Docker 422](https://github.com/assemabdelmalak/demo/actions/runs/50476839967), [CodeQL 77](https://github.com/assemabdelmalak/demo/actions/runs/50476839910)) | Done 2026-12-19, see §12; audit `docs/ACCEPTANCE_P4.md`; [PR #10](https://github.com/assemabdelmalak/demo/pull/10) waits for the owner |
 | Staff let in a waiting person (the owner, 2026-12-19) | ✅ CI green ([CI 489](https://github.com/assemabdelmalak/demo/actions/runs/50509260080), [Docker 436](https://github.com/assemabdelmalak/demo/actions/runs/50509260088), [CodeQL 82](https://github.com/assemabdelmalak/demo/actions/runs/50509260154)) | Done 2026-12-19, see §12; ADR-059 (staff section); no migration, no dependency; in PR #10 |
+| Tablets over plain HTTP (the owner, 2026-12-21) | ✅ CI green ([CI 499](https://github.com/assemabdelmalak/demo/actions/runs/50817353899), [Docker 444](https://github.com/assemabdelmalak/demo/actions/runs/50817353920), [CodeQL 87](https://github.com/assemabdelmalak/demo/actions/runs/50817353867), [Lighthouse 167](https://github.com/assemabdelmalak/demo/actions/runs/50817332269)) | Done 2026-12-21, see §12; console `requestKey()`; in PR #10 |
 
 ### Phase 3 tasks
 
@@ -171,7 +172,7 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
 **Last verified numbers (2026-12-19, Phase 4 docs pass):** lint, typecheck, format and build
-pass. Unit tests: 2308 (shared 1206, console 342, diner 321, api 154, ui 89, config 68, worker
+pass. Unit tests: 2311 (shared 1206, console 345, diner 321, api 154, ui 89, config 68, worker
 48, db 43, api-client 24, mail 10, storage 3). Integration: api 388, db 99, worker 41, storage 8,
 config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in
 CI only (no browser in the agent's container); e2e-smoke 221 tests (Phase 4's demo pictures are
@@ -189,11 +190,9 @@ are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
 
 1. **Owner: review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10)** (Phase 4,
    Demo checkpoint P4). No session merges it or starts Phase 5 before the owner says go.
-2. **Owner: [PR #11](https://github.com/assemabdelmalak/demo/pull/11)** (opened from ChatGPT, base
-   `phase/04-table-sessions`): diner request keys that also work on a phone opening the demo over
-   plain HTTP on the local network. Reviewed 2026-12-19: correct, every diner call site covered,
-   retries keep their key; recommended to merge it into the phase branch **before** #10. Merged only
-   on the owner's word. The console has the same gap (§10).
+2. ~~**Owner: PR #11**~~ (ChatGPT's diner keys over plain HTTP): reviewed 2026-12-19, merged by
+   the owner into the phase branch on 2026-12-20. The console's same gap is fixed too (the owner,
+   2026-12-21: "Fix tablets first"; §10).
 3. **Optional, only if the owner asks:** **L3**, the table route shows only the number of people
    where each phone orders on its own. (The other option, staff **Let in**, is done: the owner said
    yes on 2026-12-19 and it is on the phase branch, ADR-059 staff section.)
@@ -1079,8 +1078,12 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     (`orderRequestId`, `getRandomValues`); the console still calls `crypto.randomUUID()` for every
     write's `Idempotency-Key` (`apps/console/src/lib/use-idempotent-mutation.ts`,
     `components/uploads/use-upload.ts`), so a staff tablet opening the console by the computer's
-    plain-HTTP address cannot save anything. Staging and production are HTTPS, so only local
-    demos are affected; the same small fallback would fix it.
+    plain-HTTP address cannot save anything. **Fixed 2026-12-21** (the owner: "Fix tablets
+    first"): `apps/console/src/lib/request-key.ts` (`requestKey()`), the same fallback; PR #11 was
+    merged into the phase branch on 2026-12-20. Any new browser code that makes a key or an ID
+    uses these (or `uuidv7()`), never `crypto.randomUUID()` directly. Still secure-context only
+    on such an address: the clipboard (the preview link's Copy and the 2FA codes' Copy say they
+    failed) and anything a later task adds from that list (service workers, `crypto.subtle`).
   - The Phase 4 demo pictures could not be copied into `docs/demo/phase-04/` from the container
     (the artifact download host is not reachable, as in Phases 2 and 3); they are in the
     `demo-screens` artifact of PR #10's CI run for 14 days.
@@ -1907,9 +1910,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   pull request's `demo-screens` file, then say "merge" or what to change. Phase 5 starts only
   after the merge and your go.
 
-- **[PR #11](https://github.com/assemabdelmalak/demo/pull/11)** (ChatGPT's fix for phones on the
-  demo's plain-HTTP local address): reviewed, recommended to merge into the phase branch before
-  #10. Say "merge" when you want it in.
+- ~~**PR #11**~~: merged into the phase branch by you on 2026-12-20; the tablets' same fix is in
+  PR #10 too (2026-12-21).
 
 - **Phase 4, optional:** security review L3: at a table where each phone orders on its own, the
   table page shows only the number of people instead of their initials. (The staff **Let in**
@@ -1979,6 +1981,19 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-21 — Tablets over plain HTTP · branch `claude/p4-docs-pass-pr`
+- **Asked by the owner** ("Fix tablets first", 2026-12-21), before merging PR #10: the staff and
+  kitchen screens could not save on a tablet that opens a local demo by the computer's
+  plain-HTTP network address (`crypto.randomUUID()` exists only on HTTPS and `localhost`).
+- **Fix** (`0df9185`): `apps/console/src/lib/request-key.ts`, `requestKey()`: the browser's UUID
+  where it has one, else a UUID v4 from 16 bytes of `getRandomValues`; used by every console
+  write (`useIdempotentMutation`) and uploads. Retries keep their key as before. PR #11 (the
+  diner's same fix) was merged into the phase branch by the owner on 2026-12-20.
+- **Tests:** unit 2311 (console 345, +3 `request-key.test.ts`); integration unchanged; browser
+  tests run on `localhost`, a secure context, so they cannot show the plain-HTTP case: the unit
+  test stubs the missing `randomUUID`.
+- **CI:** [CI 499](https://github.com/assemabdelmalak/demo/actions/runs/50817353899), [Docker 444](https://github.com/assemabdelmalak/demo/actions/runs/50817353920), [CodeQL 87](https://github.com/assemabdelmalak/demo/actions/runs/50817353867), [Lighthouse 167](https://github.com/assemabdelmalak/demo/actions/runs/50817332269).
 
 ### 2026-12-19 — Staff let in, and a review of PR #11 · branch `claude/p4-docs-pass-pr`
 - **Asked by the owner** after testing Phase 4 ("everything is fine… yes staff should let in
