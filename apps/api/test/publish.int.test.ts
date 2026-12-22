@@ -23,6 +23,7 @@ import {
   type MenuSnapshot,
   menuSnapshotSchema,
   type MenuVersionList,
+  type ModifierGroupView,
   type PublishMenuResult,
   snapshotMenuLayout,
   uuidv7,
@@ -573,6 +574,79 @@ describe.skipIf(!runtime.ready)('preview and publish (P2-T08, ADR-041)', () => {
     if (!oldest) throw new Error('no link');
     await a.client.delete(`${base(rid)}/menu/previews/${oldest.id}`, key());
     expect((await a.client.post(`${base(rid)}/menu/previews`, {}, key())).statusCode).toBe(201);
+  });
+
+  it('lists the dishes whose required choice has run out, from the draft and the live 86s (P4-T09.c)', async () => {
+    const a = await owner('runout');
+    const { rid, categoryId } = await restaurant(a);
+    const group = await a.client.post(
+      `${base(rid)}/modifier-groups`,
+      {
+        name: { en: 'Side', ar: 'طبق جانبي' },
+        minSelect: 1,
+        maxSelect: 1,
+        options: ['Fries', 'Salad'].map((name) => ({
+          name: { en: name },
+          priceDeltaMinor: 0,
+          isDefault: false,
+          isAvailable: true,
+          addsAllergens: [],
+        })),
+      },
+      key(),
+    );
+    expect(group.statusCode, group.body).toBe(201);
+    const side = group.json<ModifierGroupView>();
+    const [fries, salad] = side.options;
+    if (!fries || !salad) throw new Error('no options');
+    const dish = async (en: string, modifierGroupIds: string[]) => {
+      const res = await a.client.post(
+        `${base(rid)}/items`,
+        { categoryId, name: { en }, basePriceMinor: 1500, modifierGroupIds },
+        key(),
+      );
+      expect(res.statusCode, res.body).toBe(201);
+      return res.json<MenuItemView>();
+    };
+    const grill = await dish('Mixed grill', [side.id]);
+    const tawook = await dish('Tawook', [side.id]);
+    await dish('Hummus', []);
+    await publish(a, rid);
+    const option86 = async (optionId: string, isAvailable: boolean) => {
+      const res = await a.client.patch(
+        `${base(rid)}/modifier-options/${optionId}/availability`,
+        { isAvailable },
+        key(),
+      );
+      expect(res.statusCode, res.body).toBe(200);
+    };
+
+    expect((await draft(a, rid)).draft.requiredChoiceSoldOut).toEqual([]);
+    await option86(fries.id, false);
+    expect((await draft(a, rid)).draft.requiredChoiceSoldOut).toEqual([]);
+
+    await option86(salad.id, false);
+    const summary = await draft(a, rid);
+    expect(summary.draft.requiredChoiceSoldOut).toEqual([
+      { id: grill.id, name: { en: 'Mixed grill' }, groups: [{ id: side.id, name: side.name }] },
+      { id: tawook.id, name: { en: 'Tawook' }, groups: [{ id: side.id, name: side.name }] },
+    ]);
+    // An 86 is live state, not a draft change: there is still nothing to publish.
+    expect(summary.unpublishedChanges).toBe(false);
+
+    // A dish switched off itself is not listed again.
+    const off = await a.client.patch(
+      `${base(rid)}/items/${tawook.id}/availability`,
+      { isAvailable: false },
+      key(),
+    );
+    expect(off.statusCode, off.body).toBe(200);
+    expect((await draft(a, rid)).draft.requiredChoiceSoldOut.map((entry) => entry.id)).toEqual([
+      grill.id,
+    ]);
+
+    await option86(fries.id, true);
+    expect((await draft(a, rid)).draft.requiredChoiceSoldOut).toEqual([]);
   });
 
   it('validates the public version path', async () => {

@@ -4,9 +4,9 @@ import { type DishState } from './menu-availability';
 
 /**
  * The dish sheet's bottom button (UX §6.3, ADR-052): which one a diner sees, worked out in one
- * pure function so P4 (ordering) and P7 (the assistant) only switch their part on. Phase 3 has
- * neither, so every diner gets `none` and the sheet shows the price bar alone: buttons that need a
- * later phase are left out, not greyed out (plan open question 2).
+ * pure function so P4 (ordering) and P7 (the assistant) only switch their part on. Buttons that
+ * need a later phase are left out, not greyed out (Phase 3 plan, open question 2). Phase 4 switches
+ * ordering on; the seat comes from the table page (`seatStore`, P4-T02.b).
  */
 
 /** Where the diner is: on a restaurant's own link (no table), or at a table, joined or not. */
@@ -21,6 +21,12 @@ export interface DishCtaFeatures {
 }
 
 export const PHASE_3_FEATURES: DishCtaFeatures = { ordering: false, assistant: false };
+
+/**
+ * Phase 4 switches ordering on (P4-T02.b): a diner at a table where diners order is offered to
+ * join, and once joined to add. The assistant stays off until Phase 7.
+ */
+export const PHASE_4_FEATURES: DishCtaFeatures = { ordering: true, assistant: false };
 
 export type DishCta =
   /** "Add to my order · $6.50" (joined, and diners order themselves). */

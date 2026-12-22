@@ -122,6 +122,12 @@
 - **Client islands:** the dish sheet's choices and live price, search and filters over the page's own snapshot (`@radd/shared/search`, ADR-054), the category tabs, `LiveMenu` (a `socket.io-client` loaded after the page is interactive; on an event it asks the server for the page again, ADR-053), the analytics queue (ADR-056), the text size (ADR-058) and the offline banner. No TanStack Query or Zustand yet: there is no session or cart before P4, and the menu's first JavaScript stays under a 180 KB ceiling (ADR-057).
 - **Service worker** (`apps/diner/sw/sw.ts`, the `serwist` runtime bundled with esbuild, ADR-055): keeps this build's scripts, styles and fonts and the `/offline` page; saves the rendered pages of the current version of up to 3 restaurants (menu, category pages, dish pages, the two notices); photos cache-first (200 entries, 7 days); a page waits 3 s for the network, then the saved copy, marked so every allergen section says it may be out of date.
 
+**As built in Phase 4** (ADR-059 to ADR-068):
+- **No new route.** Joining, the table bar, the Table sheet, sending, calls and the thank-you screen all live on `/t/{qrToken}`; the dish sheet (`/r/{slug}/d/{dishId}`, also `?item={id}` to change a draft) reads where the diner sits from a small store the table page writes (`lib/seat.ts`, `lib/table-order.ts`). The receipt route still comes with P5.
+- **State:** no Zustand or TanStack Query (plan question 5). One `SessionStore` (`@radd/shared` `session-state.ts`: pure reducers per GROUP_ORDERING §9 event, the phone's own changes laid over and settled by version) fed by `useTableSession`: the state route on every connect and on a version gap, then the participant socket's events (ADR-061).
+- **What loads when:** only the table's pill (`TableJoin`) and the header's **Call staff** button are in the first JavaScript; the ordering code (join sheet, Table sheet, share, send, calls) comes with `import()` on the first tap, or once the page is idle for a phone that joined before, so the menu stays under its 180 KB ceiling and a diner who only reads never downloads it (ADR-059, ADR-065).
+- **What the phone keeps:** the join answer's session and participant token in `localStorage` (`radd.table.{qrToken}`) and the name and emoji (`radd.diner.name`); the token works only with the same phone's `rm_dev` cookie. Offline, ordering is off and nothing is queued.
+
 ### apps/console (Next.js) — authenticated
 
 Route groups:
@@ -135,6 +141,8 @@ Layouts are role-gated and work on phone and tablet. Built with shadcn/ui (hand-
 As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-in (password or code, then two-factor), password reset, two-factor settings, invitation acceptance and onboarding step 0. `(owner)` serves owners and managers, under `/r/{restaurant}/…` since P2-T01.a (ADR-036): `/` opens the restaurant used last, and an organisation without one sees "No restaurant yet". The console's server checks the role on every shell and sends a member to their own shell; super admins see `(admin)`. Shared tablets switch staff by PIN (ADR-026): the team page registers a browser as a tablet, and its `/switch` page (no sign-in) lists the members who have a PIN and shows the PIN pad (P2-T11.b, ADR-044). The tablet's three device calls go to the console's own address, which relays them to the API, so the device cookie lives on the console's host and the console's server forwards it with the session cookie when it renders pages (P2-T11.c, ADR-026 amendment).
 
 As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the first step of the UX §7 wizard; the rest needs import, P6) and, under `/r/{restaurant}/`, Settings, Menu (categories, dishes with the dish drawer, groups of options, kitchen stations, and the publish bar with Preview, Publish and the versions), Allergens (the matrix), Tables (areas, tables, new codes, the print dialog) and Team (members, invitations, PINs, tablets). Insights stays a placeholder until P8.
+
+As built in Phase 4 (ADR-060, ADR-064, ADR-065): `(staff)` holds the live floor `/floor` (orders waiting with Accept all and Review, calls, ready dishes, table tiles, the sound switch) and a table's detail `/floor/sessions/{sid}` (people, lines, add a dish for someone, a guest without a phone, move, share, void, move the party, remove, close); `(kitchen)` holds the kitchen display `/kitchen` (dark, one card per order, station filter, bump). Both read with TanStack Query and listen on `/staff` (`useStaffSocket`), reading again on every event, connect and gap. A PIN tablet reaches them through the console's own address: the console relays the floor's, the detail's and the kitchen's routes and Socket.IO's long-polling at `/socket.io` with the device cookie (ADR-026 amendment, ADR-060). Owners are sent to `/r/…`; the floor is for staff and managers, the kitchen for kitchen members.
 
 ### apps/api (NestJS + Fastify)
 
@@ -156,6 +164,7 @@ As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the fir
   - Helmet
   - CORS and the `Origin` rule, by path (ADR-045)
   - idempotency interceptor
+- As built in Phase 4: `sessions` (join, the participant token and its guard, the state route, lines, shares, rounds, calls, leave, remove, rating; `SessionsService.publish` is the one way a session change reaches its rooms), `floor` (the live floor, deciding rounds, a table's detail, staff adds, guests, move, share, void, transfer, remove, close, staff's answers to calls) and `kitchen` (the board, a dish's moves, bump, served). Every change locks the session's row, bumps its version once and writes outbox events with that version (ADR-059 to ADR-065). A Fastify hook refuses the null character in any body or query with `400` before a route runs (security review of Phase 4).
 
 ### apps/worker (NestJS standalone + BullMQ)
 
@@ -173,7 +182,8 @@ As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the fir
 | `insights.daily` | nightly rollups | 1 |
 | `insights.weekly` | Monday report generation + delivery | 1 |
 | `notify.email` / `notify.whatsapp` | outbound messages | 4 / 2 |
-| `sessions.housekeeping` | abandon idle sessions, flag long ones (every 5 min) | 1 |
+| `sessions.housekeeping` | abandon idle sessions with nothing sent (90 min) every 5 min; as built (P4-T12, ADR-065) the floor flags long-open tables from `openedAt` itself, so the job writes nothing for them | 1 |
+| `sessions.join_timeout` | turn away a join request nobody answered in 120 s (delayed job, ADR-059) | 4 |
 | `db.maintenance` | create future partitions, purge retained data (daily) | 1 |
 | `subscriptions.reminders` | expiry reminders, downgrade after grace (daily) | 1 |
 | `outbox.dispatch` | reliable domain events → sockets / integrations | 2 |
@@ -196,6 +206,7 @@ As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the fir
   - `allergens` (codes + AR/EN/FR names)
   - `menu` (editing rules, schedules, availability, and the pure snapshot, AI-context, diff and stats builders used by publish and the seed; ADR-038, ADR-041)
   - `tables` (QR tokens, table URLs and the tent's fixed words; ADR-043)
+  - `ordering` (Phase 4: the one order-line rule both sides run, shares and fractions, rounds, the floor, a table's detail, the kitchen display, waiter calls and the session's life; ADR-062 to ADR-065), `sessions` (the join, the views and the state DTO) and `session-state` (the phone's reducers and store, ADR-061)
   - `diets`
 - `ai`:
   - `LlmClient`, Anthropic adapter, cost table
@@ -236,6 +247,8 @@ As built (Phase 3, ADR-049, ADR-053): the table lookup answers the restaurant's 
    - The API emits to the session room, `restaurant:{rid}:staff` and, if accepted, `restaurant:{rid}:kitchen`.
 5. Staff accepts the round → statuses change → the kitchen bumps items → diners see live statuses.
 6. Bill: `GET /v1/public/sessions/{sid}/bill` computes with `packages/shared/billing`. Staff record payments, then close.
+
+As built (Phase 4, ADR-059 to ADR-067): the join needs the `rm_dev` cookie the table page already set (`401 DEVICE_REQUIRED` otherwise) and answers the participant token in an `rm_pt` cookie and in the body; the phone keeps the body's copy for the socket. On every connect the phone reads `GET …/state` first, then applies events one version at a time. A send re-checks and re-prices every line under the session's lock (`409 PRICE_CHANGED` asks the person to look first). Staff decide on `/floor` (`POST /v1/restaurants/{rid}/rounds/{id}/decide`), the kitchen moves dishes on `/kitchen`, the floor marks them served, and staff close the table from its detail (refused while an order waits); the bill (step 6) comes with Phase 5. With group ordering off each phone's own lines and events go to its own room `participant:{pid}`, never the table's (ADR-067).
 
 ### 6.3 AI chat
 
@@ -301,7 +314,7 @@ The seed publishes with the same code (`publishMenuVersion` in `packages/db`). T
 - Transactional outbox. Every state change inserts an `outbox_events` row in the same transaction.
 - The API emits immediately after commit (fast path).
 - The `outbox.dispatch` worker re-emits anything not marked dispatched within 5 s (safety net). It connects as `app_worker` and reaches other tenants' events only through two definer functions granted to it alone.
-- Both emit through `@socket.io/redis-emitter`; each room goes only to its own namespace, and every event carries its outbox ID so clients can drop duplicates. The gateway (`DinerGateway`, Redis adapter) delivers the public room since P3-T09 (ADR-053); the other rooms reach Valkey only until P4-T03 (ADR-028).
+- Both emit through `@socket.io/redis-emitter`; each room goes only to its own namespace, and every event carries its outbox ID so clients can drop duplicates. The gateway (`RealtimeGateway`, Redis adapter) delivers the public room since P3-T09 (ADR-053); the other rooms reach Valkey only until P4-T03 (ADR-028).
 - Connection-state recovery is not available with the classic Redis adapter. The diner page re-reads on reconnect instead (ADR-053); P4-T03 relies on `sessionVersion` gaps for session rooms.
 
 **Scale-out:**
@@ -309,6 +322,11 @@ The seed publishes with the same code (`publishMenuVersion` in `packages/db`). T
 - With more than one API instance, either use sticky sessions (needed for the long-polling fallback) or set `transports: ['websocket', 'polling']` and sticky cookies at the load balancer.
 
 **Presence:** Valkey sorted set `presence:{sid}` scored by last heartbeat (every 25 s). Members older than 60 s are offline.
+
+**As built in Phase 4** (ADR-060, ADR-061, ADR-067):
+- `/diner` takes either `{ restaurantId }` (public, P3-T09) or `{ token }`, the participant token, which counts only with the same phone's `rm_dev` cookie; a participant socket joins `session:{sid}`, `restaurant:{rid}:public` and its own `participant:{pid}`. `/staff` reads the console's cookies like every HTTP route and joins `restaurant:{rid}:staff` (`session.read`) and `restaurant:{rid}:kitchen` (`kitchen.read`); rooms come from the handshake only. Twelve refusal codes (`REALTIME_REFUSALS`).
+- No connection-state recovery: every client re-reads on every connect and on a version gap (`SessionFeed` in `@radd/api-client`, events de-duplicated by `eventId`, a gap queues later events and re-reads). A participant socket is dropped when its token expires or the person leaves, is removed or the table closes; every socket's standing is read again every 5 minutes.
+- Presence is `presence:session:{sid}` (participant → last ping, 4 h expiry); `presence.ping` every 25 s, online for 60 s. A tablet's socket goes through the console's `/socket.io` relay with long-polling only (WebSockets refused there), which needs sticky sessions once the API runs more than one instance (HANDOFF §10, P10).
 
 ## 9. Multi-tenancy and boundaries
 

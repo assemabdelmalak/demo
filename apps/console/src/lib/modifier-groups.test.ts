@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { type MenuItem } from './menu-items';
 import {
+  dishesLeftWithoutChoice,
   groupCreateBody,
   type GroupForm,
   groupInput,
@@ -247,5 +249,72 @@ describe('moveInList', () => {
     expect(moveInList(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b']);
     expect(moveInList(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
     expect(moveInList(['a', 'b'], 1, 1)).toEqual(['a', 'b']);
+  });
+});
+
+describe('dishesLeftWithoutChoice (P4-T09.c)', () => {
+  const dish = (id: string, extra: Partial<MenuItem> = {}) =>
+    ({
+      id,
+      name: { en: id },
+      isVisible: true,
+      isAvailable: true,
+      modifierGroupIds: [GROUP],
+      ...extra,
+    }) as MenuItem;
+  const draft = {
+    items: [
+      dish('grill'),
+      dish('tawook'),
+      dish('hidden', { isVisible: false }),
+      dish('off', { isAvailable: false }),
+      dish('hummus', { modifierGroupIds: [] }),
+    ],
+  };
+  const side = (min: string, fries: boolean, salad: boolean) => ({
+    minSelect: min,
+    maxSelect: '1',
+    options: [
+      option('Fries', { optionId: CHICKEN, isAvailable: fries }),
+      option('Salad', { optionId: HALLOUMI, isAvailable: salad }),
+    ],
+  });
+  const ids = (items: MenuItem[]) => items.map((item) => item.id);
+
+  it('names the visible dishes on the group once no option is left to choose', () => {
+    expect(ids(dishesLeftWithoutChoice(draft, GROUP, side('1', false, false)))).toEqual([
+      'grill',
+      'tawook',
+    ]);
+  });
+
+  it('says nothing while enough options are on, or the group is optional', () => {
+    expect(dishesLeftWithoutChoice(draft, GROUP, side('1', true, false))).toEqual([]);
+    expect(dishesLeftWithoutChoice(draft, GROUP, side('0', false, false))).toEqual([]);
+  });
+
+  it('counts how many a group needs: two to pick with one left on is too few', () => {
+    expect(
+      ids(dishesLeftWithoutChoice(draft, GROUP, { ...side('2', true, false), maxSelect: '2' })),
+    ).toEqual(['grill', 'tawook']);
+    expect(
+      dishesLeftWithoutChoice(draft, GROUP, { ...side('2', true, true), maxSelect: '2' }),
+    ).toEqual([]);
+  });
+
+  it('counts a new option that is switched on, and warns of nothing for a new group', () => {
+    const typed = side('1', false, false);
+    expect(
+      dishesLeftWithoutChoice(draft, GROUP, {
+        ...typed,
+        options: [...typed.options, option('Rice')],
+      }),
+    ).toEqual([]);
+    expect(dishesLeftWithoutChoice(draft, null, typed)).toEqual([]);
+  });
+
+  it('waits for a count it can read, Arabic digits included', () => {
+    expect(dishesLeftWithoutChoice(draft, GROUP, side('', false, false))).toEqual([]);
+    expect(ids(dishesLeftWithoutChoice(draft, GROUP, side('١', false, false)))).toHaveLength(2);
   });
 });

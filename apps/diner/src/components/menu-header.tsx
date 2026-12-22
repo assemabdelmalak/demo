@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { type UiLocale } from '@radd/shared/i18n';
 import { cn } from '@radd/ui';
 
@@ -13,7 +15,7 @@ const COVER_SIZES = '(min-width: 448px) 448px, 100vw';
  * The top of the menu (UX §6.1): the cover (16:9, at most 180 px tall, its thumbhash while it
  * loads) with the logo over its bottom-start edge, then the name and the status line. The text
  * size control (A / A+ / A++, ADR-058) and the language switch sit top-end, over the cover when
- * there is one. Both pictures are decoration: the name is right there as text.
+ * there is one; at a table, **Call staff** (P4-T11) comes first in that row. Both pictures are decoration: the name is right there as text.
  */
 export function MenuHeader({
   name,
@@ -21,12 +23,15 @@ export function MenuHeader({
   cover,
   logo,
   languages,
+  action,
 }: {
   name: string;
   status: string;
   cover: MenuImage | null;
   logo: MenuImage | null;
   languages: readonly UiLocale[];
+  /** At a table, **Call staff** (P4-T11), first in the top-end row; given its surface on a cover. */
+  action?: (onCover: boolean) => ReactNode;
 }) {
   return (
     <header className="relative">
@@ -47,6 +52,7 @@ export function MenuHeader({
           cover ? 'absolute end-3 top-3' : 'relative justify-end px-4 pt-3',
         )}
       >
+        {action ? action(cover !== null) : null}
         <TextSizeControl className={cover ? 'bg-surface' : undefined} />
         {languages.length > 1 ? (
           <LanguageSwitch locales={languages} className={cover ? 'bg-surface' : undefined} />

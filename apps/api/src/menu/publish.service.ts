@@ -178,6 +178,7 @@ export class PublishService {
         snapshotHash: summary.draft.hash,
         stats: summary.draft.stats,
         diff: summary.draft.diff,
+        requiredChoiceSoldOut: summary.draft.requiredChoiceSoldOut,
       },
       unpublishedChanges: summary.unpublishedChanges,
     };

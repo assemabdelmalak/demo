@@ -23,6 +23,7 @@ import {
   LOCALES,
 } from '@radd/shared';
 import {
+  Alert,
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
@@ -57,8 +58,9 @@ import {
 } from '@/components/unsaved/unsaved-changes';
 import { type Failure, isCode } from '@/lib/auth-errors';
 import { localizedName, type MenuDraft } from '@/lib/menu-categories';
-import { toggleTag } from '@/lib/menu-items';
+import { type MenuItem, toggleTag } from '@/lib/menu-items';
 import {
+  dishesLeftWithoutChoice,
   groupCreateBody,
   type GroupForm,
   type GroupInput,
@@ -207,6 +209,11 @@ function GroupFormBody({
     ...options.map((option) => option.name),
   );
   const rule = typedRule({ minSelect, maxSelect });
+  const stranded = dishesLeftWithoutChoice(draft, group?.id ?? null, {
+    minSelect,
+    maxSelect,
+    options,
+  });
   const listError = message('options', errors.options?.root ?? errors.options);
 
   const submit = form.handleSubmit(async (input) => {
@@ -337,6 +344,7 @@ function GroupFormBody({
           </Button>
         ) : null}
       </div>
+      <NoChoiceLeft dishes={stranded} defaultLocale={defaultLocale} />
 
       <div className="flex flex-wrap items-center gap-2">
         <SubmitButton pending={isSubmitting}>{t(group ? 'save' : 'create')}</SubmitButton>
@@ -377,6 +385,45 @@ function GroupFormBody({
         }}
       />
     </form>
+  );
+}
+
+/** Dishes shown before "and N more", so the warning stays short on a phone. */
+const SHOWN_DISHES = 5;
+
+/**
+ * The warning that diners can no longer order some dishes (P4-T09.c): shown as soon as the
+ * options switched on in a required group are fewer than diners must pick, before the save that
+ * would make it so (a saved switch reaches diners at once, ADR-042).
+ */
+function NoChoiceLeft({
+  dishes,
+  defaultLocale,
+}: {
+  dishes: readonly MenuItem[];
+  defaultLocale: Locale;
+}) {
+  const t = useTranslations('menu.group');
+  const uiLanguage = useLocale();
+  if (dishes.length === 0) return null;
+  const shown = dishes.slice(0, SHOWN_DISHES);
+  const rest = dishes.length - shown.length;
+  return (
+    <Alert
+      tone="danger"
+      data-testid="no-choice-left"
+      title={t('noChoiceLeftTitle', { count: dishes.length })}
+    >
+      <p>{t('noChoiceLeft')}</p>
+      <ul className="mt-1 flex list-disc flex-col gap-1 ps-5">
+        {shown.map((dish) => (
+          <li key={dish.id}>
+            <bdi>{localizedName(dish.name, uiLanguage, defaultLocale)}</bdi>
+          </li>
+        ))}
+        {rest > 0 ? <li className="list-none">{t('noChoiceLeftMore', { count: rest })}</li> : null}
+      </ul>
+    </Alert>
   );
 }
 

@@ -24,14 +24,34 @@ The goal: a table of friends orders together from their own phones, everyone can
 
 | Mode | Diner can add items? | Who sends to kitchen | Use case |
 |---|---|---|---|
-| `browse_only` | No | — | Menu only. No sessions. The "Join table" UI is hidden. Waiter calls remain available (they need a lightweight session). |
+| `browse_only` | No | — | **Default for a new restaurant** (the owner, 2026-12-18; ADR-066). Menu only. No sessions. The "Join table" UI is hidden. Waiter calls remain available (they need a lightweight session). |
 | `staff_entry` | No | Staff (in the staff app, per participant) | Waiter takes the order but diners still get a live per-person tab on their phones |
-| `diner_with_approval` | Yes | Diner sends → staff approves | **Default for pilots.** Human-in-the-loop, protects against pranks |
+| `diner_with_approval` | Yes | Diner sends → staff approves | **Recommended for pilots** (the owner turns it on). Human-in-the-loop, protects against pranks |
 | `diner_direct` | Yes | Diner sends → goes straight to kitchen | Trusted venues, cafés |
 
 In `browse_only`, a scan creates a session only when the diner uses a waiter-call button.
 
 Changing the mode affects **new** sessions. Live sessions keep `ordering_mode_snapshot`.
+
+A new restaurant also starts with group ordering off (`group_ordering_enabled = false`). With
+ordering on and group ordering off, each phone at a table orders on its own (the owner,
+2026-12-18; built in P4-T08.c, ADR-067). Like the mode, it is snapshotted into the session when
+it opens (`group_ordering_snapshot`): a change affects new sessions only.
+
+**Each phone on its own** (group ordering off). The table still has one live session (E1), so its
+code, the staff floor and the bill stay as they are. What changes:
+
+- Nobody is host and the table is never locked: everyone who scans joins at once.
+- A phone sees only its own person, lines and rounds (`GET …/state`), and hears only its own
+  changes: one person's joins, lines and rounds go to that person's room
+  (`participant:{pid}`) and staff, never to the session's room. The other phones see the
+  version skip and re-read their own state, which holds nothing of it.
+- Each person sends their own lines (`mine`); nobody needs anyone else's "ready".
+- Sharing a line, moving it to someone, "I'm ready", the host's lock and yes, and sending
+  everyone's are refused with `409 GROUP_ORDERING_OFF`. The phone shows **Mine** only, with no
+  Table tab, ready switch or **Share**.
+- Staff see each round as a separate order of that table, with who sent it
+  (`submittedByParticipantId`).
 
 ---
 
@@ -48,6 +68,7 @@ Changing the mode affects **new** sessions. Live sessions keep `ordering_mode_sn
 ```
 
 - **Idle sessions.** `abandoned` is set by `sessions.housekeeping`. Sessions **with** billable items never auto-close. After 4 h they are flagged on the staff floor ("Long-open table").
+- **As built** (P4-T12, ADR-065): the worker runs every 5 minutes and lets go an `open` session with no change for 90 minutes (any change bumps its version) and no sent line still on the order (waiting for staff, accepted, preparing, ready or served); its open calls are cancelled and the phones get `session.closed`. A session asking for the bill is left alone. The floor works the 4-hour flag out from when the session opened. Staff close from the table's detail once no round waits for them (`409 ROUNDS_PENDING`); the phones show the thank-you screen with a 1–5 rating (only the number is kept, one per person, the last one counts).
 - **Staff reopen.** A bill request can be reopened (e.g. a late dessert): `bill_requested → open`, which unlocks the rate.
 - **Closing a session:**
   - The participant token stops working, and sockets receive `session.closed`.
@@ -64,11 +85,15 @@ draft ──send──► pending_approval ──staff accept──► accepted 
 ```
 
 - **`diner_direct`:** sending goes straight to `accepted`.
-- **`staff_entry`:** staff-added items start as `accepted` (or `draft` if staff choose "hold").
+- **`staff_entry`:** staff-added items start as `accepted` ("hold" as a `draft` is not built, ADR-065 P4-T13 section). Phones join to follow their own lines: they add, send and mark "ready" nothing (`409 ORDERING_DISABLED`). The mode is the one the session opened with; a change applies to new sessions only.
 - **Voiding:**
   - `waiter` can void before `preparing`.
   - `manager` can void at any time.
   - A reason is required, and the void is audited.
+- **As built for the kitchen** (P4-T10, ADR-064): the kitchen display moves a line accepted →
+  preparing → ready, and back one step (Undo, for a mistaken tap); staff mark a ready line
+  served from the floor. Each move names the status the tablet saw, so a line another screen
+  moved first is not moved twice.
 
 ### 3.3 Round
 
@@ -84,7 +109,9 @@ pending_approval ──accept all──► accepted
 - **Who can be removed:**
   - The host can remove a participant only if they have **no** billable items and are not a sharer on a billable item.
   - Staff can always remove. Their items must first be moved to someone else.
+- **As built** (P4-T12, ADR-065): leaving or being removed takes the person's drafts off and takes them out of the splits of others' drafts; their sent lines stay theirs. Neither the host nor staff can remove someone who owns **or shares** a sent line (`409 PARTICIPANT_HAS_ITEMS`); staff move it first. The host answers a waiting person with "Not now", not remove. The new host (E2) is the earliest-joined active person with a phone, never a guest staff added nor a phone that only called staff ("Guest"); with nobody, the next person to join becomes host.
 - **Locked table:** a new joiner is created as `pending_approval`. The host and staff get an approve/deny prompt. Unanswered prompts auto-deny after 120 s, and the diner sees "Ask your table to let you in".
+  - As built: the host answers under the table's pill (**Let in** / **Not now**, P4-T02.b); staff answer in the table's detail (**Let {name} in** / **Turn {name} away**, ADR-059 staff section and P4-T12). Whoever answers first wins; the others are told the person is no longer waiting.
 
 ---
 
@@ -97,7 +124,7 @@ pending_approval ──accept all──► accepted
    - "Join table".
 3. **First participant.** They become the host, and the session is created with `is_locked = restaurant.lock_new_joiners_default`.
 4. **Same device again.** It gets the same participant back (status set to `active`). The name stays the same unless the person edits it.
-5. **Browsing without joining is always allowed.** Joining is required only to add items, send, see the table tab, or receive status updates. Viewing the menu, chatting with the assistant and waiter calls work without joining; a waiter call triggers a silent auto-join with the name "Guest" if needed.
+5. **Browsing without joining is always allowed.** Joining is required only to add items, send, see the table tab, or receive status updates. Viewing the menu, chatting with the assistant and waiter calls work without joining; a waiter call triggers a silent auto-join with the name "Guest" if needed. As built (P4-T11, ADR-065): the silent join happens only where a join would let the phone straight in; at a locked table with people at it, after the table turned the phone away, or at 20 people, the call is made for the table without a person, so the lock and the host's no still hold. A silent guest ("Guest", or "ضيف" in Arabic) is never the host, and takes the name typed when the phone later joins through the join sheet.
 6. **Abuse limits:**
    - Max 20 active participants per session (configurable).
    - Join rate limit: 5 per device per minute.
@@ -120,6 +147,7 @@ pending_approval ──accept all──► accepted
 - **Price snapshot.** Prices are snapshotted at add time. At send time, if the price changed, the item is updated to the new price and the diner sees a notice: "Price updated from $6.00 to $6.50". The diner must confirm again.
 - **Edits.** The owner can change quantity, options and note, or remove the item, while it is `draft`. After sending, only staff can change it.
 - **Moving items.** "Move to…" re-assigns `participant_id`. It is allowed for the item owner while `draft`, and for staff at any time before payment allocation. It is audited.
+- **As built for staff** (P4-T09.b, ADR-064): a dish staff add for someone is accepted at once in a round of its own and goes to the kitchen (no "hold" yet); staff move and share any line still on the order (not share at a table of phones on their own), void an accepted line (a manager also a started one) with a reason kept on the line, add a guest without a phone, and move the party to a free table.
 
 ### 5.2 Sharing
 
@@ -142,12 +170,15 @@ pending_approval ──accept all──► accepted
   - Lists any unavailable or changed items, which must be resolved first.
 - **Send rate limit.** One send per participant every 10 s. The server rejects empty sends.
 - **Result:** a round is created, and the items move to `pending_approval` (or `accepted`). The session room receives `round.submitted`, the staff room gets an alert, and in direct mode the kitchen room is notified too.
+- **After a send** (P4-T08.a, ADR-063), each person whose drafts went is no longer ready: drafts they add afterwards wait for a new "I'm ready", so nobody's later dishes are sent by the host without them saying so.
+- **A changed price at send** (E6): the line is put at the new price and saved, flagged `price_changed` with the total the person last saw, and the send answers `409 PRICE_CHANGED`; it goes once the sender sends again with `confirmPriceChanges`. A price that moves again in between is asked about again.
 
 ### 5.4 Availability changes mid-session
 
 When staff 86 an item:
 - Drafts of that item are flagged "No longer available". The send button is disabled until the diner removes or replaces the item.
 - Pending rounds containing the item are flagged for staff, who reject that line with an auto-filled reason.
+- As built (P4-T09.a, ADR-064): the floor's read flags each pending line whose dish or option is switched off now (`unavailable`); the review starts that line declined with "Sorry, this dish just sold out." filled in, and staff may still accept it. Staff may also change a pending line's quantity or take a line off before deciding, never the round's last line (they decline the round instead, with a reason).
 
 ---
 
@@ -328,9 +359,10 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | `round.decided` | round DTO + per-item decisions | staff accept/reject |
 | `bill.updated` | {summary} (totals only) | any billable change, discount, payment |
 | `payment.recorded` / `payment.voided` | payment DTO (no external refs) | staff action |
-| `waiter_call.updated` | call DTO | ack/resolve |
+| `waiter_call.updated` | call DTO | made, ack, resolve (P4-T11: also to staff; only the caller's room where each phone orders on its own) |
 | `session.updated` | {status, isLocked, hostId, splitMode} | status changes |
 | `session.closed` | {receiptUrls} | close |
+| `session.transferred` | {fromTableId, tableId, tableLabel} | staff moved the party to a free table (E14; P4-T09.b) |
 
 **Client reconciliation:**
 - Keep `localVersion`.
@@ -338,6 +370,8 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 - If it is lower or equal, ignore it.
 - If it is greater than `localVersion + 1`, refetch `GET /sessions/{sid}/state`.
 - On every reconnect, refetch state.
+- One change can send several events with the same version (a newcomer who becomes host sends `participant.joined` and `session.updated`): apply each of them (ADR-061).
+- `round.submitted` and `round.decided` carry the round and its lines whole (`{ round, items }`) rather than item IDs and decisions, so the phone needs no read after a send (ADR-061).
 
 ---
 

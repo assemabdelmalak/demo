@@ -30,7 +30,7 @@ function summary(overrides: Partial<MenuDraftSummary> = {}): MenuDraftSummary {
   return {
     restaurantStatus: 'live',
     current: version,
-    draft: { snapshotHash: 'b'.repeat(64), stats, diff: noDiff },
+    draft: { snapshotHash: 'b'.repeat(64), stats, diff: noDiff, requiredChoiceSoldOut: [] },
     unpublishedChanges: true,
     ...overrides,
   };
@@ -60,7 +60,14 @@ describe('draftIsEmpty and diffIsEmpty', () => {
     expect(draftIsEmpty(summary())).toBe(false);
     expect(
       draftIsEmpty(
-        summary({ draft: { snapshotHash: 'c', stats: { ...stats, items: 0 }, diff: noDiff } }),
+        summary({
+          draft: {
+            snapshotHash: 'c',
+            stats: { ...stats, items: 0 },
+            diff: noDiff,
+            requiredChoiceSoldOut: [],
+          },
+        }),
       ),
     ).toBe(true);
   });

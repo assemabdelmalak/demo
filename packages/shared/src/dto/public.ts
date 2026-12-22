@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
+import { ORDERING_MODES } from '../enums.js';
 import { snapshotRestaurantSchema } from '../menu/snapshot.js';
 import { openStatusSchema } from '../open-status.js';
 import { openingHoursSlotSchema } from '../opening-hours.js';
+import { publicSessionSummarySchema } from '../sessions.js';
 import { localizedTextViewSchema } from './restaurants.js';
 
 /**
@@ -40,7 +42,10 @@ export const publicRestaurantSchema = z.object({
 });
 export type PublicRestaurant = z.infer<typeof publicRestaurantSchema>;
 
-/** `GET /v1/public/tables/{qrToken}`: the restaurant answer plus the table. */
+/**
+ * `GET /v1/public/tables/{qrToken}`: the restaurant answer plus the table, how it orders and who
+ * is sitting there now (P4-T02.a, ADR-059). Never cached: the session changes by the second.
+ */
 export const publicTableSchema = publicRestaurantSchema.extend({
   table: z.object({
     id: z.uuid(),
@@ -49,6 +54,13 @@ export const publicTableSchema = publicRestaurantSchema.extend({
     /** The area's name, when the table has one (Indoor, Terrace). */
     area: localizedTextViewSchema.nullable(),
   }),
+  /**
+   * How this table orders: the live session's mode when there is one (a mode change applies to
+   * new sessions only, GROUP_ORDERING §2), else the restaurant's. `browse_only` hides joining.
+   */
+  orderingMode: z.enum(ORDERING_MODES),
+  /** The table's live session, or null when nobody has joined it. */
+  session: publicSessionSummarySchema.nullable(),
 });
 export type PublicTable = z.infer<typeof publicTableSchema>;
 

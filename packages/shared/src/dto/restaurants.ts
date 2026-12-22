@@ -150,7 +150,7 @@ export const restaurantChargeSettingsSchema = z.strictObject({
   serviceChargeLabel: localizedTextSchema(40).nullable(),
 });
 
-/** Ordering (GROUP_ORDERING §2). Nothing reads these until Phase 4. */
+/** Ordering (GROUP_ORDERING §2). A new restaurant starts with both off (ADR-066). */
 export const restaurantOrderingSettingsSchema = z.strictObject({
   orderingMode: z.enum(ORDERING_MODES),
   groupOrderingEnabled: z.boolean(),

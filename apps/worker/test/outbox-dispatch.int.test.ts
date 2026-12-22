@@ -235,6 +235,7 @@ describe.skipIf(!runtime.ready)('outbox.dispatch (ADR-028)', () => {
           mailer: new MemoryMailer(),
           outbox: { dispatch: { everyMs: 200 } },
           eventsFlush: false,
+          housekeeping: false,
         }),
         { logger: false },
       );

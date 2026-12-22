@@ -19,6 +19,7 @@ import {
 } from '@radd/shared';
 
 import { DB } from '../db/db.module';
+import { SessionsService } from '../sessions/sessions.service';
 import { VALKEY } from '../valkey/valkey.module';
 
 function errorFields(error: unknown) {
@@ -48,6 +49,7 @@ export class PublicResolveService {
   constructor(
     @Inject(DB) private readonly handle: DbHandle,
     @Inject(VALKEY) private readonly valkey: Redis,
+    private readonly sessions: SessionsService,
   ) {}
 
   /** `GET /public/restaurants/{slug}`: `404 NOT_FOUND` unless the restaurant is live. */
@@ -61,7 +63,8 @@ export class PublicResolveService {
   /**
    * `GET /public/tables/{qrToken}`: `404 TABLE_NOT_FOUND` for a code that leads nowhere (unknown,
    * malformed, regenerated, deleted), `410 TABLE_INACTIVE` for a table switched off, `404
-   * NOT_FOUND` when its restaurant is not live.
+   * NOT_FOUND` when its restaurant is not live. Adds how the table orders and who is sitting
+   * there (colours and initials only).
    */
   async table(qrToken: string, at = new Date()): Promise<PublicTable> {
     const table = await findPublicTable(this.handle.db, qrToken);
@@ -71,9 +74,13 @@ export class PublicResolveService {
     if (table.state !== 'live' || !pointer) {
       throw new DomainError('NOT_FOUND', { detail: 'Menu not found' });
     }
+    // Read on every request: who is at the table changes by the second (ADR-059).
+    const live = await this.sessions.tableSummary(table.restaurantId, table.tableId);
     return {
       ...this.answer(pointer, at),
       table: { id: table.tableId, label: table.label, area: localizedView(table.areaName) },
+      orderingMode: live.orderingMode,
+      session: live.session,
     };
   }
 

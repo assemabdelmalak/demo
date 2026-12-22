@@ -749,7 +749,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       payments: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
       discounts: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
       audit_logs: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
-      outbox_events: { app_runtime: 'INSERT,SELECT', app_worker: '' },
+      outbox_events: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT' },
       menu_events: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       daily_metrics: { app_runtime: 'SELECT', app_worker: CRUD },
       daily_dish_metrics: { app_runtime: 'SELECT', app_worker: CRUD },
@@ -788,6 +788,24 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         );
       expect(await set(sql`dispatched_at = now()`)).toBeUndefined();
       expect(await set(sql`payload = '{}'`)).toBe(INSUFFICIENT_PRIVILEGE);
+    });
+
+    it('lets the worker append an outbox event for its tenant only (ADR-059)', async () => {
+      const add = (organizationId: string) =>
+        sql`insert into outbox_events (organization_id, aggregate_type, aggregate_id, type, payload, room)
+            values (${organizationId}, 'table_session', gen_random_uuid(), 'participant.left', '{}', '{}')`;
+      const asA = (statement: ReturnType<typeof add>) =>
+        pgCode(probe(worker.db, orgA.organizationId, (tx) => tx.execute(statement)));
+      expect(await asA(add(orgA.organizationId))).toBeUndefined();
+      expect(await asA(add(orgB))).toBe(INSUFFICIENT_PRIVILEGE);
+      // Appending without RETURNING only: the worker still cannot read the row back.
+      expect(
+        await asA(
+          sql`insert into outbox_events (organization_id, aggregate_type, aggregate_id, type, payload, room)
+              values (${orgA.organizationId}, 'table_session', gen_random_uuid(), 'x.y', '{}', '{}')
+              returning id`,
+        ),
+      ).toBe(INSUFFICIENT_PRIVILEGE);
     });
 
     it('gives the admin role every table, and nobody a partition', async () => {
@@ -830,6 +848,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         'restaurant_slug_available',
         'staff_device_by_token_hash',
         'worker_ensure_menu_events_partitions',
+        'worker_idle_table_sessions',
       ]);
       expect(rows.filter((row) => !row.pinned || row.public)).toEqual([]);
     });
@@ -868,6 +887,37 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       );
     });
 
+    it('lets only the worker list idle sessions across organisations (P4-T12, ADR-065)', async () => {
+      const fn = 'worker_idle_table_sessions(timestamptz, integer)';
+      const { rows } = await catalog.query<{ role: string; allowed: boolean }>(
+        `select r.rolname::text as role, has_function_privilege(r.oid, $1, 'EXECUTE') as allowed
+           from pg_roles r
+          where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+          order by 1`,
+        [fn],
+      );
+      expect(rows).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: false },
+        { role: 'app_worker', allowed: true },
+      ]);
+      const list = sql`select * from worker_idle_table_sessions(now() + interval '1 day', 10)`;
+      // The API role is refused, even inside a tenant transaction.
+      expect(await pgCode(app.db.execute(list))).toBe(INSUFFICIENT_PRIVILEGE);
+      expect(await pgCode(probe(app.db, orgA.organizationId, (tx) => tx.execute(list)))).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
+      // The worker gets IDs only, and still cannot read the sessions themselves outside a tenant.
+      const result = await worker.db.execute<{ organization_id: string; session_id: string }>(list);
+      for (const row of result.rows) {
+        expect(Object.keys(row).sort()).toEqual(['organization_id', 'session_id']);
+      }
+      const { rows: hidden } = await worker.db.execute<{ count: string }>(
+        sql`select count(*)::text as count from table_sessions`,
+      );
+      expect(hidden[0]?.count).toBe('0');
+    });
+
     it('lets only the worker claim and mark outbox events across organisations (ADR-028)', async () => {
       const { rows } = await catalog.query<{ fn: string; role: string; allowed: boolean }>(`
         select f.fn, r.rolname::text as role, has_function_privilege(r.oid, f.fn, 'EXECUTE') as allowed
@@ -898,8 +948,8 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         ).toBe(INSUFFICIENT_PRIVILEGE);
       }
 
-      // The worker sees organisation A's fixture event through the function only (it has no
-      // privilege on the table), and only inside its own transaction's lock.
+      // The worker sees organisation A's fixture event through the function only (it may append,
+      // since 0016, but not read), and only inside its own transaction's lock.
       expect(await pgCode(worker.db.execute(sql`select count(*) from outbox_events`))).toBe(
         INSUFFICIENT_PRIVILEGE,
       );

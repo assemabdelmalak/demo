@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { connectivity } from '@/lib/connectivity.client';
 import { SAVE_MENU_MESSAGE, type SaveMenuRequest } from '@/lib/saved-menus';
+import { whenIdle } from '@/lib/when-idle';
 
 /**
  * On `<html>`, for browser tests: the service worker finished saving this menu, every page
@@ -12,21 +13,6 @@ import { SAVE_MENU_MESSAGE, type SaveMenuRequest } from '@/lib/saved-menus';
 const markSaved = (failed: number) => {
   document.documentElement.dataset.savedMenu = failed === 0 ? 'ready' : 'partial';
 };
-
-/** Waits until the phone is idle, so saving never competes with the menu's first paint. */
-function whenIdle(callback: () => void): () => void {
-  // Safari has no requestIdleCallback.
-  if ((window.requestIdleCallback as typeof window.requestIdleCallback | undefined) !== undefined) {
-    const handle = window.requestIdleCallback(callback, { timeout: 3_000 });
-    return () => {
-      window.cancelIdleCallback(handle);
-    };
-  }
-  const handle = window.setTimeout(callback, 1_000);
-  return () => {
-    window.clearTimeout(handle);
-  };
-}
 
 /**
  * Asks the service worker to save this menu on the phone (P3-T06, ADR-055): the menu page itself,

@@ -2,10 +2,13 @@ import { type Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { loadPublicEnv } from '@radd/config/env';
 import { type UiLocale } from '@radd/shared/i18n';
 
 import { MenuMessage } from '@/components/menu-message';
 import { MenuView } from '@/components/menu-view';
+import { TableJoin } from '@/components/table-join';
+import { unorderableItemIds } from '@/lib/dish-order';
 import { menuAvailability } from '@/lib/menu-availability';
 import { getAvailability, getSnapshot, getTable, MenuRetryError } from '@/lib/menu-data.server';
 import { pickText } from '@/lib/preview';
@@ -39,7 +42,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** A diner who scanned a table's code: the menu at once, no joining needed (UX §6.1). */
+/**
+ * A diner who scanned a table's code: the menu at once, no joining needed (UX §6.1), with the
+ * table's pill and the join sheet under the header once ordering is on (P4-T02.b).
+ */
 export default async function TablePage({ params, searchParams }: Props) {
   const { qrToken } = await params;
   const { c, q, ...filterParams } = await searchParams;
@@ -59,19 +65,40 @@ export default async function TablePage({ params, searchParams }: Props) {
     const t = await getTranslations('menu.unavailable');
     return <MenuMessage title={t('title')} body={t('body')} testId="menu-unavailable" />;
   }
+  const live = menuAvailability(availability, loaded.snapshot);
+  const lbpRate = availability?.lbpRate ?? null;
   return (
     <MenuView
       snapshot={loaded.snapshot}
       locale={(await getLocale()) as UiLocale}
       openStatus={openStatus}
-      lbpRate={availability?.lbpRate ?? null}
-      availability={menuAvailability(availability, loaded.snapshot)}
+      lbpRate={lbpRate}
+      availability={live}
       path={`/t/${encodeURIComponent(qrToken)}`}
       category={c}
       query={q}
       filterParams={filterParams}
       tableLabel={table.value.table.label}
       saveAs={{ version: menuVersion }}
+      call={{ qrToken, apiUrl: loadPublicEnv('diner').NEXT_PUBLIC_API_URL }}
+      table={
+        <TableJoin
+          qrToken={qrToken}
+          label={table.value.table.label}
+          orderingMode={table.value.orderingMode}
+          summary={table.value.session}
+          apiUrl={loadPublicEnv('diner').NEXT_PUBLIC_API_URL}
+          order={{
+            restaurantId: restaurant.id,
+            slug: restaurant.slug,
+            currency: loaded.snapshot.restaurant.currency,
+            lbpRate,
+            defaultLocale: restaurant.defaultLocale,
+            unavailableItemIds: unorderableItemIds(loaded.snapshot, live),
+            unavailableOptionIds: [...live.soldOutOptionIds],
+          }}
+        />
+      }
     />
   );
 }

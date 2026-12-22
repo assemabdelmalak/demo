@@ -100,6 +100,7 @@ export {
   type SheetSide,
 } from './components/sheet.js';
 export { Skeleton } from './components/skeleton.js';
+export { StatusChip, type StatusChipProps, type StatusTone } from './components/status-chip.js';
 export { Switch } from './components/switch.js';
 export {
   Table,

@@ -7,6 +7,7 @@ import { type DinerSocket } from '@radd/api-client';
 
 import { connectivity } from '@/lib/connectivity.client';
 import { LIVE_MENU_TIMING, LiveMenuRefresher } from '@/lib/live-menu';
+import { menuFeed } from '@/lib/menu-feed';
 
 /** On `<html>`, for browser tests: whether the live connection is open. */
 const markLive = (state: 'connected' | 'disconnected' | null) => {
@@ -38,6 +39,10 @@ const clock = {
  * Offline (P3-T06) it never re-reads: Next would load the address as a whole page. A page shown
  * from the phone's saved copy is re-read as soon as the connectivity check finds the server, and
  * so is any page when the phone comes back online.
+ *
+ * At a table, once the phone joined, its participant socket carries these events instead
+ * (`menuFeed`, P4-T02.b): this closes its own socket and takes the events from there, and opens
+ * its own again when the table's channel ends.
  */
 export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUrl: string }) {
   const router = useRouter();
@@ -93,7 +98,7 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
     const open = async () => {
       await registerDevice();
       const { createDinerSocket } = await loadClient();
-      if (disposed) return;
+      if (disposed || menuFeed.carried || socket) return;
       const live = createDinerSocket(apiUrl, { auth: { restaurantId } });
       socket = live;
       let retriedDevice = false;
@@ -103,6 +108,8 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
         refresher.connected();
       });
       live.on('disconnect', () => {
+        // Closed because the table's channel took over: that channel says how the line stands.
+        if (menuFeed.carried) return;
         markLive('disconnected');
         startFallback();
         void network.check();
@@ -125,7 +132,7 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
     };
 
     const start = () => {
-      if (socket || disposed) return;
+      if (socket || disposed || menuFeed.carried) return;
       open().catch(() => {
         // The client could not be fetched (offline): the fallback timer takes over.
         startFallback();
@@ -135,6 +142,32 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
       start();
     };
 
+    const detachFeed = menuFeed.attach({
+      event: (type, envelope) => {
+        refresher.event(type, envelope);
+      },
+      connection: (live) => {
+        if (live) {
+          markLive('connected');
+          stopFallback();
+          refresher.connected();
+        } else {
+          markLive('disconnected');
+          startFallback();
+          void network.check();
+        }
+      },
+      carried: (yes) => {
+        if (yes) {
+          // The table's channel is in the restaurant's room too: one socket per phone.
+          socket?.disconnect();
+          socket = undefined;
+        } else if (navigator.onLine) {
+          start();
+        }
+      },
+    });
+
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('online', onOnline);
     // Offline (airplane mode, P3-T06) there is nothing to connect to; the `online` event starts it.
@@ -143,6 +176,7 @@ export function LiveMenu({ restaurantId, apiUrl }: { restaurantId: string; apiUr
 
     return () => {
       disposed = true;
+      detachFeed();
       stopWatching();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onOnline);

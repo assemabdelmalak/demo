@@ -78,7 +78,12 @@ describe('resolveTable', () => {
   const path = '/v1/public/tables/abc123';
 
   it('answers the table, its restaurant and the current version, read fresh every time', async () => {
-    const value = { ...restaurant, table: { id: TABLE, label: '12', area: null } };
+    const value = {
+      ...restaurant,
+      table: { id: TABLE, label: '12', area: null },
+      orderingMode: 'diner_with_approval',
+      session: null,
+    };
     const { api, requests } = fakeApi({ [path]: () => Response.json(value) });
     expect(await resolveTable(api, 'abc123')).toEqual({ kind: 'ok', value });
     expect(requests[0]?.cache).toBe('no-store');

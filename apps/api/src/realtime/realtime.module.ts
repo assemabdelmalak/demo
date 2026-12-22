@@ -1,12 +1,16 @@
 import { Module } from '@nestjs/common';
 
 import { AvailabilityModule } from '../availability/availability.module';
-import { DinerGateway } from './diner-gateway';
+import { SessionPresence } from './presence';
+import { RealtimeGateway } from './realtime-gateway';
 
-/** Socket.IO on the API (ADR-053): the diners' public room now, the rest of the gateway in P4. */
+/**
+ * Socket.IO on the API (ADR-053, ADR-060): the diners' public and session rooms, and the staff
+ * and kitchen rooms; presence for the table bar.
+ */
 @Module({
   imports: [AvailabilityModule],
-  providers: [DinerGateway],
-  exports: [DinerGateway],
+  providers: [RealtimeGateway, SessionPresence],
+  exports: [RealtimeGateway, SessionPresence],
 })
 export class RealtimeModule {}

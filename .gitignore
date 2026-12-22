@@ -24,6 +24,7 @@ coverage/
 # Playwright / Lighthouse
 playwright-report/
 test-results/
+demo-screens/
 blob-report/
 .lighthouseci/
 .lighthouseci-*/

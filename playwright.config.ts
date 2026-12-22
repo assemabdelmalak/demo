@@ -60,7 +60,7 @@ export default defineConfig({
       name: 'tablet-console',
       testMatch: /console\..*\.spec\.ts/,
       // The settings and menu journeys run at phone width below; one pass per language is enough.
-      testIgnore: /console\.(settings|menu|dishes|allergens|team|demo)\.spec\.ts/,
+      testIgnore: /console\.(settings|menu|dishes|allergens|team|demo|kitchen)\.spec\.ts/,
       use: {
         viewport: { width: 1024, height: 768 },
         baseURL: CONSOLE_URL,
@@ -69,11 +69,33 @@ export default defineConfig({
       },
     },
     {
-      // The account journeys and the seeded roles again in Arabic (TESTING: every screen in ar and en).
+      // The account journeys, the seeded roles, the live floor, staff-entry and the group ordering suite again in Arabic (TESTING: every screen in ar and en).
       name: 'tablet-console-ar',
-      testMatch: /console\.(auth|roles)\.spec\.ts/,
+      testMatch: /console\.(auth|roles|floor|floor-table|staff-entry|group)\.spec\.ts/,
       use: {
         viewport: { width: 1024, height: 768 },
+        baseURL: CONSOLE_URL,
+        locale: 'ar-LB',
+        storageState: localeCookie('ar', CONSOLE_URL),
+        launchOptions,
+      },
+    },
+    {
+      // The kitchen display on a 10" landscape tablet (P4-T10, ADR-064), in English and Arabic.
+      name: 'kitchen-tablet',
+      testMatch: /console\.kitchen\.spec\.ts/,
+      use: {
+        viewport: { width: 1280, height: 800 },
+        baseURL: CONSOLE_URL,
+        locale: 'en-US',
+        launchOptions,
+      },
+    },
+    {
+      name: 'kitchen-tablet-ar',
+      testMatch: /console\.kitchen\.spec\.ts/,
+      use: {
+        viewport: { width: 1280, height: 800 },
         baseURL: CONSOLE_URL,
         locale: 'ar-LB',
         storageState: localeCookie('ar', CONSOLE_URL),

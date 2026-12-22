@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test';
 
 import { localeOf } from './console-helpers';
-import { dinerText } from './diner-helpers';
+import { dinerText, FIRST_LOAD_JS_CEILING, firstLoadJsBytes } from './diner-helpers';
 import { expect, test } from './fixtures';
 
 /**
@@ -20,13 +20,6 @@ const NAME = { en: 'Beit Tayta', ar: 'بيت تيتا' } as const;
 const VINE_LEAVES = { en: 'Vine leaves', ar: 'ورق عنب' } as const;
 
 const pick = (text: { en: string; ar: string }) => text[localeOf()];
-
-/**
- * The first JavaScript a menu page downloads, compressed. P3-T08.a brought it from about 233 KB
- * to about 173 KB (ADR-057). UX §10's 130 KB is below what React and Next's router need on their
- * own (about 132 KB), so this ceiling holds what was reached until the owner settles the budget.
- */
-const FIRST_LOAD_JS_CEILING = 180_000;
 
 /** Opens the menu online and waits until the phone has saved it for offline use. */
 async function saveMenu(page: Page): Promise<void> {
@@ -125,19 +118,7 @@ test.describe('home screen and first load @smoke', () => {
   });
 
   test('the first JavaScript stays within its ceiling', async ({ page, request }) => {
-    const html = await (await request.get(`/r/${SLUG}`)).text();
-    const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((match) => match[1]);
-    expect(scripts.length).toBeGreaterThan(0);
-    await page.goto(`/r/${SLUG}`);
-    await page.waitForLoadState('load');
-    const bytes = await page.evaluate(
-      (srcs) =>
-        performance
-          .getEntriesByType('resource')
-          .filter((entry) => srcs.some((src) => entry.name.endsWith(src ?? '')))
-          .reduce((sum, entry) => sum + (entry as PerformanceResourceTiming).encodedBodySize, 0),
-      scripts,
-    );
+    const bytes = await firstLoadJsBytes(page, request, `/r/${SLUG}`);
     expect(bytes).toBeGreaterThan(0);
     test.info().annotations.push({ type: 'first-load-js-bytes', description: String(bytes) });
     expect(bytes).toBeLessThan(FIRST_LOAD_JS_CEILING);

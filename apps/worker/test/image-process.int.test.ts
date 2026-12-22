@@ -220,7 +220,12 @@ describe.skipIf(!runtime.ready)('image.process (P2-T02.b, ADR-040)', () => {
       WORKER_HEALTH_PORT: String(await freePort()),
     });
     worker = await NestFactory.createApplicationContext(
-      WorkerModule.register(env, { storage, outbox: false, eventsFlush: false }),
+      WorkerModule.register(env, {
+        storage,
+        outbox: false,
+        eventsFlush: false,
+        housekeeping: false,
+      }),
       { logger: false },
     );
     await worker.init();

@@ -109,11 +109,17 @@ export async function loadPublicMenuPointer(
 
 /**
  * Records that a diner device was seen (ADR-049): created on its first visit, `last_seen_at`
- * moved on later ones. The table is global and holds no personal data (DATA_MODEL §7).
+ * moved on later ones, but at most once an hour (ADR-059), so a phone that loads a menu and joins
+ * a table writes the row once, not on every request. The table is global and holds no personal
+ * data (DATA_MODEL §7).
  */
 export async function touchDinerDevice(db: Db, deviceId: string): Promise<void> {
   await db
     .insert(dinerDevices)
     .values({ id: deviceId })
-    .onConflictDoUpdate({ target: dinerDevices.id, set: { lastSeenAt: sql`now()` } });
+    .onConflictDoUpdate({
+      target: dinerDevices.id,
+      set: { lastSeenAt: sql`now()` },
+      setWhere: sql`${dinerDevices.lastSeenAt} < now() - interval '1 hour'`,
+    });
 }

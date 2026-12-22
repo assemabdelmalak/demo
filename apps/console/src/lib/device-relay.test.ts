@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   deviceRoutePath,
+  FLOOR_RELAY_BODY_LIMIT_BYTES,
   readCapped,
   RELAY_BODY_LIMIT_BYTES,
+  relayBodyLimit,
   relayDeviceCall,
   relayRequestHeaders,
   relayResponseHeaders,
@@ -36,11 +38,139 @@ describe('deviceRoutePath', () => {
     );
   });
 
+  it('builds the live floor’s four API paths (P4-T09.a)', () => {
+    const base = `/v1/restaurants/${RESTAURANT}`;
+    expect(deviceRoutePath({ kind: 'live', restaurantId: RESTAURANT })).toBe(`${base}/live`);
+    expect(
+      deviceRoutePath({ kind: 'decide', restaurantId: RESTAURANT, roundId: DEVICE.toUpperCase() }),
+    ).toBe(`${base}/rounds/${DEVICE}/decide`);
+    expect(deviceRoutePath({ kind: 'line', restaurantId: RESTAURANT, itemId: DEVICE })).toBe(
+      `${base}/session-items/${DEVICE}`,
+    );
+    expect(deviceRoutePath({ kind: 'remove-line', restaurantId: RESTAURANT, itemId: DEVICE })).toBe(
+      `${base}/session-items/${DEVICE}/remove`,
+    );
+  });
+
+  it('builds a table detail’s API paths (P4-T09.b)', () => {
+    const base = `/v1/restaurants/${RESTAURANT}`;
+    expect(deviceRoutePath({ kind: 'staff-menu', restaurantId: RESTAURANT })).toBe(
+      `${base}/live/menu`,
+    );
+    expect(
+      deviceRoutePath({
+        kind: 'session',
+        restaurantId: RESTAURANT,
+        sessionId: DEVICE.toUpperCase(),
+      }),
+    ).toBe(`${base}/sessions/${DEVICE}`);
+    for (const action of ['guests', 'items', 'transfer'] as const) {
+      expect(
+        deviceRoutePath({ kind: 'session', restaurantId: RESTAURANT, sessionId: DEVICE, action }),
+      ).toBe(`${base}/sessions/${DEVICE}/${action}`);
+    }
+    for (const action of ['move', 'shares', 'void'] as const) {
+      expect(
+        deviceRoutePath({ kind: 'line-action', restaurantId: RESTAURANT, itemId: DEVICE, action }),
+      ).toBe(`${base}/session-items/${DEVICE}/${action}`);
+    }
+  });
+
+  it('builds the paths to close a table and remove or let in a person (P4-T12, ADR-059)', () => {
+    const base = `/v1/restaurants/${RESTAURANT}`;
+    expect(
+      deviceRoutePath({
+        kind: 'session',
+        restaurantId: RESTAURANT,
+        sessionId: DEVICE,
+        action: 'close',
+      }),
+    ).toBe(`${base}/sessions/${DEVICE}/close`);
+    for (const action of ['remove', 'approve'] as const) {
+      expect(
+        deviceRoutePath({
+          kind: 'person',
+          restaurantId: RESTAURANT,
+          sessionId: DEVICE,
+          participantId: DEVICE.toUpperCase(),
+          action,
+        }),
+      ).toBe(`${base}/sessions/${DEVICE}/participants/${DEVICE}/${action}`);
+    }
+    for (const id of ['..', `${DEVICE}/..`, '%2e%2e', '']) {
+      expect(
+        deviceRoutePath({
+          kind: 'person',
+          restaurantId: RESTAURANT,
+          sessionId: DEVICE,
+          participantId: id,
+          action: 'approve',
+        }),
+      ).toBeNull();
+    }
+  });
+
+  it('builds the kitchen display’s paths (P4-T10)', () => {
+    const base = `/v1/restaurants/${RESTAURANT}`;
+    expect(deviceRoutePath({ kind: 'kitchen', restaurantId: RESTAURANT })).toBe(`${base}/kitchen`);
+    expect(deviceRoutePath({ kind: 'bump', restaurantId: RESTAURANT, roundId: DEVICE })).toBe(
+      `${base}/rounds/${DEVICE}/bump`,
+    );
+    for (const action of ['kitchen-status', 'served'] as const) {
+      expect(
+        deviceRoutePath({ kind: 'line-action', restaurantId: RESTAURANT, itemId: DEVICE, action }),
+      ).toBe(`${base}/session-items/${DEVICE}/${action}`);
+    }
+    for (const id of ['..', `${DEVICE}/..`, '%2e%2e', '']) {
+      expect(deviceRoutePath({ kind: 'kitchen', restaurantId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'bump', restaurantId: RESTAURANT, roundId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'bump', restaurantId: id, roundId: DEVICE })).toBeNull();
+    }
+  });
+
+  it('builds the floor’s waiter call paths (P4-T11)', () => {
+    const base = `/v1/restaurants/${RESTAURANT}`;
+    for (const action of ['ack', 'resolve'] as const) {
+      expect(
+        deviceRoutePath({ kind: 'call', restaurantId: RESTAURANT, callId: DEVICE, action }),
+      ).toBe(`${base}/waiter-calls/${DEVICE}/${action}`);
+    }
+    for (const id of ['..', `${DEVICE}/..`, '%2e%2e', '']) {
+      expect(
+        deviceRoutePath({ kind: 'call', restaurantId: RESTAURANT, callId: id, action: 'ack' }),
+      ).toBeNull();
+      expect(
+        deviceRoutePath({ kind: 'call', restaurantId: id, callId: DEVICE, action: 'resolve' }),
+      ).toBeNull();
+    }
+  });
+
   it('refuses anything that is not a UUID, so no other API path can be reached', () => {
     for (const id of ['..', '../members', `${DEVICE}/..`, '%2e%2e', '', 'abc']) {
       expect(deviceRoutePath({ kind: 'switch', deviceId: id })).toBeNull();
       expect(deviceRoutePath({ kind: 'register', restaurantId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'live', restaurantId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'decide', restaurantId: RESTAURANT, roundId: id })).toBeNull();
+      expect(deviceRoutePath({ kind: 'decide', restaurantId: id, roundId: DEVICE })).toBeNull();
+      expect(deviceRoutePath({ kind: 'line', restaurantId: RESTAURANT, itemId: id })).toBeNull();
+      expect(
+        deviceRoutePath({ kind: 'remove-line', restaurantId: RESTAURANT, itemId: id }),
+      ).toBeNull();
+      expect(deviceRoutePath({ kind: 'staff-menu', restaurantId: id })).toBeNull();
+      expect(
+        deviceRoutePath({ kind: 'session', restaurantId: RESTAURANT, sessionId: id }),
+      ).toBeNull();
+      expect(
+        deviceRoutePath({ kind: 'line-action', restaurantId: id, itemId: DEVICE, action: 'void' }),
+      ).toBeNull();
     }
+  });
+
+  it('lets a decision be larger than a device call', () => {
+    expect(relayBodyLimit({ kind: 'switch', deviceId: DEVICE })).toBe(RELAY_BODY_LIMIT_BYTES);
+    expect(relayBodyLimit({ kind: 'decide', restaurantId: RESTAURANT, roundId: DEVICE })).toBe(
+      FLOOR_RELAY_BODY_LIMIT_BYTES,
+    );
   });
 });
 

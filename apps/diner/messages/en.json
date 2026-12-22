@@ -83,7 +83,8 @@
       "notNow": "Not available now",
       "close": "Close",
       "ingredients": "Key ingredients",
-      "canRemove": "can remove"
+      "canRemove": "can remove",
+      "joinToOrder": "Join table to order"
     },
     "dishGone": {
       "title": "This dish isn't on the menu any more",
@@ -167,6 +168,32 @@
       "hidden": "{count, plural, one {{n} dish is} other {{n} dishes are}} hidden because the restaurant says they contain or may contain what you excluded.",
       "everyChoiceAdds": "Every choice for this dish contains something you excluded.",
       "extrasAdd": "An optional extra contains something you excluded."
+    },
+    "order": {
+      "add": "Add to my order · {price}",
+      "save": "Save changes · {price}",
+      "adding": "Adding…",
+      "saving": "Saving…",
+      "quantity": "Quantity",
+      "less": "One less",
+      "more": "One more",
+      "leaveOut": "Leave out",
+      "without": "No {name}",
+      "note": "Note for the kitchen",
+      "noteHint": "Optional. {used} of {max} characters.",
+      "problem": {
+        "SESSION_NOT_OPEN": "This table isn't taking orders now. Ask a staff member for help.",
+        "ORDERING_DISABLED": "Ordering from the phone isn't on at this table. A staff member will take your order.",
+        "QTY_RANGE": "Choose between 1 and {max}.",
+        "NOTE_TOO_LONG": "Keep the note to {max} characters or fewer.",
+        "ITEM_UNAVAILABLE": "This dish or one of your choices is no longer available.",
+        "SCHEDULE_CLOSED": "This dish isn't served at this time.",
+        "OPTION_RULES": "Check your choices: some are missing or no longer available.",
+        "ITEM_NOT_DRAFT": "This line was already sent or removed, so it can no longer be changed.",
+        "RATE_LIMITED": "Too many changes. Wait a minute and try again.",
+        "NOT_AT_TABLE": "You're no longer at this table. Join again to order.",
+        "FAILED": "That didn't go through. Check your connection and try again."
+      }
     }
   },
   "offline": {
@@ -191,5 +218,234 @@
     "body2": "Your phone keeps two small cookies from this menu: the language you chose, and an anonymous number for your device.",
     "body3": "The restaurant sees anonymous counts of what diners view and ask about, to improve its menu. They are not linked to your name.",
     "body4": "Questions? Please ask the restaurant's staff."
+  },
+  "table": {
+    "pill": "Table {label} · {count, plural, =0 {nobody yet} one {{n} person} other {{n} people}}",
+    "join": "Join to order",
+    "joinToFollow": "Join to see your order",
+    "youAre": "You're in as {name}",
+    "sheet": {
+      "title": "Who's ordering?",
+      "name": "Your name",
+      "nameHint": "Your friends at the table will see this name.",
+      "emoji": "Pick an emoji (optional)",
+      "noEmoji": "None",
+      "submit": "Join table {label}",
+      "joining": "Joining…",
+      "smallPrint": "No account needed. We don't ask for your phone number.",
+      "problem": {
+        "required": "Type a name so your friends know it's you.",
+        "tooLong": "Keep your name to 24 letters or fewer.",
+        "invalid": "This name has characters we can't show. Try another."
+      }
+    },
+    "refusal": {
+      "SESSION_FULL": "This table is full. Ask a staff member for help.",
+      "ORDERING_DISABLED": "Ordering from the phone isn't on at this table. A staff member will take your order.",
+      "RATE_LIMITED": "Too many tries. Wait a minute and try again.",
+      "TABLE_GONE": "This table's code no longer works. Ask a staff member for help.",
+      "FAILED": "We couldn't join you just now. Check your connection and try again."
+    },
+    "waiting": {
+      "pill": "Waiting to be let in",
+      "title": "Waiting for your table",
+      "body": "Someone already at the table needs to let you in. Keep this page open."
+    },
+    "turnedAway": {
+      "title": "Ask your table to let you in",
+      "body": "Nobody let you in this time. Ask your friends to look at their phones, then try again.",
+      "again": "Ask again"
+    },
+    "requests": {
+      "title": "People asking to join",
+      "wants": "<name></name> wants to join your table",
+      "approve": "Let in",
+      "deny": "Not now",
+      "failed": "That didn't go through. Try again."
+    },
+    "drafts": {
+      "title": "My order",
+      "change": "Change",
+      "changeLabel": "Change {name}",
+      "remove": "Remove",
+      "removeLabel": "Remove {name}",
+      "quantity": "{count} ×",
+      "without": "No {name}",
+      "unavailable": "No longer available",
+      "unavailableHint": "Change or remove it before sending.",
+      "added": "{name} added to your order",
+      "saved": "{name} changed",
+      "removed": "{name} removed from your order",
+      "removeFailed": "Couldn't remove it. Try again.",
+      "gone": "This line was already sent or removed.",
+      "share": "Share",
+      "shareLabel": "Share {name}",
+      "shared": "{name} shared",
+      "unshared": "{name} is yours alone again",
+      "sharedBadge": "Shared · your part {part}",
+      "sharedWith": "Shared: {people}",
+      "sharedWithMe": "Shared with you",
+      "addedBy": "Added by {name} · your part {part}"
+    },
+    "share": {
+      "title": "Share {name}",
+      "description": "Choose who shares this dish. You're always in.",
+      "people": "People at the table",
+      "you": "{name} (you)",
+      "alwaysIn": "Always in",
+      "custom": "Custom portions",
+      "portions": "Portions for {name}",
+      "less": "One portion less for {name}",
+      "more": "One portion more for {name}",
+      "partLabel": "{name}'s part: {part}",
+      "nobody": "Nobody else is at the table yet.",
+      "save": "Save",
+      "stop": "Stop sharing",
+      "problem": {
+        "SHARE_TARGET_INVALID": "Someone you chose has left the table. Check who shares it and try again.",
+        "ITEM_NOT_DRAFT": "This dish was already sent or removed.",
+        "SESSION_NOT_OPEN": "This table is no longer taking changes.",
+        "NOT_AT_TABLE": "You're no longer at this table.",
+        "RATE_LIMITED": "Too many changes at once. Wait a moment and try again.",
+        "FAILED": "Couldn't save. Check your connection and try again."
+      }
+    },
+    "bar": {
+      "table": "Table {label}",
+      "dishes": "{count, plural, one {dish} other {dishes}} on your order",
+      "soFar": "so far, before service and tax"
+    },
+    "order": {
+      "title": "Table {label}",
+      "description": "Totals are before service and tax.",
+      "soloDescription": "Only you see your order: each person at this table orders on their own. Totals are before service and tax.",
+      "staffDescription": "Your waiter takes the order and adds each dish for the person it’s for. Totals are before service and tax.",
+      "staffSoloDescription": "Your waiter takes your order. Only you see what’s on it. Totals are before service and tax.",
+      "mine": "Mine",
+      "table": "Table",
+      "ready": "I'm ready to order",
+      "readyHint": "Once you're ready, your table can send your dishes along with theirs.",
+      "failed": "That didn't go through. Try again.",
+      "sent": "Sent",
+      "staffAdded": "On your order",
+      "empty": "Nothing on your order yet. Open a dish on the menu to add it.",
+      "emptyStaff": "Nothing on your order yet. Your waiter adds your dishes, and they show here.",
+      "readyCount": "{ready} of {of} ready",
+      "you": "{name} (you)",
+      "host": "Host",
+      "isReady": "Ready",
+      "notReady": "Not ready yet",
+      "left": "Left the table",
+      "nothing": "No dishes yet",
+      "subtotal": "Subtotal",
+      "sharedNote": "A shared dish counts in full for the person who added it until the bill splits it.",
+      "sharedFrom": "Added by {name} · part {part}",
+      "reason": "Reason: {reason}",
+      "lock": "Ask before letting new people in",
+      "lockHint": "New people wait until you or a staff member lets them in.",
+      "callStaff": "Call staff"
+    },
+    "status": {
+      "draft": "Draft",
+      "waiting": "Waiting for approval",
+      "kitchen": "In the kitchen",
+      "ready": "Ready",
+      "served": "Served",
+      "notAccepted": "Not accepted"
+    },
+    "said": {
+      "line": "{name}: {status}",
+      "ready": "{name} is ready to order",
+      "notReady": "{name} is no longer ready",
+      "joined": "{name} joined the table",
+      "left": "{name} left the table"
+    },
+    "send": {
+      "mine": "Send my order",
+      "allReady": "Send everyone's ready orders",
+      "approval": "A staff member checks your order, then sends it to the kitchen.",
+      "direct": "Your order goes straight to the kitchen.",
+      "you": "{name} (you)",
+      "total": "Total",
+      "beforeService": "Before service and tax",
+      "toKitchen": "Send to the kitchen",
+      "toStaff": "Send to staff",
+      "sending": "Sending…",
+      "back": "Back",
+      "empty": "Nothing to send right now.",
+      "nobodyReady": "Nobody who is ready has dishes to send yet.",
+      "blockedHint": "A dish on your order is no longer available. Change or remove it first.",
+      "blockedMine": "Change or remove the dishes marked below, then send.",
+      "blockedAll": "Some dishes can't be sent now. The person who added each one needs to change or remove it.",
+      "priceNote": "Some prices changed since these dishes were added. Sending accepts the new prices.",
+      "priceUpdated": "Price updated from {from} to {to}",
+      "lineUnavailable": "No longer available",
+      "lineClosed": "Not served at this time",
+      "lineChoices": "Its choices need changing",
+      "problem": {
+        "PRICE_CHANGED": "Some prices just changed. Check them, then send again.",
+        "RATE_LIMITED": "You just sent an order. Try again in {seconds} seconds.",
+        "NOTHING_TO_SEND": "These dishes were already sent.",
+        "HOST_ONLY": "Only the table's host can send everyone's orders.",
+        "ORDERING_DISABLED": "This restaurant isn't taking orders from phones right now. A staff member will take your order.",
+        "SESSION_NOT_OPEN": "This table is no longer taking orders.",
+        "NOT_AT_TABLE": "You're no longer at this table.",
+        "OFFLINE": "Your phone seems offline. Check your connection and try again; your order won't be sent twice.",
+        "FAILED": "That didn't go through. Try again; your order won't be sent twice."
+      }
+    },
+    "closed": {
+      "pill": "Thanks for coming",
+      "title": "Thanks for coming!",
+      "body": "Your table is closed. How was your visit?",
+      "rate": "{rating} out of 5",
+      "thanks": "Thank you for your rating.",
+      "failed": "Your rating did not go through. Try again.",
+      "done": "Back to the menu"
+    },
+    "leave": {
+      "button": "Leave the table",
+      "title": "Leave the table?",
+      "body": "What you already sent stays on your order. Dishes you have not sent are taken off.",
+      "confirm": "Leave",
+      "cancel": "Stay",
+      "failed": "You could not leave just now. Try again."
+    },
+    "remove": {
+      "button": "Remove {name}",
+      "title": "Remove {name} from the table?",
+      "body": "Their dishes that were not sent are taken off. They can ask to join again.",
+      "confirm": "Remove",
+      "cancel": "Keep",
+      "failed": "This did not work. Someone may have sent a dish for them; ask a waiter."
+    }
+  },
+  "calls": {
+    "button": "Call staff",
+    "staffCalled": "Staff called",
+    "onTheWay": "On the way",
+    "title": "Call staff",
+    "description": "Staff see your table and what you asked for. You don’t need to join the table.",
+    "choose": "What do you need?",
+    "ask": {
+      "call_waiter": "Call waiter",
+      "water": "Water, please",
+      "request_bill": "Request the bill",
+      "allergy_help": "Help with an allergy"
+    },
+    "kind": {
+      "call_waiter": "Waiter",
+      "water": "Water",
+      "request_bill": "The bill",
+      "allergy_help": "Allergy help",
+      "other": "Help"
+    },
+    "calling": "Calling…",
+    "sent": "Sent",
+    "sentSaid": "{kind}: staff have been called.",
+    "limited": "You asked for this a moment ago. You can ask again in {seconds, plural, one {# second} other {# seconds}}.",
+    "failed": "We couldn’t reach the restaurant. Try again, or wave to a member of staff.",
+    "billNote": "Asking for the bill tells staff; they bring it to your table.",
+    "allergyButton": "Call staff"
   }
 }

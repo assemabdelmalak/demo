@@ -221,6 +221,7 @@ describe.skipIf(!runtime.ready)('events.flush (ADR-056)', () => {
           mailer: new MemoryMailer(),
           outbox: false,
           eventsFlush: { everyMs: 200 },
+          housekeeping: false,
         }),
         { logger: false },
       );

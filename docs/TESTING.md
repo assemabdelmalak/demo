@@ -67,6 +67,8 @@
 9. **Session closed.** An old tab gets 410 and sees the thank-you screen.
 10. **Staff-created guest.** Staff add items for the guest, then move items between participants.
 
+As built (P4-T14, ADR-068), every test tagged `@group`: 1, 2, 3, 5, 7 and 8 in `e2e/console.group.spec.ts` (1, 2, 3 and 8 also `@smoke`; 5 and 7 run in CI's `e2e-group` job); 4 in `e2e/diner.table.spec.ts` ("sending: …") and 10 in `e2e/console.floor-table.spec.ts`, both `@smoke`. 6 and 9 come with the bill (Phase 5).
+
 ### Allergen safety (unit + integration + E2E + evals)
 
 - The snapshot never exposes unconfirmed statuses.
@@ -101,6 +103,7 @@ See SECURITY.md §3.
 3. `test-int` — services: postgres:17 (pgvector image), valkey:8.
 4. `build` — all apps.
 5. `e2e-smoke` — start the stack with docker compose, seed, run the tagged `@smoke` Playwright suite.
+   `e2e-group` (P4-T14, ADR-068), in parallel: the group ordering suite's tests tagged `@group` but not `@smoke` (`--grep @group --grep-invert @smoke`), in English and Arabic.
 6. `lighthouse` — if diner changed.
 7. `eval-ai` — if AI paths changed. Requires `ANTHROPIC_API_KEY` secret. Budget cap.
 8. `docker` — on the default branch (`master`, ADR-010): build and push images to GHCR, tagged `sha-<7>` and `staging`. Pull requests build the images without pushing.

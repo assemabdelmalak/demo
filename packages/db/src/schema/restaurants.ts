@@ -107,9 +107,10 @@ export const restaurants = pgTable(
     taxAppliesToService: boolean('tax_applies_to_service').notNull().default(true),
     serviceChargeBps: integer('service_charge_bps').notNull().default(0),
     serviceChargeLabel: localizedText('service_charge_label'),
-    // GROUP_ORDERING §2: diners order, staff approve (plan open question 2, ADR-037).
-    orderingMode: orderingModeEnum('ordering_mode').notNull().default('diner_with_approval'),
-    groupOrderingEnabled: boolean('group_ordering_enabled').notNull().default(true),
+    // GROUP_ORDERING §2. A new restaurant starts with ordering and group ordering off; the owner
+    // turns them on in the console (the owner, 2026-12-18; ADR-066, migration 0017).
+    orderingMode: orderingModeEnum('ordering_mode').notNull().default('browse_only'),
+    groupOrderingEnabled: boolean('group_ordering_enabled').notNull().default(false),
     requireStaffApproval: boolean('require_staff_approval').notNull().default(true),
     lockNewJoinersDefault: boolean('lock_new_joiners_default').notNull().default(false),
     aiAssistantEnabled: boolean('ai_assistant_enabled').notNull().default(true),

@@ -11,6 +11,7 @@ import {
   selectionPrice,
   toggleOption,
   unfillableRequiredGroups,
+  unmeetableRequiredChoices,
   validateOptionSelection,
 } from './selection.js';
 import { type MenuSnapshotContent } from './snapshot.js';
@@ -342,5 +343,89 @@ describe('selectableDish', () => {
   it('is null for a dish the menu does not have', () => {
     expect(selectableDish(snapshot, 'nope')).toBeNull();
     expect(selectableDish(snapshot, 'toString')).toBeNull();
+  });
+});
+
+describe('unmeetableRequiredChoices', () => {
+  const text = (en: string) => ({ en });
+  const allergens = { confirmedAt: null, statuses: {}, notes: {} };
+  const option = (id: string) => ({
+    id,
+    name: text(id),
+    delta: 0,
+    default: false,
+    addsAllergens: [],
+    addsConfirmed: true,
+  });
+  const group = (id: string, min: number, max: number, options: string[]) => ({
+    id,
+    token: id,
+    name: text(id),
+    min,
+    max,
+    options: options.map(option),
+  });
+  const dish = (modifierGroupIds: string[]) => ({
+    price: 500,
+    variants: [],
+    modifierGroupIds,
+    allergens,
+  });
+  // The grill needs one side and one sauce; the wrap needs two of three dips; fattoush's protein
+  // is optional.
+  const snapshot = {
+    items: {
+      grill: dish(['side', 'sauce']),
+      wrap: dish(['dips']),
+      fattoush: dish(['protein']),
+    },
+    modifierGroups: {
+      side: group('side', 1, 1, ['fries', 'salad']),
+      sauce: group('sauce', 1, 1, ['toum']),
+      dips: group('dips', 2, 2, ['hummus', 'mtabbal', 'muhammara']),
+      protein: group('protein', 0, 1, ['chicken']),
+    },
+  } as unknown as Pick<MenuSnapshotContent, 'items' | 'modifierGroups'>;
+
+  it('lists nothing while every required group can be filled', () => {
+    expect(unmeetableRequiredChoices(snapshot)).toEqual([]);
+    expect(unmeetableRequiredChoices(snapshot, new Set(['fries', 'hummus', 'chicken']))).toEqual(
+      [],
+    );
+  });
+
+  it('lists each dish with the groups that ran out, in menu order', () => {
+    expect(
+      unmeetableRequiredChoices(snapshot, new Set(['fries', 'salad', 'toum', 'hummus', 'mtabbal'])),
+    ).toEqual([
+      { itemId: 'grill', groupIds: ['side', 'sauce'] },
+      { itemId: 'wrap', groupIds: ['dips'] },
+    ]);
+  });
+
+  it('never lists an optional group, however sold out', () => {
+    expect(unmeetableRequiredChoices(snapshot, new Set(['chicken']))).toEqual([]);
+  });
+
+  it('leaves out a dish that is switched off itself', () => {
+    expect(unmeetableRequiredChoices(snapshot, new Set(['toum']), new Set(['grill']))).toEqual([]);
+  });
+
+  it('agrees with requiredChoiceSoldOut for every dish and any 86 set', () => {
+    const optionIds = ['fries', 'salad', 'toum', 'hummus', 'mtabbal', 'muhammara', 'chicken'];
+    fc.assert(
+      fc.property(fc.subarray(optionIds), (off) => {
+        const unavailable = new Set(off);
+        const listed = new Set(
+          unmeetableRequiredChoices(snapshot, unavailable).map((entry) => entry.itemId),
+        );
+        for (const itemId of Object.keys(snapshot.items)) {
+          const selectable = selectableDish(snapshot, itemId);
+          expect(selectable).not.toBeNull();
+          if (!selectable) continue;
+          expect(listed.has(itemId)).toBe(requiredChoiceSoldOut(selectable, unavailable));
+        }
+      }),
+    );
   });
 });
