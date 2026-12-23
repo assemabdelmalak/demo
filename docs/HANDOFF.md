@@ -51,8 +51,8 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P1 | Data model, auth, tenancy | ✅ merged to `master` ([PR #2](https://github.com/assemabdelmalak/demo/pull/2)), owner sign-off 2026-12-06 |
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
-| **P4** | **Table sessions and group ordering** | **🟨 built and reviewed on `phase/04-table-sessions`: every task, the security review and the docs pass with its acceptance audit done (`docs/ACCEPTANCE_P4.md`); [PR #10](https://github.com/assemabdelmalak/demo/pull/10) to `master` waits for the owner's review (Demo checkpoint P4)** |
-| P5 | Bill and per-person tab | ⬜ |
+| P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
+| **P5** | **Bill and per-person tab** | **🟨 plan written (`docs/plans/phase-05-plan.md`, 14 sessions, seven defaults); it waits for the owner's approval as a pull request; nothing built** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
@@ -185,20 +185,24 @@ dependency. Migration `0021` (the last).
 
 ## 3. Next up (in this order, one per session)
 
-Use the universal prompt in §0; Phase 4 tasks have no per-task prompt file. Details for each task
-are in `docs/plans/phase-04-plan.md` (approved 2026-12-18, all six defaults).
+Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Details for each task
+are in `docs/plans/phase-05-plan.md` (written 2026-12-23, waiting for the owner's approval).
 
-1. **Owner: review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10)** (Phase 4,
-   Demo checkpoint P4). No session merges it or starts Phase 5 before the owner says go.
+1. **Owner: approve the Phase 5 plan** (`docs/plans/phase-05-plan.md`, its pull request): seven
+   open questions with defaults. Merging the pull request is the approval. No session builds
+   anything before it. Then **P5-T01.a** (the billing engine, by person) is first: it creates
+   `phase/05-bill` from `origin/master`. ~~Owner: review and merge PR #10~~ (Phase 4): merged into
+   `master` on 2026-12-22 (`ceb103c`).
 2. ~~**Owner: PR #11**~~ (ChatGPT's diner keys over plain HTTP): reviewed 2026-12-19, merged by
    the owner into the phase branch on 2026-12-20. The console's same gap is fixed too (the owner,
    2026-12-21: "Fix tablets first"; §10).
 3. **Optional, only if the owner asks:** **L3**, the table route shows only the number of people
    where each phone orders on its own. (The other option, staff **Let in**, is done: the owner said
    yes on 2026-12-19 and it is on the phase branch, ADR-059 staff section.)
-4. **After the merge and the owner's go: the Phase 5 plan** (bill and per-person tab), in plan
-   mode, as a pull request for the owner's approval; no building before it is approved. Read
-   "Notes from the Phase 4 docs pass" below first.
+4. ~~**After the merge and the owner's go: the Phase 5 plan**~~: the owner said go on
+   2026-12-23; written as `docs/plans/phase-05-plan.md` (14 sessions, ADR-069 to ADR-074 to be
+   written by the tasks that build them), waiting for approval (item 1). Its "Carried in" list
+   gathers the notes below that Phase 5 needs.
 5. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
    owner, 2026-12-19: "as for the overhaul we will leave it till the end").
 
@@ -838,10 +842,10 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** Phase 4 is built on `phase/04-table-sessions`, fast-forwarded to
-  `claude/p4-docs-pass-pr` by the Phase 4 docs pass; [PR #10](https://github.com/assemabdelmalak/demo/pull/10)
-  takes it to `master` once the owner merges it. Until then, a fix the owner asks for goes on the
-  phase branch (start from the newer of it and the last session branch).
+- **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
+  2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is on
+  `claude/p5-plan`, in a pull request to `master`. Once the owner merges it, P5-T01.a creates
+  `phase/05-bill` from `origin/master`; Phase 5's one PR goes from it to `master`.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -1981,6 +1985,18 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-23 — Phase 5 plan · branch `claude/p5-plan`
+- **Result:** `docs/plans/phase-05-plan.md` written in plan mode from the specs and `master`
+  (`ceb103c`, Phase 4 merged), in the Phase 4 plan's format: six design decisions (ADR-069 to
+  ADR-074, written into DECISIONS by the tasks that build them), 12 build sub-tasks plus the
+  security review and the docs pass (14 sessions), the notes carried from Phase 4, risks, seven
+  open questions with defaults. The bill tables (`discounts`, `payments`, `bill_snapshots`) and
+  permissions already exist; migration `0022` adds "I'll pay for…" notes and custom split amounts.
+  The owner's standing answers (ordering off by default, each phone on its own, the overhaul at
+  the end) are carried into it. PR #12 (es-toolkit pin) touches no bill code.
+- **Owner:** said go on 2026-12-23. The plan waits for approval in its pull request.
+- **Tests:** none run (docs only); CI on the pull request.
 
 ### 2026-12-21 — Tablets over plain HTTP · branch `claude/p4-docs-pass-pr`
 - **Asked by the owner** ("Fix tablets first", 2026-12-21), before merging PR #10: the staff and
