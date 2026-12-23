@@ -26,6 +26,7 @@
   },
   "textSize": {
     "label": "Text size",
+    "button": "Aa",
     "short": {
       "base": "A",
       "large": "A+",
