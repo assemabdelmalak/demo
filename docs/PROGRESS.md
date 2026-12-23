@@ -19,7 +19,7 @@ Phase 3 — Diner menu PWA: **merged into `master`** ([PR #6](https://github.com
 
 ## Needs owner
 
-- [ ] **Approve the Phase 5 plan** ([`docs/plans/phase-05-plan.md`](plans/phase-05-plan.md), its pull request to `master`): seven open questions with defaults ("Ask for the bill" stops new dishes until staff reopen, the host picks an equal split, a receipt once your part is paid, receipts say they are not tax invoices, payments before the bill is asked, no new dependencies, the report's day ends at 5 AM). Merging the pull request is the approval.
+- [ ] **Approve the Phase 5 plan** ([`docs/plans/phase-05-plan.md`](plans/phase-05-plan.md), its pull request to `master`): seven open questions with defaults ("Ask for the bill" stops new dishes until staff reopen, the host picks an equal split, a receipt once your part is paid, payments before the bill is asked, no new dependencies, the report's day ends at 5 AM). **The owner, 2026-12-23:** yes to the defaults, except 4: receipts carry no tax wording at all. Merging the pull request is the approval.
 - [x] **Review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10) (Phase 4, Demo checkpoint P4):** merged 2026-12-22.
 - [x] **Staff Let in (from the acceptance audit):** the owner said yes on 2026-12-19; done and in PR #10 (ADR-059 staff section).
 - [x] **[PR #11](https://github.com/assemabdelmalak/demo/pull/11) (ChatGPT's fix for phones on the demo's plain-HTTP local address):** reviewed 2026-12-19, merged by the owner into `phase/04-table-sessions` on 2026-12-20. The staff and kitchen tablets' same gap is fixed in PR #10 (the owner, 2026-12-21: "Fix tablets first").

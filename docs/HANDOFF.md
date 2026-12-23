@@ -1995,7 +1995,9 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   permissions already exist; migration `0022` adds "I'll pay for…" notes and custom split amounts.
   The owner's standing answers (ordering off by default, each phone on its own, the overhaul at
   the end) are carried into it. PR #12 (es-toolkit pin) touches no bill code.
-- **Owner:** said go on 2026-12-23. The plan waits for approval in its pull request.
+- **Owner:** said go on 2026-12-23, then yes to the defaults except question 4: "for 4 there is
+  no need to word anything for the tax" (receipts carry no tax wording; the plan says so). The
+  plan waits for its pull request to be merged.
 - **Tests:** none run (docs only); CI on the pull request.
 
 ### 2026-12-21 — Tablets over plain HTTP · branch `claude/p4-docs-pass-pr`

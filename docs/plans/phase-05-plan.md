@@ -1,7 +1,8 @@
 # Phase 5 — Bill and per-person tab: plan
 
 **Waiting for the owner's approval** (written 2026-12-23). Merging this pull request is the
-approval. No building starts before it. Work then follows the task order below, one sub-task per
+approval. On 2026-12-23 the owner accepted the defaults except question 4: "for 4 there is no
+need to word anything for the tax", so receipts carry no tax wording (question 4 below). No building starts before it. Work then follows the task order below, one sub-task per
 session, on `phase/05-bill`.
 
 ## Context
@@ -34,7 +35,7 @@ turns a table's order into a bill that each person can read and pay:
 - the owner's **daily report** shows the day's money by method and currency, and exports a CSV.
 
 What Phase 5 does **not** do: online payments inside the app (PRD: later, behind a
-`PaymentAdapter`), official VAT invoices (open question 4), merging two sessions and reopening a
+`PaymentAdapter`), VAT invoices or any tax wording on receipts (the owner, question 4), merging two sessions and reopening a
 closed one (manager tools, later), the design overhaul, the AI import (Phase 6).
 
 **Demo checkpoint P5** (IMPLEMENTATION_PLAN): the four-phone table asks for the bill, sees each
@@ -195,13 +196,16 @@ next ADR number is 069. Each ADR is written by the task that builds it.
      (immutable), and `session.closed` carries one receipt link per person.
    - **Receipt links:** an HMAC token signed with `RECEIPT_TOKEN_SECRET` naming session and
      participant, valid 30 days, no new library. `GET /v1/public/receipts/{token}` answers that
-     person's part only: their lines and shared parts, subtotal, service, VAT line, total in USD
-     and LBP, how it was settled ("Paid" or "Covered by Rami"), the restaurant, table and date.
+     person's part only: their lines and shared parts, subtotal, service, total in USD and LBP, how it was settled ("Paid" or "Covered by Rami"), the restaurant, table and date.
      Nobody else's dishes. Before close it is worked out live and marked "The table is still
      open"; after close it reads the snapshot (open question 3).
    - The diner's receipt page `/receipt/{token}` (en, ar) with **Share on WhatsApp**
-     (`https://wa.me/?text=` with a short summary and the link) and the footer "This is not a tax
-     invoice" (open question 4).
+     (`https://wa.me/?text=` with a short summary and the link).
+   - **No tax wording on receipts** (the owner, 2026-12-23, question 4): the receipt page, the
+     receipt API answer, the WhatsApp summary and the staff PDF carry no tax disclaimer and no
+     "incl. VAT" line. Where a restaurant's VAT is added on top of prices (exclusive), the added
+     amount is folded into the total as the engine computes it, so the receipt still adds up.
+     The Bill tab keeps its VAT line as GROUP_ORDERING §8 says.
    - The staff's PDF of the whole bill, `GET /restaurants/{rid}/sessions/{sid}/receipt.pdf`, with
      the existing PDF library and fonts.
 6. **ADR-074 The daily report.**
@@ -303,11 +307,12 @@ acceptance audit and Phase 5 PR (Demo checkpoint P5).
     receipt shows only its own person; an expired or tampered token gives `404`; a payment void
     after close is refused, E10).
 - **.b Receipt page and PDF.** The diner's `/receipt/{token}` in en and ar (RTL), **Share on
-  WhatsApp**, "This is not a tax invoice"; **View receipt** on the Bill tab once the person's
+  WhatsApp**, no tax wording (question 4); **View receipt** on the Bill tab once the person's
   part is paid and on the thank-you screen; the staff's **Print bill** (PDF) on the bill screen;
   `receipt_view`.
-  - Tests: E2E (receipt renders in en and ar; the share link carries the summary and the URL);
-    a PDF test that checks Arabic and English text is present.
+  - Tests: E2E (receipt renders in en and ar; the share link carries the summary and the URL;
+    the receipt shows no tax wording); a PDF test that checks Arabic and English text is
+    present and no tax wording is.
 
 ### P5‑T05 Daily report (split .a API · .b screen)
 
@@ -368,8 +373,8 @@ in `docs/SECURITY_REVIEW_P5.md`.
 - **API image size** (243 of 250 MB): no new API dependency; the PDF reuses what is there.
 - **Scope creep into the design overhaul.** New screens use only shared components and tokens,
   so the overhaul can restyle them later in one place.
-- **Legal wording of receipts.** Whether a restaurant must issue a VAT invoice is the owner's to
-  check; until then receipts say they are not tax invoices (open question 4).
+- **Receipts and tax.** The owner chose no tax wording on receipts (question 4). Whether a
+  restaurant must also issue a VAT invoice is the restaurant's matter; Phase 5 adds none.
 
 ## Working method
 
@@ -380,6 +385,9 @@ container cannot download a browser. Staff screens and the Bill tab use only the
 components and design tokens in `packages/ui`, with no one-off colours, fonts or sizes.
 
 ## Open questions (answered with defaults; say if you want a different choice)
+
+**Owner, 2026-12-23:** "yes" to the defaults, except question 4 (no tax wording on receipts).
+The plan is approved when this pull request is merged.
 
 **Owner decisions:**
 
@@ -393,10 +401,10 @@ components and design tokens in `packages/ui`, with no one-off colours, fonts or
 3. **When a diner gets their receipt.** Default: as soon as their own part is paid ("View
    receipt" on the Bill tab), marked "The table is still open" until staff close it, then final.
    Alternative: only after the table is closed, from the thank-you screen.
-4. **Receipts and VAT invoices.** Default: receipts and the staff PDF say "This is not a tax
-   invoice"; an official VAT invoice (with the restaurant's VAT number and invoice numbering) is
-   left for later, once you have checked what Lebanese rules ask of your pilot restaurants.
-   Alternative: add a VAT number and invoice numbers now.
+4. **Receipts and tax wording.** ~~Default: receipts and the staff PDF say "This is not a tax
+   invoice"~~. **The owner, 2026-12-23:** "for 4 there is no need to word anything for the tax".
+   So receipts, the WhatsApp summary and the staff PDF carry no tax disclaimer and no tax line;
+   no VAT invoice is built.
 5. **Paying before the bill is asked for.** Default: staff can record a payment at any time (a
    café that is paid at the counter); it uses the restaurant's current rate and keeps it.
    Alternative: payments only after the bill is asked for.
