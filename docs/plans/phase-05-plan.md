@@ -1,8 +1,9 @@
 # Phase 5 — Bill and per-person tab: plan
 
-**Waiting for the owner's approval** (written 2026-12-23). Merging this pull request is the
-approval. On 2026-12-23 the owner accepted the defaults except question 4: "for 4 there is no
-need to word anything for the tax", so receipts carry no tax wording (question 4 below). No building starts before it. Work then follows the task order below, one sub-task per
+**Approved by the owner on 2026-12-23** (written the same day; defaults kept except question 4:
+"for 4 there is no need to word anything for the tax", so receipts carry no tax wording; merged
+as [PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Work follows the task order below,
+one sub-task per session, on `phase/05-bill`. No building starts before it. Work then follows the task order below, one sub-task per
 session, on `phase/05-bill`.
 
 ## Context

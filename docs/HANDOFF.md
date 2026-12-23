@@ -52,7 +52,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 plan written (`docs/plans/phase-05-plan.md`, 14 sessions, seven defaults); it waits for the owner's approval as a pull request; nothing built** |
+| **P5** | **Bill and per-person tab** | **🟨 plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); nothing built yet, P5-T01.a is next** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
@@ -186,12 +186,12 @@ dependency. Migration `0021` (the last).
 ## 3. Next up (in this order, one per session)
 
 Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Details for each task
-are in `docs/plans/phase-05-plan.md` (written 2026-12-23, waiting for the owner's approval).
+are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
+receipts carry no tax wording).
 
-1. **Owner: approve the Phase 5 plan** (`docs/plans/phase-05-plan.md`, its pull request): seven
-   open questions with defaults. Merging the pull request is the approval. No session builds
-   anything before it. Then **P5-T01.a** (the billing engine, by person) is first: it creates
-   `phase/05-bill` from `origin/master`. ~~Owner: review and merge PR #10~~ (Phase 4): merged into
+1. **P5-T01.a** (the billing engine, by person) is first: it creates `phase/05-bill` from
+   `origin/master` and pushes it. ~~Owner: approve the Phase 5 plan~~: approved and merged
+   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13), 2026-12-23). ~~Owner: review and merge PR #10~~ (Phase 4): merged into
    `master` on 2026-12-22 (`ceb103c`).
 2. ~~**Owner: PR #11**~~ (ChatGPT's diner keys over plain HTTP): reviewed 2026-12-19, merged by
    the owner into the phase branch on 2026-12-20. The console's same gap is fixed too (the owner,
@@ -201,7 +201,7 @@ are in `docs/plans/phase-05-plan.md` (written 2026-12-23, waiting for the owner'
    yes on 2026-12-19 and it is on the phase branch, ADR-059 staff section.)
 4. ~~**After the merge and the owner's go: the Phase 5 plan**~~: the owner said go on
    2026-12-23; written as `docs/plans/phase-05-plan.md` (14 sessions, ADR-069 to ADR-074 to be
-   written by the tasks that build them), waiting for approval (item 1). Its "Carried in" list
+   written by the tasks that build them), approved and merged 2026-12-23 (item 1). Its "Carried in" list
    gathers the notes below that Phase 5 needs.
 5. **After every phase (P10 included): the design overhaul**, once the owner describes it (the
    owner, 2026-12-19: "as for the overhaul we will leave it till the end").
@@ -843,9 +843,9 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
-  2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is on
-  `claude/p5-plan`, in a pull request to `master`. Once the owner merges it, P5-T01.a creates
-  `phase/05-bill` from `origin/master`; Phase 5's one PR goes from it to `master`.
+  2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
+  ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). P5-T01.a creates `phase/05-bill`
+  from `origin/master`; Phase 5's one PR goes from it to `master`.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -1996,8 +1996,9 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   The owner's standing answers (ordering off by default, each phone on its own, the overhaul at
   the end) are carried into it. PR #12 (es-toolkit pin) touches no bill code.
 - **Owner:** said go on 2026-12-23, then yes to the defaults except question 4: "for 4 there is
-  no need to word anything for the tax" (receipts carry no tax wording; the plan says so). The
-  plan waits for its pull request to be merged.
+  no need to word anything for the tax" (receipts carry no tax wording; the plan says so). On
+  2026-12-23 the owner said merge once the checks pass; merged as
+  [PR #13](https://github.com/assemabdelmalak/demo/pull/13).
 - **Tests:** none run (docs only); CI on the pull request.
 
 ### 2026-12-21 — Tablets over plain HTTP · branch `claude/p4-docs-pass-pr`
