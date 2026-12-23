@@ -37,6 +37,8 @@ overrides:
   # 8.23.1 is a compatible 8.x release. Browsers never load ws (they use the native WebSocket);
   # only Node-side clients do. Drop this once engine.io-client allows >=8.23.
   'engine.io-client>ws': 8.23.1
+  # Commitlint tooling pulls es-toolkit 1.52.0; GHSA-mc5p-3gj7-h877 is fixed in 1.53.1.
+  es-toolkit: 1.53.1
 
 peerDependencyRules:
   allowedVersions:
