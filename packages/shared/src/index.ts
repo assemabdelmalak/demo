@@ -8,6 +8,7 @@ export * from './open-status.js';
 export * from './theme.js';
 export * from './menu/index.js';
 export * from './money/index.js';
+export * from './billing/index.js';
 export * from './allergens.js';
 export * from './analytics.js';
 export * from './enums.js';
