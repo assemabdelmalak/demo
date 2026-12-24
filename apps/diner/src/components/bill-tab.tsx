@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useId, useState } from 'react';
 
 import { participantInitial, type PaymentNote, type SessionState } from '@radd/shared';
-import { type BillPersonStatus } from '@radd/shared/billing';
 import { type Locale } from '@radd/shared/i18n';
 import { formatLbpRate } from '@radd/shared/money';
 import {
@@ -13,14 +12,15 @@ import {
   SegmentedControl,
   SegmentedControlItem,
   StatusChip,
-  type StatusTone,
   SYSTEM_COLORS,
 } from '@radd/ui';
 
 import { Confirming } from '@/components/confirming';
 import { PayForSheet } from '@/components/pay-for-sheet';
+import { ReceiptLink } from '@/components/receipt-link';
 import { PersonDot } from '@/components/share-sheet';
 import { type TableOrderInfo } from '@/components/table-join';
+import { BILL_STATUS_TONES } from '@/lib/bill-status';
 import { type Optimistic } from '@/lib/draft-items';
 import { pickText } from '@/lib/preview';
 import { isHost } from '@/lib/send-round';
@@ -41,14 +41,8 @@ import { type TableBillHandle } from '@/lib/use-table-bill';
 /** The grey of someone the table's state no longer lists. */
 const GONE_COLOR = SYSTEM_COLORS.allergenUnknown;
 
-const STATUS_TONES: Record<BillPersonStatus, StatusTone> = {
-  unpaid: 'draft',
-  partial: 'waiting',
-  paid: 'ready',
-  covered_by: 'ready',
-};
-
 export interface BillTabProps {
+  apiUrl: string;
   state: SessionState;
   order: TableOrderInfo;
   locale: Locale;
@@ -71,7 +65,7 @@ function useFailureWords(): (failure: BillFailure) => string {
  * Where each phone orders on its own (ADR-067) the server sends only this person's card: there is
  * no split, no table total and nobody to pay for.
  */
-export function BillTab({ state, order, locale, bill: handle, optimistic }: BillTabProps) {
+export function BillTab({ apiUrl, state, order, locale, bill: handle, optimistic }: BillTabProps) {
   const t = useTranslations('table.bill');
   const words = useFailureWords();
   const { bill, failure, calls, store } = handle;
@@ -178,6 +172,16 @@ export function BillTab({ state, order, locale, bill: handle, optimistic }: Bill
           name={nameOf(card.card.participantId)}
           coveredBy={listOf(card.card.coveredByIds.map(nameOf))}
           addedSincePaid={card.isMe && handle.addedSincePaid}
+          receipt={
+            // Mine, once nothing of it is left to pay (ADR-073); a payment taken back hides it.
+            card.isMe && card.status !== null && card.card.dueMinor === 0 ? (
+              <ReceiptLink
+                apiUrl={apiUrl}
+                sessionId={state.session.id}
+                restaurantId={order.restaurantId}
+              />
+            ) : null
+          }
         />
       ))}
       {bill.totals ? (
@@ -343,6 +347,7 @@ function Card({
   name,
   coveredBy,
   addedSincePaid,
+  receipt,
 }: {
   card: BillCard;
   bill: NonNullable<TableBillHandle['bill']>;
@@ -353,6 +358,8 @@ function Card({
   /** Who paid for them, when the reader may know it. */
   coveredBy: string;
   addedSincePaid: boolean;
+  /** **View receipt**, on this person's own card once it is paid. */
+  receipt: ReactNode;
 }) {
   const t = useTranslations('table.bill');
   const headingId = useId();
@@ -375,7 +382,7 @@ function Card({
           <bdi data-testid="bill-card-name">{name}</bdi>
         </h3>
         {status ? (
-          <StatusChip tone={STATUS_TONES[status]} data-testid="bill-card-status">
+          <StatusChip tone={BILL_STATUS_TONES[status]} data-testid="bill-card-status">
             {status === 'covered_by' && coveredBy !== ''
               ? t('status.coveredBy', { names: coveredBy })
               : t(`status.${status}`)}
@@ -463,6 +470,7 @@ function Card({
           <Price {...money.both(card)} className="text-title" data-testid="bill-card-total" />
         </div>
       ) : null}
+      {receipt}
     </section>
   );
 }

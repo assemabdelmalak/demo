@@ -298,6 +298,7 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
             <TabsContent value="bill" data-testid="bill-tab">
               {state ? (
                 <BillTab
+                  apiUrl={apiUrl}
                   state={state}
                   order={order}
                   locale={locale}
