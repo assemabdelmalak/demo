@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 import { type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 
@@ -51,6 +52,14 @@ async function staff<T>(method: 'get' | 'post' | 'patch', path: string, data?: u
   });
   expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBe(true);
   return (await response.json()) as T;
+}
+
+/** Temporary: CI prints these pictures into its log. */
+async function look(page: Page, name: string) {
+  const folder = 'test-results/new-references/e2e/look';
+  mkdirSync(folder, { recursive: true });
+  const picture = await page.screenshot({ scale: 'css', fullPage: true, animations: 'disabled' });
+  writeFileSync(`${folder}/${name}-${localeOf()}.png`, picture);
 }
 
 /** The receipt as text, to look for words that must not be there. */
@@ -152,6 +161,8 @@ test.describe.serial('a person’s receipt @smoke', () => {
         const view = ramiPhone.page.getByTestId('view-receipt');
         await expect(view).toHaveCount(1, { timeout: LIVE_WITHIN_MS });
         await expect(view).toHaveText(dinerText('table.receipt.view'));
+        await view.scrollIntoViewIfNeeded();
+        await look(ramiPhone.page, 'bill-tab');
         const [opened] = await Promise.all([ramiPhone.context.waitForEvent('page'), view.click()]);
         await expect(opened.getByTestId('receipt-name')).toHaveText(rami);
         await expect(opened).toHaveURL(/\/receipt\/[A-Za-z0-9_-]{86}$/);
@@ -191,6 +202,7 @@ test.describe.serial('a person’s receipt @smoke', () => {
           'dir',
           localeOf() === 'ar' ? 'rtl' : 'ltr',
         );
+        await look(page, 'receipt-open');
         await expectNoHorizontalScroll(page);
         await expectAccessible();
       });
@@ -214,6 +226,7 @@ test.describe.serial('a person’s receipt @smoke', () => {
         const thanks = ramiPhone.page.getByTestId('thank-you');
         await expect(thanks).toBeVisible({ timeout: LIVE_WITHIN_MS });
         await expect(thanks.getByTestId('view-receipt')).toHaveAttribute('href', path);
+        await look(ramiPhone.page, 'thank-you');
         await page.reload();
         await expect(page.getByTestId('receipt')).toHaveAttribute('data-final', 'true');
         await expect(page.getByTestId('receipt-still-open')).toHaveCount(0);
@@ -240,6 +253,7 @@ test.describe.serial('a person’s receipt @smoke', () => {
         const response = await page.goto(`/receipt/${changed}`);
         expect(response?.status()).toBe(404);
         await expect(page.getByTestId('receipt-gone')).toBeVisible();
+        await look(page, 'gone');
         await expectAccessible();
       });
       expect([...ramiPhone.errors, ...nourPhone.errors]).toEqual([]);
