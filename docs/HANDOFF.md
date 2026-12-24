@@ -52,7 +52,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except the tax wording on receipts, which now have the VAT line, the owner, 2026-12-24); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04 (closing, the kept bill, receipts, their page, sharing and printing), P5-T05 (the daily report: the API and its screen), P5-T06 (the bill in the group suite), the security review (`docs/SECURITY_REVIEW_P5.md`); the docs pass, the acceptance audit and the phase's PR are next** |
+| **P5** | **Bill and per-person tab** | **🟨 every task done on `phase/05-bill`, waiting for the owner's review; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except the tax wording on receipts, which now have the VAT line, the owner, 2026-12-24); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04 (closing, the kept bill, receipts, their page, sharing and printing), P5-T05 (the daily report: the API and its screen), P5-T06 (the bill in the group suite), the security review (`docs/SECURITY_REVIEW_P5.md`), the docs pass and the acceptance audit (`docs/ACCEPTANCE_P5.md`); [PR #16](https://github.com/assemabdelmalak/demo/pull/16) waits for the owner** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
@@ -81,6 +81,7 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | P5-T05.b The daily report's screen | ✅ CI green ([CI 584](https://github.com/assemabdelmalak/demo/actions/runs/51566703373), [Docker 526](https://github.com/assemabdelmalak/demo/actions/runs/51566703375), [Lighthouse 198](https://github.com/assemabdelmalak/demo/actions/runs/51566703398)) | Done 2026-12-24, see §12; ADR-074 (the screen); no migration, no new dependency, no API change |
 | P5-T06 The bill in the group suite | ✅ CI green ([CI 589](https://github.com/assemabdelmalak/demo/actions/runs/51577163355), [Docker 531](https://github.com/assemabdelmalak/demo/actions/runs/51577163337), [Lighthouse 200](https://github.com/assemabdelmalak/demo/actions/runs/51577163294)) | Done 2026-12-24, see §12; ADR-068 (P5-T06 section), ADR-061 (P5-T06 fix); no migration, no new dependency, no API change |
 | Security review of Phase 5 | ✅ CI green ([CI 594](https://github.com/assemabdelmalak/demo/actions/runs/51583362318), [Docker 536](https://github.com/assemabdelmalak/demo/actions/runs/51583362285), [Lighthouse 204](https://github.com/assemabdelmalak/demo/actions/runs/51583362157)) | Done 2026-12-24, see §12; report `docs/SECURITY_REVIEW_P5.md`; no High; one Medium (older than Phase 5, also on `master`) and five Low fixed; migration `0025` (column rights); no new dependency |
+| Docs pass, acceptance audit, Phase 5 PR | 🟨 awaiting CI on the pull request | Done 2026-12-24, see §12; audit `docs/ACCEPTANCE_P5.md`; [PR #16](https://github.com/assemabdelmalak/demo/pull/16) waits for the owner; no app change |
 
 ### Phase 4 tasks
 
@@ -207,10 +208,12 @@ Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Det
 are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
 receipts have the VAT line, the owner, 2026-12-24).
 
-1. **The docs pass of Phase 5, its acceptance audit and the phase's PR to `master`** (the list is in
-   `docs/plans/phase-05-plan.md`, "Docs pass, acceptance audit, Phase 5 PR, Demo checkpoint P5"; the
-   audit goes in `docs/ACCEPTANCE_P5.md`). Open the PR from `phase/05-bill` and do not merge it: the
-   owner reviews it. Read the notes of the security review and of P5-T06 below first. ~~The security
+1. **Owner: review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16)** (Phase 5, Demo checkpoint P5: the script is `OWNER_CHECKLIST.md`
+   §8, P5). **No session starts Phase 6 before the owner merges it and says go;** the first Phase 6
+   session then writes its plan (`docs/plans/phase-06-plan.md`), as for every phase. A change the owner
+   asks for in the review goes on `phase/05-bill`, in the same PR.
+   ~~The docs pass of Phase 5, its acceptance audit and the phase's PR to `master`~~: done 2026-12-24
+   (`docs/ACCEPTANCE_P5.md`). ~~The security
    review of Phase 5~~: done 2026-12-24 (`docs/SECURITY_REVIEW_P5.md`). ~~P5-T06~~ (the bill in
    the group suite, with the demo pictures of Phase 5): done 2026-12-24 (ADR-068). ~~P5-T05.b~~ (the daily report's screen, **Reports** in the owner's
    pages): done 2026-12-24 (ADR-074, the screen). ~~P5-T05.a~~ (the daily report and its
@@ -272,10 +275,16 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from the Phase 5 docs pass for the Phase 6 plan:**
+   - **Split `e2e-smoke` first** (§10): it takes about 20 to 22 of its 30 minutes.
+   - **Left out of Phase 5 on purpose, for a later manager's tool:** opening a closed table again with an
+     adjustment (GROUP_ORDERING E10) and putting two tables' sessions together (E14).
+   - **French:** both `fr.json` catalogues are empty; no phase has a task for the words yet.
+
 0. **Notes from the security review of Phase 5 (`docs/SECURITY_REVIEW_P5.md`) for the next tasks:**
    - **No High finding.** M1 (a failed database statement wrote its values into the logs and Sentry) is
      older than Phase 5 and is on `master` until the phase's PR merges: say so in the PR.
-   - **Docs pass:** list the review in the PR's checklist and in `ACCEPTANCE_P5.md`; L6 to L8 are open in §10.
+   - ~~**Docs pass:** list the review in the PR's checklist and in `ACCEPTANCE_P5.md`~~: done; L6 to L8 are open in §10.
      The specs the fixes touch are already corrected (SECURITY, API §8, DATA_MODEL, ADR-070, ADR-072 to
      ADR-074).
    - **A new column of `payments` or `discounts` the API must change** needs its own `GRANT UPDATE (…)`:
@@ -292,8 +301,8 @@ its own plan once the owner describes it.
    - **Security review:** the live connection refuses a phone that is no longer at the table before it
      can read anything; `connectionEnded()` in `apps/diner/src/lib/table-session.ts` ends the phone's
      view on those three codes only. The refusal itself did not change.
-   - **Docs pass:** Phase 5's pictures (12 screens, en and ar) are the `demo-screens-bill` file of the
-     PR's CI run, beside `demo-screens`; name both in the PR and in OWNER_CHECKLIST P5.
+   - Phase 5's pictures (12 screens, en and ar) are the `demo-screens-bill` file of the PR's CI run,
+     beside `demo-screens` (earlier phases).
    - **New browser tests:** `expectAccessible()` now waits for the page's title. A test that closes a
      table right after a payment allows a `410` on the staff page.
 
@@ -1063,7 +1072,8 @@ demo checkpoint (CLAUDE §2.5).
 - **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
-  which holds P5-T01 to P5-T06 and the security review; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
+  which holds P5-T01 to P5-T06, the security review and the docs pass; its one PR to `master` is [PR #16](https://github.com/assemabdelmalak/demo/pull/16).
+  Until the owner merges it, only changes they ask for go on that branch. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
   (the flaky table fuzz test) is merged into `master` and brought in here.
   [PR #15](https://github.com/assemabdelmalak/demo/pull/15) (Arabic letters on the text-size
   button) is merged into `master` too and brought in by P5-T01.b.
@@ -1237,6 +1247,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | The daily report and its file (ADR-074, P5-T05.a) | the sums `packages/shared/src/billing/daily-report.ts`, the day and the answer `packages/shared/src/ordering/report.ts`, `packages/db/src/report-queries.ts`, API `apps/api/src/billing/reports.controller.ts`, `reports.service.ts`, `report-csv.ts`; tests beside them and in `apps/api/test/bill.int.test.ts` |
 | The daily report's screen (ADR-074, P5-T05.b) | `apps/console/src/app/(owner)/r/[rid]/reports/page.tsx`, `apps/console/src/components/reports/*`, rules `apps/console/src/lib/daily-report.ts`, `reports.server.ts`; tests `daily-report.test.ts`, `e2e/console.report.spec.ts` |
 | The group ordering suite (ADR-068, P4-T14, P5-T06) | `e2e/console.group.spec.ts` (1, 2, 3, 5, 7, 8, 9), `e2e/console.group-bill.spec.ts` (6), shared `e2e/group-helpers.ts`; 4 in `e2e/diner.table.spec.ts`, 10 in `e2e/console.floor-table.spec.ts`; CI jobs `e2e-smoke` and `e2e-group` |
+| Phase 5 acceptance audit | `docs/ACCEPTANCE_P5.md` |
 | Security review of Phase 5 | report `docs/SECURITY_REVIEW_P5.md`; values cut from logs `withoutQueryValues` in `packages/config/src/logging/index.ts`, `scrubEvent` in `src/observability/index.ts`; `apps/api/src/billing/bill-limit.ts` (`takeChange`); migration `0025_payments_append_only.sql`; `holdsCardNumber` in `packages/shared/src/ordering/bill.ts`; `pdfText` in `apps/api/src/common/pdf-fonts.ts`; its tests carry the finding's number |
 | Phase 5 demo screens (en and ar) | made by CI on every pull request by scenario 6, artifact `demo-screens-bill`, 14 days |
 | The phone's Bill tab (ADR-070, P5-T02.b) | `apps/diner/src/lib/table-bill.ts` (the calls, `TableBillStore`, the cards), `lib/use-table-bill.ts`, `components/bill-tab.tsx`, `components/pay-for-sheet.tsx`; exact running totals `runningTotals` in `lib/table-sheet.ts`; the call sheet's way in `offerBill` / `showBill` in `lib/call-store.ts`; tests `table-bill.test.ts`, `table-sheet.test.ts`, `e2e/diner.bill.spec.ts` |
@@ -1308,6 +1319,11 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in the Phase 5 docs pass** (from `docs/ACCEPTANCE_P5.md`):
+  - **A closed table stays closed.** Nobody can correct a payment recorded wrongly once its table is closed:
+    the bill, the receipts and the day's report keep it. Opening a closed table again is not built.
+  - **Not tried by hand yet:** a real receipt printer, WhatsApp on a real phone, four real phones.
+    Whish is recorded in tests through the API; the browser tests tap Card, the same form.
 - **New in the security review of Phase 5** (details in `docs/SECURITY_REVIEW_P5.md`):
   - **M1 is still on `master`** until the phase's PR merges: a failed statement's values (notes, names,
     references) go into logs and Sentry there. Nothing is deployed.
@@ -2254,6 +2270,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
+- **Review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16)** (Phase 5, Demo checkpoint P5). The script is `OWNER_CHECKLIST.md` §8, P5;
+  the pictures are the `demo-screens-bill` file of its CI run. Phase 6 waits for your go.
 - ~~**May owners and managers open the live floor?**~~ (P5-T03.c): yes, you said on 2026-12-24.
 - ~~**Restaurants that add VAT on top of their prices**~~: you chose the VAT line on receipts on
   2026-12-24, so they add up and need no "Other charges" line. Built the same day.
@@ -2336,6 +2354,23 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-24 — Phase 5 docs pass, acceptance audit, PR #16 · branch `claude/p5-docs-pr`
+- **Result:** [PR #16](https://github.com/assemabdelmalak/demo/pull/16) from `phase/05-bill` to `master` is open for the owner; not merged.
+  `phase/05-bill` fast-forwarded to this work.
+- **Acceptance audit** (`docs/ACCEPTANCE_P5.md`): 93 lines of P5-T01 to P5-T06, the owner's answers, the plan's
+  and GROUP_ORDERING's extra lines and the demo checkpoint: 80 met, 8 met differently with a recorded
+  decision, 5 not met or later (opening a closed table again; putting two tables together; the French words;
+  the owner's run with real phones; a real receipt printer). Nothing needed fixing in the code.
+- **Docs:** GROUP_ORDERING §8 and §10 (what was not built says so), UX_SPEC §8 (the bill's words as they
+  are), IMPLEMENTATION_PLAN (as-built notes for P5-T01 to P5-T03), DECISIONS (titles of ADR-070 and ADR-074),
+  the plan's first lines (the VAT line), OWNER_CHECKLIST §8's Phase 5 script, with every amount worked out for
+  four people. The other specs were already as built. The owner's four answers of 2026-12-24 are the same in
+  every document that names them.
+- **How it was checked:** the project's packages were not installed in this container; the code and tests were
+  read, and the results are CI's. No app change, no migration, no dependency.
+- **CI:** on the pull request.
+- **Open for the owner:** review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16).
 
 ### 2026-12-24 — Security review of Phase 5 · branch `claude/p5-security-review`
 - **Result:** no High finding. No amount came from a phone, nobody was paid for beyond their due, no role
