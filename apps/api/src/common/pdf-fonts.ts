@@ -31,3 +31,12 @@ export function registerPdfFonts(): void {
   // Labels, names and addresses are never split across lines with a hyphen.
   Font.registerHyphenationCallback((word) => [word]);
 }
+
+/**
+ * A name, label or note as a PDF can draw it. react-pdf draws a soft hyphen (U+00AD, invisible) with
+ * the font of the character before it, so a text that starts with one has no font and the whole
+ * document fails (security review of Phase 5, L5). Nothing is hyphenated here, so it is left out.
+ */
+export function pdfText(text: string): string {
+  return text.replaceAll('\u00AD', '');
+}

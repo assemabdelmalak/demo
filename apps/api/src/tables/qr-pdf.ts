@@ -22,7 +22,7 @@ import {
   TENT_TEXT,
 } from '@radd/shared';
 
-import { PDF_FONTS, registerPdfFonts } from '../common/pdf-fonts';
+import { PDF_FONTS, pdfText, registerPdfFonts } from '../common/pdf-fonts';
 import { qrMatrix } from './qr-svg';
 
 /**
@@ -108,13 +108,13 @@ function tent(input: QrPdfInput, table: TentTable, key: string): ReactElement {
       input.logo === undefined
         ? null
         : h(Image, { style: styles.logo, src: { data: input.logo, format: 'png' } }),
-      first === undefined ? null : h(Text, { style: styles.name }, first),
-      second === undefined ? null : h(Text, { style: styles.nameSecond }, second),
+      first === undefined ? null : h(Text, { style: styles.name }, pdfText(first)),
+      second === undefined ? null : h(Text, { style: styles.nameSecond }, pdfText(second)),
       h(Text, { style: styles.caption }, TENT_TEXT.caption),
       h(
         Text,
         { style: [styles.label, ...(table.label.length > 9 ? [styles.labelLong] : [])] },
-        table.label,
+        pdfText(table.label),
       ),
     ),
     h(

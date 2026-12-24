@@ -11,7 +11,7 @@ import {
   type ReceiptPdfLanguage,
 } from '@radd/shared';
 
-import { PDF_FONTS, registerPdfFonts } from '../common/pdf-fonts';
+import { PDF_FONTS, pdfText, registerPdfFonts } from '../common/pdf-fonts';
 
 /**
  * A table's whole bill to print (P5-T04.a, ADR-073), in English or Arabic: the dishes, the total in
@@ -242,8 +242,8 @@ export async function renderReceiptPdf(
       h(
         View,
         { style: styles.words },
-        h(Text, { style: [side, ...(strong ? [styles.strong] : [])] }, label),
-        ...notes.map((note, i) => h(Text, { key: i, style: [styles.notes, side] }, note)),
+        h(Text, { style: [side, ...(strong ? [styles.strong] : [])] }, pdfText(label)),
+        ...notes.map((note, i) => h(Text, { key: i, style: [styles.notes, side] }, pdfText(note))),
       ),
       amount === null ? null : h(Text, { style: strong ? styles.strong : {} }, amount),
     );
@@ -262,9 +262,9 @@ export async function renderReceiptPdf(
       h(
         Page,
         { size: { width: ROLL_WIDTH }, style: styles.page },
-        h(Text, { style: styles.restaurant }, print.restaurant),
+        h(Text, { style: styles.restaurant }, pdfText(print.restaurant)),
         h(Text, { style: styles.title }, print.title),
-        h(Text, { style: styles.centred }, print.table),
+        h(Text, { style: styles.centred }, pdfText(print.table)),
         h(Text, { style: styles.centred }, print.date),
         section('dishes', print.dishes),
         section('totals', print.totals),

@@ -293,7 +293,7 @@ const CARD_NUMBER_LENGTHS = { min: 13, max: 19, usual: [15, 16] };
 /** The check every card number passes, and one number in ten otherwise (Luhn). */
 function passesCardCheck(digits: string): boolean {
   let sum = 0;
-  for (const [fromEnd, digit] of [...digits].reverse().entries()) {
+  for (const [fromEnd, digit] of Array.from(digits).reverse().entries()) {
     const value = fromEnd % 2 === 1 ? Number(digit) * 2 : Number(digit);
     sum += value > 9 ? value - 9 : value;
   }

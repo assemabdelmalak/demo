@@ -153,13 +153,15 @@ describe('the bill to print (P5-T04.a, ADR-073)', () => {
     expect(older.totals.map((row) => row.label)).toContain('VAT');
   });
 
-  it('draws whatever names people and dishes have (security review of Phase 5)', async () => {
+  it('draws whatever names people and dishes have (security review of Phase 5, L5)', async () => {
     // Everything `participantNameSchema` lets through: a name must never stop a table's print.
     const names = [
       '👨‍👩‍👧‍👦👨‍👩‍👧‍👦',
       '🇱🇧🏳️‍🌈1️⃣',
       '\u200B',
       '\u00AD\u00AD',
+      '\u00ADRami',
+      'Ra\u00ADmi',
       'e\u0301\u0302\u0303\u0304\u0305\u0306',
       '\u0301\u0301',
       'ـــــــــــــ',
@@ -172,20 +174,28 @@ describe('the bill to print (P5-T04.a, ADR-073)', () => {
       '=1+1 <b>&amp;',
     ];
     const plain = document({ inclusive: true });
+    const broken: string[] = [];
     for (const name of names) {
       for (const language of ['en', 'ar'] as const) {
-        const pdf = await renderReceiptPdf(
-          {
-            ...plain,
-            people: plain.people.map((person) => ({ ...person, displayName: name })),
-            dishes: plain.dishes.map((dish) => ({ ...dish, name: { en: name } })),
-          },
-          language,
-          NOW,
+        const odd: BillDocument = {
+          ...plain,
+          restaurant: { ...plain.restaurant, name: { en: name } },
+          table: { label: name },
+          people: plain.people.map((person) => ({ ...person, displayName: name })),
+          dishes: plain.dishes.map((dish) => ({
+            ...dish,
+            name: { en: name },
+            options: [{ en: name }],
+          })),
+        };
+        const start = await renderReceiptPdf(odd, language, NOW).then(
+          (pdf) => pdf.subarray(0, 5).toString('latin1'),
+          (error: unknown) => String(error),
         );
-        expect(pdf.subarray(0, 5).toString('latin1'), JSON.stringify(name)).toBe('%PDF-');
+        if (start !== '%PDF-') broken.push(`${language} ${JSON.stringify(name)}: ${start}`);
       }
     }
+    expect(broken).toEqual([]);
   }, 60_000);
 
   it('draws a one-page PDF with both scripts’ fonts inside', async () => {
