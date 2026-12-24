@@ -76,7 +76,7 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | P5-T03.c Discounts, voids, the split, reopening | ✅ CI green ([CI 561](https://github.com/assemabdelmalak/demo/actions/runs/51526598732), [Docker 504](https://github.com/assemabdelmalak/demo/actions/runs/51526598704)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.c section); no migration, no new dependency, no API route change; the floor for owners and managers is a default awaiting the owner |
 | P5-T04.a Closing, the kept bill and receipts (API) | ✅ CI green ([CI 565](https://github.com/assemabdelmalak/demo/actions/runs/51534633577), [Docker 508](https://github.com/assemabdelmalak/demo/actions/runs/51534633492), [Lighthouse 188](https://github.com/assemabdelmalak/demo/actions/runs/51532541636)) | Done 2026-12-24, see §12; ADR-073; no migration, no new dependency; the console's close dialog came with it |
 | P5-T04.b The receipt page, sharing and printing | ✅ CI green ([CI 569](https://github.com/assemabdelmalak/demo/actions/runs/51542669992), [Docker 511](https://github.com/assemabdelmalak/demo/actions/runs/51542670022), [Lighthouse 190](https://github.com/assemabdelmalak/demo/actions/runs/51542670045)) | Done 2026-12-24, see §12; ADR-073 (P5-T04.b section); no migration, no new dependency, no API change |
-| P5-T05.a The daily report and its file (API) | ✅ CI green ([CI 573](https://github.com/assemabdelmalak/demo/actions/runs/51551896432), [Docker 515](https://github.com/assemabdelmalak/demo/actions/runs/51551896476), [Lighthouse 192](https://github.com/assemabdelmalak/demo/actions/runs/51551040104)) | Done 2026-12-24, see §12; ADR-074; migration `0023` (an index); no new dependency, no screen yet |
+| P5-T05.a The daily report and its file (API) | ✅ CI green ([CI 576](https://github.com/assemabdelmalak/demo/actions/runs/51556414085), [Docker 518](https://github.com/assemabdelmalak/demo/actions/runs/51556413907), [Lighthouse 194](https://github.com/assemabdelmalak/demo/actions/runs/51556413882)) | Done 2026-12-24, see §12; ADR-074; migration `0023` (an index); no new dependency, no screen yet |
 
 ### Phase 4 tasks
 
@@ -1289,9 +1289,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **Changing a restaurant's timezone moves the edges of its past days** in the report, never the
     amounts.
 - **New in P5-T04.b:**
-  - **A shared receipt opens in English** on a phone that never chose a language, also for a
-    restaurant whose own default is Arabic: the API's answer does not name it. The switch is on the
-    page.
+  - ~~**A shared receipt opens in English** on a phone that never chose a language~~: in the
+    restaurant's own language since 2026-12-24, the owner's choice.
   - **The WhatsApp message carries the link**, so whoever it is forwarded to can open that person's
     part until 30 days after the close. The page says that anyone with the link can.
   - **The link's address is `DINER_PUBLIC_URL`:** until the product has its own address, a link shared
@@ -2203,8 +2202,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - **Restaurants that add VAT on top of their prices:** receipts have no tax words, as you chose, so
   there the subtotal and service come to less than the total, with nothing to say why. Should those
   receipts show a line such as "Other charges" for the difference? Built without one until you answer.
-- **A shared receipt's language** (P5-T04.b): on a phone that never chose a language it opens in English,
-  also for a restaurant whose own is Arabic. Should it open in the restaurant's? English until you answer.
+- ~~**A shared receipt's language** (P5-T04.b)~~: you chose the restaurant's own on 2026-12-24 ("Yes,
+  switch it"), for a phone that never chose a language. Built the same day.
 - **"incl. VAT" on the bills:** the phone's Bill tab and the staff's cards show it; receipts will
   not (your choice). Should it go from the bills too?
 - **Tables where each phone orders on its own:** one person asking for the bill stops ordering for
@@ -2294,17 +2293,21 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   itself; tables closed with nothing on them are not counted; the drawers hold tips; tax appears only
   where it was added on top; the file's headings are plain English keys.
 - **Left as built, still with the owner:** the receipt's sums where VAT is added on top, the floor for
-  owners and managers, "incl. VAT" on the bills, one phone's ask stopping a table where each phone orders
-  on its own, and the language a shared receipt opens in.
+  owners and managers, "incl. VAT" on the bills, and one phone's ask stopping a table where each phone
+  orders on its own.
+- **Added on the owner's word** (2026-12-24, "Yes, switch it"): a shared receipt opens in the
+  restaurant's own language on a phone that never chose one. A phone's own choice still wins, and the
+  switch stays at the top of the page (ADR-073, P5-T04.b section). A commit of its own.
 - **Specs:** API §3; DATA_MODEL (`bill_snapshots`); ARCHITECTURE; GROUP_ORDERING §8; SECURITY §1, §3;
   IMPLEMENTATION_PLAN; DECISIONS ADR-074.
-- **Tests:** unit 2579 (shared 1392, +22; api 165, +2; the rest unchanged), integration 565 (+2 in
-  `bill.int.test.ts`, two rows more in the authorisation matrix); e2e-smoke 231 (unchanged).
+- **Tests:** unit 2580 (shared 1393, +23; api 165, +2; the rest unchanged), integration 565 (+2 in
+  `bill.int.test.ts`, two rows more in the authorisation matrix); e2e-smoke 231 (unchanged in number:
+  `diner.receipt.spec.ts` opens the link on a phone that never chose a language, in en and ar).
 - **How it was checked:** the project's packages were not installed in this container; the new unit tests
   ran with stand-ins and every gate ran in CI on the pushed commits. The API client and migration
   `0023`'s snapshot were made without the project's tools: CI's drift job and the snapshot test confirm
   both.
-- **CI:** [CI 573](https://github.com/assemabdelmalak/demo/actions/runs/51551896432), [Docker 515](https://github.com/assemabdelmalak/demo/actions/runs/51551896476), [Lighthouse 192](https://github.com/assemabdelmalak/demo/actions/runs/51551040104).
+- **CI:** [CI 576](https://github.com/assemabdelmalak/demo/actions/runs/51556414085), [Docker 518](https://github.com/assemabdelmalak/demo/actions/runs/51556413907), [Lighthouse 194](https://github.com/assemabdelmalak/demo/actions/runs/51556413882).
 
 ### 2026-12-24 — P5-T04.b the receipt page, sharing and printing · branch `claude/p5-t04b-receipt-page`
 - **Result:** once a person's part is paid, their phone shows **View receipt**, on their card of the bill
