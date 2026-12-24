@@ -346,7 +346,7 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
      - **Print or share the receipt.**
    - Tip is an optional field per payment.
    - Overpayment beyond the due amount must be classed as a tip or as change. It is never left silently as credit.
-   - **As built** (P5-T03.a, the API; ADR-072): recording, voiding and discounts, each under the session's lock. More than someone owes is refused with what they owe; cash less its change must come to the payment and its tip, but for the rounding of pounds; a payment keeps the rate it used. The screens come with P5-T03.b and P5-T03.c.
+   - **As built** (P5-T03.a, the API; ADR-072): recording, voiding and discounts, each under the session's lock. More than someone owes is refused with what they owe; cash less its change must come to the payment and its tip, but for the rounding of pounds; a payment keeps the rate it used. The staff bill screen and recording a payment came with P5-T03.b (the **Bill** tab of the table's detail); discounts, voids and the custom split's screen come with P5-T03.c.
 4. **Close.** When every participant's due is 0, "Close table" is enabled. On close:
    - The bill snapshot is persisted.
    - The session moves to `closed`.
@@ -430,4 +430,4 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 - **Table detail:**
   - Participants and their items, add item for a participant, move or share, approve rounds, void.
   - Bill: per-person cards → record payment (multi-select participants), change calculator, discounts (manager), close.
-- **Change calculator:** shows the due amount in USD and LBP. Staff enter tendered amounts per currency, and it suggests change combinations (USD notes first, remainder in LBP rounded to the nearest 5,000 by default). Built as `suggestChange()` (ADR-069): whole dollars with the rest in pounds, then pounds alone. Handing over the LBP that the bill shows is always enough.
+- **Change calculator:** shows the due amount in USD and LBP. Staff enter tendered amounts per currency, and it suggests change combinations (USD notes first, remainder in LBP rounded to the nearest 5,000 by default). Built as `suggestChange()` (ADR-069): whole dollars with the rest in pounds, then pounds alone. Handing over the LBP that the bill shows is always enough. On the screen (P5-T03.b) the first suggestion is filled in, staff may type what they really hand back, and what is left over is given back or kept as a tip.
