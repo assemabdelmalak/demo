@@ -162,7 +162,8 @@ test.describe('a manager changes the bill @smoke', () => {
         await expect(dialog).toContainText(text('floor.discount.problem.overPercent'));
         await dialog.getByTestId('discount-value').fill('20');
         await expect(save).toHaveAttribute('aria-disabled', 'true');
-        await save.click();
+        // Pressed all the same, it says what is missing.
+        await save.press('Enter');
         await expect(dialog).toContainText(text('floor.discount.reasonMissing'));
         await dialog.getByTestId('bill-change-reason').fill('A long wait');
         await expect(save).toHaveAttribute('aria-disabled', 'false');
@@ -198,7 +199,7 @@ test.describe('a manager changes the bill @smoke', () => {
         await expect(save).toHaveAttribute('aria-disabled', 'true');
         await part(nour).fill('5');
         await expect(left).toContainText('$0.89');
-        await save.click();
+        await save.press('Enter');
         await expect(dialog).toBeVisible();
         await expect(bill).toHaveAttribute('data-split', 'by_person');
         await look(page, 'dialog-3-split');
