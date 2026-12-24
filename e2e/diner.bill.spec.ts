@@ -28,7 +28,8 @@ import { expect, test } from './fixtures';
  *   Staff record Nour's payment for both (P5-T03.a): both phones say who is paid and by whom, and
  *   that more came on Rami's bill when staff add a dish for them after it.
  * - Each phone on its own (ADR-067): a phone sees its own part alone, with no split, no table
- *   total and nobody to pay for; one phone asking stops the other's ordering, and it says so.
+ *   total and nobody to pay for; asking stops that phone alone while the other goes on ordering,
+ *   and staff let it order again from the table's Bill tab.
  *
  * Staff's own bill screen comes with P5-T03.b; until then staff's side is read from the API.
  */
@@ -518,14 +519,14 @@ test.describe.serial('the bill on the phone @smoke', () => {
   });
 
   // Last in the file: it turns group ordering off for the restaurant.
-  test('each phone on its own: only my part, and one asking stops the table', async ({
+  test('each phone on its own: only my part, and asking stops my phone alone', async ({
     page,
     browser,
     baseURL,
     locale,
     expectAccessible,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     await page.setViewportSize({ width: 360, height: 780 });
     await write('patch', `/v1/restaurants/${world.rid}`, { groupOrderingEnabled: false });
     const table = world.tables.solo;
@@ -561,11 +562,31 @@ test.describe.serial('the bill on the phone @smoke', () => {
         .click();
       await expect(sheet.getByTestId('bill-asked')).toBeVisible();
 
+      await expect(sheet.getByTestId('bill-asked')).toContainText(
+        dinerText('table.bill.asked.bodyAlone'),
+      );
+
+      const staff = await world.owner.newPage();
+      await staff.goto(
+        `${CONSOLE_URL}/r/${world.rid}/floor/sessions/${await sessionOf(page, table)}`,
+      );
+      // The table is still open, and somebody waits for their bill: it opens on the Bill tab.
+      const asked = staff.getByTestId('bill-asked-alone');
+      await expect(asked).toHaveCount(1);
+      await expect(asked).toHaveAttribute('data-person', pick(PEOPLE.rami));
+      await expect(staff.getByTestId('ask-for-bill')).toBeVisible();
+
+      // Nour's phone hears nothing of it and goes on ordering.
+      await addDish(other, HUMMUS);
       const theirs = await openTableSheet(other, 'mine');
-      await expect(theirs.getByTestId('mine-bill-asked')).toBeVisible({ timeout: LIVE_WITHIN_MS });
-      const dish = await openDish(other, FALAFEL);
+      await expect(theirs.getByTestId('mine-bill-asked')).toHaveCount(0);
+
+      const dish = await openDish(page, FALAFEL);
       await expect(dish.getByTestId('dish-bill-asked')).toBeVisible();
       await expect(dish.getByTestId('dish-add')).toHaveCount(0);
+      await asked.getByTestId('reopen-person').click();
+      await expect(asked).toHaveCount(0);
+      await expect(dish.getByTestId('dish-add')).toBeVisible({ timeout: LIVE_WITHIN_MS });
       expect(second.errors).toEqual([]);
     } finally {
       await second.context.close();

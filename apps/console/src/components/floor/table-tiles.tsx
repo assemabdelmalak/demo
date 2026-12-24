@@ -16,6 +16,7 @@ import {
   readyCountBySession,
   tileState,
   type TileState,
+  waitsForBill,
 } from '@/lib/floor';
 import { floorLinks } from '@/lib/navigation';
 
@@ -162,7 +163,7 @@ function TileBody({
               </li>
             ) : null}
             {/* Said beside a call or an order that takes the tile's first word (P5-T03.b). */}
-            {session.status === 'bill_requested' && state !== 'bill' ? (
+            {waitsForBill(session) && state !== 'bill' ? (
               <li
                 className="rounded-chip bg-info px-2 py-0.5 font-semibold text-white"
                 data-testid="tile-bill-asked"

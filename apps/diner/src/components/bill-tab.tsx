@@ -63,7 +63,7 @@ function useFailureWords(): (failure: BillFailure) => string {
  * table's total, who will pay for whom, and **Ask for the bill**. Every amount is the server's.
  *
  * Where each phone orders on its own (ADR-067) the server sends only this person's card: there is
- * no split, no table total and nobody to pay for.
+ * no split, no table total and nobody to pay for, and asking for the bill stops this phone alone.
  */
 export function BillTab({ apiUrl, state, order, locale, bill: handle, optimistic }: BillTabProps) {
   const t = useTranslations('table.bill');
@@ -139,7 +139,7 @@ export function BillTab({ apiUrl, state, order, locale, bill: handle, optimistic
           data-testid="bill-asked"
         >
           <p className="text-body font-semibold">{t('asked.title')}</p>
-          <p className="text-small text-muted">{t('asked.body')}</p>
+          <p className="text-small text-muted">{t(alone ? 'asked.bodyAlone' : 'asked.body')}</p>
           {bill.money.rateLocked && bill.money.showSecondary ? (
             <p className="text-caption text-muted" data-testid="bill-rate">
               {t('asked.rate', { rate: formatLbpRate(bill.money.lbpRate) })}
@@ -217,8 +217,7 @@ export function BillTab({ apiUrl, state, order, locale, bill: handle, optimistic
       )}
       {billAsked(state) ? null : (
         <Ask
-          // At a table of phones on their own, only the server knows whether anyone sent a dish.
-          ready={alone || missing.waiting > 0 || bill.lines.length > 0}
+          ready={missing.waiting > 0 || bill.lines.length > 0}
           alone={alone}
           drafts={missing.drafts}
           onAsk={async () => {

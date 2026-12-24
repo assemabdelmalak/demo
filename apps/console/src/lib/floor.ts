@@ -24,13 +24,21 @@ export const FLOOR_SOUND_KEY = 'radd.floor.sound';
 
 export type TileState = 'call' | 'pending' | 'bill' | 'seated' | 'free';
 
+/**
+ * Whether the table waits for its bill: the whole table, or somebody of a table where each phone
+ * orders on its own, whose status stays open for the others (ADR-070).
+ */
+export function waitsForBill(session: Pick<FloorSession, 'status' | 'billRequestedAt'>): boolean {
+  return session.status === 'bill_requested' || session.billRequestedAt !== null;
+}
+
 /** What a tile says first, most urgent first (same order as `floorTileState` in the API's rules). */
 export function tileState(table: Pick<FloorTable, 'session'>): TileState {
   const session = table.session;
   if (!session) return 'free';
   if (session.openCallCount > 0) return 'call';
   if (session.pendingRoundCount > 0) return 'pending';
-  if (session.status === 'bill_requested') return 'bill';
+  if (waitsForBill(session)) return 'bill';
   return 'seated';
 }
 
