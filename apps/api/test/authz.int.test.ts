@@ -763,6 +763,11 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [404, 404, 403, 403, 404, 404, 401] },
         { name: 'DELETE /v1/restaurants/:rid/discounts/:id', method: 'DELETE', url: () => `${menuBase}/discounts/${uuidv7()}`,
           expected: [404, 404, 403, 403, 404, 404, 401] },
+        // The daily report and its file (P5-T05.a, ADR-074): owners and managers alone.
+        { name: 'GET /v1/restaurants/:rid/reports/daily', method: 'GET', url: () => `${menuBase}/reports/daily`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/reports/daily.csv', method: 'GET', url: () => `${menuBase}/reports/daily.csv`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
         // Staff let in someone waiting at a locked table (`session.lock`, ADR-059).
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/participants/:pid/approve', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/participants/${uuidv7()}/approve`,
           expected: [404, 404, 404, 403, 404, 404, 401] },

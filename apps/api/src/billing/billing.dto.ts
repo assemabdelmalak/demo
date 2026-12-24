@@ -4,6 +4,8 @@ import { z } from 'zod';
 import {
   applyDiscountBodySchema,
   billEntryParamsSchema,
+  dailyReportQuerySchema,
+  dailyReportSchema,
   myReceiptSchema,
   paymentNoteBodySchema,
   receiptPdfQuerySchema,
@@ -32,3 +34,7 @@ export class MyReceiptDto extends createZodDto(myReceiptSchema) {}
 export class ReceiptPdfQueryDto extends createZodDto(receiptPdfQuerySchema) {}
 /** Any text: a token that is not one of ours is a receipt not found, never a bad request. */
 export class ReceiptParamsDto extends createZodDto(z.object({ token: z.string() })) {}
+
+// The daily report (P5-T05.a, ADR-074)
+export class DailyReportDto extends createZodDto(dailyReportSchema) {}
+export class DailyReportQueryDto extends createZodDto(dailyReportQuerySchema) {}

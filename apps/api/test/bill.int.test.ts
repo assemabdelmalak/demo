@@ -16,6 +16,8 @@ import {
   BILL_READS_PER_MINUTE,
   billDocumentSchema,
   type BillUpdatedPayload,
+  type DailyReport,
+  dailyReportSchema,
   type DiningTableView,
   type JoinTableResult,
   type MemberRole,
@@ -62,7 +64,7 @@ interface Phone {
 }
 
 describe.skipIf(!runtime.ready)(
-  'the bill: asking, reading, paying, closing (P5-T02.a, P5-T03.a, P5-T04.a, ADR-070 to ADR-073)',
+  'the bill: asking, reading, paying, closing, the day (P5-T02.a to P5-T05.a, ADR-070 to ADR-074)',
   () => {
     let postgres: StartedService;
     let valkey: StartedService;
@@ -1774,6 +1776,203 @@ describe.skipIf(!runtime.ready)(
       const closed = await pdf('?lang=ar', waiter);
       expect(closed.statusCode, closed.body).toBe(200);
       expect(closed.rawPayload.toString('latin1')).toContain('/FontFile2');
+    });
+
+    // ── The daily report (P5-T05.a, ADR-074) ──────────────────────────────────────────────────
+
+    const reportUrl = (t: Table, path = 'daily') => `${base(t.rid)}/reports/${path}`;
+
+    async function readDay(t: Table, date?: string, client: TestBrowser = t.client) {
+      const res = await client.get(reportUrl(t, date ? `daily?date=${date}` : 'daily'));
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      const sent = JSON.parse(res.body) as DailyReport;
+      expect(dailyReportSchema.parse(sent)).toEqual(sent);
+      return sent;
+    }
+
+    /** One more phone, alone at table 7 of the same restaurant. */
+    async function secondTable(t: Table): Promise<Table> {
+      const karim = await phone();
+      const joined = await join(karim, t.t7.qrToken, 'Karim');
+      expect(joined.statusCode, joined.body).toBe(201);
+      return { ...t, sessionId: joined.json<JoinTableResult>().session.id, rami: karim };
+    }
+
+    /** As if the table had closed at another moment: only a test can say so. */
+    const closedAt = (t: Table, moment: string) =>
+      query('update bill_snapshots set closed_at = $2 where session_id = $1', [
+        t.sessionId,
+        moment,
+      ]);
+
+    it('adds up a day’s tables with their payments, and agrees with what was kept', async () => {
+      const t = await table('report');
+      const manager = await member(t, 'manager');
+      const usd = (amount: number) => ({ currency: 'USD', amount });
+      const lbp = (amount: number) => ({ currency: 'LBP', amount });
+
+      // Table 5: Rami's $8 in dollars with some change in pounds, Lina's $4 in pounds; Nour had
+      // nothing. A dish that never came and a payment taken back.
+      await staffAdded(t, pid(t.rami), 2);
+      await staffAdded(t, pid(t.lina));
+      const never = await staffAdded(t, pid(t.nour));
+      const voided = await t.client.post(
+        `${base(t.rid)}/session-items/${never.item.id}/void`,
+        { reason: 'Never came' },
+        key(),
+      );
+      expect(voided.statusCode, voided.body).toBe(200);
+      const mistake = await paid(t, pid(t.rami), 100);
+      expect((await voidPayment(t, mistake, manager)).statusCode).toBe(200);
+      for (const cash of [
+        {
+          allocations: [part(pid(t.rami), 800)],
+          tendered: [usd(2_000)],
+          changeGiven: [usd(1_100), lbp(90_000)],
+        },
+        { allocations: [part(pid(t.lina), 400)], tendered: [lbp(360_000)] },
+      ]) {
+        const res = await pay(t, { method: 'cash', ...cash });
+        expect(res.statusCode, res.body).toBe(200);
+      }
+      expect((await close(t)).statusCode).toBe(200);
+
+      // Table 7: $12 less a quarter, $5 of it paid with a tip, and Karim left without the rest.
+      const late = await secondTable(t);
+      await staffAdded(late, pid(late.rami), 3);
+      const quarter = await discount(late, { scope: 'bill', type: 'percent', value: 2_500 });
+      expect(quarter.statusCode, quarter.body).toBe(200);
+      const some = await pay(late, {
+        method: 'whish',
+        allocations: [part(pid(late.rami), 500)],
+        tipMinor: 200,
+        externalReference: 'WHISH-445566',
+      });
+      expect(some.statusCode, some.body).toBe(200);
+      const forced = await close(late, { force: true, reason: 'Left without paying' }, manager);
+      expect(forced.statusCode, forced.body).toBe(200);
+
+      // Another restaurant, the same evening.
+      const other = await table('report-other');
+      await staffAdded(other, pid(other.rami), 5);
+      await paid(other, pid(other.rami), 2_000);
+      expect((await close(other)).statusCode).toBe(200);
+
+      // 22:00, and 01:30 the next morning, which is still the same evening.
+      await closedAt(t, '2026-11-20T20:00:00.000Z');
+      await closedAt(late, '2026-11-20T23:30:00.000Z');
+      await closedAt(other, '2026-11-20T20:00:00.000Z');
+
+      const report = await readDay(t, '2026-11-20', manager);
+      expect(report).toEqual({
+        date: '2026-11-20',
+        timezone: 'Asia/Beirut',
+        from: '2026-11-20T03:00:00.000Z',
+        to: '2026-11-21T03:00:00.000Z',
+        tables: 2,
+        covers: 4,
+        averagePeople: 2,
+        dishesSold: 6,
+        voidedDishes: 1,
+        voidedPayments: 1,
+        money: [
+          {
+            currency: 'USD',
+            itemsMinor: 2_400,
+            discountMinor: 300,
+            subtotalMinor: 2_100,
+            serviceMinor: 0,
+            addedTaxMinor: 0,
+            totalMinor: 2_100,
+            paidMinor: 1_700,
+            returnedMinor: 0,
+            unsettledMinor: 400,
+            unsettledTables: 1,
+            tipMinor: 200,
+            methods: [
+              { method: 'cash', payments: 2, amountMinor: 1_200, tipMinor: 0 },
+              { method: 'whish', payments: 1, amountMinor: 500, tipMinor: 200 },
+            ],
+            voidedDishesMinor: 400,
+            voidedPaymentsMinor: 100,
+          },
+        ],
+        cash: [
+          { currency: 'USD', receivedMinor: 2_000, changeMinor: 1_100, keptMinor: 900 },
+          { currency: 'LBP', receivedMinor: 360_000, changeMinor: 90_000, keptMinor: 270_000 },
+        ],
+        lbpRates: [89_500],
+      });
+
+      // It agrees with the rows it was made from, added up by the database.
+      const [kept] = await query<{ total: string; paid: string; due: string }>(
+        `select sum(total_minor) as total, sum((data->'bill'->>'paidMinor')::int) as paid,
+                sum((data->'bill'->>'dueMinor')::int) as due
+           from bill_snapshots where restaurant_id = $1`,
+        [t.rid],
+      );
+      const [money] = await query<{ paid: string; tips: string }>(
+        `select sum(amount_minor) as paid, sum(tip_minor) as tips
+           from payments where restaurant_id = $1 and voided_at is null`,
+        [t.rid],
+      );
+      expect(kept).toEqual({ total: '2100', paid: '1700', due: '400' });
+      expect(money).toEqual({ paid: '1700', tips: '200' });
+
+      // The file: a row for each payment and the totals, and nobody's name or reference.
+      const file = await manager.get(reportUrl(t, 'daily.csv?date=2026-11-20'));
+      expect(file.statusCode, file.body).toBe(200);
+      expect(file.headers['content-type']).toBe('text/csv; charset=utf-8');
+      expect(file.headers['cache-control']).toBe('no-store');
+      expect(file.headers['content-disposition']).toBe(
+        'attachment; filename="daily-report-2026-11-20.csv"',
+      );
+      const lines = file.body.split('\r\n');
+      const cells = lines.slice(1, lines.indexOf('')).map((line) => line.split(',').slice(1));
+      expect(cells).toEqual([
+        ['5', 'card', 'USD', '100', '0', '', '', '89500', 'yes'],
+        ['5', 'cash', 'USD', '800', '0', '900', '-90000', '89500', 'no'],
+        ['5', 'cash', 'USD', '400', '0', '0', '360000', '89500', 'no'],
+        ['7', 'whish', 'USD', '500', '200', '', '', '89500', 'no'],
+      ]);
+      expect(lines).toContain('total_minor,2100,USD');
+      expect(lines).toContain('unsettled_minor,400,USD');
+      expect(file.body).not.toMatch(/Rami|Lina|Nour|Karim|WHISH|Left without/);
+    });
+
+    it('starts a day at 05:00, shows only the restaurant’s own, and is for managers and owners', async () => {
+      const t = await table('report-day');
+      const other = await table('report-day-other');
+      await staffAdded(t, pid(t.rami));
+      await paid(t, pid(t.rami), 400);
+      // A table that is still open is not in the day.
+      expect(await readDay(t)).toMatchObject({ tables: 0, money: [{ totalMinor: 0 }] });
+      expect((await close(t)).statusCode).toBe(200);
+      const today = await readDay(t);
+      expect(today).toMatchObject({ tables: 1, money: [{ totalMinor: 400, paidMinor: 400 }] });
+      expect(Date.parse(today.from)).toBeLessThanOrEqual(Date.now());
+      expect(await readDay(t, today.date)).toEqual(today);
+      expect(await readDay(other)).toMatchObject({ tables: 0, money: [{ totalMinor: 0 }] });
+
+      const tablesOn = async (date: string) => (await readDay(t, date)).tables;
+      await closedAt(t, '2026-11-20T02:59:59.999Z');
+      expect([await tablesOn('2026-11-19'), await tablesOn('2026-11-20')]).toEqual([1, 0]);
+      await closedAt(t, '2026-11-20T03:00:00.000Z');
+      expect([await tablesOn('2026-11-19'), await tablesOn('2026-11-20')]).toEqual([0, 1]);
+
+      const waiter = await member(t, 'staff');
+      const cook = await member(t, 'kitchen');
+      for (const path of ['daily', 'daily.csv']) {
+        expect((await waiter.get(reportUrl(t, path))).statusCode).toBe(403);
+        expect((await cook.get(reportUrl(t, path))).statusCode).toBe(403);
+        expect((await other.client.get(reportUrl(t, path))).statusCode).toBe(404);
+        for (const wrong of ['date=2026-02-30', 'date=yesterday', 'day=2026-11-20']) {
+          expect((await t.client.get(reportUrl(t, `${path}?${wrong}`))).statusCode, wrong).toBe(
+            400,
+          );
+        }
+      }
     });
   },
 );
