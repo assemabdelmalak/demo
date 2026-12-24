@@ -394,8 +394,10 @@ host_participant_id uuid null,
 is_locked boolean not null default false,     -- new joiners need host/staff approval
 ordering_mode_snapshot ordering_mode not null,
 group_ordering_snapshot boolean not null default true, -- the restaurant's group ordering at open; off: each phone on its own (ADR-067, migration 0020)
-lbp_rate_snapshot integer null,               -- locked when bill requested
+lbp_rate_snapshot integer null,               -- locked when bill requested, cleared when staff reopen it (ADR-070)
 split_mode split_mode not null default 'by_person',
+split_include_everyone boolean not null default false, -- equal split: also people who had nothing (migration 0022)
+custom_split jsonb null,                      -- custom split: {participantId: minor units}, set by staff (migration 0022)
 opened_at timestamptz not null default now(), bill_requested_at null, closed_at null,
 closed_by_user_id null, close_reason text null, force_closed boolean default false,
 feedback jsonb null,                          -- [{participantId, rating 1-5}]; no comment kept yet (P4-T12, ADR-065)
@@ -520,6 +522,21 @@ recorded_by_user_id uuid not null, recorded_at timestamptz not null,
 voided_at null, voided_by_user_id null, void_reason text null
 INDEX (session_id) INDEX (restaurant_id, recorded_at)
 ```
+
+### `payment_notes`
+
+"I'll pay for…" (migration `0022`, P5-T02.a, ADR-071): a note for staff, never a payment.
+
+```
+id, organization_id, restaurant_id, session_id → table_sessions.id,
+payer_participant_id uuid not null → session_participants.id,
+for_participant_ids uuid[] not null CHECK (1 to 20 of them),
+method_hint payment_method null,
+created_at, withdrawn_at timestamptz null
+INDEX (session_id)  UNIQUE (payer_participant_id) WHERE withdrawn_at IS NULL    -- one standing note per payer
+```
+
+The API adds and withdraws notes and never deletes one; the worker only reads them.
 
 ### `bill_snapshots`
 

@@ -69,7 +69,7 @@ code, the staff floor and the bill stay as they are. What changes:
 
 - **Idle sessions.** `abandoned` is set by `sessions.housekeeping`. Sessions **with** billable items never auto-close. After 4 h they are flagged on the staff floor ("Long-open table").
 - **As built** (P4-T12, ADR-065): the worker runs every 5 minutes and lets go an `open` session with no change for 90 minutes (any change bumps its version) and no sent line still on the order (waiting for staff, accepted, preparing, ready or served); its open calls are cancelled and the phones get `session.closed`. A session asking for the bill is left alone. The floor works the 4-hour flag out from when the session opened. Staff close from the table's detail once no round waits for them (`409 ROUNDS_PENDING`); the phones show the thank-you screen with a 1–5 rating (only the number is kept, one per person, the last one counts).
-- **Staff reopen.** A bill request can be reopened (e.g. a late dessert): `bill_requested → open`, which unlocks the rate.
+- **Staff reopen.** A bill request can be reopened (e.g. a late dessert): `bill_requested → open`, which unlocks the rate. **As built** (P5-T02.a, ADR-070): any participant or staff ask for the bill once something was sent (`409 NOTHING_TO_BILL` before); an order still waiting for staff can be accepted after it and goes on the bill.
 - **Closing a session:**
   - The participant token stops working, and sockets receive `session.closed`.
   - The diner sees a thank-you screen with their receipt link and a 1–5 feedback prompt.
@@ -328,6 +328,8 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
 
 ## 8. Requesting the bill and paying
 
+**As built** (P5-T02.a, the API; ADR-070, ADR-071): items 1 and 2's data. One read gives each screen the whole bill; at a table where each phone orders on its own (ADR-067) a phone gets only its own card, the split is always by person and there are no notes. The host switches between by person and equal, staff also set custom amounts, and nobody once a payment counts. One note per person: a new one replaces it, and leaving the table takes it back.
+
 1. **Request.** Any participant (or staff) taps "Request bill". The session moves to `bill_requested`, `lbp_rate_snapshot` is locked, and staff get an alert.
 2. **Diner Bill tab:**
    - Mode switch: By person / Equal (sharing to Custom is staff-only).
@@ -363,10 +365,11 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | `item.removed` | {itemId} | draft removed |
 | `round.submitted` | round DTO + itemIds | send |
 | `round.decided` | round DTO + per-item decisions | staff accept/reject |
-| `bill.updated` | {summary} (totals only) | any billable change, discount, payment |
+| `bill.requested` | {tableId, participantId} | the bill was asked for (staff room only; P5-T02.a) |
+| `bill.updated` | {summary, splitMode, lbpRateSnapshot} (totals only) | any billable change, discount, payment, note, split, request or reopen (P5-T02.a; where each phone orders on its own, each person's room gets only their own totals) |
 | `payment.recorded` / `payment.voided` | payment DTO (no external refs) | staff action |
 | `waiter_call.updated` | call DTO | made, ack, resolve (P4-T11: also to staff; only the caller's room where each phone orders on its own) |
-| `session.updated` | {status, isLocked, hostId, splitMode} | status changes |
+| `session.updated` | {status, isLocked, hostId} | status changes (the split travels in `bill.updated`) |
 | `session.closed` | {receiptUrls} | close |
 | `session.transferred` | {fromTableId, tableId, tableLabel} | staff moved the party to a free table (E14; P4-T09.b) |
 
