@@ -21,11 +21,14 @@ import {
   TabsTrigger,
 } from '@radd/ui';
 
+import { BillTab } from '@/components/bill-tab';
+import { Confirming } from '@/components/confirming';
 import { MineLists, OrderLine, type People, peopleOf, SharedLine } from '@/components/my-drafts';
 import { SendControls } from '@/components/send-sheet';
 import { PersonDot } from '@/components/share-sheet';
 import { type TableOrderInfo } from '@/components/table-join';
 import { type PillPerson } from '@/components/table-pill';
+import { menuEvents } from '@/lib/analytics.client';
 import { callStore } from '@/lib/call-store';
 import { type Optimistic } from '@/lib/draft-items';
 import { pickText } from '@/lib/preview';
@@ -33,15 +36,17 @@ import { leaveTable, removeFromTable, setLocked, setReady } from '@/lib/table-ac
 import { tableOrder, type TableOrderHandle, useTableOrder } from '@/lib/table-order';
 import {
   announcements,
+  billAsked,
   itemCountOf,
   ordersAlone,
   readiness,
   refusalReason,
+  runningTotals,
   staffTakesOrders,
-  subtotalOf,
   type TableAnnouncement,
   tableGroups,
 } from '@/lib/table-sheet';
+import { useTableBill } from '@/lib/use-table-bill';
 
 /** At most this many avatars on the bar; the rest are counted ("+3", UX §6.5). */
 const MAX_AVATARS = 5;
@@ -58,11 +63,13 @@ export interface TableBarProps {
 /**
  * The table bar and the Table sheet (P4-T07, GROUP_ORDERING §11, UX §6.5). The bar sits at the
  * bottom of the menu once the phone is at the table: the people's avatars, "Table 5", how many
- * dishes are on this person's order and their running total, before service and tax. Tapping it
+ * dishes are on this person's order and their running total (their own dishes and their exact part
+ * of shared ones, before service and tax). Tapping it
  * opens the Table sheet: **Mine** (one's own drafts to change, share or remove, "I'm ready", sent
  * lines with their live status, lines shared with one) and **Table** (everyone's lines by person,
- * with "3 of 4 ready" and, for the host, whether newcomers wait for a yes). The Bill tab comes
- * with Phase 5. **Send my order** sits under the drafts in Mine, and the host's **Send everyone's
+ * with "3 of 4 ready" and, for the host, whether newcomers wait for a yes) and **Bill** (P5-T02.b,
+ * `BillTab`). Once the bill was asked for, nothing about ordering is offered until staff open the
+ * table again (ADR-070). **Send my order** sits under the drafts in Mine, and the host's **Send everyone's
  * ready orders** under "1 of 2 ready" (P4-T08.b, `SendControls`).
  *
  * One live region says what changed: the person's own taps ("Fattoush added") and what others did
@@ -73,22 +80,30 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
   const t = useTranslations('table');
   const locale = useLocale() as Locale;
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState('mine');
+  const [chosenTab, setTab] = useState('mine');
   const state = handle.state;
   const meId = state?.me.participantId ?? '';
-  // Each phone on its own (P4-T08.c, ADR-067): the sheet is this person's order only, with no
-  // Table tab, no "I'm ready" and no host's lock or send.
+  // Each phone on its own (P4-T08.c, ADR-067): the sheet is this person's order and part of the
+  // bill only, with no Table tab, no "I'm ready" and no host's lock or send.
   const solo = ordersAlone(state);
+  const tab = solo && chosenTab === 'table' ? 'mine' : chosenTab;
+  const billOpen = open && tab === 'bill';
+  const bill = useTableBill({ apiUrl, sessionId, state, open: billOpen });
   // Staff-entry (P4-T13, ADR-065): the waiter adds the dishes, so no "I'm ready" and no ready
   // count; the phone follows its lines.
   const staffOrders = staffTakesOrders(state);
-  const description = staffOrders
-    ? solo
-      ? 'order.staffSoloDescription'
-      : 'order.staffDescription'
-    : solo
-      ? 'order.soloDescription'
-      : 'order.description';
+  const description =
+    tab === 'bill'
+      ? solo
+        ? 'bill.soloDescription'
+        : 'bill.description'
+      : staffOrders
+        ? solo
+          ? 'order.staffSoloDescription'
+          : 'order.staffDescription'
+        : solo
+          ? 'order.soloDescription'
+          : 'order.description';
 
   // The page keeps room at its bottom for the bar.
   useEffect(() => {
@@ -98,6 +113,21 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
       delete root.dataset.tableBar;
     };
   }, []);
+
+  // "Request the bill" in the call sheet opens this tab for a phone at the table (P5-T02.b).
+  useEffect(
+    () =>
+      callStore.offerBill(() => {
+        setTab('bill');
+        setOpen(true);
+      }),
+    [],
+  );
+
+  const { restaurantId } = order;
+  useEffect(() => {
+    if (billOpen) menuEvents(apiUrl).track(restaurantId, { type: 'bill_view' }, locale);
+  }, [billOpen, apiUrl, restaurantId, locale]);
 
   const said = useSaid(state, locale, order.defaultLocale);
 
@@ -111,7 +141,7 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
   const more = people.length - shown.length;
   const count = state ? itemCountOf(state, meId) : 0;
   const total = formatPrice(
-    state ? subtotalOf(state, meId) : 0,
+    state ? (runningTotals(state, order.currency.base).get(meId) ?? 0) : 0,
     order.currency,
     order.lbpRate,
     locale,
@@ -193,7 +223,7 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
           side="bottom"
           className="mx-auto max-w-md"
           data-testid="table-sheet"
-          data-tab={solo ? 'mine' : tab}
+          data-tab={tab}
           data-staff-orders={staffOrders ? 'true' : 'false'}
         >
           <SheetTitle>{t('order.title', { label })}</SheetTitle>
@@ -213,31 +243,45 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
             {t('order.callStaff')}
           </Button>
           {open ? announcer : null}
-          {solo ? (
-            <div className="flex flex-col gap-4" data-testid="mine-tab" data-solo="true">
-              {mineLists}
-            </div>
-          ) : (
-            <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
-              <TabsList className="w-full">
-                <TabsTrigger value="mine" data-testid="tab-mine">
-                  {t('order.mine')}
-                </TabsTrigger>
+          <Tabs value={tab} onValueChange={setTab} className="flex flex-col">
+            <TabsList className="w-full">
+              <TabsTrigger value="mine" data-testid="tab-mine">
+                {t('order.mine')}
+              </TabsTrigger>
+              {solo ? null : (
                 <TabsTrigger value="table" data-testid="tab-table">
                   {t('order.table')}
                 </TabsTrigger>
-              </TabsList>
-              <TabsContent value="mine" className="flex flex-col gap-4" data-testid="mine-tab">
-                {staffOrders ? null : (
-                  <ReadySwitch
-                    apiUrl={apiUrl}
-                    sessionId={sessionId}
-                    state={state}
-                    optimistic={optimistic}
-                  />
-                )}
-                {mineLists}
-              </TabsContent>
+              )}
+              <TabsTrigger value="bill" data-testid="tab-bill">
+                {t('bill.tab')}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent
+              value="mine"
+              className="flex flex-col gap-4"
+              data-testid="mine-tab"
+              data-solo={solo ? 'true' : 'false'}
+            >
+              {billAsked(state) ? (
+                <p
+                  className="rounded-image border border-line p-3 text-small"
+                  data-testid="mine-bill-asked"
+                >
+                  {t('order.billAsked')}
+                </p>
+              ) : null}
+              {solo || staffOrders || billAsked(state) ? null : (
+                <ReadySwitch
+                  apiUrl={apiUrl}
+                  sessionId={sessionId}
+                  state={state}
+                  optimistic={optimistic}
+                />
+              )}
+              {mineLists}
+            </TabsContent>
+            {solo ? null : (
               <TabsContent value="table" className="flex flex-col gap-4" data-testid="table-tab">
                 {state ? (
                   <TableTab
@@ -250,8 +294,19 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
                   />
                 ) : null}
               </TabsContent>
-            </Tabs>
-          )}
+            )}
+            <TabsContent value="bill" data-testid="bill-tab">
+              {state ? (
+                <BillTab
+                  state={state}
+                  order={order}
+                  locale={locale}
+                  bill={bill}
+                  optimistic={optimistic}
+                />
+              ) : null}
+            </TabsContent>
+          </Tabs>
           {state ? <LeaveTable apiUrl={apiUrl} sessionId={sessionId} /> : null}
         </SheetContent>
       </Sheet>
@@ -296,6 +351,9 @@ function useSaid(state: SessionState | null, locale: Locale, defaultLocale: Loca
           return tSaid('joined', { name: entry.name });
         case 'left':
           return tSaid('left', { name: entry.name });
+        case 'billAsked':
+        case 'reopened':
+          return tSaid(entry.kind);
       }
     });
     setTable(words.join('. '));
@@ -423,7 +481,7 @@ function LockSwitch({
 /**
  * The **Table** tab (GO §11): "3 of 4 ready", the host's lock, then everyone in join order (this
  * phone's person first): their colour, name, whether they are ready, their lines with live status,
- * the lines they share with their part, and their own subtotal.
+ * the lines they share with their part, and what they have so far.
  */
 function TableTab({
   apiUrl,
@@ -444,10 +502,10 @@ function TableTab({
   const counted = readiness(state);
   const people = peopleOf(state);
   const isHost = state.session.hostParticipantId === state.me.participantId;
-  const staffOrders = staffTakesOrders(state);
+  const nobodySends = staffTakesOrders(state) || billAsked(state);
   return (
     <>
-      {staffOrders ? null : (
+      {nobodySends ? null : (
         <p className="text-small font-semibold" data-testid="ready-count">
           {t('readyCount', { ready: String(counted.ready), of: String(counted.of) })}
         </p>
@@ -470,7 +528,7 @@ function TableTab({
           optimistic={optimistic}
         />
       ) : null}
-      {tableGroups(state).map((group) => (
+      {tableGroups(state, order.currency.base).map((group) => (
         <PersonCard
           key={group.person.id}
           group={group}
@@ -541,7 +599,7 @@ function PersonCard({
         ) : null}
         {person.status === 'left' ? (
           <StatusChip tone="served">{t('left')}</StatusChip>
-        ) : staffTakesOrders(state) ? null : person.isReady ? (
+        ) : staffTakesOrders(state) || billAsked(state) ? null : person.isReady ? (
           <StatusChip tone="ready" data-testid="person-ready">
             {t('isReady')}
           </StatusChip>
@@ -599,100 +657,6 @@ function PersonCard({
 }
 
 /**
- * A step that asks before it acts: the button, then the question with its two answers in place
- * (no second sheet over the Table sheet).
- */
-function Confirming({
-  button,
-  title,
-  body,
-  confirm,
-  cancel,
-  failed,
-  testId,
-  onConfirm,
-}: {
-  button: string;
-  title: string;
-  body: string;
-  confirm: string;
-  cancel: string;
-  failed: string;
-  testId: string;
-  onConfirm: () => Promise<boolean>;
-}) {
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  const titleId = useId();
-  if (!asking) {
-    return (
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        className="self-start"
-        data-testid={testId}
-        onClick={() => {
-          setAsking(true);
-          setError(false);
-        }}
-      >
-        {button}
-      </Button>
-    );
-  }
-  return (
-    <div
-      role="group"
-      aria-labelledby={titleId}
-      className="flex flex-col gap-2 rounded-image border border-line p-3"
-      data-testid={`${testId}-confirm`}
-    >
-      <p id={titleId} className="text-body font-semibold">
-        {title}
-      </p>
-      <p className="text-small text-muted">{body}</p>
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="danger"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            setError(false);
-            void onConfirm().then((done) => {
-              setBusy(false);
-              if (done) setAsking(false);
-              else setError(true);
-            });
-          }}
-        >
-          {confirm}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => {
-            setAsking(false);
-          }}
-        >
-          {cancel}
-        </Button>
-      </div>
-      {error ? (
-        <p role="alert" className="text-caption font-semibold text-danger-text">
-          {failed}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-/**
  * "Leave the table" (P4-T12, GROUP_ORDERING §3.4): what the person sent stays on their order; the
  * table's event then ends this phone's view and the pill offers to join again.
  */
@@ -705,9 +669,8 @@ function LeaveTable({ apiUrl, sessionId }: { apiUrl: string; sessionId: string }
       body={t('body')}
       confirm={t('confirm')}
       cancel={t('cancel')}
-      failed={t('failed')}
       testId="leave-table"
-      onConfirm={async () => (await leaveTable({ apiUrl, sessionId })).ok}
+      onConfirm={async () => ((await leaveTable({ apiUrl, sessionId })).ok ? null : t('failed'))}
     />
   );
 }
@@ -732,9 +695,10 @@ function RemovePerson({
       body={t('body')}
       confirm={t('confirm')}
       cancel={t('cancel')}
-      failed={t('failed')}
       testId="remove-person"
-      onConfirm={async () => (await removeFromTable({ apiUrl, sessionId }, id)).ok}
+      onConfirm={async () =>
+        (await removeFromTable({ apiUrl, sessionId }, id)).ok ? null : t('failed')
+      }
     />
   );
 }

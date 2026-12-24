@@ -16,6 +16,7 @@ import { pickText } from '@/lib/preview';
 import { partText } from '@/lib/share-draft';
 import { tableOrder, type TableOrderHandle, useTableOrder } from '@/lib/table-order';
 import {
+  billAsked,
   chipOf,
   type LineChip,
   linesOf,
@@ -68,7 +69,7 @@ export function MineLists({
     <>
       {own.length === 0 && withMe.length === 0 ? (
         <p className="text-small text-muted" data-testid="mine-empty">
-          {tOrder(staffOrders ? 'emptyStaff' : 'empty')}
+          {tOrder(staffOrders ? 'emptyStaff' : billAsked(state) ? 'nothing' : 'empty')}
         </p>
       ) : null}
       <section
@@ -352,6 +353,9 @@ export function DraftLine({
   const meId = handle.state?.me.participantId ?? item.participantId;
   // Each phone on its own (P4-T08.c, ADR-067): nothing is shared, so no **Share**.
   const canShare = !ordersAlone(handle.state);
+  // Once the bill was asked for, the server takes no change to a draft until staff open the table
+  // again (ADR-070).
+  const fixed = billAsked(handle.state);
   const [failure, setFailure] = useState<'removeFailed' | 'gone' | null>(null);
   const name = pickText(item.name, locale, order.defaultLocale);
   const details = draftDetails(item, locale, order.defaultLocale, (ingredient) =>
@@ -403,7 +407,7 @@ export function DraftLine({
       </div>
       <SharedBadge item={item} people={people} meId={meId} locale={locale} />
       <LineStatus item={item} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" hidden={fixed}>
         <Button asChild size="sm" variant="secondary">
           <Link
             href={`/r/${encodeURIComponent(order.slug)}/d/${encodeURIComponent(item.menuItemId)}?item=${encodeURIComponent(item.id)}`}
@@ -441,7 +445,7 @@ export function DraftLine({
           </Button>
         ) : null}
       </div>
-      {sharing && canShare ? (
+      {sharing && canShare && !fixed ? (
         <ShareSheet
           open
           onOpenChange={setSharing}

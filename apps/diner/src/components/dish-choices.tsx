@@ -111,10 +111,11 @@ export function DishChoices(props: DishChoicesProps) {
         features: PHASE_4_FEATURES,
       })
     : null;
+  const adds = Boolean(order && handle && (draft || cta?.kind === 'add'));
+  // The bill was asked for: nothing is added or changed until staff open the table again (ADR-070).
+  const asked = adds && handle?.state?.session.status === 'bill_requested';
   const ordering: Ordering | null =
-    order && handle && (draft || cta?.kind === 'add')
-      ? { props: order, handle, draftId: draft?.id ?? null }
-      : null;
+    order && handle && adds && !asked ? { props: order, handle, draftId: draft?.id ?? null } : null;
   const initial = draft ? choiceFromDraft(draft) : null;
   return (
     <DishChoicesForm
@@ -128,7 +129,18 @@ export function DishChoices(props: DishChoicesProps) {
       startRemoved={initial?.removedIngredientIds ?? []}
       startNote={initial?.note ?? ''}
       ordering={ordering}
+      action={asked ? <BillAsked /> : props.action}
     />
+  );
+}
+
+/** In place of **Add to my order** once the table asked for the bill (P5-T02.b). */
+function BillAsked() {
+  const { problems } = useDishOrderText();
+  return (
+    <p className="text-small text-muted" data-testid="dish-bill-asked">
+      {problems.SESSION_NOT_OPEN}
+    </p>
   );
 }
 

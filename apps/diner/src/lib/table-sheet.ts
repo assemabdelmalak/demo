@@ -1,18 +1,20 @@
 import {
+  type Currency,
   type SessionItemStatus,
   type SessionItemView,
   type SessionState,
   type SessionStateParticipant,
 } from '@radd/shared';
+import { computeBill } from '@radd/shared/billing';
 
 /**
  * What the table bar and the Table sheet show (P4-T07, GROUP_ORDERING §11, UX §6.5), worked out
  * from the table's state as pure functions, so the screens stay small and the rules are tested
  * without a browser.
  *
- * Money here is only each person's own lines added up, before service and tax, and before any
- * split: a shared dish counts in full for the person who added it. The exact part of a shared
- * dish is the billing engine's (Phase 5, `packages/shared/billing`), so nothing here divides money.
+ * Money here is what each person has on the order so far, before service and tax: their own lines
+ * and their exact part of the shared ones, as the billing engine splits them (`computeBill`,
+ * P5-T02.b), so nothing here divides money. The bill itself is the server's (`table-bill.ts`).
  */
 
 /** The six chips of UX §6.5, in the words' order: what a diner sees on each line. */
@@ -48,6 +50,14 @@ export function ordersAlone(state: Pick<SessionState, 'session'> | null): boolea
  */
 export function staffTakesOrders(state: Pick<SessionState, 'session'> | null): boolean {
   return state?.session.orderingMode === 'staff_entry';
+}
+
+/**
+ * Whether somebody asked for the bill (P5-T02.b, ADR-070): no phone at the table adds, changes or
+ * sends dishes until staff open the table again.
+ */
+export function billAsked(state: Pick<SessionState, 'session'> | null): boolean {
+  return state?.session.status === 'bill_requested';
 }
 
 /** A line's chip; none for a line taken off as a draft (it is not on the order). */
@@ -102,11 +112,49 @@ export function sharedWith(state: Lines, participantId: string): SessionItemView
   );
 }
 
-/** A person's own lines added up (minor units), before service, tax and any split. */
-export function subtotalOf(state: Lines, participantId: string): number {
-  return state.items
-    .filter((item) => item.participantId === participantId && counts(item))
-    .reduce((sum, item) => sum + item.lineTotalMinor, 0);
+/**
+ * What each person has on the order so far (minor units), before service and tax: their own lines,
+ * and their exact part of each shared one. Lines still to be sent or approved count too, unlike on
+ * the bill. The parts of a dish always add up to its price.
+ */
+export function runningTotals(
+  state: Pick<SessionState, 'session' | 'items' | 'participants'>,
+  currency: Currency,
+): Map<string, number> {
+  const lines = state.items.filter(counts);
+  const known = new Set(state.participants.map((person) => person.id));
+  const named = lines.flatMap((line) => [
+    line.participantId,
+    ...line.shares.map((share) => share.participantId),
+  ]);
+  const { people } = computeBill({
+    currency,
+    participants: [
+      ...state.participants.map(({ id, joinedAt, status }) => ({ id, joinedAt, status })),
+      // The state no longer lists someone who was removed, but a dish may still name them.
+      ...[...new Set(named)]
+        .filter((id) => !known.has(id))
+        .map((id) => ({ id, joinedAt: state.session.openedAt, status: 'removed' as const })),
+    ],
+    items: lines.map((line) => ({
+      id: line.id,
+      ownerId: line.participantId,
+      lineTotalMinor: line.lineTotalMinor,
+      status: 'accepted' as const,
+      shares: line.shares,
+    })),
+    discounts: [],
+    serviceBps: 0,
+    taxBps: 0,
+    taxInclusive: true,
+    taxAppliesToService: false,
+    secondary: null,
+    splitMode: 'by_person',
+    includeEveryone: false,
+    customAmounts: null,
+    payments: [],
+  });
+  return new Map(people.map((person) => [person.participantId, person.itemsMinor]));
 }
 
 /** How many dishes a person has on the order (quantities added up), for the bar's badge. */
@@ -148,19 +196,20 @@ export interface PersonGroup {
 
 /**
  * The Table tab (GO §11): everyone at the table in join order, this phone's person first, each
- * with their lines, the lines they share and their own subtotal. Someone who left stays while
+ * with their lines, the lines they share and what they have so far. Someone who left stays while
  * they have anything on the order (what they ordered is still theirs, GO §3.4); someone waiting
  * to be let in is not at the table yet.
  */
-export function tableGroups(state: SessionState): PersonGroup[] {
+export function tableGroups(state: SessionState, currency: Currency): PersonGroup[] {
   const meId = state.me.participantId;
+  const totals = runningTotals(state, currency);
   const groups = state.participants
     .filter((person) => person.status === 'active' || person.status === 'left')
     .map((person) => ({
       person,
       lines: linesOf(state, person.id),
       shared: sharedWith(state, person.id),
-      subtotalMinor: subtotalOf(state, person.id),
+      subtotalMinor: totals.get(person.id) ?? 0,
     }))
     .filter(
       (group) =>
@@ -177,12 +226,15 @@ export type TableAnnouncement =
   | { kind: 'line'; itemId: string; name: SessionItemView['name']; chip: LineChip }
   | { kind: 'ready'; name: string; ready: boolean }
   | { kind: 'joined'; name: string }
-  | { kind: 'left'; name: string };
+  | { kind: 'left'; name: string }
+  /** Somebody asked for the bill, or staff opened the table again (P5-T02.b). */
+  | { kind: 'billAsked' }
+  | { kind: 'reopened' };
 
 /**
  * What changed between two states that the person should hear without looking: a status change
  * of a line of theirs or one they share (sent → in the kitchen → ready), someone else saying they
- * are ready or not, and people coming and going. Their own taps are not repeated (the screen
+ * are ready or not, people coming and going, and the bill asked for or the table open again. Their own taps are not repeated (the screen
  * already says what they did), drafts added or changed are not status changes, and nothing is
  * said on the first read.
  */
@@ -219,5 +271,8 @@ export function announcements(
       }
     }
   }
+
+  if (billAsked(after) && !billAsked(before)) said.push({ kind: 'billAsked' });
+  if (after.session.status === 'open' && billAsked(before)) said.push({ kind: 'reopened' });
   return said;
 }

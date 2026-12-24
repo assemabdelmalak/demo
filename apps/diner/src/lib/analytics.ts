@@ -13,7 +13,7 @@
 
 /**
  * What the menu reports (Phase 3), and a dish added to one's order (`add_to_cart`, P4-T05.b) and an
- * order sent (`send_round`, P4-T08.b);
+ * order sent (`send_round`, P4-T08.b), and the table's bill opened (`bill_view`, P5-T02.b);
  * the ID, time and language are added by `track()`.
  */
 export type MenuEventDetail =
@@ -24,6 +24,7 @@ export type MenuEventDetail =
   | { type: 'add_to_cart'; dishId: string }
   | { type: 'send_round' }
   | { type: 'waiter_call' }
+  | { type: 'bill_view' }
   | { type: 'search'; query: string; results: number }
   | {
       type: 'filter';

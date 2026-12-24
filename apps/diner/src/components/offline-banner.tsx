@@ -18,9 +18,11 @@ export function formatSavedTime(at: string | number, locale: string): string {
 /**
  * The top banner while the phone is offline (UX §6.1, P3-T06): the menu shown is the one saved on
  * the phone, and when it was saved. A page opened online and then cut off shows the time it was
- * opened. Nothing shows online, on the server, or before the first check says offline.
+ * opened. Nothing shows online, on the server, or before the first check says offline. At a table
+ * where diners order (`ordering`) it also says that ordering comes back with the connection
+ * (UX §6.8, P5-T02.b).
  */
-export function OfflineBanner() {
+export function OfflineBanner({ ordering = false }: { ordering?: boolean }) {
   const t = useTranslations('offline');
   const locale = useLocale();
   const { status, savedAt, shownAt } = useConnectivity();
@@ -33,6 +35,7 @@ export function OfflineBanner() {
     >
       <p className="mx-auto max-w-md">
         {t('banner')} {t('bannerSaved', { time: formatSavedTime(savedAt ?? shownAt, locale) })}
+        {ordering ? ` ${t('bannerOrdering')}` : null}
       </p>
     </div>
   );

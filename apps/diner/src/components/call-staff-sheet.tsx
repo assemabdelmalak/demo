@@ -30,6 +30,9 @@ type Problem = { kind: 'limited'; seconds: number } | { kind: 'failed' } | null;
  * While a call waits, the phone asks how it stands every few seconds; a phone at a table that
  * orders hears it live as well (the table feeds `callStore`). A phone that joined silently as
  * "Guest" by calling is told to the table's page, which then shows it at the table (ADR-065).
+ *
+ * "Request the bill" is a call only where the phone is not at the table; at the table it opens the
+ * Table sheet's Bill tab, so there is one way to ask for the bill (P5-T02.b, ADR-070).
  */
 export function CallStaffSheet({
   apiUrl,
@@ -131,7 +134,11 @@ export function CallStaffSheet({
               disabled={busy !== null}
               aria-busy={busy === type}
               data-testid={`call-${type}`}
-              onClick={() => void call(type)}
+              onClick={() => {
+                // At a table that orders, the bill is asked for on its own tab (P5-T02.b).
+                if (type === 'request_bill' && callStore.showBill()) onOpenChange(false);
+                else void call(type);
+              }}
             >
               {busy === type ? t('calling') : t(`ask.${type}`)}
             </Button>

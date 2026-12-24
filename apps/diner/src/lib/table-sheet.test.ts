@@ -12,6 +12,7 @@ import {
 import { setLocked, setReady, withLocked, withReady } from './table-actions';
 import {
   announcements,
+  billAsked,
   chipOf,
   counts,
   draftCountOf,
@@ -20,9 +21,9 @@ import {
   ordersAlone,
   readiness,
   refusalReason,
+  runningTotals,
   sharedWith,
   staffTakesOrders,
-  subtotalOf,
   tableGroups,
 } from './table-sheet';
 
@@ -45,7 +46,8 @@ function person(
     status: 'active',
     isReady: false,
     locale: 'en',
-    joinedAt: `2026-12-18T17:0${String([RAMI, NOUR, LINA].indexOf(id))}:00.000Z`,
+    // Anyone else joined first; the instants are real ones, as the billing engine needs.
+    joinedAt: `2026-12-18T17:0${String([RAMI, NOUR, LINA].indexOf(id) + 1)}:00.000Z`,
     addedByStaff: false,
     online: true,
     ...overrides,
@@ -171,26 +173,54 @@ describe('a person’s lines, count and subtotal', () => {
   });
 
   it('adds up only what is still on the order, quantities included', () => {
-    expect(subtotalOf(read, RAMI)).toBe(2100);
+    const totals = runningTotals(read, 'USD');
+    expect(totals.get(RAMI)).toBe(2100);
     expect(itemCountOf(read, RAMI)).toBe(3);
     expect(draftCountOf(read, RAMI)).toBe(1);
-    expect(subtotalOf(read, LINA)).toBe(0);
+    expect(totals.get(LINA)).toBe(0);
   });
 
-  it('counts a shared dish in full for who added it, not for the sharers', () => {
+  it('gives each sharer their exact part of a shared dish, which adds up to its price', () => {
     const hummus = item({
-      lineTotalMinor: 600,
+      lineTotalMinor: 601,
       shares: [
         { participantId: RAMI, weight: 1 },
         { participantId: NOUR, weight: 1 },
       ],
     });
     const shared = state({ items: [hummus] });
-    expect(subtotalOf(shared, RAMI)).toBe(600);
-    expect(subtotalOf(shared, NOUR)).toBe(0);
+    // The odd cent goes to who joined first, as on the bill.
+    expect(runningTotals(shared, 'USD').get(RAMI)).toBe(301);
+    expect(runningTotals(shared, 'USD').get(NOUR)).toBe(300);
+    expect(runningTotals(shared, 'USD').get(LINA)).toBe(0);
     expect(sharedWith(shared, NOUR)).toEqual([hummus]);
     expect(sharedWith(shared, RAMI)).toEqual([]);
     expect(sharedWith(shared, LINA)).toEqual([]);
+  });
+
+  it('still splits a dish that names someone the table no longer lists', () => {
+    const gone = uuidv7();
+    const plate = item({
+      lineTotalMinor: 900,
+      status: 'served',
+      shares: [
+        { participantId: RAMI, weight: 2 },
+        { participantId: gone, weight: 1 },
+      ],
+    });
+    const totals = runningTotals(state({ items: [plate] }), 'USD');
+    expect(totals.get(RAMI)).toBe(600);
+    expect(totals.get(gone)).toBe(300);
+  });
+});
+
+describe('billAsked', () => {
+  it('is true from the request until staff open the table again', () => {
+    expect(billAsked(null)).toBe(false);
+    expect(billAsked(state())).toBe(false);
+    const asked = state();
+    asked.session.status = 'bill_requested';
+    expect(billAsked(asked)).toBe(true);
   });
 });
 
@@ -275,7 +305,7 @@ describe('tableGroups', () => {
       ],
       items: [lina],
     });
-    const groups = tableGroups(read);
+    const groups = tableGroups(read, 'USD');
     expect(groups.map((group) => group.person.displayName)).toEqual(['Nour', 'Rami', 'Lina']);
     expect(groups[2]?.lines).toEqual([lina]);
     expect(groups[2]?.subtotalMinor).toBe(600);
@@ -288,11 +318,13 @@ describe('tableGroups', () => {
         { participantId: LINA, weight: 2 },
       ],
     });
-    const groups = tableGroups(state({ items: [hummus] }));
+    const groups = tableGroups(state({ items: [hummus] }), 'USD');
     const by = Object.fromEntries(groups.map((group) => [group.person.displayName, group]));
     expect(by.Rami?.lines).toEqual([hummus]);
     expect(by.Lina?.shared).toEqual([hummus]);
     expect(by.Nour?.shared).toEqual([]);
+    expect(by.Rami?.subtotalMinor).toBe(200);
+    expect(by.Lina?.subtotalMinor).toBe(400);
   });
 });
 
@@ -361,6 +393,18 @@ describe('announcements', () => {
     expect(
       announcements(state({ participants: [person(NOUR, 'Nour', { isReady: true })] }), notReady),
     ).toEqual([{ kind: 'ready', name: 'Nour', ready: false }]);
+  });
+
+  it('says when the bill was asked for and when staff opened the table again', () => {
+    const open = state();
+    const asked = state();
+    asked.session.status = 'bill_requested';
+    expect(announcements(open, asked)).toEqual([{ kind: 'billAsked' }]);
+    expect(announcements(asked, open)).toEqual([{ kind: 'reopened' }]);
+    expect(announcements(asked, asked)).toEqual([]);
+    const closed = state();
+    closed.session.status = 'closed';
+    expect(announcements(asked, closed)).toEqual([]);
   });
 
   it('says someone let in after waiting has joined', () => {
