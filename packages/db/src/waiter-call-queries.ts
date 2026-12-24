@@ -140,6 +140,27 @@ export async function setWaiterCallStatus(
 }
 
 /**
+ * Marks the table's open "the bill" calls done, whoever made them: the table asked for its bill
+ * properly, so nobody has to be told twice (P5-T02.a, ADR-070). Answers the calls marked.
+ */
+export async function resolveBillCalls(
+  tx: DbExecutor,
+  sessionId: string,
+): Promise<WaiterCallRow[]> {
+  return tx
+    .update(waiterCalls)
+    .set({ status: 'resolved', resolvedAt: new Date() })
+    .where(
+      and(
+        eq(waiterCalls.sessionId, sessionId),
+        eq(waiterCalls.type, 'request_bill'),
+        inArray(waiterCalls.status, [...OPEN_CALL_STATUSES]),
+      ),
+    )
+    .returning(waiterCallColumns);
+}
+
+/**
  * The floor's calls (`GET /v1/restaurants/{rid}/live`): every call not yet done at a live table,
  * oldest first, with its table and the caller's name.
  */

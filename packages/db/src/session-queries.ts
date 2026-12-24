@@ -8,6 +8,7 @@ import {
   type ParticipantView,
   type SessionStatus,
   type SessionView,
+  type SplitMode,
 } from '@radd/shared';
 
 import { type DbExecutor } from './client.js';
@@ -35,6 +36,14 @@ export interface SessionRow {
   /** Off: each phone at the table orders on its own (P4-T08.c, ADR-067). */
   groupOrdering: boolean;
   openedAt: Date;
+  /** Locked when the bill was asked for (ADR-070); null while the table orders. */
+  lbpRateSnapshot: number | null;
+  billRequestedAt: Date | null;
+  splitMode: SplitMode;
+  /** For an equal split: also people who had nothing. */
+  splitIncludeEveryone: boolean;
+  /** For a custom split: what staff set, by participant ID. */
+  customSplit: Record<string, number> | null;
 }
 
 export interface ParticipantRow {
@@ -65,6 +74,11 @@ const sessionColumns = {
   orderingMode: tableSessions.orderingModeSnapshot,
   groupOrdering: tableSessions.groupOrderingSnapshot,
   openedAt: tableSessions.openedAt,
+  lbpRateSnapshot: tableSessions.lbpRateSnapshot,
+  billRequestedAt: tableSessions.billRequestedAt,
+  splitMode: tableSessions.splitMode,
+  splitIncludeEveryone: tableSessions.splitIncludeEveryone,
+  customSplit: tableSessions.customSplit,
 };
 
 export const participantColumns = {
@@ -253,6 +267,13 @@ export async function findTableSession(
 export interface SessionChanges {
   isLocked?: boolean;
   hostParticipantId?: string | null;
+  /** Asking for the bill and reopening it (ADR-070); a session ends in `endTableSession`. */
+  status?: (typeof LIVE_SESSION_STATUSES)[number];
+  lbpRateSnapshot?: number | null;
+  billRequestedAt?: Date | null;
+  splitMode?: SplitMode;
+  splitIncludeEveryone?: boolean;
+  customSplit?: Record<string, number> | null;
 }
 
 /**

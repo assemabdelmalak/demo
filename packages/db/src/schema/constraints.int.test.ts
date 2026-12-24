@@ -120,6 +120,26 @@ describe.skipIf(!runtime.ready)('schema constraints (DATA_MODEL)', () => {
     expect(await pgCode(share())).toBe(UNIQUE_VIOLATION);
   });
 
+  it('keeps one standing payment note per payer, for 1 to 20 people (ADR-071)', async () => {
+    const { session, participant } = await openSession();
+    const note = (forParticipantIds: string[], withdrawnAt: Date | null = null) =>
+      handle.db.insert(schema.paymentNotes).values({
+        ...scope,
+        sessionId: session.id,
+        payerParticipantId: participant.id,
+        forParticipantIds,
+        withdrawnAt,
+      });
+
+    expect(await pgCode(note([]))).toBe(CHECK_VIOLATION);
+    expect(await pgCode(note(Array.from({ length: 21 }, () => participant.id)))).toBe(
+      CHECK_VIOLATION,
+    );
+    expect(await pgCode(note([participant.id], new Date()))).toBeUndefined();
+    expect(await pgCode(note([participant.id]))).toBeUndefined();
+    expect(await pgCode(note([participant.id]))).toBe(UNIQUE_VIOLATION);
+  });
+
   it('rejects quantities outside 1..20, notes over 140 characters and negative prices', async () => {
     const { session, participant } = await openSession();
     const line = { ...scope, sessionId: session.id, participantId: participant.id, menuItemId };

@@ -58,8 +58,8 @@ describe.skipIf(!runtime.ready)('runMigrations', () => {
         `select count(*) as n from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'`,
       );
       await again.end();
-      // 52 tables plus three monthly partitions of menu_events.
-      expect(Number(rows[0]?.n)).toBe(55);
+      // 53 tables plus three monthly partitions of menu_events.
+      expect(Number(rows[0]?.n)).toBe(56);
     } finally {
       await second.drop();
     }

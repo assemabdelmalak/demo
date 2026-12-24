@@ -146,7 +146,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
     // The allowlist itself must not go stale.
     const names = tables.map((table) => table.name);
     expect(GLOBAL_TABLES.filter((name) => !names.includes(name))).toEqual([]);
-    expect(tenantTables).toHaveLength(43);
+    expect(tenantTables).toHaveLength(44);
   });
 
   it('keys every reference between tenant tables on the organisation as well', async () => {
@@ -748,6 +748,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       bill_snapshots: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       payments: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
       discounts: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
+      payment_notes: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
       audit_logs: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       outbox_events: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT' },
       menu_events: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },

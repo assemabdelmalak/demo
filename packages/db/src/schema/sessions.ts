@@ -77,9 +77,13 @@ export const tableSessions = pgTable(
      * Sessions from before `0020` were groups, hence the default.
      */
     groupOrderingSnapshot: boolean('group_ordering_snapshot').notNull().default(true),
-    /** Locked when the bill is requested. */
+    /** Locked when the bill is requested, unlocked when staff reopen it (ADR-070). */
     lbpRateSnapshot: integer('lbp_rate_snapshot'),
     splitMode: splitModeEnum('split_mode').notNull().default('by_person'),
+    /** For an equal split: everyone still at the table, also those who had nothing (P5-T02.a). */
+    splitIncludeEveryone: boolean('split_include_everyone').notNull().default(false),
+    /** For a custom split: what staff set for each person, by participant ID (minor units). */
+    customSplit: jsonb('custom_split').$type<Record<string, number>>(),
     openedAt: tstz('opened_at').notNull().defaultNow(),
     billRequestedAt: tstz('bill_requested_at'),
     closedAt: tstz('closed_at'),

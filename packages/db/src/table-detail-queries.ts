@@ -90,10 +90,6 @@ export async function readStaffTableDetail(
     .from(diningTables)
     .where(eq(diningTables.id, session.tableId));
   if (!table) throw new Error("the session's table is missing");
-  const [extra] = await tx
-    .select({ billRequestedAt: tableSessions.billRequestedAt })
-    .from(tableSessions)
-    .where(eq(tableSessions.id, session.id));
   const rest = await readSessionStateRest(tx, session.id);
   const owners = new Set(rest.items.map((item) => item.participantId));
   for (const item of rest.items) for (const share of item.shares) owners.add(share.participantId);
@@ -105,9 +101,9 @@ export async function readStaffTableDetail(
     table,
     session: {
       ...toSessionView(session),
-      splitMode: rest.splitMode,
-      lbpRateSnapshot: rest.lbpRateSnapshot,
-      billRequestedAt: extra?.billRequestedAt?.toISOString() ?? null,
+      splitMode: session.splitMode,
+      lbpRateSnapshot: session.lbpRateSnapshot,
+      billRequestedAt: session.billRequestedAt?.toISOString() ?? null,
     },
     participants,
     items: rest.items,
