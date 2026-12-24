@@ -114,7 +114,7 @@ describe('dailyReportCsv (P5-T05.a, ADR-074)', () => {
     // Where a computer's lists are split by semicolons (French settings), so is a CSV file: what
     // comes after one would start a cell of its own (security review of Phase 5, L3).
     expect(label('A;=1+1')).toContain(",A;'=1+1,");
-    expect(label('A; @SUM(A1);-5')).toContain(",A; '@SUM(A1);'-5,");
+    expect(label('A; @SUM(A1);-5')).toContain(",A;' @SUM(A1);'-5,");
     expect(label('A;B-5')).toContain(',A;B-5,');
     expect(label('\uFF1D1+1')).toContain(",'\uFF1D1+1,");
   });

@@ -14,13 +14,20 @@ export interface ReportCsvPayment extends ReportPayment {
 type Cell = string | number | null;
 
 /**
+ * What a spreadsheet would run as a formula, at the start of a cell. A computer whose lists are split
+ * by semicolons (French settings, common here) splits the file at those instead, so a cell can
+ * start after one too. The wide signs count as the plain ones in some languages.
+ */
+const FORMULA_START = /(^|;)(?=\s*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]|[\t\r])/g;
+
+/**
  * One cell. A table's label is the restaurant's own text, so one that a spreadsheet would run as a
  * formula gets an apostrophe in front.
  */
 function cell(value: Cell): string {
   if (value === null) return '';
   if (typeof value === 'number') return String(value);
-  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  const text = value.replace(FORMULA_START, "$1'");
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
