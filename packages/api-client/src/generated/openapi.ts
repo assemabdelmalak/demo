@@ -1732,6 +1732,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/reports/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportsController_daily"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/reports/daily.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportsController_dailyCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assets/presign": {
         parameters: {
             query?: never;
@@ -5817,6 +5849,53 @@ export interface components {
             type: "percent" | "amount";
             value: number;
             reason: string;
+        };
+        DailyReportDto: {
+            /** Format: date */
+            date: string;
+            timezone: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            tables: number;
+            covers: number;
+            averagePeople: number;
+            dishesSold: number;
+            voidedDishes: number;
+            voidedPayments: number;
+            money: {
+                /** @enum {string} */
+                currency: "USD" | "LBP";
+                itemsMinor: number;
+                discountMinor: number;
+                subtotalMinor: number;
+                serviceMinor: number;
+                addedTaxMinor: number;
+                totalMinor: number;
+                paidMinor: number;
+                returnedMinor: number;
+                unsettledMinor: number;
+                unsettledTables: number;
+                tipMinor: number;
+                methods: {
+                    /** @enum {string} */
+                    method: "cash" | "card" | "whish" | "omt" | "bank_transfer" | "other";
+                    payments: number;
+                    amountMinor: number;
+                    tipMinor: number;
+                }[];
+                voidedDishesMinor: number;
+                voidedPaymentsMinor: number;
+            }[];
+            cash: {
+                /** @enum {string} */
+                currency: "USD" | "LBP";
+                receivedMinor: number;
+                changeMinor: number;
+                keptMinor: number;
+            }[];
+            lbpRates: number[];
         };
         PresignAssetDto: {
             /** @enum {string} */
@@ -11583,6 +11662,83 @@ export interface operations {
             };
             /** @description `SESSION_CLOSED` */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReportsController_daily: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReportDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReportsController_dailyCsv: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A CSV file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
