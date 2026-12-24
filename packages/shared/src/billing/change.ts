@@ -42,6 +42,11 @@ export interface ChangeSuggestion {
   options: CashAmount[][];
 }
 
+/** What a payment in cash has to come to, and the cash that changed hands. */
+export interface CashCheckInput extends ChangeInput {
+  changeGiven: readonly CashAmount[];
+}
+
 const HUNDREDTHS = 100n;
 
 function tenderedIn(tendered: readonly CashAmount[], currency: Currency): number {
@@ -112,4 +117,37 @@ export function suggestChange(input: ChangeInput): ChangeSuggestion {
     .map((option) => option.filter(({ minor }) => minor > 0))
     .filter((option) => option.length > 0);
   return { enough: true, missingMinor: 0, changeMinor: roundHalfUp(exact, perBase), options };
+}
+
+/**
+ * Whether the cash kept (tendered less change) comes to the payment, in the base currency: 0 when
+ * it does, above 0 what is still missing, below 0 what was kept too much and is neither tip nor
+ * change (GROUP_ORDERING §8). What rounding explains counts as nothing: half a pound step (half a
+ * cent where prices are in pounds, when that is more) either way, and up to a step kept where the
+ * bill rounds pounds up. So the pounds a bill shows, and every way `suggestChange` gives change
+ * back, always come to 0.
+ *
+ * @example
+ * // $32.83 paid with $40: $7 and 15,000 LBP back is right, $7 alone keeps 17 cents.
+ */
+export function cashDifference(input: CashCheckInput): number {
+  const { currency, dueMinor, tendered, changeGiven, rate, rounding } = input;
+  assertAmount(dueMinor, 'an amount');
+  assertAmount(rate, 'a rate');
+  assertAmount(rounding.step, 'a rounding step');
+  if (rate === 0) throw new RangeError('Not a rate: 0');
+  const perCent = BigInt(rate);
+  const perBase = currency === 'USD' ? perCent : HUNDREDTHS;
+  const worth = (cash: readonly CashAmount[]): bigint =>
+    BigInt(tenderedIn(cash, 'USD')) * perCent + BigInt(tenderedIn(cash, 'LBP')) * HUNDREDTHS;
+  const over = worth(tendered) - worth(changeGiven) - BigInt(dueMinor) * perBase;
+
+  const step = BigInt(rounding.step === 0 ? 1 : rounding.step) * HUNDREDTHS;
+  // Twice the difference is compared, so half a step is never a fraction.
+  const either = currency === 'LBP' && perCent > step ? perCent : step;
+  const kept = currency === 'USD' && rounding.mode === 'up' ? 2n * step - 1n : either;
+  if (2n * over >= -either && 2n * over <= kept) return 0;
+  const size = over < 0n ? -over : over;
+  const minor = toSafeNumber((size + perBase - 1n) / perBase);
+  return over < 0n ? minor : -minor;
 }

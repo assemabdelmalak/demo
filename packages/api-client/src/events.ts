@@ -121,6 +121,17 @@ export interface SessionWaiterCallView {
   acknowledgedAt: string | null;
 }
 
+/** A payment as `payment.recorded` says it (P5-T03.a): who it paid for, never the reference. */
+export interface PaymentEventView {
+  id: string;
+  method: 'cash_usd' | 'cash_lbp' | 'card' | 'whish' | 'omt' | 'bank_transfer' | 'other';
+  /** What it paid of the bill, in the restaurant's currency, without any tip. */
+  amountMinor: number;
+  allocations: { participantId: string; amountMinor: number }[];
+  payerParticipantId: string | null;
+  recordedAt: string;
+}
+
 /** The bill's totals as `sessionBillSummarySchema` in `@radd/shared` describes them (P5-T02.a). */
 export interface SessionBillSummary {
   totalMinor: number;
@@ -207,6 +218,14 @@ interface SessionEvents {
         lbpRateSnapshot: number | null;
       }
     >,
+  ) => void;
+  /** Staff took a payment (P5-T03.a); its `bill.updated` follows. Never a reference or a tip. */
+  'payment.recorded': (
+    event: EventEnvelope<'payment.recorded', SessionEventBase & { payment: PaymentEventView }>,
+  ) => void;
+  /** A manager voided a payment (P5-T03.a). */
+  'payment.voided': (
+    event: EventEnvelope<'payment.voided', SessionEventBase & { payment: PaymentEventView }>,
   ) => void;
 }
 

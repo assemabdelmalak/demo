@@ -441,6 +441,29 @@ describe('bill.updated (P5-T02.a, ADR-070)', () => {
   });
 });
 
+describe('payment.recorded and payment.voided (P5-T03.a, ADR-072)', () => {
+  it('keep the state for the bill.updated that follows, and hold nothing of staff’s', () => {
+    const { sid, state } = table();
+    const payment = {
+      id: uuidv7(),
+      method: 'whish',
+      amountMinor: 1_500,
+      allocations: [{ participantId: uuidv7(), amountMinor: 1_500 }],
+      payerParticipantId: null,
+      recordedAt: AT,
+    };
+    for (const type of ['payment.recorded', 'payment.voided']) {
+      const heard = applied(applySessionEvent(state, type, { ...base(sid, 4), payment }));
+      expect(heard).toEqual({ ...state, session: { ...state.session, version: 4 } });
+      for (const secret of [{ externalReference: 'WHISH-1' }, { tipMinor: 100 }]) {
+        expect(
+          applySessionEvent(state, type, { ...base(sid, 4), payment: { ...payment, ...secret } }),
+        ).toEqual({ kind: 'reread', reason: 'unreadable' });
+      }
+    }
+  });
+});
+
 describe('SessionStore (ADR-061)', () => {
   it('holds nothing until the first read, then one snapshot object per change', () => {
     const { sid, state } = table();

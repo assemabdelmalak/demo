@@ -376,6 +376,35 @@ describe('the equal split (GO §7.3)', () => {
     expect(totals(none)).toEqual({ rami: 1_815, nour: 1_815, karim: 1_815, maya: 0 });
   });
 
+  it('stays as it is once a payment counts, whoever leaves or comes (P5-T03.a, ADR-072)', () => {
+    const [rami, nour, karim] = EXAMPLE.participants;
+    if (!rami || !nour || !karim) throw new Error('the example has three people');
+    const gone = { ...karim, status: 'left' as const };
+    // Before any payment, a third leaving means two parts.
+    expect(totals(computeBill({ ...equal, participants: [rami, nour, gone] }))).toEqual({
+      rami: 2_723,
+      nour: 2_722,
+      karim: 0,
+    });
+    const after = [rami, nour, { ...gone, keepsPart: true }];
+    expect(totals(computeBill({ ...equal, participants: after }))).toEqual({
+      rami: 1_815,
+      nour: 1_815,
+      karim: 1_815,
+    });
+    // Someone new with nothing is in no split, also one that includes everyone; with a dish they are.
+    const maya = { ...person('maya', 3), joinedAfterPayment: true };
+    const newcomer = { ...equal, participants: [...after, maya], includeEveryone: true };
+    expect(totals(computeBill(newcomer))).toEqual({
+      rami: 1_815,
+      nour: 1_815,
+      karim: 1_815,
+      maya: 0,
+    });
+    const items = [...EXAMPLE.items, line('6-cola', 'maya', 0)];
+    expect(totals(computeBill({ ...newcomer, items })).maya).toBe(1_361);
+  });
+
   it('is all zeros at a table with nothing on its bill', () => {
     expect(totals(computeBill({ ...equal, items: [] }))).toEqual({ rami: 0, nour: 0, karim: 0 });
   });

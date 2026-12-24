@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest';
 
 import { type Bill, type BillInput, computeBill } from '../billing/compute-bill.js';
 import {
+  applyDiscountBodySchema,
   billFor,
   billPersonSchema,
   billSummaryOf,
+  owesAgain,
   paymentNoteBodySchema,
+  type PaymentParts,
+  recordPaymentBodySchema,
+  referenceEnding,
   setSplitModeBodySchema,
   staffSetSplitModeBodySchema,
+  storedPaymentMethod,
+  voidPaymentBodySchema,
   withoutBillCard,
 } from './bill.js';
 
@@ -112,6 +119,127 @@ describe('who a split or a note can name', () => {
       ),
     });
     expect(withoutBillCard(left, [KARIM])).toEqual([KARIM]);
+  });
+});
+
+describe('owesAgain (E9, P5-T03.a, ADR-072)', () => {
+  /** What was paid for Nour, in order: how much, and what they were asked for then. */
+  const paid = (...parts: { amount: number; asked: number; voided?: boolean }[]) => {
+    const payments = parts.map(({ amount, asked, voided = false }, index) => ({
+      id: id(index + 1),
+      payerId: null,
+      recordedAt: new Date(Date.UTC(2026, 11, 24, 20, index)),
+      voidedAt: voided ? new Date(Date.UTC(2026, 11, 24, 21)) : null,
+      voided,
+      allocations: [{ participantId: NOUR, amountMinor: amount, partMinor: asked }],
+    }));
+    return owesAgain(bill({ payments }), payments satisfies PaymentParts[]);
+  };
+
+  it('names who had paid their part before more came on the bill', () => {
+    // Nour's part is $5.00 now.
+    expect(paid({ amount: 400, asked: 400 })).toEqual([NOUR]);
+    expect(paid({ amount: 100, asked: 400 }, { amount: 300, asked: 400 })).toEqual([NOUR]);
+  });
+
+  it('names nobody who paid all of it, a part of it, or whose payment was voided', () => {
+    expect(paid({ amount: 500, asked: 500 })).toEqual([]);
+    expect(paid({ amount: 300, asked: 500 })).toEqual([]);
+    expect(paid({ amount: 400, asked: 400, voided: true })).toEqual([]);
+    // The first of two payments voided: the second alone never settled their part.
+    expect(paid({ amount: 100, asked: 400, voided: true }, { amount: 300, asked: 400 })).toEqual(
+      [],
+    );
+    // They paid a part of what came later too: only what is left matters now.
+    expect(paid({ amount: 300, asked: 300 }, { amount: 100, asked: 500 })).toEqual([]);
+  });
+
+  it('says nothing of a payment that does not hold what was asked for', () => {
+    const [payment] = input().payments;
+    if (!payment) throw new Error('no payment');
+    const bare = { ...payment, recordedAt: new Date(), voidedAt: null };
+    expect(owesAgain(bill({ serviceBps: 1_000 }), [bare])).toEqual([]);
+  });
+});
+
+describe('payments and discounts (P5-T03.a, ADR-072)', () => {
+  const pays = (body: Record<string, unknown>) =>
+    recordPaymentBodySchema.safeParse({
+      method: 'card',
+      allocations: [{ participantId: RAMI, amountMinor: 1_500 }],
+      ...body,
+    }).success;
+  const twenty = { currency: 'USD', amount: 2_000 };
+
+  it('takes cash with what was handed over, and nothing of the kind otherwise', () => {
+    expect(pays({})).toBe(true);
+    expect(pays({ externalReference: ' WHISH-1 ', method: 'whish', tipMinor: 100 })).toBe(true);
+    expect(pays({ method: 'cash', tendered: [twenty] })).toBe(true);
+    expect(
+      pays({
+        method: 'cash',
+        tendered: [twenty, { currency: 'LBP', amount: 100_000 }],
+        changeGiven: [{ currency: 'LBP', amount: 500_000 }],
+        payerParticipantId: NOUR,
+      }),
+    ).toBe(true);
+    expect(pays({ method: 'cash' })).toBe(false);
+    expect(pays({ method: 'cash', tendered: [] })).toBe(false);
+    expect(pays({ method: 'cash', tendered: [twenty, twenty] })).toBe(false);
+    expect(pays({ method: 'cash', tendered: [twenty], externalReference: 'X' })).toBe(false);
+    expect(pays({ tendered: [twenty] })).toBe(false);
+    expect(pays({ changeGiven: [twenty] })).toBe(false);
+    // Which drawer it went to is worked out, never sent.
+    expect(pays({ method: 'cash_usd', tendered: [twenty] })).toBe(false);
+  });
+
+  it('takes whole amounts above 0 for each person once', () => {
+    const part = (participantId: string, amountMinor: number) => ({ participantId, amountMinor });
+    expect(pays({ allocations: [part(RAMI, 1), part(NOUR, 2)] })).toBe(true);
+    expect(pays({ allocations: [] })).toBe(false);
+    expect(pays({ allocations: [part(RAMI, 1), part(RAMI, 2)] })).toBe(false);
+    expect(pays({ allocations: [part(RAMI, 0)] })).toBe(false);
+    expect(pays({ allocations: [part(RAMI, 1.5)] })).toBe(false);
+    expect(pays({ tipMinor: -1 })).toBe(false);
+    // Together more than an amount the database holds.
+    expect(pays({ allocations: [part(RAMI, 2_000_000_000)], tipMinor: 2_000_000_000 })).toBe(false);
+  });
+
+  it('counts cash under dollars once there are any in it', () => {
+    expect(storedPaymentMethod('cash', [{ currency: 'LBP' }])).toBe('cash_lbp');
+    expect(storedPaymentMethod('cash', [{ currency: 'LBP' }, { currency: 'USD' }])).toBe(
+      'cash_usd',
+    );
+    expect(storedPaymentMethod('omt', [])).toBe('omt');
+  });
+
+  it('shows the end of a reference only', () => {
+    expect(referenceEnding('WHISH-998877')).toBe('8877');
+    expect(referenceEnding('8877')).toBe('');
+    expect(referenceEnding(null)).toBeNull();
+  });
+
+  it('takes a discount on a dish, a person or the bill, always with a reason', () => {
+    const off = (body: Record<string, unknown>) =>
+      applyDiscountBodySchema.safeParse({
+        scope: 'bill',
+        type: 'percent',
+        value: 1_000,
+        reason: 'Regulars',
+        ...body,
+      }).success;
+    expect(off({})).toBe(true);
+    expect(off({ scope: 'item', targetId: HUMMUS, type: 'amount', value: 20_000 })).toBe(true);
+    expect(off({ scope: 'participant', targetId: RAMI })).toBe(true);
+    expect(off({ targetId: RAMI })).toBe(false);
+    expect(off({ scope: 'item' })).toBe(false);
+    expect(off({ value: 10_001 })).toBe(false);
+    expect(off({ value: 0 })).toBe(false);
+    expect(off({ reason: '  ' })).toBe(false);
+    expect(voidPaymentBodySchema.safeParse({}).success).toBe(false);
+    expect(voidPaymentBodySchema.parse({ reason: ' Wrong table ' })).toEqual({
+      reason: 'Wrong table',
+    });
   });
 });
 

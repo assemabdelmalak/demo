@@ -7,11 +7,19 @@ import {
   type BillSecondaryAmount,
 } from '../billing/compute-bill.js';
 import { LBP_ROUNDING_MODES } from '../dto/restaurants.js';
-import { CURRENCIES, PAYMENT_METHODS, SPLIT_MODES } from '../enums.js';
+import {
+  CURRENCIES,
+  DISCOUNT_SCOPES,
+  DISCOUNT_TYPES,
+  PAYMENT_METHODS,
+  type PaymentMethod,
+  SPLIT_MODES,
+} from '../enums.js';
 import { type SessionBillSummary, sessionStateSessionSchema } from '../sessions.js';
 
 /**
- * Asking for the bill and reading it (P5-T02.a, ADR-070), and "I'll pay for…" notes (ADR-071).
+ * Asking for the bill and reading it (P5-T02.a, ADR-070), "I'll pay for…" notes (ADR-071), and
+ * staff's payments and discounts (P5-T03.a, ADR-072).
  * The amounts are `computeBill()`'s, worked out by the API from the database and never from what a
  * phone sent. Dishes' names are not repeated here: a line's `itemId` is the state's (and the staff
  * detail's) item.
@@ -25,8 +33,18 @@ export const BILL_REQUESTS_PER_MINUTE = 2;
 export const MAX_NOTE_TARGETS = 20;
 /** Custom amounts one split names at most: everyone who was ever at the table, with room. */
 export const MAX_CUSTOM_AMOUNTS = 100;
-/** The largest custom amount: a whole 32-bit integer, like every stored amount. */
+/** The largest amount: a whole 32-bit integer, like every stored amount. */
 const MAX_AMOUNT = 2_147_483_647;
+/** People one payment pays for at most: more than a table holds, and its event stays small. */
+export const MAX_PAYMENT_PARTS = 50;
+/** Why staff voided a payment or gave a discount, in a few words. */
+export const MAX_BILL_REASON_LENGTH = 140;
+/** A Whish, OMT, card or bank reference. */
+export const MAX_PAYMENT_REFERENCE_LENGTH = 64;
+/** How many of a reference's last characters staff see again. */
+const REFERENCE_ENDING_LENGTH = 4;
+/** 100 % in basis points. */
+const FULL_PERCENT_BPS = 10_000;
 
 // ── The answer ───────────────────────────────────────────────────────────────────────────────
 
@@ -93,6 +111,48 @@ export type PaymentNote = z.infer<typeof paymentNoteSchema>;
 
 const customAmountSchema = z.object({ participantId: z.uuid(), amountMinor: minor });
 
+const cashSchema = z.object({ currency: z.enum(CURRENCIES), amount: minor });
+
+/** A payment as staff read it (P5-T03.a, ADR-072); voided ones stay in the list, marked. */
+export const staffPaymentSchema = z.object({
+  id: z.uuid(),
+  method: z.enum(PAYMENT_METHODS),
+  /** What it pays of the bill, without the tip. */
+  amountMinor: minor,
+  allocations: z.array(z.object({ participantId: z.uuid(), amountMinor: minor })),
+  tipMinor: minor,
+  /** Whose money it was; null when staff did not say. */
+  payerParticipantId: z.uuid().nullable(),
+  /** The cash handed over and handed back; null for any other way to pay. */
+  tendered: z.array(cashSchema).nullable(),
+  changeGiven: z.array(cashSchema).nullable(),
+  /** LBP per USD it was worked out with. */
+  lbpRate: z.int().positive().nullable(),
+  /**
+   * The reference's last characters, never the whole of it; empty when it is too short to hide
+   * any of it, null when there is none.
+   */
+  referenceEnding: z.string().nullable(),
+  recordedAt: z.iso.datetime(),
+  voidedAt: z.iso.datetime().nullable(),
+  voidReason: z.string().nullable(),
+});
+export type StaffPayment = z.infer<typeof staffPaymentSchema>;
+
+/** A discount in force, as staff read it (P5-T03.a, ADR-072). */
+export const staffDiscountSchema = z.object({
+  id: z.uuid(),
+  scope: z.enum(DISCOUNT_SCOPES),
+  /** The line or the person; null for the whole bill. */
+  targetId: z.uuid().nullable(),
+  type: z.enum(DISCOUNT_TYPES),
+  /** Basis points for `percent`, minor units for `amount`. */
+  value: z.int(),
+  reason: z.string(),
+  createdAt: z.iso.datetime(),
+});
+export type StaffDiscount = z.infer<typeof staffDiscountSchema>;
+
 /**
  * The bill as the table's phones and staff read it: `GET …/bill`, and every change to it. At a
  * table where each phone orders on its own (ADR-067) a phone gets only its own card and lines:
@@ -137,6 +197,15 @@ export const tableBillSchema = z.object({
   totals: billTotalsSchema.nullable(),
   /** In the order they were made; one per payer. */
   notes: z.array(paymentNoteSchema),
+  /**
+   * People who had paid all they were asked for and owe again, because more came on the bill since
+   * (GROUP_ORDERING E9).
+   */
+  owesAgainIds: z.array(z.uuid()),
+  /** Every payment and the discounts in force, oldest first; null on a phone. */
+  staff: z
+    .object({ payments: z.array(staffPaymentSchema), discounts: z.array(staffDiscountSchema) })
+    .nullable(),
 });
 export type TableBill = z.infer<typeof tableBillSchema>;
 
@@ -189,6 +258,126 @@ export const paymentNoteBodySchema = z.strictObject({
 });
 export type PaymentNoteBody = z.input<typeof paymentNoteBodySchema>;
 
+/**
+ * The ways to pay staff choose from. Cash is one of them, whatever it was paid in: what changed
+ * hands is kept by currency, and says which drawer it went to (ADR-072).
+ */
+export const PAYMENT_CHOICES = ['cash', 'card', 'whish', 'omt', 'bank_transfer', 'other'] as const;
+export type PaymentChoice = (typeof PAYMENT_CHOICES)[number];
+
+/** Cash in dollars, pounds or both, each currency once. */
+const cashBodySchema = z
+  .array(
+    z.strictObject({
+      currency: z.enum(CURRENCIES),
+      /** Cents for dollars, whole pounds for pounds. */
+      amount: z.int().min(1).max(MAX_AMOUNT),
+    }),
+  )
+  .max(CURRENCIES.length)
+  .refine((cash) => new Set(cash.map((entry) => entry.currency)).size === cash.length, {
+    error: 'Name each currency once',
+  });
+
+/** `POST /v1/restaurants/{rid}/sessions/{sid}/payments`: staff record a payment (ADR-072). */
+export const recordPaymentBodySchema = z
+  .strictObject({
+    method: z.enum(PAYMENT_CHOICES),
+    /** Who it pays for and how much of what they still owe. */
+    allocations: z
+      .array(
+        z.strictObject({ participantId: z.uuid(), amountMinor: z.int().min(1).max(MAX_AMOUNT) }),
+      )
+      .min(1)
+      .max(MAX_PAYMENT_PARTS)
+      .refine((parts) => new Set(parts.map((part) => part.participantId)).size === parts.length, {
+        error: 'Name each person once',
+      }),
+    /** Whose money it is, when staff know. */
+    payerParticipantId: z.uuid().nullable().optional(),
+    tipMinor: z.int().min(0).max(MAX_AMOUNT).optional(),
+    /** For cash, and only for it: what was handed over, and what was handed back. */
+    tendered: cashBodySchema.optional(),
+    changeGiven: cashBodySchema.optional(),
+    /** For anything but cash. Never logged, never in an event. */
+    externalReference: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_PAYMENT_REFERENCE_LENGTH)
+      .nullable()
+      .optional(),
+  })
+  .refine(
+    ({ method, tendered = [] }) =>
+      method === 'cash' ? tendered.length > 0 : tendered.length === 0,
+    { path: ['tendered'], error: 'The cash handed over goes with cash, and only with it' },
+  )
+  .refine((body) => body.method === 'cash' || (body.changeGiven ?? []).length === 0, {
+    path: ['changeGiven'],
+    error: 'Only cash gives change',
+  })
+  .refine((body) => body.method !== 'cash' || (body.externalReference ?? null) === null, {
+    path: ['externalReference'],
+    error: 'Cash has no reference',
+  })
+  .refine(
+    ({ allocations, tipMinor = 0 }) =>
+      allocations.reduce((sum, part) => sum + part.amountMinor, tipMinor) <= MAX_AMOUNT,
+    { path: ['allocations'], error: 'Too large an amount' },
+  );
+export type RecordPaymentBody = z.input<typeof recordPaymentBodySchema>;
+
+const billReasonSchema = z.string().trim().min(1).max(MAX_BILL_REASON_LENGTH);
+
+/** `POST /v1/restaurants/{rid}/payments/{id}/void`: a manager takes a payment back (ADR-072). */
+export const voidPaymentBodySchema = z.strictObject({ reason: billReasonSchema });
+export type VoidPaymentBody = z.input<typeof voidPaymentBodySchema>;
+
+/** `POST /v1/restaurants/{rid}/sessions/{sid}/discounts`: a manager's discount (ADR-072). */
+export const applyDiscountBodySchema = z
+  .strictObject({
+    scope: z.enum(DISCOUNT_SCOPES),
+    /** The line or the person; none for the whole bill. */
+    targetId: z.uuid().nullable().optional(),
+    type: z.enum(DISCOUNT_TYPES),
+    /** Basis points for `percent` (1000 = 10 %), minor units for `amount`. */
+    value: z.int().min(1).max(MAX_AMOUNT),
+    reason: billReasonSchema,
+  })
+  .refine((body) => (body.scope === 'bill') === ((body.targetId ?? null) === null), {
+    path: ['targetId'],
+    error: 'Name the dish or the person, and nobody for the whole bill',
+  })
+  .refine((body) => body.type !== 'percent' || body.value <= FULL_PERCENT_BPS, {
+    path: ['value'],
+    error: 'At most 100 %',
+  });
+export type ApplyDiscountBody = z.input<typeof applyDiscountBodySchema>;
+
+/** `…/payments/{id}/…` and `…/discounts/{id}` of one restaurant. */
+export const billEntryParamsSchema = z.strictObject({ rid: z.uuid(), id: z.uuid() });
+
+/**
+ * The stored method: cash counts under dollars as soon as there are dollars in it. The daily
+ * report counts each drawer from what changed hands, not from this.
+ */
+export function storedPaymentMethod(
+  choice: PaymentChoice,
+  tendered: readonly { currency: string }[],
+): PaymentMethod {
+  if (choice !== 'cash') return choice;
+  return tendered.some(({ currency }) => currency === 'USD') ? 'cash_usd' : 'cash_lbp';
+}
+
+/** What staff see of a reference again (`StaffPayment.referenceEnding`). */
+export function referenceEnding(reference: string | null): string | null {
+  if (reference === null) return null;
+  return reference.length > REFERENCE_ENDING_LENGTH
+    ? reference.slice(-REFERENCE_ENDING_LENGTH)
+    : '';
+}
+
 // ── What of a bill goes to whom ──────────────────────────────────────────────────────────────
 
 const hasSomething = (card: BillPerson): boolean => card.items.length > 0 || card.paidMinor > 0;
@@ -238,6 +427,34 @@ export function billFor(
     .map((card) => ({ ...card, coveredByIds: [] }));
   const own = new Set(people.flatMap((card) => card.items.map((item) => item.itemId)));
   return { lines: bill.lines.filter((line) => own.has(line.itemId)), people, totals: null };
+}
+
+/** A payment as the bill counts it, with what each person was asked for when it was recorded. */
+export interface PaymentParts {
+  id: string;
+  recordedAt: Date;
+  voidedAt: Date | null;
+  allocations: readonly { participantId: string; partMinor?: number }[];
+}
+
+/**
+ * Who had paid all they were asked for and owes again (E9): what is paid for them still covers
+ * their part as it stood at their last payment, and their part has grown since. Someone who only
+ * paid a part of it, or whose payment was voided, is not among them.
+ */
+export function owesAgain(bill: Pick<Bill, 'people'>, payments: readonly PaymentParts[]): string[] {
+  const counted = payments
+    .filter((payment) => payment.voidedAt === null)
+    .sort((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime() || (a.id < b.id ? 1 : -1));
+  return bill.people
+    .filter(({ participantId, paidMinor, dueMinor }) => {
+      if (dueMinor === 0) return false;
+      const last = counted
+        .flatMap((payment) => payment.allocations)
+        .find((part) => part.participantId === participantId);
+      return last?.partMinor !== undefined && paidMinor >= last.partMinor;
+    })
+    .map((card) => card.participantId);
 }
 
 /** The people of `ids` who have no card on the bill, so nobody can pay for them. */

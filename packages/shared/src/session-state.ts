@@ -6,6 +6,7 @@ import {
   itemUpsertedPayloadSchema,
   participantLeftPayloadSchema,
   participantPayloadSchema,
+  paymentPayloadSchema,
   roundPayloadSchema,
   sessionClosedPayloadSchema,
   sessionTransferredPayloadSchema,
@@ -52,6 +53,7 @@ const LIVE_STATUSES: ReadonlySet<string> = new Set(['open', 'bill_requested']);
 // events in `realtime.ts`: staff closed the table, or the worker let an idle one go.
 // `bill.updated` (P5-T02.a) carries `billUpdatedPayloadSchema`, kept there too: the bill's totals
 // with the split and the locked rate, which `session.updated` does not hold.
+// `payment.recorded` and `payment.voided` (P5-T03.a) carry `paymentPayloadSchema`, kept there too.
 
 export type SessionEventResult =
   /** The event moved the state on. */
@@ -183,6 +185,11 @@ function reduce(
         session: { ...state.session, splitMode, lbpRateSnapshot },
         billSummary: summary,
       };
+    }
+    case 'payment.recorded':
+    case 'payment.voided': {
+      // The state holds totals only, which `bill.updated` of the same change brings.
+      return paymentPayloadSchema.safeParse(payload).success ? state : undefined;
     }
     default:
       // A session event this phone does not know yet (a newer server): the state cannot follow.

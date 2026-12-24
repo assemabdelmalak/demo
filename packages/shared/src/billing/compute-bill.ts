@@ -38,6 +38,13 @@ export function isBillableLine(status: SessionItemStatus): boolean {
 
 export interface BillParticipantInput extends JoinOrdered {
   status: ParticipantStatus;
+  /**
+   * Gone, and still part of an equal split (GO §7.3): they left after a payment counted, or one
+   * that counts was made for them.
+   */
+  keepsPart?: boolean;
+  /** Came after a payment counted: part of an equal split only once they have something. */
+  joinedAfterPayment?: boolean;
 }
 
 export interface BillLineInput {
@@ -247,13 +254,22 @@ function payersOf(
 }
 
 type PersonBeforeSplit = Pick<BillPerson, 'participantId' | 'items' | 'ownTotalMinor'> & {
-  status: ParticipantStatus;
+  presence: Omit<BillParticipantInput, keyof JoinOrdered>;
 };
 
-/** Who shares an equal split (GO §7.3): people still here who had something, or all of them. */
+/**
+ * Who shares an equal split (GO §7.3): people still here who had something, or all of them. Once a
+ * payment counts, coming and going changes nobody's part: whoever left after it stays in the
+ * split, and whoever came after it is in it only with something of their own.
+ */
 function equalPayers(people: readonly PersonBeforeSplit[], everyone: boolean): Set<string> {
   const ordered = people.filter(({ items }) => items.length > 0);
-  const here = (everyone ? people : ordered).filter(({ status }) => status === 'active');
+  const asked = everyone
+    ? people.filter(({ items, presence }) => items.length > 0 || !presence.joinedAfterPayment)
+    : ordered;
+  const here = asked.filter(
+    ({ presence }) => presence.status === 'active' || presence.keepsPart === true,
+  );
   // Everyone who ordered has left: the bill is still theirs, never nobody's.
   return new Set((here.length > 0 ? here : ordered).map(({ participantId }) => participantId));
 }
@@ -372,11 +388,11 @@ export function computeBill(input: BillInput): Bill {
   }
 
   // Steps 4 and 5: people's own discounts, then the bill's.
-  const discounted = order.map(({ id: participantId, status }) => {
+  const discounted = order.map(({ id: participantId, ...presence }) => {
     const items = parts.filter((part) => part.participantId === participantId).map((p) => p.line);
     const itemsMinor = sum(items.map((item) => item.amountMinor));
     const own = discountOn(itemsMinor, personDiscounts.get(participantId) ?? []);
-    return { participantId, status, items, itemsMinor, beforeBill: itemsMinor - own };
+    return { participantId, presence, items, itemsMinor, beforeBill: itemsMinor - own };
   });
   const billDiscount = discountOn(
     sum(discounted.map(({ beforeBill }) => beforeBill)),
@@ -419,7 +435,7 @@ export function computeBill(input: BillInput): Bill {
     );
   const paid = paidParts(input.payments, participantIds);
   const people = split.parts
-    .map(({ row: { status: presence, ...person }, part }) => {
+    .map(({ row: { presence, ...person }, part }) => {
       const card: BillPerson = {
         ...person,
         discountMinor: person.itemsMinor - person.subtotalMinor,
@@ -432,7 +448,10 @@ export function computeBill(input: BillInput): Bill {
     // Someone gone has a card only when the bill or a payment names them (E3).
     .filter(
       ({ presence, card }) =>
-        presence === 'active' || card.items.length > 0 || card.totalMinor > 0 || card.paidMinor > 0,
+        presence.status === 'active' ||
+        card.items.length > 0 ||
+        card.totalMinor > 0 ||
+        card.paidMinor > 0,
     )
     .map(({ card }) => card);
 

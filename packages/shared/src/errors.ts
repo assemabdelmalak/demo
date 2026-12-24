@@ -204,6 +204,20 @@ export const ERROR_CATALOGUE = {
   CUSTOM_SPLIT_TOTAL: { status: 422, title: 'These amounts do not add up to the bill' },
   /** A person named for a split or a note is not on this bill; carries `participantIds`. */
   BILL_PERSON_INVALID: { status: 409, title: 'Someone named is not on this bill' },
+
+  // Payments and discounts (P5-T03.a, ADR-072)
+  /**
+   * A payment for more than someone still has to pay (another payment may have come first);
+   * carries `people`, each with `participantId` and the `dueMinor` they have now.
+   */
+  PAYMENT_OVER_DUE: { status: 409, title: 'This is more than what is left to pay' },
+  /**
+   * Cash that does not come to the payment and its tip; carries `differenceMinor`: above 0 is still
+   * missing, below 0 must be handed back or counted as a tip.
+   */
+  CASH_MISMATCH: { status: 422, title: 'The cash and the change do not come to this payment' },
+  /** The dish or person a discount is for is not on this bill. */
+  DISCOUNT_TARGET_INVALID: { status: 409, title: 'This discount is for something not on the bill' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

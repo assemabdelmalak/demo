@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LBP_ROUNDING_MODES, LBP_ROUNDING_STEPS } from '../dto/restaurants.js';
 import { lbpToUsd, toSecondary } from '../money/exchange.js';
-import { type CashAmount, type ChangeInput, suggestChange } from './change.js';
+import { type CashAmount, cashDifference, type ChangeInput, suggestChange } from './change.js';
 
 const NUM_RUNS = 2_000;
 
@@ -130,6 +130,68 @@ describe('change for a restaurant that prices in pounds (E18)', () => {
   });
 });
 
+describe('whether the cash comes to the payment (P5-T03.a, ADR-072)', () => {
+  const kept = (
+    tendered: CashAmount[],
+    changeGiven: CashAmount[],
+    rest: Partial<ChangeInput> = {},
+  ) => cashDifference({ ...EXAMPLE, tendered, changeGiven, ...rest });
+
+  it('takes $40 with $7 and 15,000 LBP back for $32.83, as staff choose to give it', () => {
+    expect(kept([usd(4_000)], [usd(700), lbp(15_000)])).toBe(0);
+    expect(kept([usd(4_000)], [lbp(640_000)])).toBe(0);
+    expect(kept([usd(4_000)], [usd(500), lbp(195_000)])).toBe(0);
+    expect(kept([usd(3_283)], [])).toBe(0);
+  });
+
+  it('says what was kept too much, which is a tip or change', () => {
+    // 15,215 LBP is a little over 17 cents.
+    expect(kept([usd(4_000)], [usd(700)])).toBe(-17);
+    expect(kept([usd(4_000)], [])).toBe(-717);
+    // Classed as a tip, it comes out.
+    expect(kept([usd(4_000)], [usd(700)], { dueMinor: 3_283 + 17 })).toBe(0);
+  });
+
+  it('says what is missing, a part of a cent counted as one', () => {
+    expect(kept([usd(3_000)], [])).toBe(283);
+    expect(kept([usd(4_000)], [usd(800)])).toBe(83);
+    // 10,000 LBP short is 11.2 cents.
+    expect(kept([lbp(2_928_285)], [])).toBe(12);
+  });
+
+  it('takes the pounds the bill shows, rounded down or up', () => {
+    // $32.83 is 2,938,285 LBP: 2,940,000 to the nearest 5,000, 2,935,000 is not half a step off.
+    expect(kept([lbp(2_940_000)], [])).toBe(0);
+    expect(kept([lbp(2_935_000)], [])).toBeGreaterThan(0);
+    // $1.31 is 117,245 LBP: 115,000 to the nearest 5,000, 120,000 rounded up.
+    expect(kept([lbp(115_000)], [], { dueMinor: 131 })).toBe(0);
+    expect(kept([lbp(120_000)], [], { dueMinor: 131 })).toBe(-4);
+    const up = { step: 5_000, mode: 'up' as const };
+    expect(kept([lbp(120_000)], [], { dueMinor: 131, rounding: up })).toBe(0);
+    expect(kept([lbp(125_000)], [], { dueMinor: 131, rounding: up })).toBeLessThan(0);
+  });
+
+  it('works the same where prices are in pounds (E18)', () => {
+    const inPounds = { currency: 'LBP' as const, dueMinor: 580_000 };
+    // 580,000 LBP shows as $6.48, which is 579,960.
+    expect(kept([usd(648)], [], inPounds)).toBe(0);
+    expect(kept([usd(700)], [lbp(45_000)], inPounds)).toBe(0);
+    expect(kept([usd(700)], [], inPounds)).toBe(-46_500);
+    expect(kept([lbp(500_000)], [], inPounds)).toBe(80_000);
+    // Half a cent is more than half of no step.
+    const whole = { step: 0, mode: 'nearest' as const };
+    expect(kept([usd(648)], [], { ...inPounds, rounding: whole })).toBe(0);
+    expect(kept([usd(647)], [], { ...inPounds, rounding: whole })).toBeGreaterThan(0);
+  });
+
+  it('refuses what is not money', () => {
+    expect(() => kept([usd(-1)], [])).toThrow(RangeError);
+    expect(() => kept([usd(1)], [lbp(0.5)])).toThrow(RangeError);
+    expect(() => kept([usd(1)], [], { rate: 0 })).toThrow(RangeError);
+    expect(() => kept([usd(1)], [], { dueMinor: -1 })).toThrow(RangeError);
+  });
+});
+
 describe('what is not money is refused', () => {
   const cases: [string, Partial<ChangeInput>][] = [
     ['an amount below 0', { dueMinor: -1 }],
@@ -206,6 +268,26 @@ describe('any cash for any amount', () => {
     });
   });
 
+  it('takes every change it suggests, and nothing off by a dollar', () => {
+    always((input, over) => {
+      const { options, enough } = suggestChange(input);
+      if (!enough) return;
+      // With no option there is nothing to give back.
+      for (const changeGiven of options.length > 0 ? options : [[]]) {
+        expect(cashDifference({ ...input, changeGiven })).toBe(0);
+      }
+      if (over < 0n) return;
+      const [best = []] = options;
+      const more = BigInt(input.rounding.step) * 100n;
+      const dollar = usd(100);
+      if (BigInt(input.rate) * 100n <= 2n * more) return;
+      expect(cashDifference({ ...input, changeGiven: [...best, dollar] })).toBeGreaterThan(0);
+      expect(
+        cashDifference({ ...input, tendered: [...input.tendered, dollar], changeGiven: best }),
+      ).toBeLessThan(0);
+    });
+  });
+
   it('is enough to hand over what the bill shows, in either currency or both', () => {
     always((input) => {
       const { currency, dueMinor, rate, rounding } = input;
@@ -223,6 +305,7 @@ describe('any cash for any amount', () => {
         enough: true,
         missingMinor: 0,
       });
+      expect(cashDifference({ ...input, tendered, changeGiven: [] })).toBe(0);
     });
   });
 

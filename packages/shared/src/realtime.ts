@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { SESSION_STATUSES, SPLIT_MODES } from './enums.js';
+import { PAYMENT_METHODS, SESSION_STATUSES, SPLIT_MODES } from './enums.js';
 import {
   PARTICIPANT_EXIT_REASONS,
   participantViewSchema,
@@ -346,6 +346,25 @@ export const billUpdatedPayloadSchema = z.strictObject({
 });
 export type BillUpdatedPayload = z.infer<typeof billUpdatedPayloadSchema>;
 
+/**
+ * `payment.recorded` and `payment.voided` (P5-T03.a, ADR-072; GROUP_ORDERING §9): staff took a
+ * payment, or a manager voided one. To the table and staff; where each phone orders on its own,
+ * to staff alone (ADR-067). It says who it paid for; the tip, the cash that changed hands, the
+ * reference and the reason stay with staff. `bill.updated` follows with the new totals.
+ */
+export const paymentPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  payment: z.strictObject({
+    id: z.uuid(),
+    method: z.enum(PAYMENT_METHODS),
+    amountMinor: z.int(),
+    allocations: z.array(z.strictObject({ participantId: z.uuid(), amountMinor: z.int() })),
+    payerParticipantId: z.uuid().nullable(),
+    recordedAt: z.iso.datetime(),
+  }),
+});
+export type PaymentPayload = z.infer<typeof paymentPayloadSchema>;
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
@@ -366,6 +385,8 @@ export const REALTIME_EVENT_PAYLOADS = {
   'session.closed': sessionClosedPayloadSchema,
   'bill.requested': billRequestedPayloadSchema,
   'bill.updated': billUpdatedPayloadSchema,
+  'payment.recorded': paymentPayloadSchema,
+  'payment.voided': paymentPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 
