@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyDiscountBodySchema, staffSetSplitModeBodySchema } from '@radd/shared';
+import {
+  applyDiscountBodySchema,
+  closeSessionBodySchema,
+  staffSetSplitModeBodySchema,
+} from '@radd/shared';
 
 import {
   type BillDiscount,
@@ -10,6 +14,7 @@ import {
   discountTargets,
   newDiscount,
   newSplit,
+  readClose,
   readDiscount,
   readSplit,
   type SplitDraft,
@@ -87,8 +92,8 @@ const BILL = {
 
 describe('who may change a bill (P5-T03.c)', () => {
   it('gives discounts and voids to owners and managers alone, never to a tablet’s PIN', () => {
-    const both = { discount: true, voidPayment: true };
-    const none = { discount: false, voidPayment: false };
+    const both = { discount: true, voidPayment: true, forceClose: true };
+    const none = { discount: false, voidPayment: false, forceClose: false };
     expect(billPowers({ role: 'owner', pinSession: false })).toEqual(both);
     expect(billPowers({ role: 'manager', pinSession: false })).toEqual(both);
     expect(billPowers({ role: 'manager', pinSession: true })).toEqual(none);
@@ -102,6 +107,53 @@ describe('who may change a bill (P5-T03.c)', () => {
     expect(billReason('  a long wait ')).toBe('a long wait');
     expect(billReason('   ')).toBeNull();
     expect(billReason('x'.repeat(141))).toBeNull();
+  });
+});
+
+describe('closing the table (P5-T04.a, ADR-073)', () => {
+  const waiter = { forceClose: false };
+  const manager = { forceClose: true };
+  const bill = (rami: Partial<StaffBillPerson>, nour: Partial<StaffBillPerson> = {}) => ({
+    people: [
+      { ...card(RAMI, 550, 605), dueMinor: 0, ...rami },
+      { ...card(NOUR, 600, 660), dueMinor: 0, ...nour },
+    ],
+  });
+
+  it('takes nothing more once everybody’s part is paid', () => {
+    for (const powers of [waiter, manager]) {
+      expect(readClose(bill({}), '', powers)).toEqual({
+        owing: [],
+        toReturn: [],
+        needsReason: false,
+        body: {},
+      });
+    }
+  });
+
+  it('names who still owes, and only a manager closes it, with a reason', () => {
+    const owed = bill({ dueMinor: 205 });
+    expect(readClose(owed, 'They left', waiter)).toMatchObject({
+      owing: [{ participantId: RAMI, amountMinor: 205 }],
+      needsReason: true,
+      body: null,
+    });
+    expect(readClose(owed, '  ', manager).body).toBeNull();
+    expect(readClose(owed, ' They left ', manager).body).toEqual({
+      force: true,
+      reason: 'They left',
+    });
+  });
+
+  it('says that money paid too much was given back, also when someone else still owes', () => {
+    const back = { overpaidMinor: 400 };
+    expect(readClose(bill({}, back), '', waiter)).toMatchObject({
+      toReturn: [{ participantId: NOUR, amountMinor: 400 }],
+      body: { overpaidReturned: true },
+    });
+    const both = readClose(bill({ dueMinor: 205 }, back), 'They left', manager).body;
+    expect(both).toEqual({ force: true, reason: 'They left', overpaidReturned: true });
+    expect(closeSessionBodySchema.safeParse(both).success).toBe(true);
   });
 });
 

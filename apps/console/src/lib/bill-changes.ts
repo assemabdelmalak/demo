@@ -13,7 +13,7 @@ import {
 } from '@radd/shared';
 
 import { percentToBps } from './numbers';
-import { type StaffBill } from './table-bill';
+import { owing, type StaffBill } from './table-bill';
 
 /**
  * What staff change on a bill besides payments (P5-T03.c, ADR-072; GROUP_ORDERING §7.3, §8), pure
@@ -23,6 +23,7 @@ import { type StaffBill } from './table-bill';
 
 export type BillDiscount = NonNullable<StaffBill['staff']>['discounts'][number];
 export type ApplyDiscountBody = components['schemas']['ApplyDiscountBodyDto'];
+export type CloseTableBody = components['schemas']['CloseSessionBodyDto'];
 export type SetSplitBody = components['schemas']['StaffSetSplitModeBodyDto'];
 
 // ── Who may ───────────────────────────────────────────────────────────────────────────────────
@@ -31,15 +32,18 @@ export type SetSplitBody = components['schemas']['StaffSetSplitModeBodyDto'];
 export interface BillPowers {
   discount: boolean;
   voidPayment: boolean;
+  /** Closing the table with money still to pay (P5-T04.a, ADR-073). */
+  forceClose: boolean;
 }
 
 /** The screen's buttons only: the API decides again on every call. */
 export function billPowers(member: { role: MemberRole; pinSession: boolean } | null): BillPowers {
-  if (!member) return { discount: false, voidPayment: false };
+  if (!member) return { discount: false, voidPayment: false, forceClose: false };
   const actor = { kind: 'member', userId: '', organizationId: '', ...member } as const;
   return {
     discount: holdsPermission(actor, 'discount.apply'),
     voidPayment: holdsPermission(actor, 'payment.void'),
+    forceClose: holdsPermission(actor, 'session.force_close'),
   };
 }
 
@@ -47,6 +51,45 @@ export function billPowers(member: { role: MemberRole; pinSession: boolean } | n
 export function billReason(text: string): string | null {
   const reason = text.trim();
   return reason === '' || reason.length > MAX_BILL_REASON_LENGTH ? null : reason;
+}
+
+// ── Closing the table (P5-T04.a, ADR-073) ─────────────────────────────────────────────────────
+
+export interface CloseReading {
+  /** Who still has something to pay. */
+  owing: { participantId: string; amountMinor: number }[];
+  /** Whom staff owe money back, since they paid above their part. */
+  toReturn: { participantId: string; amountMinor: number }[];
+  /** Only a manager's reason closes this table. */
+  needsReason: boolean;
+  /** What to send; null while the table cannot be closed by this person, or not without a reason. */
+  body: CloseTableBody | null;
+}
+
+/**
+ * Whether the table can be closed as its bill stands now. Staff read whom money goes back to right
+ * above the button, so closing says that it was given back. The API decides again.
+ */
+export function readClose(
+  bill: Pick<StaffBill, 'people'>,
+  typed: string,
+  powers: Pick<BillPowers, 'forceClose'>,
+): CloseReading {
+  const owes = owing(bill).map(({ participantId, dueMinor }) => ({
+    participantId,
+    amountMinor: dueMinor,
+  }));
+  const toReturn = bill.people
+    .filter((card) => card.overpaidMinor > 0)
+    .map(({ participantId, overpaidMinor }) => ({ participantId, amountMinor: overpaidMinor }));
+  const needsReason = owes.length > 0;
+  const returned = toReturn.length > 0 ? { overpaidReturned: true } : {};
+  const reason = billReason(typed);
+  let body: CloseTableBody | null = returned;
+  if (needsReason) {
+    body = powers.forceClose && reason !== null ? { force: true, reason, ...returned } : null;
+  }
+  return { owing: owes, toReturn, needsReason, body };
 }
 
 // ── A discount ────────────────────────────────────────────────────────────────────────────────

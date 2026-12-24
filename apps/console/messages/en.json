@@ -1664,7 +1664,9 @@
       "discountTargetGone": "What this discount is for is no longer on the bill. Choose again.",
       "splitLocked": "Someone has already paid, so the split stays as it is.",
       "splitTotal": "The bill changed meanwhile, so the parts no longer come to it. Check them again.",
-      "nothingToBill": "Nothing was sent at this table yet, so there is no bill to ask for."
+      "nothingToBill": "Nothing was sent at this table yet, so there is no bill to ask for.",
+      "balanceDue": "Someone at this table still has something to pay. Record it first.",
+      "moneyToReturn": "Someone paid too much. Give the money back first."
     },
     "detail": {
       "back": "Back to the floor",
@@ -1802,7 +1804,15 @@
         "intro": "Everyone at the table sees a thank-you screen, and the next scan starts a new table. Calls not yet answered are cancelled. Dishes still in the kitchen leave the kitchen screen.",
         "confirm": "Close table",
         "cancel": "Cancel",
-        "done": "Table {label} closed"
+        "done": "Table {label} closed",
+        "owing": "Still to pay:",
+        "waiter": "Record the payments first. If someone left without paying, a manager can close the table.",
+        "manager": "Record the payments first, or close the table anyway and say why. What is left stays marked as unpaid.",
+        "toReturn": "Paid too much. Give this back before you close the table:",
+        "reasonHint": "For example: they left without paying. Only staff see it.",
+        "reasonMissing": "Say why the table closes with money still to pay.",
+        "showBill": "Open the bill",
+        "force": "Close anyway"
       },
       "remove": {
         "title": "Remove {name} from the table?",

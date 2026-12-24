@@ -272,8 +272,20 @@ test.describe('a manager changes the bill @smoke', () => {
         await expect(phoneTotal(nourPhone)).toContainText('$5.50', { timeout: LIVE_WITHIN_MS });
       });
 
-      await test.step('the manager closes the table and is back on the restaurant’s floor', async () => {
+      await test.step('the manager closes the table with money still to pay, says why, and is back on the restaurant’s floor', async () => {
         await page.getByTestId('close-table').click();
+        const owing = page.getByTestId('close-table-owing');
+        await expect(owing).toContainText(rami);
+        await expect(owing).toContainText('$5.50');
+        await expect(owing).toContainText(text('floor.detail.close.manager'));
+        await expectNoHorizontalScroll(page);
+        await expectAccessible();
+        // Not without a reason.
+        await page.getByTestId('close-table-confirm').click();
+        await expect(page.getByRole('dialog')).toContainText(
+          text('floor.detail.close.reasonMissing'),
+        );
+        await page.getByTestId('bill-change-reason').fill('They left without paying');
         await page.getByTestId('close-table-confirm').click();
         await expect(page).toHaveURL(new RegExp(`/r/${rid}/floor$`));
         await expect(ramiPhone.page.getByTestId('thank-you')).toBeVisible({

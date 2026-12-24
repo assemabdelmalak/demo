@@ -7,7 +7,7 @@ import { type ApiClient, type components } from '@radd/api-client';
 
 import { useFloorClient } from '@/components/floor/use-floor-api';
 import { type Result, runApi } from '@/lib/auth-errors';
-import { type ApplyDiscountBody, type SetSplitBody } from '@/lib/bill-changes';
+import { type ApplyDiscountBody, type CloseTableBody, type SetSplitBody } from '@/lib/bill-changes';
 import { type RecordPaymentBody, type StaffBill } from '@/lib/table-bill';
 import { type StaffMenu, type TableDetail } from '@/lib/table-detail';
 import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
@@ -262,13 +262,17 @@ export function useLetIn(rid: string, sid: string, pinSession: boolean) {
   );
 }
 
-/** Staff close the table (P4-T12, GO §3.1): every phone shows the thank-you screen. */
+/**
+ * Staff close the table once its bill is paid, or a manager with a reason (P4-T12, P5-T04.a):
+ * every phone shows the thank-you screen.
+ */
 export function useCloseTable(rid: string, sid: string, pinSession: boolean) {
   const client = useFloorClient(pinSession);
-  return useIdempotentMutation((_: null, key): Promise<Result<CloseResult>> =>
+  return useIdempotentMutation((body: CloseTableBody, key): Promise<Result<CloseResult>> =>
     runApi(() =>
       client().POST('/v1/restaurants/{rid}/sessions/{sid}/close', {
         params: { path: { rid, sid }, header: { 'idempotency-key': key } },
+        body,
       }),
     ),
   );

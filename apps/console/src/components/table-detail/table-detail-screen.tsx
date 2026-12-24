@@ -26,8 +26,9 @@ import {
 
 import { AddDishDialog } from './add-dish-dialog';
 import { BillPanel } from './bill-panel';
+import { CloseDialog } from './close-dialog';
 import { type LineAction, LineDialog } from './line-dialogs';
-import { CloseDialog, GuestDialog, RemoveDialog, TransferDialog } from './table-dialogs';
+import { GuestDialog, RemoveDialog, TransferDialog } from './table-dialogs';
 import { useLetIn, useRefreshStaffMenu, useRefreshTable, useTableDetail } from './use-table-api';
 
 import { useFloorFailure } from '@/components/floor/use-floor-failure';
@@ -309,6 +310,10 @@ export function TableDetailScreen({
         detail={detail}
         restaurantId={restaurantId}
         pinSession={pinSession}
+        powers={billPowers}
+        onShowBill={() => {
+          setTab('bill');
+        }}
         onClose={() => {
           setCloseOpen(false);
         }}

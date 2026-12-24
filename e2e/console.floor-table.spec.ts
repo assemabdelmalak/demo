@@ -195,7 +195,7 @@ test.describe('a table’s detail @smoke', () => {
         await expect(sent.getByTestId('line-status')).toHaveAttribute('data-chip', 'kitchen');
       });
 
-      await test.step('staff remove Teta and close the table; Rami’s phone says thank you (P4-T12)', async () => {
+      await test.step('staff remove Teta, take Rami’s payment and close the table; his phone says thank you (P4-T12, P5-T04.a)', async () => {
         const tetas = page.locator(`[data-testid="detail-person"][data-person="${teta}"]`);
         await tetas.getByTestId('remove-person').click();
         await page.getByTestId('remove-person-confirm').click();
@@ -205,8 +205,25 @@ test.describe('a table’s detail @smoke', () => {
         const ramis = page.locator(`[data-testid="detail-person"][data-person="${rami}"]`);
         await expect(ramis.getByTestId('remove-person')).toHaveCount(0);
 
+        // He still has to pay: Rita is sent to his bill, and cannot close the table (P5-T04.a).
         await page.getByTestId('close-table').click();
+        await expect(page.getByTestId('close-table-owing')).toContainText(rami);
+        await expect(page.getByTestId('close-table-owing')).toContainText(
+          text('floor.detail.close.waiter'),
+        );
+        await expect(page.getByTestId('close-table-confirm')).toHaveCount(0);
         await expectAccessible();
+        await page.getByTestId('close-table-show-bill').click();
+        await expect(page.getByTestId('tab-bill')).toHaveAttribute('aria-selected', 'true');
+        await page.getByTestId('record-payment').click();
+        const payment = page.getByTestId('record-payment-dialog');
+        await payment.getByTestId('pay-method-card').click();
+        await payment.getByTestId('pay-save').click();
+        await expect(payment).toBeHidden();
+        await expect(page.getByTestId('staff-bill-settled')).toBeVisible();
+
+        await page.getByTestId('close-table').click();
+        await expect(page.getByTestId('close-table-owing')).toHaveCount(0);
         await page.getByTestId('close-table-confirm').click();
         await expect(page).toHaveURL(/\/floor\?r=/);
 

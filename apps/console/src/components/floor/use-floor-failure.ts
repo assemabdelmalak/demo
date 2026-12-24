@@ -37,6 +37,9 @@ const OUT_OF_DATE = new Set([
   'SPLIT_LOCKED',
   'CUSTOM_SPLIT_TOTAL',
   'NOTHING_TO_BILL',
+  // Closing (P5-T04.a): a dish or a void came in after the dialog read the bill.
+  'BALANCE_DUE',
+  'MONEY_TO_RETURN',
 ]);
 const FLOOR_CODES: Readonly<Record<string, string>> = {
   ROUND_ALREADY_DECIDED: 'alreadyDecided',
@@ -70,6 +73,8 @@ const FLOOR_CODES: Readonly<Record<string, string>> = {
   SPLIT_LOCKED: 'splitLocked',
   CUSTOM_SPLIT_TOTAL: 'splitTotal',
   NOTHING_TO_BILL: 'nothingToBill',
+  BALANCE_DUE: 'balanceDue',
+  MONEY_TO_RETURN: 'moneyToReturn',
 };
 
 /**

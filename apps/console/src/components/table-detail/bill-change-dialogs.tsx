@@ -126,7 +126,7 @@ function Footer({
   );
 }
 
-function ReasonField({
+export function ReasonField({
   hint,
   error,
   value,
