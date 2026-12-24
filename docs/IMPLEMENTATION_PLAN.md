@@ -900,7 +900,7 @@ Spec: GO (entire file).
 
 **Accept:** E9 and E10 pass. Receipts render in `ar` and `en`.
 
-*As built (ADR-073, P5-T04.a):* closing, the kept bill, receipt links, a person's receipt and the staff's PDF, and the console's close dialog. The receipt page, sharing on WhatsApp, **View receipt** and **Print bill**: built in P5-T04.b. No tax wording anywhere on a receipt (the owner, 2026-12-23).
+*As built (ADR-073, P5-T04.a):* closing, the kept bill, receipt links, a person's receipt and the staff's PDF, and the console's close dialog. The receipt page, sharing on WhatsApp, **View receipt** and **Print bill**: built in P5-T04.b. ~~No tax wording anywhere on a receipt (the owner, 2026-12-23)~~: receipts have the VAT line since 2026-12-24 (the owner).
 
 **Test:** integration + E2E.
 

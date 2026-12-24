@@ -747,6 +747,8 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/reopen', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/reopen`,
           expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/sessions/:sid/participants/:pid/reopen', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/participants/${uuidv7()}/reopen`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'PUT /v1/restaurants/:rid/sessions/:sid/split-mode', method: 'PUT', url: () => `${menuBase}/sessions/${uuidv7()}/split-mode`,
           body: () => ({ mode: 'equal' }),
           expected: [404, 404, 404, 403, 404, 404, 401] },

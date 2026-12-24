@@ -62,6 +62,7 @@ export async function readBillDocument(tx: DbExecutor, session: SessionRow): Pro
     closedAt: session.closedAt?.toISOString() ?? null,
     lbpRate: money.lbpRate,
     serviceBps: money.serviceBps,
+    taxBps: money.taxBps,
     people: bill.people.map(({ participantId }) => ({
       id: participantId,
       displayName: names.get(participantId) ?? '',

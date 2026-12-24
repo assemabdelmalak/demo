@@ -1692,6 +1692,7 @@
         "left": "Left",
         "removed": "Removed",
         "waiting": "Waiting to join",
+        "billAsked": "Asked for their bill",
         "none": "Nothing ordered yet.",
         "sharedWith": "Shared with {name}",
         "subtotal": "Subtotal before service and tax",
@@ -1866,6 +1867,12 @@
       "askDone": "The bill is asked for.",
       "reopen": "Open the table again",
       "reopenDone": "The table can order again.",
+      "alone": {
+        "title": "Asked for their own bill",
+        "note": "Their phones add no more dishes. The others go on ordering.",
+        "reopen": "Let {name} order again",
+        "done": "{name} can order again."
+      },
       "notes": {
         "title": "Who will pay for whom",
         "pays": "{name} will pay for {people}"

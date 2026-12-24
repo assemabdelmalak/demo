@@ -12,7 +12,7 @@ import { RecordPaymentDialog } from './record-payment-dialog';
 import { type BillMoney, useBillMoney } from './use-bill-money';
 import { useBillSave } from './use-bill-save';
 import { useDiscountWords } from './use-discount-words';
-import { useAskForBill, useReopenTable, useTableBill } from './use-table-api';
+import { useAskForBill, useReopenPerson, useReopenTable, useTableBill } from './use-table-api';
 
 import { type BillDiscount, type BillPowers, newDiscount } from '@/lib/bill-changes';
 import { localized } from '@/lib/floor';
@@ -215,6 +215,17 @@ function BillView({
           <p className="text-caption text-muted">{t('split.locked')}</p>
         ) : null}
       </div>
+
+      {/* A table staff asked the bill of opens again as a whole, everybody with it. */}
+      {bill.session.status === 'open' && detail.billAskedIds.length > 0 ? (
+        <AskedAlone
+          restaurantId={restaurantId}
+          sessionId={bill.session.id}
+          people={detail.billAskedIds.map((id) => ({ id, name: nameOf(id) }))}
+          pinSession={pinSession}
+          onChanged={onChanged}
+        />
+      ) : null}
 
       {bill.notes.length > 0 ? (
         <section aria-labelledby="bill-notes" className="flex flex-col gap-2">
@@ -420,6 +431,60 @@ function AskOrReopen({
     >
       {t(asked ? 'reopen' : 'ask')}
     </Button>
+  );
+}
+
+/**
+ * Where each phone orders on its own (ADR-070): who asked for their own bill, each with one tap that
+ * lets them order again for a late dessert.
+ */
+function AskedAlone({
+  restaurantId,
+  sessionId,
+  people,
+  pinSession,
+  onChanged,
+}: {
+  restaurantId: string;
+  sessionId: string;
+  people: readonly { id: string; name: string }[];
+  pinSession: boolean;
+  onChanged: () => Promise<void>;
+}) {
+  const t = useTranslations('floor.bill.alone');
+  const reopen = useReopenPerson(restaurantId, sessionId, pinSession);
+  const { busy, save } = useBillSave(onChanged);
+  return (
+    <section aria-labelledby="bill-alone" className="flex flex-col gap-2">
+      <h2 id="bill-alone" className="text-body font-semibold">
+        {t('title')}
+      </h2>
+      <p className="text-small text-muted">{t('note')}</p>
+      <ul className="flex flex-col gap-2">
+        {people.map(({ id, name }) => (
+          <li
+            key={id}
+            data-testid="bill-asked-alone"
+            data-person={name}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-sheet border border-border bg-card p-3"
+          >
+            <bdi className="min-w-0 text-small font-semibold">{name}</bdi>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-disabled={busy}
+              data-testid="reopen-person"
+              onClick={() => {
+                void save(() => reopen(id), t('done', { name }));
+              }}
+            >
+              {t('reopen', { name })}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

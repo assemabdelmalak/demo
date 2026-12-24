@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import {
   bumpTableSession,
   currentTenantScope,
+  type DbTransaction,
   type DiscountRow,
   findDiscount,
   findPayment,
@@ -29,7 +30,7 @@ import {
 } from '@radd/shared';
 
 import { AuditService } from '../audit/audit.service';
-import { SessionsService } from '../sessions/sessions.service';
+import { type PendingEvent, SessionsService } from '../sessions/sessions.service';
 import { BillingService, scopeTx } from './billing.service';
 
 const paymentNotFound = () => new DomainError('NOT_FOUND', { detail: 'Payment not found' });
@@ -244,6 +245,19 @@ export class PaymentsService {
     }));
   }
 
+  /**
+   * The session's one version bump. Where each phone orders on its own, whoever asked for their bill
+   * and is now all paid no longer waits for it, which the floor hears (ADR-070).
+   */
+  private async bump(
+    tx: DbTransaction,
+    session: SessionRow,
+  ): Promise<{ bumped: SessionRow; events: PendingEvent[] }> {
+    const changes = await this.billing.waitingChanges(tx, session);
+    const bumped = await bumpTableSession(tx, session.id, changes);
+    return { bumped, events: 'billRequestedAt' in changes ? [{ kind: 'staff_session' }] : [] };
+  }
+
   private async paymentChanged(
     session: SessionRow,
     type: 'recorded' | 'voided',
@@ -255,9 +269,10 @@ export class PaymentsService {
     },
   ): Promise<TableBill> {
     const tx = scopeTx();
-    const bumped = await bumpTableSession(tx, session.id);
+    const { bumped, events } = await this.bump(tx, session);
     await this.sessions.publish(tx, bumped, [
       { kind: 'payment', type, payment: toStaffPayment(payment) },
+      ...events,
     ]);
     await this.audit.record(
       { ...entry, entityType: 'payment', entityId: payment.id },
@@ -272,8 +287,8 @@ export class PaymentsService {
     action: 'discount.apply' | 'discount.remove',
   ): Promise<TableBill> {
     const tx = scopeTx();
-    const bumped = await bumpTableSession(tx, session.id);
-    await this.sessions.publish(tx, bumped, [{ kind: 'bill' }]);
+    const { bumped, events } = await this.bump(tx, session);
+    await this.sessions.publish(tx, bumped, [{ kind: 'bill' }, ...events]);
     const { scope, targetId, type, value, reason } = discount;
     const state = { sessionId: session.id, scope, targetId, type, value, reason };
     await this.audit.record(

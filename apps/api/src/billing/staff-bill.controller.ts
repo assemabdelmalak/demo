@@ -14,7 +14,7 @@ import { type FastifyReply } from 'fastify';
 import { type MemberActor, type TableBill } from '@radd/shared';
 
 import { CurrentActor, RequirePermission } from '../authz/access.decorators';
-import { StaffSessionParamsDto } from '../floor/floor.dto';
+import { StaffSessionParamsDto, StaffSessionParticipantParamsDto } from '../floor/floor.dto';
 import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
 import { ReceiptPdfQueryDto, StaffSetSplitModeBodyDto, TableBillDto } from './billing.dto';
 import { BillingService } from './billing.service';
@@ -49,7 +49,7 @@ export class StaffBillController {
     return this.billing.staffRead(actor, params.rid, params.sid);
   }
 
-  /** Staff ask for the bill for the table; asking again changes nothing. */
+  /** Staff ask for the bill for the whole table; asking again changes nothing. */
   @Post('bill-request')
   @HttpCode(200)
   @RequirePermission('bill.request')
@@ -87,6 +87,27 @@ export class StaffBillController {
   ): Promise<TableBill> {
     void reply.header('cache-control', 'no-store');
     return this.billing.reopen(actor, params.rid, params.sid);
+  }
+
+  /**
+   * One person orders again after asking for their own bill, where each phone orders on its own
+   * (ADR-070). The others stay as they are; someone who did not ask does too.
+   */
+  @Post('participants/:pid/reopen')
+  @HttpCode(200)
+  @RequirePermission('session.reopen.bill_requested')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: TableBillDto })
+  @ApiNotFoundResponse()
+  @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
+  reopenPerson(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: StaffSessionParticipantParamsDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<TableBill> {
+    void reply.header('cache-control', 'no-store');
+    return this.billing.reopenPerson(actor, params.rid, params.sid, params.pid);
   }
 
   /** By person, equal, or custom amounts that come exactly to the bill. */

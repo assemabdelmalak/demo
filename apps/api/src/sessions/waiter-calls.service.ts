@@ -16,6 +16,7 @@ import {
   lockDiningTable,
   openTableSession,
   type ParticipantRow,
+  sessionSeenBy,
   type SessionRow,
   toParticipantView,
   toSessionView,
@@ -285,6 +286,6 @@ export class WaiterCallsService {
       },
       { actor: { type: 'diner', id: person?.id ?? null }, restaurantId: session.restaurantId },
     );
-    return { session: toSessionView(bumped), call };
+    return { session: toSessionView(person ? sessionSeenBy(bumped, person) : bumped), call };
   }
 }

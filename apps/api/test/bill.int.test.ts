@@ -20,6 +20,7 @@ import {
   dailyReportSchema,
   type DiningTableView,
   type JoinTableResult,
+  type LiveFloor,
   type MemberRole,
   type MenuItemView,
   type ModifierGroupView,
@@ -32,6 +33,7 @@ import {
   type SessionItemResult,
   type SessionState,
   type StaffAddItemResult,
+  type StaffTableDetail,
   type TableBill,
   tableBillSchema,
   uuidv7,
@@ -883,11 +885,11 @@ describe.skipIf(!runtime.ready)(
         expect(res.json()).toMatchObject({ code: 'GROUP_ORDERING_OFF' });
       }
 
-      // Anyone asks for the bill, for the whole table; the answer and events stay each one's own.
+      // Rami asks for the bill; the answer and events stay each one's own.
       const mid = await eventCount(t);
-      const asked = billOf(await askBill(t, t.nour));
+      const asked = billOf(await askBill(t, t.rami));
       expect(asked.session.status).toBe('bill_requested');
-      expect(JSON.stringify(asked)).not.toContain(pid(t.rami));
+      expect(JSON.stringify(asked)).not.toContain(pid(t.lina));
       expect(await totalsIn(mid)).toEqual({
         ...alone,
         [realtimeRooms.participant(pid(t.lina))]: [400],
@@ -918,10 +920,141 @@ describe.skipIf(!runtime.ready)(
       expect(covered.staff).toBeNull();
 
       // More for Lina after it: Lina's phone says so, and Rami's says nothing of it.
-      billOf(await staffPost(t, 'reopen'));
       await staffAdded(t, pid(t.lina));
       expect((await readBill(t, t.lina)).owesAgainIds).toEqual([pid(t.lina)]);
       expect((await readBill(t, t.rami)).owesAgainIds).toEqual([]);
+    });
+
+    it('stops only the phone that asks where each orders alone (the owner, 2026-12-24)', async () => {
+      const t = await table('ask-alone', 'diner_with_approval', false);
+      const refused = (res: { statusCode: number; body: string }, code = 'SESSION_NOT_OPEN') => {
+        expect(res.statusCode, res.body).toBe(409);
+        expect(JSON.parse(res.body)).toMatchObject({ code });
+      };
+      const hummus = { menuItemId: t.hummus.id, quantity: 1, optionIds: [] };
+      const addTo = (who: Phone) => call(who, 'POST', publicUrl(t, 'items'), hummus);
+      const reopenFor = (who: Phone) =>
+        t.client.post(staffUrl(t, `participants/${pid(who)}/reopen`), undefined, key());
+      const statusOf = async (who: Phone) => (await state(t, who)).session.status;
+      const tile = async () => {
+        const floor = (await t.client.get(`${base(t.rid)}/live`)).json<LiveFloor>();
+        return floor.tables.find((entry) => entry.id === t.t5.id)?.session;
+      };
+      const detail = async () =>
+        (await t.client.get(`${base(t.rid)}/sessions/${t.sessionId}`)).json<StaffTableDetail>();
+
+      // What somebody else sent is no bill of Rami's.
+      await staffAdded(t, pid(t.lina));
+      refused(await askBill(t, t.rami), 'NOTHING_TO_BILL');
+      await staffAdded(t, pid(t.rami));
+      const draft = await add(t, t.rami, 'hummus');
+      for (const who of [t.rami, t.lina]) {
+        const called = await call(who, 'POST', publicUrl(t, 'waiter-calls'), {
+          type: 'request_bill',
+        });
+        expect(called.statusCode, called.body).toBe(201);
+      }
+
+      const count = await eventCount(t);
+      const asked = billOf(await askBill(t, t.rami));
+      expect(asked.session.status).toBe('bill_requested');
+      expect(asked.session.billRequestedAt).not.toBeNull();
+      expect(asked.money.rateLocked).toBe(true);
+      const staffRoom = realtimeRooms.restaurantStaff(t.rid);
+      const ramis = realtimeRooms.participant(pid(t.rami));
+      expect(
+        (await heardSince(t, count))
+          .filter((event) => event.type !== 'bill.updated')
+          .map(({ type, room, payload }) => [type, room, payload.status ?? payload.participantId]),
+      ).toEqual([
+        ['session.updated', [ramis], 'bill_requested'],
+        // Rami's "the bill" call is done; Lina's still waits for staff.
+        ['waiter_call.updated', [ramis, staffRoom], undefined],
+        ['bill.requested', [staffRoom], pid(t.rami)],
+      ]);
+
+      // Rami's phone adds, changes and sends nothing more, and staff add nothing for Rami.
+      refused(await addTo(t.rami));
+      refused(await call(t.rami, 'DELETE', publicUrl(t, `items/${draft.id}`)));
+      refused(await send(t, t.rami, { mode: 'mine' }));
+      refused(await staffAdd(t, hummusFor(t, pid(t.rami))));
+      // Leaving and coming back does not go round it.
+      expect((await call(t.rami, 'POST', publicUrl(t, 'participants/me/leave'))).statusCode).toBe(
+        200,
+      );
+      const back = await join(t.rami, t.t5.qrToken, 'Rami');
+      expect(back.json<JoinTableResult>().session.status).toBe('bill_requested');
+      refused(await addTo(t.rami));
+
+      // Lina goes on ordering, and nothing says that anybody asked.
+      expect(await statusOf(t.lina)).toBe('open');
+      expect((await readBill(t, t.lina)).session).toMatchObject({
+        status: 'open',
+        billRequestedAt: null,
+      });
+      expect((await addTo(t.lina)).statusCode).toBe(201);
+      expect((await send(t, t.lina, { mode: 'mine' })).statusCode).toBe(201);
+      await staffAdded(t, pid(t.lina));
+
+      // Staff see who asked at a table still open, and one pound rate for everybody.
+      expect(await tile()).toMatchObject({
+        status: 'open',
+        billRequestedAt: asked.session.billRequestedAt,
+      });
+      expect(await detail()).toMatchObject({
+        session: { status: 'open' },
+        billAskedIds: [pid(t.rami)],
+      });
+      const rate = asked.money.lbpRate;
+      await setRate(t, rate + 10_000);
+      expect((await staffRead(t)).money).toMatchObject({ lbpRate: rate, rateLocked: true });
+
+      // Rami pays: the floor waits for nobody's bill, the phone still orders nothing, and the
+      // table cannot close while Lina owes.
+      const payment = await paid(t, pid(t.rami), 400);
+      expect((await tile())?.billRequestedAt).toBeNull();
+      expect(await statusOf(t.rami)).toBe('bill_requested');
+      expect((await staffRead(t)).money.lbpRate).toBe(rate);
+      // Taken back, Rami waits for the bill again.
+      billOf(await voidPayment(t, payment));
+      expect((await tile())?.billRequestedAt).toBe(asked.session.billRequestedAt);
+
+      // Lina asks too. Staff let Rami order again: Lina's bill keeps its rate and stays asked for.
+      billOf(await askBill(t, t.lina));
+      billOf(await reopenFor(t.rami));
+      expect([await statusOf(t.rami), await statusOf(t.lina)]).toEqual(['open', 'bill_requested']);
+      expect((await staffRead(t)).money).toMatchObject({ lbpRate: rate, rateLocked: true });
+      expect((await detail()).billAskedIds).toEqual([pid(t.lina)]);
+      expect((await addTo(t.rami)).statusCode).toBe(201);
+      // Nobody's ask is left: the rate follows the restaurant's again.
+      const opened = billOf(await reopenFor(t.lina));
+      expect(opened.money).toMatchObject({ lbpRate: rate + 10_000, rateLocked: false });
+      expect(opened.session.billRequestedAt).toBeNull();
+      // Someone who did not ask stays as they are.
+      const { version: settled } = opened.session;
+      expect(billOf(await reopenFor(t.nour)).session.version).toBe(settled);
+
+      // Staff ask for the whole table: every phone stops, until they open it again for everybody.
+      billOf(await askBill(t, t.lina));
+      billOf(await staffPost(t, 'bill-request'));
+      refused(await addTo(t.rami));
+      billOf(await reopenFor(t.lina));
+      expect(await statusOf(t.lina)).toBe('bill_requested');
+      billOf(await askBill(t, t.rami));
+      billOf(await staffPost(t, 'reopen'));
+      expect([await statusOf(t.rami), await statusOf(t.lina)]).toEqual(['open', 'open']);
+      expect((await detail()).billAskedIds).toEqual([]);
+
+      const audited = (await auditOf(t.sessionId)).map((entry) => entry.action);
+      expect(audited.filter((action) => action === 'session.bill_request')).toHaveLength(4);
+      expect(audited.filter((action) => action === 'session.reopen')).toHaveLength(4);
+
+      // A group has nobody's own ask, and a stranger is nobody at the table.
+      const group = await table('ask-group');
+      const theirs = (id: string) => staffUrl(group, `participants/${id}/reopen`);
+      billOf(await group.client.post(theirs(pid(group.rami)), undefined, key()));
+      const nobody = await group.client.post(theirs(pid(t.rami)), undefined, key());
+      expect(nobody.statusCode, nobody.body).toBe(404);
     });
 
     it.each([
@@ -931,7 +1064,7 @@ describe.skipIf(!runtime.ready)(
       'sends %s everything a phone needs to show its totals without a re-read',
       async (_, group) => {
         const t = await table('follow', 'diner_with_approval', group);
-        const before = await state(t, t.lina);
+        const before = { lina: await state(t, t.lina), rami: await state(t, t.rami) };
         const count = await eventCount(t);
         const first = await staffAdded(t, pid(t.lina), 2);
         await staffAdded(t, pid(t.rami));
@@ -944,13 +1077,22 @@ describe.skipIf(!runtime.ready)(
         expect(voided.statusCode, voided.body).toBe(200);
         await staffAdded(t, pid(t.lina));
         billOf(await askBill(t, t.rami));
-        billOf(await staffPost(t, 'reopen'));
+        // Where each orders alone only Rami's phone stopped, and only Rami's starts again.
+        const reopened = group
+          ? await staffPost(t, 'reopen')
+          : await t.client.post(
+              staffUrl(t, `participants/${pid(t.rami)}/reopen`),
+              undefined,
+              key(),
+            );
+        expect(billOf(reopened).money.rateLocked).toBe(false);
         billOf(await askBill(t, t.rami));
         const payment = await paid(t, pid(t.lina), 100);
         billOf(await discount(t, { scope: 'bill', type: 'percent', value: 1_000 }));
         await paid(t, pid(t.rami), 50);
         billOf(await voidPayment(t, payment));
-        await followsEvents(t, t.lina, before, count);
+        await followsEvents(t, t.lina, before.lina, count);
+        await followsEvents(t, t.rami, before.rami, count);
       },
     );
 
@@ -1664,7 +1806,8 @@ describe.skipIf(!runtime.ready)(
       for (const hidden of ['Fattoush', 'Rami', salad.id, pid(t.lina), t.sessionId]) {
         expect(sent.body).not.toContain(hidden);
       }
-      expect(sent.body).not.toMatch(/tax|vat/i);
+      // Their part of the 11 % that the prices hold: $0.99 of the bill's $10.00.
+      expect(lina).toMatchObject({ taxMinor: 20, taxInclusive: true, totalMinor: 200 });
 
       // Rami still owes, so his phone gets no link; a made-up or changed token opens nothing.
       expect(await receiptLink(t, t.rami)).toBeNull();
@@ -1731,7 +1874,7 @@ describe.skipIf(!runtime.ready)(
       });
     });
 
-    it('names nobody else where each phone orders alone (ADR-067), and holds VAT added on top in the total', async () => {
+    it('names nobody else where each phone orders alone (ADR-067), and says VAT added on top', async () => {
       const t = await table('receipt-solo', 'diner_direct', false);
       const vat = await t.client.patch(
         base(t.rid),
@@ -1755,6 +1898,8 @@ describe.skipIf(!runtime.ready)(
         coveredBy: [],
         subtotalMinor: 400,
         serviceMinor: 0,
+        taxMinor: 44,
+        taxInclusive: false,
         totalMinor: 444,
       });
       expect(lina.body).not.toContain('Nour');

@@ -115,7 +115,8 @@ export class PublicBillController {
 
   /**
    * Anyone at the table asks for the bill: nobody can add or send from a phone after it, the LBP
-   * rate is locked and staff are told. Asking again changes nothing; staff can reopen the table.
+   * rate is locked and staff are told. Where each phone orders on its own only the asker's stops.
+   * Asking again changes nothing; staff can reopen the table, or that person's order.
    */
   @Post('bill-request')
   @Public()

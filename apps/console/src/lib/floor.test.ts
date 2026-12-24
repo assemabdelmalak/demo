@@ -112,6 +112,11 @@ describe('the live floor (P4-T09.a, ADR-064)', () => {
     expect(tileState({ session: null })).toBe('free');
     expect(tileState({ session })).toBe('seated');
     expect(tileState({ session: { ...session, status: 'bill_requested' } })).toBe('bill');
+    // One person's ask at a table where each phone orders on its own, still open (ADR-070).
+    const billRequestedAt = '2026-12-24T18:00:00.000Z';
+    expect(tileState({ session: { ...session, groupOrdering: false, billRequestedAt } })).toBe(
+      'bill',
+    );
     expect(tileState({ session: { ...session, pendingRoundCount: 1 } })).toBe('pending');
     expect(tileState({ session: { ...session, pendingRoundCount: 1, openCallCount: 2 } })).toBe(
       'call',

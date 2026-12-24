@@ -268,7 +268,7 @@ export function TableBar({ apiUrl, sessionId, label, handle, order, optimistic }
                   className="rounded-image border border-line p-3 text-small"
                   data-testid="mine-bill-asked"
                 >
-                  {t('order.billAsked')}
+                  {t(solo ? 'order.billAskedAlone' : 'order.billAsked')}
                 </p>
               ) : null}
               {solo || staffOrders || billAsked(state) ? null : (

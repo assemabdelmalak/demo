@@ -70,13 +70,14 @@ export type DeviceRoute =
         // The whole bill as a PDF (P5-T04.b, ADR-073), which the tablet opens in a tab of its own.
         | 'receipt.pdf';
     }
-  // Staff remove a person from a table's detail (P4-T12), or let someone waiting in (ADR-059).
+  // Staff remove a person from a table's detail (P4-T12), let someone waiting in (ADR-059), or let
+  // one person who asked for their own bill order again (ADR-070).
   | {
       kind: 'person';
       restaurantId: string;
       sessionId: string;
       participantId: string;
-      action: 'remove' | 'approve';
+      action: 'remove' | 'approve' | 'reopen';
     }
   | {
       kind: 'line-action';

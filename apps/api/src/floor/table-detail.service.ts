@@ -36,6 +36,7 @@ import {
   replaceItemShares,
   type SessionItemRow,
   type SessionRow,
+  sessionSeenBy,
   toRoundView,
   toSessionItemView,
   toParticipantView,
@@ -206,9 +207,11 @@ export class TableDetailService {
     const earlier = await findSessionItemByMutation(tx, person.id, clientMutationId);
     if (earlier) return this.addResult(tx, session, earlier);
 
+    // Someone who asked for their own bill (each phone on its own) orders no more until staff let
+    // them, as a table that asked does (ADR-070).
     const line = await this.items.check(
       tx,
-      session,
+      sessionSeenBy(session, person),
       {
         menuItemId: body.menuItemId,
         variantId: body.variantId ?? null,

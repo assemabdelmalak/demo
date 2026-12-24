@@ -141,11 +141,13 @@ export async function setWaiterCallStatus(
 
 /**
  * Marks the table's open "the bill" calls done, whoever made them: the table asked for its bill
- * properly, so nobody has to be told twice (P5-T02.a, ADR-070). Answers the calls marked.
+ * properly, so nobody has to be told twice (P5-T02.a, ADR-070). With `participantId` only that
+ * person's: where each phone orders on its own they asked for themselves. Answers the calls marked.
  */
 export async function resolveBillCalls(
   tx: DbExecutor,
   sessionId: string,
+  participantId?: string,
 ): Promise<WaiterCallRow[]> {
   return tx
     .update(waiterCalls)
@@ -155,6 +157,7 @@ export async function resolveBillCalls(
         eq(waiterCalls.sessionId, sessionId),
         eq(waiterCalls.type, 'request_bill'),
         inArray(waiterCalls.status, [...OPEN_CALL_STATUSES]),
+        participantId === undefined ? undefined : eq(waiterCalls.participantId, participantId),
       ),
     )
     .returning(waiterCallColumns);

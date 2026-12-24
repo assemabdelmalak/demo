@@ -405,7 +405,9 @@ The plan is approved when this pull request is merged.
 4. **Receipts and tax wording.** ~~Default: receipts and the staff PDF say "This is not a tax
    invoice"~~. **The owner, 2026-12-23:** "for 4 there is no need to word anything for the tax".
    So receipts, the WhatsApp summary and the staff PDF carry no tax disclaimer and no tax line;
-   no VAT invoice is built.
+   no VAT invoice is built. **Changed by the owner on 2026-12-24:** the VAT line is back on
+   receipts and the staff PDF, as on the Bill tab (ADR-073); every "no tax wording" above is
+   replaced by it. Still no disclaimer and no VAT invoice.
 5. **Paying before the bill is asked for.** Default: staff can record a payment at any time (a
    café that is paid at the counter); it uses the restaurant's current rate and keeps it.
    Alternative: payments only after the bill is asked for.

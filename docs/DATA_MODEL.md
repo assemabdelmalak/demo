@@ -398,7 +398,7 @@ lbp_rate_snapshot integer null,               -- locked when bill requested, cle
 split_mode split_mode not null default 'by_person',
 split_include_everyone boolean not null default false, -- equal split: also people who had nothing (migration 0022)
 custom_split jsonb null,                      -- custom split: {participantId: minor units}, set by staff (migration 0022)
-opened_at timestamptz not null default now(), bill_requested_at null, closed_at null,
+opened_at timestamptz not null default now(), bill_requested_at null, closed_at null,  -- each phone on its own and open: the earliest person's ask still waiting (ADR-070)
 closed_by_user_id null, close_reason text null, force_closed boolean default false,
 feedback jsonb null,                          -- [{participantId, rating 1-5}]; no comment kept yet (P4-T12, ADR-065)
 merged_into_session_id uuid null,
@@ -420,6 +420,7 @@ status participant_status not null default 'active',
 is_ready boolean not null default false,
 locale locale not null default 'en',      -- join always sends the diner's UI locale; staff-created guests get restaurants.default_locale
 created_by_staff_user_id uuid null,
+bill_requested_at null,                   -- this person asked for their own bill, where each phone orders on its own (ADR-070, migration 0024)
 joined_at, last_seen_at, left_at null
 UNIQUE (session_id, device_id) WHERE device_id IS NOT NULL
 ```

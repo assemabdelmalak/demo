@@ -6,7 +6,7 @@ import ar from '../../messages/ar.json';
 import en from '../../messages/en.json';
 import { isReceiptToken, priceText, receiptView, whatsAppShareUrl } from './receipt';
 
-/** Rami had half a hummus and a large falafel, with 10 % service, and paid. */
+/** Rami had half a hummus and a large falafel, with 10 % service and no VAT, and paid. */
 const PAID: Receipt = {
   restaurant: {
     name: { en: 'Beit Tayta', ar: 'بيت تيتا' },
@@ -43,6 +43,8 @@ const PAID: Receipt = {
   discountMinor: 0,
   subtotalMinor: 1201,
   serviceMinor: 120,
+  taxMinor: 0,
+  taxInclusive: true,
   ownTotalMinor: 1321,
   splitMode: 'by_person',
   totalMinor: 1321,
@@ -129,6 +131,46 @@ describe('receiptView', () => {
     ]);
   });
 
+  it('says VAT as the bill does: a line added on top, or what the prices hold (the owner)', () => {
+    const onTop: Receipt = {
+      ...PAID,
+      taxMinor: 145,
+      taxInclusive: false,
+      ownTotalMinor: 1466,
+      totalMinor: 1466,
+    };
+    // $12.01 + $1.20 + $1.45 is the total: every cent of it is on the receipt.
+    expect(receiptView(onTop, 'en')).toMatchObject({
+      sums: [
+        { kind: 'subtotal', amount: '$12.01' },
+        { kind: 'service', amount: '$1.20' },
+        { kind: 'taxAdded', amount: '$1.45' },
+      ],
+      total: { primary: '$14.66' },
+    });
+    const inside: Receipt = { ...PAID, taxMinor: 131 };
+    expect(receiptView(inside, 'en')).toMatchObject({
+      sums: [{ kind: 'subtotal' }, { kind: 'service' }, { kind: 'taxIncluded', amount: '$1.31' }],
+      total: { primary: '$13.21' },
+    });
+    // Nothing on top of the dishes: only what the total holds.
+    const plain = { ...inside, serviceMinor: 0, ownTotalMinor: 1201, totalMinor: 1201 };
+    expect(kinds(plain)).toEqual(['taxIncluded']);
+    // Another split: the VAT is on what they had, so an added one comes before it.
+    expect(kinds({ ...onTop, splitMode: 'equal', totalMinor: 1000 })).toEqual([
+      'subtotal',
+      'service',
+      'taxAdded',
+      'had',
+    ]);
+    expect(kinds({ ...inside, splitMode: 'equal', totalMinor: 1000 })).toEqual([
+      'subtotal',
+      'service',
+      'had',
+      'taxIncluded',
+    ]);
+  });
+
   it('shows what they had beside their part when the table split another way', () => {
     const equal: Receipt = { ...PAID, splitMode: 'equal', totalMinor: 1000 };
     expect(receiptView(equal, 'en')).toMatchObject({
@@ -187,10 +229,10 @@ describe('sharing on WhatsApp', () => {
 });
 
 describe('the words of a receipt', () => {
-  it('say nothing of tax in either language (the owner, 2026-12-23)', () => {
+  it('name VAT as the Bill tab does, in both languages (the owner, 2026-12-24)', () => {
     for (const { receipt, table } of [en, ar]) {
-      const words = JSON.stringify([receipt, table.receipt]);
-      expect(words).not.toMatch(/\bVAT\b|\btax|ضريب|TVA/i);
+      expect(receipt.taxIncluded).toBe(table.bill.taxIncluded);
+      expect(table.bill.taxAdded.startsWith(receipt.taxAdded)).toBe(true);
     }
   });
 });

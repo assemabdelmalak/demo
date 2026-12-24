@@ -169,6 +169,13 @@
       "when": 1798104000000,
       "tag": "0023_daily_report_index",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798107600000,
+      "tag": "0024_person_bill_request",
+      "breakpoints": true
     }
   ]
 }

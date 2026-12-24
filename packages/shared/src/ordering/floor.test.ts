@@ -111,6 +111,9 @@ describe('the floor’s tiles (ADR-064)', () => {
     expect(floorTileState({ session: null })).toBe('free');
     expect(floorTileState({ session: session() })).toBe('seated');
     expect(floorTileState({ session: session({ status: 'bill_requested' }) })).toBe('bill');
+    // One person's ask at a table where each phone orders on its own, still open (ADR-070).
+    const billRequestedAt = '2026-12-24T18:00:00.000Z';
+    expect(floorTileState({ session: session({ billRequestedAt }) })).toBe('bill');
     expect(
       floorTileState({ session: session({ status: 'bill_requested', pendingRoundCount: 1 }) }),
     ).toBe('pending');

@@ -54,7 +54,8 @@ export function staffTakesOrders(state: Pick<SessionState, 'session'> | null): b
 
 /**
  * Whether somebody asked for the bill (P5-T02.b, ADR-070): no phone at the table adds, changes or
- * sends dishes until staff open the table again.
+ * sends dishes until staff open the table again. Where each phone orders on its own, the server
+ * says so to the phone that asked and to no other, unless staff asked for the whole table.
  */
 export function billAsked(state: Pick<SessionState, 'session'> | null): boolean {
   return state?.session.status === 'bill_requested';

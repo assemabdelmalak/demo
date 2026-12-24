@@ -137,6 +137,15 @@ export function useReopenTable(rid: string, sid: string, pinSession: boolean) {
   );
 }
 
+/** The same for one person who asked for their own bill, where each phone orders on its own. */
+export function useReopenPerson(rid: string, sid: string, pinSession: boolean) {
+  return useBillChange(rid, sid, pinSession, (client, pid: string, header) =>
+    client.POST('/v1/restaurants/{rid}/sessions/{sid}/participants/{pid}/reopen', {
+      params: { path: { rid, sid, pid }, header },
+    }),
+  );
+}
+
 export function useSetSplit(rid: string, sid: string, pinSession: boolean) {
   return useBillChange(rid, sid, pinSession, (client, body: SetSplitBody, header) =>
     client.PUT('/v1/restaurants/{rid}/sessions/{sid}/split-mode', {

@@ -16,8 +16,8 @@ import { billLineSchema, billPersonSchema, billTotalsSchema } from './bill.js';
  * ADR-073; GROUP_ORDERING §8, "Close"). A receipt is always made from the same document: worked
  * out now while the table is open, read from `bill_snapshots` once it closed.
  *
- * No receipt words or shows tax (the owner, 2026-12-23). Where a restaurant adds tax on top of its
- * prices, the total holds it, as the bill does.
+ * A receipt says its VAT as the bill does (the owner, 2026-12-24): a line of its own where the
+ * restaurant adds it on top of its prices, "incl. VAT" where the prices hold it.
  */
 
 /** How long a receipt can be opened after the table closed (GROUP_ORDERING §8). */
@@ -58,6 +58,8 @@ export const billDocumentSchema = z.object({
   /** LBP per USD the bill was worked out with. */
   lbpRate: z.int().positive(),
   serviceBps: z.int(),
+  /** Missing in bills kept before receipts said their VAT again: its line then has no rate. */
+  taxBps: z.int().optional(),
   /** Everyone with a card on the bill, in join order. */
   people: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
   /** The bill's dishes, in the order they were made. */
@@ -110,6 +112,9 @@ export const receiptSchema = z.object({
   discountMinor: minor,
   subtotalMinor: minor,
   serviceMinor: minor,
+  /** The VAT on what they had: inside the amounts above, or added to them (`taxInclusive`). */
+  taxMinor: minor,
+  taxInclusive: z.boolean(),
   /** What they had. It differs from `totalMinor` where the table did not split by person. */
   ownTotalMinor: minor,
   splitMode: z.enum(SPLIT_MODES),
@@ -166,6 +171,8 @@ export function receiptOf(
     discountMinor: card.discountMinor,
     subtotalMinor: card.subtotalMinor,
     serviceMinor: card.serviceMinor,
+    taxMinor: card.taxMinor,
+    taxInclusive: bill.taxInclusive,
     ownTotalMinor: card.ownTotalMinor,
     splitMode: bill.splitMode,
     totalMinor: card.totalMinor,

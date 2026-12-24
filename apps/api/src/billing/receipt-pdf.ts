@@ -18,8 +18,8 @@ import { PDF_FONTS, registerPdfFonts } from '../common/pdf-fonts';
  * both currencies, each person's part and how it was paid. One long page as wide as a receipt
  * printer's roll (80 mm), which an office printer prints too.
  *
- * It words no tax (the owner, 2026-12-23): where a restaurant adds it on top of its prices, the
- * total holds it. The tip and the cash that changed hands are staff's business and are not on it.
+ * It says its VAT as the bill on the screens does (the owner, 2026-12-24). The tip and the cash that
+ * changed hands are staff's business and are not on it.
  */
 
 const WORDS = {
@@ -30,6 +30,8 @@ const WORDS = {
     discount: 'Discount',
     subtotal: 'Subtotal',
     service: (percent: string) => `Service (${percent}%)`,
+    taxAdded: (percent: string | null) => (percent === null ? 'VAT' : `VAT (${percent}%)`),
+    taxIncluded: 'incl. VAT',
     total: 'Total',
     rate: (rate: string) => `LBP amounts use ${rate} to the dollar.`,
     people: 'Each person’s part',
@@ -55,6 +57,9 @@ const WORDS = {
     discount: 'حسم',
     subtotal: 'المجموع الفرعي',
     service: (percent: string) => `الخدمة (${percent}%)`,
+    taxAdded: (percent: string | null) =>
+      percent === null ? 'ضريبة القيمة المضافة' : `ضريبة القيمة المضافة (${percent}%)`,
+    taxIncluded: 'منها ضريبة القيمة المضافة',
     total: 'المجموع',
     rate: (rate: string) => `المبالغ بالليرة محسوبة على ${rate} للدولار.`,
     people: 'حصّة كل شخص',
@@ -137,11 +142,15 @@ export function receiptPrint(
     ];
   });
 
+  const taxPercent = document.taxBps === undefined ? null : percent(document.taxBps);
   const totals = [
     ...(bill.discountMinor > 0 ? [row(words.discount, -bill.discountMinor)] : []),
     ...(bill.subtotalMinor === bill.totalMinor ? [] : [row(words.subtotal, bill.subtotalMinor)]),
     ...(bill.serviceMinor > 0
       ? [row(words.service(percent(document.serviceBps)), bill.serviceMinor)]
+      : []),
+    ...(bill.taxMinor > 0
+      ? [row(bill.taxInclusive ? words.taxIncluded : words.taxAdded(taxPercent), bill.taxMinor)]
       : []),
     row(words.total, bill.totalMinor, { strong: true }),
     ...(bill.secondary

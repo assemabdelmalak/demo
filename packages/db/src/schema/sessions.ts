@@ -85,6 +85,10 @@ export const tableSessions = pgTable(
     /** For a custom split: what staff set for each person, by participant ID (minor units). */
     customSplit: jsonb('custom_split').$type<Record<string, number>>(),
     openedAt: tstz('opened_at').notNull().defaultNow(),
+    /**
+     * When the table asked for its bill. Where each phone orders on its own: when the first person
+     * still waiting for theirs asked, with the table still open for the others (ADR-070).
+     */
     billRequestedAt: tstz('bill_requested_at'),
     closedAt: tstz('closed_at'),
     closedByUserId: uuid('closed_by_user_id').references(() => user.id, { onDelete: 'set null' }),
@@ -145,6 +149,11 @@ export const sessionParticipants = pgTable(
     joinedAt: tstz('joined_at').notNull().defaultNow(),
     lastSeenAt: tstz('last_seen_at').notNull().defaultNow(),
     leftAt: tstz('left_at'),
+    /**
+     * When this person asked for their own bill, where each phone orders on its own (ADR-070); null
+     * before, and once staff let them order again. A group asks as a table (`table_sessions`).
+     */
+    billRequestedAt: tstz('bill_requested_at'),
   },
   (t) => [
     orgIdUnique('session_participants', t),

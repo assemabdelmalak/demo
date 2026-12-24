@@ -76,7 +76,7 @@ describe('deviceRoutePath', () => {
     }
   });
 
-  it('builds the paths to close a table and remove or let in a person (P4-T12, ADR-059)', () => {
+  it('builds the paths to close a table and remove, let in or reopen for a person (P4-T12, ADR-059, ADR-070)', () => {
     const base = `/v1/restaurants/${RESTAURANT}`;
     expect(
       deviceRoutePath({
@@ -86,7 +86,7 @@ describe('deviceRoutePath', () => {
         action: 'close',
       }),
     ).toBe(`${base}/sessions/${DEVICE}/close`);
-    for (const action of ['remove', 'approve'] as const) {
+    for (const action of ['remove', 'approve', 'reopen'] as const) {
       expect(
         deviceRoutePath({
           kind: 'person',

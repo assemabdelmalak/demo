@@ -34,7 +34,7 @@ import { useLetIn, useRefreshStaffMenu, useRefreshTable, useTableDetail } from '
 
 import { useFloorFailure } from '@/components/floor/use-floor-failure';
 import { type BillPowers } from '@/lib/bill-changes';
-import { lineDetails, localized, minutesSince, removedNames } from '@/lib/floor';
+import { lineDetails, localized, minutesSince, removedNames, waitsForBill } from '@/lib/floor';
 import { floorLinks } from '@/lib/navigation';
 import {
   concernsSession,
@@ -88,9 +88,7 @@ export function TableDetailScreen({
   const refreshMenu = useRefreshStaffMenu(restaurantId);
   const detail = query.data;
   const [now, setNow] = useState(() => Date.now());
-  const [tab, setTab] = useState(() =>
-    initial.session.status === 'bill_requested' ? 'bill' : 'order',
-  );
+  const [tab, setTab] = useState(() => (waitsForBill(initial.session) ? 'bill' : 'order'));
   const [addFor, setAddFor] = useState<DetailPerson | null>(null);
   const [lineAction, setLineAction] = useState<{ line: DetailLine; action: LineAction } | null>(
     null,
@@ -240,7 +238,11 @@ export function TableDetailScreen({
                   column={column}
                   detail={detail}
                   currency={currency}
-                  canAdd={open && column.person.status === 'active'}
+                  canAdd={
+                    open &&
+                    column.person.status === 'active' &&
+                    !detail.billAskedIds.includes(column.person.id)
+                  }
                   canChange={liveSession}
                   canRemove={liveSession && staffCanRemove(column.person, detail.items)}
                   onRemove={() => {
@@ -385,6 +387,7 @@ function PersonCard({
     person.status === 'left' ? t('left') : null,
     person.status === 'removed' ? t('removed') : null,
     person.status === 'pending_approval' ? t('waiting') : null,
+    detail.billAskedIds.includes(person.id) ? t('billAsked') : null,
   ].filter((badge): badge is string => badge !== null);
 
   return (

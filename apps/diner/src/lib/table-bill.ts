@@ -84,7 +84,10 @@ async function failureOf(res: Response): Promise<BillFailure> {
 
 export interface BillCalls {
   read(): Promise<BillAnswer>;
-  /** Asks for the bill for the whole table; asking again changes nothing. */
+  /**
+   * Asks for the bill: the table's, or one's own where each phone orders on its own. Asking again
+   * changes nothing.
+   */
   ask(): Promise<BillAnswer>;
   /** The host's split; `includeEveryone` counts for `equal` only. */
   split(mode: 'by_person' | 'equal', includeEveryone: boolean): Promise<BillAnswer>;
