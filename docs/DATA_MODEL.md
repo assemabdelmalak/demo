@@ -549,7 +549,7 @@ data jsonb not null,           -- full computeBill() output incl. per-person bre
 total_minor bigint, currency currency, lbp_rate integer, closed_at
 ```
 
-`data` is `billDocumentSchema` (`@radd/shared`, P5-T04.a, ADR-073), `v: 1`: the bill, the names receipts print (restaurant, table, people, dishes with size and choices), the LBP rate, the service rate, when the table opened and closed, and the counted payments by method and amount. No payment reference, tip or cash. Every session staff close has one row, written in the closing transaction; one let go by the worker has none. The API and the worker may insert and read, never update or delete.
+`data` is `billDocumentSchema` (`@radd/shared`, P5-T04.a, ADR-073), `v: 1`: the bill, the names receipts print (restaurant, table, people, dishes with size and choices), the LBP rate, the service rate, when the table opened and closed, and the counted payments by method and amount. No payment reference, tip or cash. Every session staff close has one row, written in the closing transaction; one let go by the worker has none. The API and the worker may insert and read, never update or delete. The daily report reads a restaurant's rows by `closed_at` (index on both since migration `0023`, ADR-074).
 
 ---
 

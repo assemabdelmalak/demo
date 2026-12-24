@@ -912,6 +912,8 @@ Spec: GO (entire file).
 
 **Accept:** the totals reconcile with the sum of the day's `bill_snapshots` (test).
 
+*As built (ADR-074, P5-T05.a):* the report and its CSV on the API, 05:00 to 05:00 on the restaurant's clock. The console's screen is P5-T05.b.
+
 **Demo checkpoint P5:**
 - The four-phone table requests the bill, sees per-person totals in USD and LBP, and Rami pays for Nour.
 - Staff record cash USD with LBP change plus a Whish payment, then close the table.
