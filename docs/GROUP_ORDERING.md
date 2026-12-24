@@ -212,7 +212,7 @@ These rules are encoded in `packages/shared/permissions.ts` and enforced in API 
 
 The bill is computed by `computeBill()` in `packages/shared/billing` — a **pure function**, the same code on server and client. The server is authoritative; the client uses it for instant previews.
 
-**As built** (ADR-069): by person since P5-T01.a (§7.1 to §7.2 step 8, and step 10). Payments and statuses (step 9) and the equal and custom splits (§7.3, §7.4) come with P5-T01.b, which adds their inputs. The exact types are in `packages/shared/src/billing/compute-bill.ts`; amounts there end in `Minor`.
+**As built** (ADR-069): all of this section since P5-T01.b. The exact types are in `packages/shared/src/billing/compute-bill.ts` and `change.ts`; amounts there end in `Minor`. Each person has `ownTotalMinor` (what they had, step 8) and `totalMinor` (what they are asked to pay by the split in force); the two are the same by person.
 
 ### 7.1 Inputs
 
@@ -224,9 +224,10 @@ type BillInput = {
            shares?: { participantId: string; weight: number }[] }[];
   discounts: { scope: 'item'|'participant'|'bill'; targetId?: string; type: 'percent'|'amount'; value: number }[];
   serviceBps: number; taxBps: number; taxInclusive: boolean; taxAppliesToService: boolean;
-  payments: { id: string; allocations: { participantId: string; amountMinor: number }[]; tipMinor: number; voided: boolean }[];
+  payments: { id: string; payerId: string | null; allocations: { participantId: string; amountMinor: number }[]; voided: boolean }[];  // tips are not part of the bill
   splitMode: 'by_person' | 'equal' | 'custom';
-  customAmounts?: Record<string, number>;   // for 'custom'
+  includeEveryone: boolean;                       // for 'equal'
+  customAmounts: Record<string, number> | null;   // for 'custom'
   secondary?: { rate: number; step: number; mode: 'nearest'|'up' };  // LBP display
 };
 ```
@@ -262,8 +263,9 @@ Every division uses the **largest remainder method (LRM)**:
      - Allocate the same way (LRM) and **add** it to the totals.
 8. **Per-person total.** `total[p] = subtotal[p] + service[p] + (exclusive ? tax[p] : 0)`.
 9. **Payments and status.**
-   - `paid[p]` is the sum of non-voided allocations to p. `due[p] = max(0, total[p] − paid[p])`.
-   - Status is `paid` when due = 0. It is `covered_by:<payerId>` when all of p's payment came from another participant's payment. Otherwise it is `partial` or `unpaid`.
+   - `paid[p]` is the sum of non-voided allocations to p. `due[p] = max(0, total[p] − paid[p])`, and `overpaid[p] = max(0, paid[p] − total[p])` when the bill went down after a payment.
+   - The bill's due is the sum of the people's dues: what one person overpaid never pays another's part.
+   - Status is `paid` when due = 0. It is `covered_by`, with the payers in `coveredByIds`, when due = 0 and all of p's payment came from other participants. Otherwise it is `partial` or `unpaid`. A payment that names no payer never counts as covering.
 10. **Secondary currency** (display only). For base USD:
     - `lbp[p] = roundStep(total[p] × rate / 100, step, mode)`.
     - The bill total in LBP is rounded the same way.
@@ -281,11 +283,13 @@ Every division uses the **largest remainder method (LRM)**:
 
 ### 7.3 Equal split
 
-`billTotal` is split equally across **active participants who have at least one billable item or share**, or all active participants if the host chooses "include everyone". Use LRM with the same tie-breaker. Service and tax are already included in `billTotal`.
+`billTotal` is split equally across **active participants who have at least one billable item or share**, or all active participants if the host chooses "include everyone". Use LRM with the same tie-breaker. Service and tax are already included in `billTotal`. If nobody still active qualifies (everyone who ordered has left), the split is between those who ordered.
 
 ### 7.4 Custom split
 
 Staff (or the table, with staff confirmation) enter amounts per participant. These must add up to `billTotal`. The UI shows the remaining amount live and blocks confirmation until it is zero.
+
+`computeBill()` answers that remaining amount as `customLeftMinor`. While it is not 0 (being typed, or a dish or a discount came after the amounts were set) the custom amounts are not in force and the bill goes by person, so what people are asked for always comes to the bill.
 
 ### 7.5 Worked example (by_person)
 
@@ -419,4 +423,4 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 - **Table detail:**
   - Participants and their items, add item for a participant, move or share, approve rounds, void.
   - Bill: per-person cards → record payment (multi-select participants), change calculator, discounts (manager), close.
-- **Change calculator:** shows the due amount in USD and LBP. Staff enter tendered amounts per currency, and it suggests change combinations (USD notes first, remainder in LBP rounded to the nearest 5,000 by default).
+- **Change calculator:** shows the due amount in USD and LBP. Staff enter tendered amounts per currency, and it suggests change combinations (USD notes first, remainder in LBP rounded to the nearest 5,000 by default). Built as `suggestChange()` (ADR-069): whole dollars with the rest in pounds, then pounds alone. Handing over the LBP that the bill shows is always enough.

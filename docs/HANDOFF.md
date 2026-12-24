@@ -52,7 +52,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01.a done, P5-T01.b is next** |
+| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine), P5-T02.a is next** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
@@ -68,6 +68,7 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | Task | State | Notes |
 |---|---|---|
 | P5-T01.a The billing engine, by person | ✅ CI green ([CI 529](https://github.com/assemabdelmalak/demo/actions/runs/51468352138), [Docker 472](https://github.com/assemabdelmalak/demo/actions/runs/51468352155), [Lighthouse 171](https://github.com/assemabdelmalak/demo/actions/runs/51468352102)) | Done 2026-12-24, see §12; ADR-069; no migration, no new dependency, no screen yet |
+| P5-T01.b Splits, payments and change | ✅ CI green ([CI 538](https://github.com/assemabdelmalak/demo/actions/runs/51476258666), [Docker 481](https://github.com/assemabdelmalak/demo/actions/runs/51476258471), [Lighthouse 177](https://github.com/assemabdelmalak/demo/actions/runs/51476258463)) | Done 2026-12-24, see §12; ADR-069 (P5-T01.b section); no migration, no new dependency, no screen yet |
 
 ### Phase 4 tasks
 
@@ -181,9 +182,9 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (unit tests 2026-12-24, P5-T01.a; the rest 2026-12-19, Phase 4 docs pass,
+**Last verified numbers (unit tests 2026-12-24, P5-T01.b; the rest 2026-12-19, Phase 4 docs pass,
 and unchanged since):** lint, typecheck, format and build
-pass. Unit tests: 2383 (shared 1276, console 345, diner 323, api 154, ui 89, config 68, worker
+pass. Unit tests: 2440 (shared 1333, console 345, diner 323, api 154, ui 89, config 68, worker
 48, db 43, api-client 24, mail 10, storage 3). Integration: api 388, db 99, worker 41, storage 8,
 config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in
 CI only (no browser in the agent's container); e2e-smoke 221 tests (Phase 4's demo pictures are
@@ -200,8 +201,9 @@ Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Det
 are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
 receipts carry no tax wording).
 
-1. **P5-T01.b** (equal and custom splits, payments and statuses, change) is first: it finishes
-   `packages/shared/src/billing` before any bill route exists. Then P5-T02.a, in the plan's order.
+1. **P5-T02.a** (asking for the bill and reading it: the API, migration `0022`) is first, then
+   P5-T02.b, in the plan's order. ~~P5-T01.b~~ (equal and custom splits, payments and statuses,
+   change): done 2026-12-24; `packages/shared/src/billing` is complete.
    ~~P5-T01.a~~ (the billing engine, by person): done 2026-12-24 (ADR-069); it created
    `phase/05-bill`. ~~Owner: approve the Phase 5 plan~~: approved and merged
    ([PR #13](https://github.com/assemabdelmalak/demo/pull/13), 2026-12-23). ~~Owner: review and merge PR #10~~ (Phase 4): merged into
@@ -248,12 +250,30 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P5-T01.b (splits, payments and change, ADR-069) for the next tasks:**
+   - **P5-T02.a** passes the session's `split_mode`, `split_include_everyone` (`includeEveryone`)
+     and `custom_split` (`customAmounts`, participant ID to minor units), and every payment with
+     `payer_participant_id` as `payerId` and `voided` from `voided_at`. Refuse a custom split with
+     `422 CUSTOM_SPLIT_TOTAL` when `computeBill()` with those amounts answers a `customLeftMinor`
+     other than 0. The answer's `splitMode` is the one in force: `by_person` while a stored custom
+     split no longer adds up. A split changes only while no payment that counts exists (ADR-070).
+   - **Amounts to show:** `totalMinor` is what a person is asked for, `ownTotalMinor` what they
+     had. In an equal or custom split show the breakdown against `ownTotalMinor`. `dueMinor` is
+     what is left, `overpaidMinor` what staff owe back; never work out either on a screen. Someone
+     who had nothing is `paid` with a total of 0: P5-T02.b shows no chip for them.
+   - **"Covered by"** names everyone in `coveredByIds` (usually one person).
+   - **P5-T03.a:** `suggestChange()` decides whether cash covers a payment (`enough`): "tendered
+     minus change equals amount plus tip" has to allow what LBP rounding takes off, or paying the
+     pounds the bill shows would be refused. Pass the amount plus the tip as `dueMinor`. For two
+     people, show the pounds of their dues added up, not the two cards' pounds added up: they can
+     differ by a step.
+   - **P5-T03.b and .c:** `options` are suggestions, the best first (`[]` when there is no change
+     to give); staff enter what they really hand over. The custom split editor runs `computeBill()`
+     with the amounts being typed and shows `customLeftMinor` as "left to assign".
+   - **P5-T04.a:** close needs the bill's `dueMinor` at 0. Settle there what a table with an
+     `overpaidMinor` above 0 does (suggestion: say so to staff first).
+
 0. **Notes from P5-T01.a (the billing engine, ADR-069) for the next tasks:**
-   - **P5-T01.b** adds to `BillInput`: `payments`, `splitMode`, `customAmounts` and "include
-     everyone"; to each person: paid, due and status; to the bill: paid, due and `splitMode`. Use
-     `allocate()` and `byJoinOrder()` from `billing/allocate.ts` for the equal split. A person
-     gone with nothing on the bill has no card today (`computeBill`'s filter): keep them once a
-     payment or a custom amount names them, or the sums will not add up.
    - **P5-T02.a** passes every line, person and discount of the session as the database has them
      (removed discounts left out) and never filters lines first; `secondary` is `null` when the
      restaurant hides the other currency. The engine throws a `RangeError` on data no valid
@@ -875,11 +895,10 @@ demo checkpoint (CLAUDE §2.5).
 - **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
-  which holds P5-T01.a; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
+  which holds P5-T01; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
   (the flaky table fuzz test) is merged into `master` and brought in here.
   [PR #15](https://github.com/assemabdelmalak/demo/pull/15) (Arabic letters on the text-size
-  button) was open on 2026-12-24: once merged, bring `master` into the phase branch, keeping both
-  sides' log entries.
+  button) is merged into `master` too and brought in by P5-T01.b.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -1040,7 +1059,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Project rules | `CLAUDE.md` |
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Phase 3 plan and design decisions (approved 2026-12-12) | `docs/plans/phase-03-plan.md` |
-| The bill's arithmetic (ADR-069, P5-T01.a) | `packages/shared/src/billing/` (`compute-bill.ts`: `computeBill`, `isBillableLine`; `allocate.ts`: the largest remainder split, percentages, tax inside an amount, kept inside the package), exported as `@radd/shared/billing`; tests `compute-bill.test.ts`, `allocate.test.ts` beside them |
+| The bill's arithmetic (ADR-069, P5-T01) | `packages/shared/src/billing/` (`compute-bill.ts`: `computeBill` with splits and payments, `isBillableLine`; `change.ts`: `suggestChange`; `allocate.ts`: the largest remainder split, percentages, tax inside an amount, kept inside the package), exported as `@radd/shared/billing`; tests `compute-bill.test.ts`, `change.test.ts`, `allocate.test.ts` beside them |
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
@@ -1109,6 +1128,12 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P5-T01.b:**
+  - **A custom split stops counting when the bill changes** (a dish added, a discount): the bill
+    goes by person until staff set the amounts again (ADR-069). P5-T03.c's bill screen must say so
+    to staff, with what is left to share out.
+  - **Money owed back.** When a dish is voided after its owner paid, the engine says how much is
+    owed back (`overpaidMinor`), but no screen shows it yet (P5-T03.b).
 - **New in P5-T01.a:**
   - **Discounts typed twice.** Two 10 % discounts on the same dish, person or bill take off 20 %,
     each worked out from the full amount (ADR-069). P5-T03.c's discount dialog should show the
@@ -2024,6 +2049,27 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-24 — P5-T01.b splits, payments and change · branch `claude/p5-t01b-splits-payments`
+- **Result:** the billing engine is complete (ADR-069). `computeBill()` splits a bill by person,
+  equally or by amounts staff set, always adding up exactly to the bill, and says for each person
+  what is paid, what is left, who covered them, and what is owed back if the bill went down after
+  they paid. `suggestChange()` works out change for dollars, pounds or both. Nothing calls them
+  yet: the bill's routes come with P5-T02.a.
+- **Accepted:** GROUP_ORDERING §7.5: the equal split ($18.15 each); Rami pays $32.83 for himself
+  and Nour with $40 and gets $7 and 15,000 LBP back, and Nour is covered by Rami; mixed dollars
+  and pounds.
+- **Decided here:** custom amounts that stop adding up are not in force until staff set them
+  again; when everyone who ordered has left, an equal split is between them; paying the pounds the
+  bill shows is always enough; several people can cover one.
+- **Specs:** GROUP_ORDERING §7 and §12 (as built).
+- **`master` brought in** (PR #15, the Arabic text-size letters), both sides' log entries kept.
+- **Tests:** unit 2440 (shared 1333, +57: 36 for splits and payments, 21 for change; properties
+  over 1,000 random tables and 2,000 random mixes of cash); billing at 100 % of lines and 98 % of
+  branches. No integration or browser test of its own: no route or screen yet.
+- **How it was checked:** as in P5-T01.a, the project's packages were not installed in this
+  container; the gates ran in CI on the pushed commit.
+- **CI:** [CI 538](https://github.com/assemabdelmalak/demo/actions/runs/51476258666), [Docker 481](https://github.com/assemabdelmalak/demo/actions/runs/51476258471), [Lighthouse 177](https://github.com/assemabdelmalak/demo/actions/runs/51476258463).
 
 ### 2026-12-24 — P5-T01.a the billing engine, by person · branch `claude/p5-t01a-billing-engine`
 - **Result:** `phase/05-bill` created from `master` (`4e0df94`). `computeBill()` in
