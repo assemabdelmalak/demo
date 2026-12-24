@@ -271,6 +271,17 @@ describe('a payment as staff type it', () => {
     expect(recordPaymentBodySchema.safeParse(cash.body).success).toBe(true);
   });
 
+  it('never sends a card’s whole number as the reference (security review of Phase 5, L4)', () => {
+    const typed = draft({ method: 'card', reference: '4111 1111 1111 1111' });
+    expect(readPayment(BILL, typed)).toMatchObject({ referenceIsCard: true, body: null });
+    expect(readPayment(BILL, { ...typed, reference: '**** 1111' })).toMatchObject({
+      referenceIsCard: false,
+      body: { externalReference: '**** 1111' },
+    });
+    // Left behind in the field when the way to pay changed: cash sends no reference.
+    expect(readPayment(BILL, { ...typed, method: 'cash' }).referenceIsCard).toBe(false);
+  });
+
   it('follows the bill: another tablet’s payment lowers an amount nobody typed, or takes the person off', () => {
     const after = {
       ...BILL,

@@ -5,6 +5,7 @@ import {
   cashDifference,
   CURRENCIES,
   type Currency,
+  holdsCardNumber,
   lbpToUsd,
   moneyInputValue,
   parseMoney,
@@ -233,6 +234,8 @@ export interface PaymentReading {
   amountMinor: number | null;
   tipMinor: number;
   tipInvalid: boolean;
+  /** A card's whole number was typed as the reference; it is never kept. */
+  referenceIsCard: boolean;
   /** The payment and its tip: what the money has to come to; null as `amountMinor`. */
   toPayMinor: number | null;
   /** Null for any other way to pay. */
@@ -350,9 +353,13 @@ export function readPayment(
   const cash =
     draft.method === 'cash' && toPayMinor !== null ? cashReading(bill, draft, toPayMinor) : null;
   const reference = draft.reference.trim();
+  const referenceIsCard = draft.method === 'card' && holdsCardNumber(reference);
 
   const ready =
-    amountMinor !== null && tip !== null && (draft.method !== 'cash' || cash?.state === 'right');
+    amountMinor !== null &&
+    tip !== null &&
+    !referenceIsCard &&
+    (draft.method !== 'cash' || cash?.state === 'right');
   const body: RecordPaymentBody | null = ready
     ? {
         method: draft.method,
@@ -372,7 +379,16 @@ export function readPayment(
             : { externalReference: reference }),
       }
     : null;
-  return { parts, amountMinor, tipMinor, tipInvalid: tip === null, toPayMinor, cash, body };
+  return {
+    parts,
+    amountMinor,
+    tipMinor,
+    tipInvalid: tip === null,
+    referenceIsCard,
+    toPayMinor,
+    cash,
+    body,
+  };
 }
 
 /**

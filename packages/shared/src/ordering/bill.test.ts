@@ -202,6 +202,7 @@ describe('payments and discounts (P5-T03.a, ADR-072)', () => {
       '4111 1111 1111 1111',
       'Visa 5555-5555-5555-4444',
       '378282246310005 exp 12/29',
+      '4111 1111 1111 1111 12/29',
     ]) {
       expect(reference(number), number).toBe(false);
     }

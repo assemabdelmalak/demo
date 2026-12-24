@@ -1953,6 +1953,7 @@
       "toPayWithTip": "To pay, with the tip",
       "reference": "Reference (optional)",
       "referenceHint": "From the card slip or the transfer. Only its last characters are shown again.",
+      "referenceIsCard": "This is a card’s whole number. Write what the slip says instead.",
       "payer": "Who paid?",
       "payerHint": "The others then see “Covered by” this person.",
       "payerUnknown": "Not said",

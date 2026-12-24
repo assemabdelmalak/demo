@@ -285,6 +285,41 @@ const cashBodySchema = z
     error: 'Name each currency once',
   });
 
+/** Digits with single spaces or dashes between them, as a card's number is written. */
+const DIGIT_RUN = /\d(?:[ -]?\d)*/g;
+/** How long a card's number is: 16 digits above all, 15 at one company, 13 to 19 at others. */
+const CARD_NUMBER_LENGTHS = { min: 13, max: 19, usual: [15, 16] };
+
+/** The check every card number passes, and one number in ten otherwise (Luhn). */
+function passesCardCheck(digits: string): boolean {
+  let sum = 0;
+  for (const [fromEnd, digit] of [...digits].reverse().entries()) {
+    const value = fromEnd % 2 === 1 ? Number(digit) * 2 : Number(digit);
+    sum += value > 9 ? value - 9 : value;
+  }
+  return sum % 10 === 0;
+}
+
+/**
+ * Whether a card's whole number is in a text. It is never kept (security review of Phase 5, L4): a
+ * slip shows its end and an approval code, which is what a reference is for.
+ */
+export function holdsCardNumber(text: string): boolean {
+  const { min, max, usual } = CARD_NUMBER_LENGTHS;
+  return [...text.matchAll(DIGIT_RUN)].some(([run]) => {
+    const digits = run.replace(/\D/g, '');
+    // Its expiry may be written after it, so the usual lengths are looked for at its start too.
+    return [digits.length, ...usual].some(
+      (length) =>
+        length >= min &&
+        length <= max &&
+        length <= digits.length &&
+        /^[2-6]/.test(digits) &&
+        passesCardCheck(digits.slice(0, length)),
+    );
+  });
+}
+
 /** `POST /v1/restaurants/{rid}/sessions/{sid}/payments`: staff record a payment (ADR-072). */
 export const recordPaymentBodySchema = z
   .strictObject({
@@ -326,6 +361,10 @@ export const recordPaymentBodySchema = z
   .refine((body) => body.method !== 'cash' || (body.externalReference ?? null) === null, {
     path: ['externalReference'],
     error: 'Cash has no reference',
+  })
+  .refine((body) => body.method !== 'card' || !holdsCardNumber(body.externalReference ?? ''), {
+    path: ['externalReference'],
+    error: 'A card number is never kept: write what the slip says',
   })
   .refine(
     ({ allocations, tipMinor = 0 }) =>

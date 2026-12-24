@@ -253,7 +253,11 @@ function PaymentBody({
           }}
         />
       ) : (
-        <Field label={t('reference')} hint={t('referenceHint')}>
+        <Field
+          label={t('reference')}
+          hint={t('referenceHint')}
+          error={read.referenceIsCard ? t('referenceIsCard') : undefined}
+        >
           {(control) => (
             <Input
               {...control}
