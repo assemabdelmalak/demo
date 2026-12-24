@@ -26,7 +26,7 @@ import { expect, test } from './fixtures';
  *   the call sheet opens the Bill tab, and asking there locks the rate and stops both phones from
  *   adding dishes until staff open the table again. A reference picture of the tab in en and ar.
  *   Staff record Nour's payment for both (P5-T03.a): both phones say who is paid and by whom, and
- *   that more came on Rami's bill when they order again.
+ *   that more came on Rami's bill when staff add a dish for them after it.
  * - Each phone on its own (ADR-067): a phone sees its own part alone, with no split, no table
  *   total and nobody to pay for; one phone asking stops the other's ordering, and it says so.
  *
@@ -55,6 +55,7 @@ interface World {
   owner: BrowserContext;
   api: APIRequestContext;
   rid: string;
+  falafelId: string;
   tables: { group: Table; solo: Table };
 }
 
@@ -246,11 +247,12 @@ test.describe.serial('the bill on the phone @smoke', () => {
       name: HUMMUS,
       basePriceMinor: 601,
     });
-    await write('post', `/v1/restaurants/${rid}/items`, {
+    const { id: falafelId } = await write<{ id: string }>('post', `/v1/restaurants/${rid}/items`, {
       categoryId,
       name: FALAFEL,
       basePriceMinor: 450,
     });
+    world.falafelId = falafelId;
     await write('post', `/v1/restaurants/${rid}/menu/publish`, {});
     const table = async (label: string): Promise<Table> => {
       const { qrToken } = await write<{ qrToken: string }>(
@@ -486,7 +488,13 @@ test.describe.serial('the bill on the phone @smoke', () => {
       });
 
       await test.step('more on Rami’s bill after the payment: the phone says so', async () => {
-        await sendMine(page);
+        // Added by staff: a phone sends at most once in 10 seconds, and Rami just did.
+        const { people } = await staffBill(sid);
+        await write('post', `/v1/restaurants/${world.rid}/sessions/${sid}/items`, {
+          participantId: people.find((person) => person.totalMinor === 331)?.participantId,
+          menuItemId: world.falafelId,
+          quantity: 1,
+        });
         const sheet = await openTableSheet(page, 'bill');
         const mine = sheet.getByTestId('bill-card').first();
         await expect(mine.getByTestId('bill-added-since')).toBeVisible({
