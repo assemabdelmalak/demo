@@ -7,7 +7,7 @@ import { pickText } from './preview';
 
 /**
  * A person's receipt as its page shows it (P5-T04.b, ADR-073): the API's answer in the reader's
- * language. Every amount is the server's. No tax is worded anywhere (the owner, 2026-12-23).
+ * language. Every amount is the server's.
  */
 
 /** A receipt link's token as the API makes it (`receipt-token.ts`): anything else is no receipt. */
@@ -18,7 +18,7 @@ export function isReceiptToken(value: string): boolean {
 }
 
 /** The sums between the dishes and the total, each only when it says something. */
-export type ReceiptSum = 'discount' | 'subtotal' | 'service' | 'had';
+export type ReceiptSum = 'discount' | 'subtotal' | 'service' | 'taxAdded' | 'had' | 'taxIncluded';
 
 export interface ReceiptLineView {
   /** "⅓" of a shared dish; null when it was theirs alone. */
@@ -64,9 +64,8 @@ function formatWhen(iso: string, locale: Locale, timeZone: string): string {
 }
 
 /**
- * The sums under the dishes. Where a restaurant adds VAT on top of its prices, the total holds it
- * and these come to less than it: nothing here says so, until the owner decides whether a line
- * should (HANDOFF §11). That line would be one more entry of this list.
+ * The sums under the dishes, in the Bill tab's order. They come to the total: VAT a restaurant adds
+ * on top of its prices has its own line, and VAT inside them is only named (the owner, 2026-12-24).
  */
 function receiptSums(receipt: Receipt, base: (minor: number) => string): ReceiptView['sums'] {
   if (receipt.lines.length === 0) return [];
@@ -82,7 +81,13 @@ function receiptSums(receipt: Receipt, base: (minor: number) => string): Receipt
   if (receipt.serviceMinor > 0) {
     sums.push({ kind: 'service', amount: base(receipt.serviceMinor) });
   }
+  if (receipt.taxMinor > 0 && !receipt.taxInclusive) {
+    sums.push({ kind: 'taxAdded', amount: base(receipt.taxMinor) });
+  }
   if (!byPerson) sums.push({ kind: 'had', amount: base(receipt.ownTotalMinor) });
+  if (receipt.taxMinor > 0 && receipt.taxInclusive) {
+    sums.push({ kind: 'taxIncluded', amount: base(receipt.taxMinor) });
+  }
   return sums;
 }
 

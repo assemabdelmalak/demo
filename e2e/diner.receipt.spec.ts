@@ -14,7 +14,8 @@ import { joinTable, phone, sessionOf } from './phone-helpers';
  * - Rami has the hummus and Nour the falafel; Nour pays for both. Before that Rami's bill has no
  *   **View receipt**; after it, it opens beside the table.
  * - Somebody Rami sent the link to opens it with no cookie of the table: Rami's hummus, the sums,
- *   the total and "Covered by Nour", none of Nour's dishes and no word of tax, marked as still open.
+ *   their VAT as on the bill, the total and "Covered by Nour", none of Nour's dishes, marked as still
+ *   open.
  * - **Share on WhatsApp** carries the summary and the link. Its address is read, never opened, so
  *   nothing is ever sent.
  * - Staff close the table: the thank-you screen has the receipt too, and it is final.
@@ -29,7 +30,6 @@ const HUMMUS = { en: 'Hummus', ar: 'حمص' } as const;
 const FALAFEL = { en: 'Falafel', ar: 'فلافل' } as const;
 const PEOPLE = { rami: { en: 'Rami', ar: 'رامي' }, nour: { en: 'Nour', ar: 'نور' } } as const;
 const TABLE = '31';
-const TAX_WORDS = /\bVAT\b|\btax|ضريب/i;
 /** How long a phone may take to hear staff's change and read the bill again. */
 const LIVE_WITHIN_MS = 10_000;
 
@@ -54,9 +54,6 @@ async function staff<T>(method: 'get' | 'post' | 'patch', path: string, data?: u
   expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBe(true);
   return (await response.json()) as T;
 }
-
-/** The receipt as text, to look for words that must not be there. */
-const words = (page: Page) => page.getByTestId('receipt').innerText();
 
 test.describe.serial('a person’s receipt @smoke', () => {
   test.beforeAll(async ({ browser }, testInfo) => {
@@ -164,7 +161,7 @@ test.describe.serial('a person’s receipt @smoke', () => {
         await expect.poll(() => events.types()).toContain('receipt_view');
       });
 
-      await test.step('whoever has the link reads Rami’s part, nobody else’s, and no tax', async () => {
+      await test.step('whoever has the link reads Rami’s part and nobody else’s', async () => {
         const response = await page.goto(path);
         const headers = response?.headers() ?? {};
         expect(headers['referrer-policy']).toBe('no-referrer');
@@ -180,6 +177,10 @@ test.describe.serial('a person’s receipt @smoke', () => {
         await expect(page.getByTestId('receipt-line')).toContainText(pick(HUMMUS));
         await expect(page.getByTestId('receipt-line')).toContainText('$6.01');
         await expect(page.getByTestId('receipt-sums')).toContainText('$0.60');
+        // What the $6.61 holds, as the Bill tab says it (the owner, 2026-12-24).
+        const vat = page.getByTestId('receipt-sums').locator('div').last();
+        await expect(vat).toContainText(dinerText('receipt.taxIncluded'));
+        await expect(vat).toContainText('$0.66');
         await expect(page.getByTestId('receipt-total')).toContainText('$6.61');
         await expect(page.getByTestId('receipt-total')).toContainText(
           localeOf() === 'ar' ? 'ل.ل.' : 'LBP',
@@ -188,7 +189,6 @@ test.describe.serial('a person’s receipt @smoke', () => {
           dinerText('receipt.status.coveredBy', { names: nour }),
         );
         await expect(receipt).not.toContainText(pick(FALAFEL));
-        expect(await words(page)).not.toMatch(TAX_WORDS);
         await expect(page.locator('html')).toHaveAttribute(
           'dir',
           localeOf() === 'ar' ? 'rtl' : 'ltr',
@@ -208,7 +208,6 @@ test.describe.serial('a person’s receipt @smoke', () => {
         expect(lines[1]).toContain(rami);
         expect(lines[1]).toContain('$6.61');
         expect(new URL(lines[2] ?? '').pathname).toBe(path);
-        expect(lines.join(' ')).not.toMatch(TAX_WORDS);
       });
 
       await test.step('staff close the table: the thank-you screen has it, and it is final', async () => {
@@ -230,7 +229,7 @@ test.describe.serial('a person’s receipt @smoke', () => {
         await expect(page.locator('html')).toHaveAttribute('lang', other);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(NAME[other]);
         await expect(page.getByTestId('receipt-line')).toContainText(HUMMUS[other]);
-        expect(await words(page)).not.toMatch(TAX_WORDS);
+        await expect(page.getByTestId('receipt-sums')).toContainText('$0.66');
         await expectNoHorizontalScroll(page);
       });
 

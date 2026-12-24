@@ -68,6 +68,7 @@ function document(
     closedAt: '2026-12-24T23:30:00.000Z',
     lbpRate: 89_500,
     serviceBps: 1_000,
+    taxBps: 1_100,
     people: [
       { id: RAMI, displayName: 'Rami' },
       { id: NOUR, displayName: 'نور' },
@@ -88,9 +89,6 @@ function document(
   };
 }
 
-/** Every word and amount of the print. */
-const said = (print: ReturnType<typeof receiptPrint>) => JSON.stringify(print);
-
 describe('the bill to print (P5-T04.a, ADR-073)', () => {
   it('says the dishes, the total in both currencies, each person’s part and the payments', () => {
     const print = receiptPrint(document({ inclusive: true }), 'en', NOW);
@@ -110,6 +108,7 @@ describe('the bill to print (P5-T04.a, ADR-073)', () => {
     expect(print.totals.map(({ label, amount }) => [label, amount])).toEqual([
       ['Subtotal', '$18.50'],
       ['Service (10%)', '$1.85'],
+      ['incl. VAT', '$2.02'],
       ['Total', '$20.35'],
       ['', '1,820,000 LBP'],
     ]);
@@ -136,16 +135,22 @@ describe('the bill to print (P5-T04.a, ADR-073)', () => {
     expect(print.people?.rows.map((row) => row.notes)).toEqual([['Unpaid'], ['Unpaid']]);
   });
 
-  it('words no tax, also where it is added on top: the total holds it (the owner)', () => {
-    for (const inclusive of [true, false]) {
-      for (const language of ['en', 'ar'] as const) {
-        const words = said(receiptPrint(document({ inclusive }), language, NOW));
-        expect(words).not.toMatch(/\btax|vat\b|ضريب/i);
-      }
-    }
+  it('says VAT added on top on a line of its own, so the lines come to the total (the owner)', () => {
     const added = receiptPrint(document({ inclusive: false }), 'en', NOW);
-    // $18.50 and $1.85 of service, with 11 % on both.
-    expect(added.totals.find((row) => row.label === 'Total')?.amount).toBe('$22.59');
+    expect(added.totals.map(({ label, amount }) => [label, amount]).slice(0, 4)).toEqual([
+      ['Subtotal', '$18.50'],
+      ['Service (10%)', '$1.85'],
+      // 11 % on both.
+      ['VAT (11%)', '$2.24'],
+      ['Total', '$22.59'],
+    ]);
+    const labels = (inclusive: boolean) =>
+      receiptPrint(document({ inclusive }), 'ar', NOW).totals.map((row) => row.label);
+    expect(labels(false)).toContain('ضريبة القيمة المضافة (11%)');
+    expect(labels(true)).toContain('منها ضريبة القيمة المضافة');
+    // A bill kept before its rate was: the line without it.
+    const older = receiptPrint(document({ inclusive: false }, { taxBps: undefined }), 'en', NOW);
+    expect(older.totals.map((row) => row.label)).toContain('VAT');
   });
 
   it('draws a one-page PDF with both scripts’ fonts inside', async () => {

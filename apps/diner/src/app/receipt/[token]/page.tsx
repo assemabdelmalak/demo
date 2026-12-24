@@ -37,8 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * One person's receipt (P5-T04.b, ADR-073, UX §6.6), in the reader's language: their dishes and
  * parts of dishes, the sums, the total in both currencies and how it was settled, with **Share on
- * WhatsApp**. Whoever holds the link may read it, so it carries nobody else's dishes and no tax
- * wording (the owner, 2026-12-23). It is all rendered here: it needs no JavaScript.
+ * WhatsApp**. Whoever holds the link may read it, so it carries nobody else's dishes. It is all
+ * rendered here: it needs no JavaScript.
  */
 export default async function ReceiptPage({ params }: Props) {
   const { token } = await params;

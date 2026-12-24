@@ -331,6 +331,7 @@
       "sent": "Sent",
       "staffAdded": "On your order",
       "billAsked": "The bill has been asked for, so dishes can't be added or changed from phones. A staff member can open the table again.",
+      "billAskedAlone": "The bill has been asked for, so you can't add or change dishes. A staff member can let you order again.",
       "empty": "Nothing on your order yet. Open a dish on the menu to add it.",
       "emptyStaff": "Nothing on your order yet. Your waiter adds your dishes, and they show here.",
       "readyCount": "{ready} of {of} ready",
@@ -426,6 +427,7 @@
       "asked": {
         "title": "The bill has been asked for",
         "body": "Staff know. No more dishes can be added from phones; a staff member can open the table again.",
+        "bodyAlone": "Staff know. You can't add dishes from this phone; a staff member can let you order again.",
         "rate": "LBP amounts use {rate} to the dollar, fixed when the bill was asked for."
       },
       "status": {
@@ -474,7 +476,7 @@
         "button": "Ask for the bill",
         "title": "Ask for the bill?",
         "body": "Nobody at the table can add dishes after this. A staff member can open the table again.",
-        "bodyAlone": "This asks for the whole table: nobody here can add dishes after it. A staff member can open the table again.",
+        "bodyAlone": "You can't add dishes after this; the others at the table still can. A staff member can let you order again.",
         "drafts": "{count, plural, one {# dish wasn't} other {# dishes weren't}} sent yet and won't be on the bill.",
         "confirm": "Yes, ask for it",
         "cancel": "Not yet",
@@ -533,6 +535,8 @@
     "discount": "Discount",
     "subtotal": "Subtotal",
     "service": "Service",
+    "taxAdded": "VAT",
+    "taxIncluded": "incl. VAT",
     "had": "Own dishes in all",
     "total": "Total",
     "part": "Part of the bill",
