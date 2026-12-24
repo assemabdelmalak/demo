@@ -30,6 +30,7 @@ import { CloseDialog, GuestDialog, RemoveDialog, TransferDialog } from './table-
 import { useLetIn, useRefreshStaffMenu, useRefreshTable, useTableDetail } from './use-table-api';
 
 import { useFloorFailure } from '@/components/floor/use-floor-failure';
+import { type BillPowers } from '@/lib/bill-changes';
 import { lineDetails, localized, minutesSince, removedNames } from '@/lib/floor';
 import {
   concernsSession,
@@ -55,6 +56,7 @@ export interface TableDetailScreenProps {
   initial: TableDetail;
   apiUrl: string;
   pinSession: boolean;
+  billPowers: BillPowers;
 }
 
 /**
@@ -62,8 +64,8 @@ export interface TableDetailScreenProps {
  * person with their dishes, statuses and part of the shared ones, and what staff do there: add a
  * dish for anyone, add a guest without a phone, move, share or void a dish, and move the table to
  * a free one. The `/staff` channel says when the table changed and the screen reads it again.
- * The **Bill** tab (P5-T03.b) holds what each person owes and records what staff are paid; a
- * table that has asked for its bill opens on it.
+ * The **Bill** tab (P5-T03.b, P5-T03.c) holds what each person owes and records what staff are
+ * paid; a table that has asked for its bill opens on it.
  */
 export function TableDetailScreen({
   restaurantId,
@@ -72,6 +74,7 @@ export function TableDetailScreen({
   initial,
   apiUrl,
   pinSession,
+  billPowers,
 }: TableDetailScreenProps) {
   const t = useTranslations('floor.detail');
   const sid = initial.session.id;
@@ -251,6 +254,7 @@ export function TableDetailScreen({
             detail={detail}
             timeZone={timeZone}
             pinSession={pinSession}
+            powers={billPowers}
             onChanged={refresh}
           />
         </TabsContent>

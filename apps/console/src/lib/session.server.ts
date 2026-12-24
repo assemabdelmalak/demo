@@ -51,6 +51,16 @@ export async function requireSignedIn(): Promise<Me> {
   return me;
 }
 
+/** The member behind the page, as the bill screen's rules ask for them; null without one. */
+export async function currentMember(): Promise<{
+  role: Membership['role'];
+  pinSession: boolean;
+} | null> {
+  const me = await loadMe();
+  const membership = me && activeMembership(me);
+  return membership ? { role: membership.role, pinSession: me.session.pinSession } : null;
+}
+
 export interface ShellContext {
   me: Me;
   membership: Membership | null;

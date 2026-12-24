@@ -3,10 +3,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { type components } from '@radd/api-client';
+import { type ApiClient, type components } from '@radd/api-client';
 
 import { useFloorClient } from '@/components/floor/use-floor-api';
 import { type Result, runApi } from '@/lib/auth-errors';
+import { type ApplyDiscountBody, type SetSplitBody } from '@/lib/bill-changes';
 import { type RecordPaymentBody, type StaffBill } from '@/lib/table-bill';
 import { type StaffMenu, type TableDetail } from '@/lib/table-detail';
 import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
@@ -96,6 +97,84 @@ export function useRecordPayment(rid: string, sid: string, pinSession: boolean) 
     if (result.ok) queries.setQueryData<StaffBill>(tableBillKey(rid, sid), result.data);
     return result;
   });
+}
+
+/** Any other change to the bill (P5-T03.c): each answers the bill after it, shown at once. */
+function useBillChange<I>(
+  rid: string,
+  sid: string,
+  pinSession: boolean,
+  change: (
+    client: ApiClient,
+    input: I,
+    header: { 'idempotency-key': string },
+  ) => Promise<{ data?: StaffBill; error?: unknown; response: Response }>,
+) {
+  const client = useFloorClient(pinSession);
+  const queries = useQueryClient();
+  return useIdempotentMutation(async (input: I, key): Promise<Result<StaffBill>> => {
+    const result = await runApi(() => change(client(), input, { 'idempotency-key': key }));
+    if (result.ok) queries.setQueryData<StaffBill>(tableBillKey(rid, sid), result.data);
+    return result;
+  });
+}
+
+/** Staff ask for the bill ("the bill, please" said aloud): the phones stop ordering. */
+export function useAskForBill(rid: string, sid: string, pinSession: boolean) {
+  return useBillChange(rid, sid, pinSession, (client, _: null, header) =>
+    client.POST('/v1/restaurants/{rid}/sessions/{sid}/bill-request', {
+      params: { path: { rid, sid }, header },
+    }),
+  );
+}
+
+/** A late dessert (GROUP_ORDERING §3.1): the table orders again. */
+export function useReopenTable(rid: string, sid: string, pinSession: boolean) {
+  return useBillChange(rid, sid, pinSession, (client, _: null, header) =>
+    client.POST('/v1/restaurants/{rid}/sessions/{sid}/reopen', {
+      params: { path: { rid, sid }, header },
+    }),
+  );
+}
+
+export function useSetSplit(rid: string, sid: string, pinSession: boolean) {
+  return useBillChange(rid, sid, pinSession, (client, body: SetSplitBody, header) =>
+    client.PUT('/v1/restaurants/{rid}/sessions/{sid}/split-mode', {
+      params: { path: { rid, sid }, header },
+      body,
+    }),
+  );
+}
+
+/** Managers and owners only (ADR-072), as the two below; the API refuses anyone else. */
+export function useApplyDiscount(rid: string, sid: string, pinSession: boolean) {
+  return useBillChange(rid, sid, pinSession, (client, body: ApplyDiscountBody, header) =>
+    client.POST('/v1/restaurants/{rid}/sessions/{sid}/discounts', {
+      params: { path: { rid, sid }, header },
+      body,
+    }),
+  );
+}
+
+export function useRemoveDiscount(rid: string, sid: string, pinSession: boolean) {
+  return useBillChange(rid, sid, pinSession, (client, discountId: string, header) =>
+    client.DELETE('/v1/restaurants/{rid}/discounts/{id}', {
+      params: { path: { rid, id: discountId }, header },
+    }),
+  );
+}
+
+export function useVoidPayment(rid: string, sid: string, pinSession: boolean) {
+  return useBillChange(
+    rid,
+    sid,
+    pinSession,
+    (client, { paymentId, reason }: { paymentId: string; reason: string }, header) =>
+      client.POST('/v1/restaurants/{rid}/payments/{id}/void', {
+        params: { path: { rid, id: paymentId }, header },
+        body: { reason },
+      }),
+  );
 }
 
 /** The published menu and what is switched off, read when the dish picker opens. */

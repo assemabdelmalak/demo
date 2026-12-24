@@ -6,10 +6,14 @@ import { type ReactNode, useState } from 'react';
 import { formatLbpRate } from '@radd/shared';
 import { Alert, Avatar, Button, Price, StatusChip, SYSTEM_COLORS } from '@radd/ui';
 
+import { type BillChange, BillChangeDialog } from './bill-change-dialogs';
 import { RecordPaymentDialog } from './record-payment-dialog';
 import { type BillMoney, useBillMoney } from './use-bill-money';
-import { useTableBill } from './use-table-api';
+import { useBillSave } from './use-bill-save';
+import { useDiscountWords } from './use-discount-words';
+import { useAskForBill, useReopenTable, useTableBill } from './use-table-api';
 
+import { type BillDiscount, type BillPowers, newDiscount } from '@/lib/bill-changes';
 import { localized } from '@/lib/floor';
 import { bpsToPercent, formatTime } from '@/lib/numbers';
 import {
@@ -32,20 +36,25 @@ export interface BillPanelProps {
   detail: TableDetail;
   timeZone: string;
   pinSession: boolean;
+  /** What the reader may do that floor staff may not: discounts, voiding a payment. */
+  powers: BillPowers;
   onChanged: () => Promise<void>;
 }
 
 /**
  * The **Bill** tab of a table's detail (P5-T03.b, UX §7, GROUP_ORDERING §8 and §12): the phones'
  * person cards with what staff need besides: who said they will pay for whom, what was recorded,
- * and **Record a payment** for one person, a note's people or everyone who still owes. Every
- * amount owed is the API's; the screen reads the bill again whenever the table changes.
+ * and **Record a payment** for one person, a note's people or everyone who still owes. Staff also
+ * ask for the bill, open the table again and change the split here; managers and owners give and
+ * take off discounts and void payments (P5-T03.c). Every amount owed is the API's; the screen
+ * reads the bill again whenever the table changes.
  */
 export function BillPanel({
   restaurantId,
   detail,
   timeZone,
   pinSession,
+  powers,
   onChanged,
 }: BillPanelProps) {
   const t = useTranslations('floor.bill');
@@ -83,6 +92,7 @@ export function BillPanel({
       detail={detail}
       timeZone={timeZone}
       pinSession={pinSession}
+      powers={powers}
       onChanged={onChanged}
     />
   );
@@ -95,12 +105,14 @@ function BillView({
   detail,
   timeZone,
   pinSession,
+  powers,
   onChanged,
 }: BillPanelProps & { bill: StaffBill; stale: boolean }) {
   const t = useTranslations('floor.bill');
   const locale = useLocale();
   const money = useBillMoney(bill);
   const [recording, setRecording] = useState<PaymentDraft | null>(null);
+  const [changing, setChanging] = useState<BillChange | null>(null);
   const cards = staffBillCards(bill, detail);
   const nameOf = (id: string) => personName(detail, id) || t('someone');
   const listOf = (ids: readonly string[]) => new Intl.ListFormat(locale).format(ids.map(nameOf));
@@ -110,6 +122,8 @@ function BillView({
   const owes = new Set(owing(bill).map((card) => card.participantId));
   const { split, totals } = bill;
   const payments = bill.staff?.payments ?? [];
+  const discounts = bill.staff?.discounts ?? [];
+  const onBill = cards.length > 0;
 
   return (
     <div
@@ -147,6 +161,46 @@ function BillView({
         >
           {t('record')}
         </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <AskOrReopen
+          restaurantId={restaurantId}
+          sessionId={bill.session.id}
+          asked={bill.session.status === 'bill_requested'}
+          ready={onBill || waiting > 0}
+          pinSession={pinSession}
+          onChanged={onChanged}
+        />
+        {split.changeable && onBill ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-testid="change-split"
+            onClick={() => {
+              setChanging({ kind: 'split' });
+            }}
+          >
+            {t('split.change')}
+          </Button>
+        ) : null}
+        {powers.discount && onBill ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            data-testid="give-discount"
+            onClick={() => {
+              setChanging({ kind: 'discount', start: newDiscount('bill') });
+            }}
+          >
+            {t('discounts.give')}
+          </Button>
+        ) : null}
+        {!split.changeable && detail.session.groupOrdering && onBill ? (
+          <p className="text-caption text-muted">{t('split.locked')}</p>
+        ) : null}
       </div>
 
       {bill.notes.length > 0 ? (
@@ -202,6 +256,16 @@ function BillView({
                 onRecord={() => {
                   setRecording(draftForPerson(bill, card.card.participantId));
                 }}
+                onDiscount={
+                  powers.discount && card.card.itemsMinor > 0
+                    ? () => {
+                        setChanging({
+                          kind: 'discount',
+                          start: newDiscount('participant', card.card.participantId),
+                        });
+                      }
+                    : undefined
+                }
               />
             </li>
           ))}
@@ -233,6 +297,21 @@ function BillView({
         </div>
       ) : null}
 
+      {discounts.length > 0 ? (
+        <Discounts
+          discounts={discounts}
+          detail={detail}
+          money={money}
+          onRemove={
+            powers.discount
+              ? (discount) => {
+                  setChanging({ kind: 'remove-discount', discount });
+                }
+              : undefined
+          }
+        />
+      ) : null}
+
       {payments.length > 0 ? (
         <section aria-labelledby="bill-payments" className="flex flex-col gap-2">
           <h2 id="bill-payments" className="text-body font-semibold">
@@ -247,6 +326,13 @@ function BillView({
                 timeZone={timeZone}
                 nameOf={nameOf}
                 listOf={listOf}
+                onVoid={
+                  powers.voidPayment
+                    ? () => {
+                        setChanging({ kind: 'void-payment', payment });
+                      }
+                    : undefined
+                }
               />
             ))}
           </ul>
@@ -264,7 +350,119 @@ function BillView({
         }}
         onChanged={onChanged}
       />
+      <BillChangeDialog
+        open={changing}
+        bill={bill}
+        detail={detail}
+        money={money}
+        nameOf={nameOf}
+        restaurantId={restaurantId}
+        pinSession={pinSession}
+        onClose={() => {
+          setChanging(null);
+        }}
+        onChanged={onChanged}
+      />
     </div>
+  );
+}
+
+/**
+ * Asks for the bill for the table, or opens it again for a late dessert (GROUP_ORDERING §3.1).
+ * One tap each: the other one undoes it.
+ */
+function AskOrReopen({
+  restaurantId,
+  sessionId,
+  asked,
+  ready,
+  pinSession,
+  onChanged,
+}: {
+  restaurantId: string;
+  sessionId: string;
+  asked: boolean;
+  /** Something was sent: before that there is no bill to ask for. */
+  ready: boolean;
+  pinSession: boolean;
+  onChanged: () => Promise<void>;
+}) {
+  const t = useTranslations('floor.bill');
+  const ask = useAskForBill(restaurantId, sessionId, pinSession);
+  const reopen = useReopenTable(restaurantId, sessionId, pinSession);
+  const { busy, save } = useBillSave(onChanged);
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      disabled={!asked && !ready}
+      aria-disabled={busy}
+      data-testid={asked ? 'reopen-table' : 'ask-for-bill'}
+      onClick={() => {
+        void (asked
+          ? save(() => reopen(null), t('reopenDone'))
+          : save(() => ask(null), t('askDone')));
+      }}
+    >
+      {t(asked ? 'reopen' : 'ask')}
+    </Button>
+  );
+}
+
+/** The discounts in force and why; whoever may give one may take it off. */
+function Discounts({
+  discounts,
+  detail,
+  money,
+  onRemove,
+}: {
+  discounts: readonly BillDiscount[];
+  detail: TableDetail;
+  money: BillMoney;
+  onRemove: ((discount: BillDiscount) => void) | undefined;
+}) {
+  const t = useTranslations('floor.bill.discounts');
+  const words = useDiscountWords(detail, money);
+  return (
+    <section aria-labelledby="bill-discounts" className="flex flex-col gap-2">
+      <h2 id="bill-discounts" className="text-body font-semibold">
+        {t('title')}
+      </h2>
+      <ul className="flex flex-col gap-2">
+        {discounts.map((discount) => {
+          const what = words.whole(discount);
+          return (
+            <li
+              key={discount.id}
+              data-testid="staff-discount"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-sheet border border-border bg-card p-3 text-small"
+            >
+              <span className="flex min-w-0 flex-col gap-1">
+                <bdi className="font-semibold">{what}</bdi>
+                <span className="text-caption text-muted">
+                  {t('reason', { reason: discount.reason })}
+                </span>
+              </span>
+              {onRemove ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  data-testid="remove-discount"
+                  aria-label={t('removeLabel', { discount: what })}
+                  onClick={() => {
+                    onRemove(discount);
+                  }}
+                >
+                  {t('remove')}
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -297,6 +495,7 @@ function Card({
   name,
   coveredBy,
   onRecord,
+  onDiscount,
 }: {
   card: StaffBillCard;
   bill: StaffBill;
@@ -304,6 +503,7 @@ function Card({
   name: string;
   coveredBy: string;
   onRecord: () => void;
+  onDiscount: (() => void) | undefined;
 }) {
   const t = useTranslations('floor.bill');
   const locale = useLocale();
@@ -400,6 +600,11 @@ function Card({
           {t('recordFor', { name })}
         </Button>
       ) : null}
+      {onDiscount ? (
+        <Button type="button" variant="ghost" data-testid="discount-person" onClick={onDiscount}>
+          {t('discounts.givePerson', { name })}
+        </Button>
+      ) : null}
     </section>
   );
 }
@@ -411,12 +616,14 @@ function Payment({
   timeZone,
   nameOf,
   listOf,
+  onVoid,
 }: {
   payment: RecordedPayment;
   money: BillMoney;
   timeZone: string;
   nameOf: (id: string) => string;
   listOf: (ids: readonly string[]) => string;
+  onVoid: (() => void) | undefined;
 }) {
   const t = useTranslations('floor.bill.payments');
   const tBill = useTranslations('floor.bill');
@@ -462,6 +669,18 @@ function Payment({
         <p className="text-caption text-danger-text">
           {t('voidReason', { reason: payment.voidReason })}
         </p>
+      ) : null}
+      {onVoid && !voided ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          className="self-start"
+          data-testid="void-payment"
+          onClick={onVoid}
+        >
+          {t('void')}
+        </Button>
       ) : null}
     </li>
   );

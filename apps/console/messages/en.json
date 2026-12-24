@@ -1660,7 +1660,11 @@
       "notWaiting": "They are no longer waiting: the table answered first.",
       "paymentOverDue": "Someone else took a payment first, or the bill changed. Check what is left to pay.",
       "billPersonGone": "Someone in this payment is no longer on the bill. Check it again.",
-      "cashMismatch": "The cash does not come to the payment any more: the bill or its rate changed. Check the change again."
+      "cashMismatch": "The cash does not come to the payment any more: the bill or its rate changed. Check the change again.",
+      "discountTargetGone": "What this discount is for is no longer on the bill. Choose again.",
+      "splitLocked": "Someone has already paid, so the split stays as it is.",
+      "splitTotal": "The bill changed meanwhile, so the parts no longer come to it. Check them again.",
+      "nothingToBill": "Nothing was sent at this table yet, so there is no bill to ask for."
     },
     "detail": {
       "back": "Back to the floor",
@@ -1839,14 +1843,32 @@
         "by_person": "Each person pays for what they had",
         "equal": "Split equally",
         "custom": "Each person’s part was set by staff",
-        "lapsed": "The bill changed after the parts were set, so it goes by person until they are set again."
+        "lapsed": "The bill changed after the parts were set, so it goes by person until they are set again.",
+        "change": "Change the split",
+        "locked": "Someone has paid, so the split stays as it is."
       },
       "empty": "Nothing is on the bill yet. Dishes appear here once they are accepted.",
       "record": "Record a payment",
       "recordFor": "Record {name}’s payment",
+      "ask": "Ask for the bill",
+      "askDone": "The bill is asked for.",
+      "reopen": "Open the table again",
+      "reopenDone": "The table can order again.",
       "notes": {
         "title": "Who will pay for whom",
         "pays": "{name} will pay for {people}"
+      },
+      "discounts": {
+        "give": "Give a discount",
+        "givePerson": "Discount for {name}",
+        "title": "Discounts",
+        "off": "{amount} off {target}",
+        "wholeBill": "the whole bill",
+        "person": "{name}’s part",
+        "dish": "{name} · {person}",
+        "reason": "Why: {reason}",
+        "remove": "Take off",
+        "removeLabel": "Take off this discount: {discount}"
       },
       "someone": "Someone who left",
       "dish": "A dish",
@@ -1888,7 +1910,8 @@
         "reference": "Reference ending in {ending}",
         "hasReference": "With a reference",
         "voided": "Voided",
-        "voidReason": "Why: {reason}"
+        "voidReason": "Why: {reason}",
+        "void": "Void"
       }
     },
     "pay": {
@@ -1941,6 +1964,75 @@
       "save": "Record payment",
       "saveAmount": "Record {amount}",
       "done": "{amount} recorded."
+    },
+    "discount": {
+      "title": "Give a discount",
+      "intro": "Every phone at the table shows the new amounts at once.",
+      "scope": "What is it for?",
+      "scopes": {
+        "bill": "Whole bill",
+        "participant": "A person",
+        "item": "A dish"
+      },
+      "choose": "Choose…",
+      "targetMissing": "Choose what the discount is for.",
+      "already": "Already taken off here: {discounts}. This discount adds to it.",
+      "type": "How is it counted?",
+      "types": {
+        "percent": "Percent",
+        "amount": "Amount"
+      },
+      "value": {
+        "percent": "Percent off",
+        "amount": "Amount off"
+      },
+      "problem": {
+        "missing": "Enter how much to take off.",
+        "invalid": "This is not a number.",
+        "over": "That is more than it costs ({cost}).",
+        "overPercent": "100% is the most."
+      },
+      "reason": "Reason",
+      "reasonHint": "For example: a long wait. Only staff see it.",
+      "reasonMissing": "Say why the discount is given.",
+      "save": "Give the discount",
+      "done": "Discount given.",
+      "remove": {
+        "title": "Take this discount off?",
+        "confirm": "Take it off",
+        "done": "Discount taken off."
+      }
+    },
+    "voidPayment": {
+      "title": "Void the payment of {amount}?",
+      "intro": "The people it paid for owe it again. The payment stays in the list, marked as voided. If money changed hands, give it back.",
+      "reasonHint": "For example: the wrong amount. Only staff see it.",
+      "reasonMissing": "Say why the payment is voided.",
+      "confirm": "Void the payment",
+      "done": "Payment of {amount} voided."
+    },
+    "split": {
+      "title": "How is the bill split?",
+      "intro": "Every phone at the table shows it at once. After someone pays, it stays as it is.",
+      "modes": {
+        "by_person": "By person",
+        "equal": "Equally",
+        "custom": "Set each part"
+      },
+      "hints": {
+        "by_person": "Each person pays for what they had.",
+        "equal": "Everyone who had something pays the same.",
+        "custom": "Write what each person pays. The parts must come to the bill."
+      },
+      "everyone": "Also people who had nothing",
+      "invalid": "This is not an amount.",
+      "left": {
+        "some": "{amount} left to share out.",
+        "over": "{amount} more than the bill.",
+        "none": "The parts come to the bill."
+      },
+      "save": "Save the split",
+      "done": "The split is changed."
     }
   },
   "kitchen": {

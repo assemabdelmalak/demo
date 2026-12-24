@@ -32,6 +32,11 @@ const OUT_OF_DATE = new Set([
   'PAYMENT_OVER_DUE',
   'BILL_PERSON_INVALID',
   'CASH_MISMATCH',
+  // Discounts and the split (P5-T03.c): the bill changed, or somebody paid meanwhile.
+  'DISCOUNT_TARGET_INVALID',
+  'SPLIT_LOCKED',
+  'CUSTOM_SPLIT_TOTAL',
+  'NOTHING_TO_BILL',
 ]);
 const FLOOR_CODES: Readonly<Record<string, string>> = {
   ROUND_ALREADY_DECIDED: 'alreadyDecided',
@@ -61,6 +66,10 @@ const FLOOR_CODES: Readonly<Record<string, string>> = {
   PAYMENT_OVER_DUE: 'paymentOverDue',
   BILL_PERSON_INVALID: 'billPersonGone',
   CASH_MISMATCH: 'cashMismatch',
+  DISCOUNT_TARGET_INVALID: 'discountTargetGone',
+  SPLIT_LOCKED: 'splitLocked',
+  CUSTOM_SPLIT_TOTAL: 'splitTotal',
+  NOTHING_TO_BILL: 'nothingToBill',
 };
 
 /**
