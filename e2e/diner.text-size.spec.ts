@@ -44,8 +44,17 @@ test.describe('diner text size @smoke', () => {
     const normalBody = await fontSize(page.locator('body'));
     expect(normalBody).toBe(16);
 
+    // The page's own letters: "Aa" and A / A+ / A++ in English, "أ" and أ / أ+ / أ++ in Arabic.
+    await expect(control(page)).toHaveText(
+      `${dinerText('textSize.button')}${dinerText('textSize.label')}`,
+    );
     await control(page).click();
     await expect(control(page)).toHaveAttribute('aria-expanded', 'true');
+    for (const size of ['base', 'large', 'largest'] as const) {
+      await expect(option(page, size)).toHaveText(
+        `${dinerText(`textSize.short.${size}`)}${dinerText(`textSize.name.${size}`)}`,
+      );
+    }
     const options = page.getByRole('group', { name: dinerText('textSize.label') });
     await expect(options.getByRole('button')).toHaveCount(3);
     await expect(option(page, 'base')).toHaveAttribute('aria-pressed', 'true');

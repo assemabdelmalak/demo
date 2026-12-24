@@ -1934,9 +1934,9 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
 - ~~**Review and merge PR #6**~~ (Phase 3, Demo checkpoint P3): merged 2026-12-17.
 
-- **Phase 3, P3-T08.b (ADR-058), nothing to decide:** the menu header now has an "Aa" button
-  for the text size (A / A+ / A++). It shows the same Latin letters on Arabic pages; say if you
-  would rather have Arabic ones. Worth a try on your own phone at the next demo.
+- ~~**Phase 3, P3-T08.b (ADR-058):** Latin or Arabic letters on the text-size button on Arabic
+  pages~~: you chose Arabic on 2026-12-23 ("Switch to arabic on arabic pages"). Arabic pages now
+  show "أ" and أ / أ+ / أ++; English keeps "Aa" and A / A+ / A++.
 
 - **Phase 3, P3-T08.a (ADR-057):** you chose to measure the photo time on a really slowed
   connection (2026-12-12). There it paints at 1.5 to 1.6 s, so 2.0 s is now a hard limit on that test.
@@ -1985,6 +1985,16 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-23 — Arabic letters on the text-size button · branch `claude/arabic-text-size`
+- **Asked by the owner** (2026-12-23): "Switch to arabic on arabic pages", the open choice from
+  P3-T08.b (ADR-058).
+- **Built:** the button's letters come from the diner's messages (`textSize.button` and
+  `textSize.short.*`): English "Aa" and A / A+ / A++, Arabic "أ" and أ / أ+ / أ++. The letters
+  now follow the page's direction (right to left on Arabic pages, so "أ+" reads as the letter
+  then the plus) instead of being forced left to right. ADR-058 updated.
+- **Tests:** `e2e/diner.text-size.spec.ts` checks the visible letters in each language (CI only);
+  diner unit 323; i18n catalogues in sync; diner build passes.
 
 ### 2026-12-23 — The table fuzz test, made reliable · branch `claude/fuzz-table-full-fix`
 - **Asked by the owner** (2026-12-23): "check the failing test". CI on PR #12 failed once in
