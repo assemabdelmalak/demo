@@ -250,6 +250,7 @@ Allergen states always pair colour with an icon and text.
 | Live floor (staff) | Table tiles coloured by state; side panel with pending rounds & calls; sound toggle; works in portrait on phones |
 | Table detail (staff) | Participants columns, items with status, approve/reject, add item for…, bill tab with payments & change calculator |
 | Kitchen display | Dark theme, columns by round, large text, tap to cycle status, station filter, timers with colour thresholds (8/15 min) |
+| Reports (owner, manager) | The daily report: date, day before and after, Download CSV; main figures as cards, then what the bills came to, how it was paid, cash in the drawer, voided |
 | Insights | KPI row, dish funnel table, questions & gaps list ("Fix now"), dietary demand bars, peak-hour heatmap, weekly report card |
 | Settings / Team / Billing | Standard forms; billing shows plan, usage meters, "Renew via WhatsApp" |
 
@@ -275,6 +276,7 @@ Allergen states always pair colour with an icon and text.
 - **Live floor for owners and managers** (P5-T03.c, a default until the owner answers): the same floor and table detail, in their restaurant's pages after **Tables**.
 - **Close table** (P5-T04.a): the dialog says who still owes how much, with **Open the bill**. A waiter goes no further; a manager or owner may write a reason and **Close anyway**. When someone paid too much, it says whom to give how much back before closing.
 - **Print bill** (P5-T04.b): on the Bill tab once something is on the bill, and on the page of a table that closed. It opens the whole bill as a PDF in a tab of its own, in the restaurant's own language, 80 mm wide for a receipt printer; the browser prints it.
+- **Reports** (P5-T05.b, ADR-074), for owners and managers, after **Live floor**: one business day at a time, with its date and hours. A date field with **Show**, **Day before**, **Day after** and **Download CSV**. Cards for tables, people, people per table and dishes sold, then bills in all, paid, left unpaid and tips; under them small tables: what the bills came to, how it was paid, cash in the drawer, and what was voided. Today says that open tables are not in it yet; a day without any says so in one sentence.
 - **Floor:** a table asking for its bill rings, and its tile says **Bill asked**, as a chip when a call or an order comes first.
 
 ## 8. Microcopy (core strings; full catalogs in `messages/*.json`)

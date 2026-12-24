@@ -912,7 +912,7 @@ Spec: GO (entire file).
 
 **Accept:** the totals reconcile with the sum of the day's `bill_snapshots` (test).
 
-*As built (ADR-074, P5-T05.a):* the report and its CSV on the API, 05:00 to 05:00 on the restaurant's clock. The console's screen is P5-T05.b.
+*As built (ADR-074, P5-T05.a):* the report and its CSV on the API, 05:00 to 05:00 on the restaurant's clock. The console's screen, **Reports** in the owner's pages, with a date, the day before and after, and **Download CSV**: built in P5-T05.b.
 
 **Demo checkpoint P5:**
 - The four-phone table requests the bill, sees per-person totals in USD and LBP, and Rami pays for Nour.
