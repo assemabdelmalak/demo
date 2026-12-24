@@ -193,6 +193,26 @@ describe('payments and discounts (P5-T03.a, ADR-072)', () => {
     expect(pays({ method: 'cash_usd', tendered: [twenty] })).toBe(false);
   });
 
+  it('takes no card number as a card payment’s reference (security review of Phase 5, L4)', () => {
+    const reference = (externalReference: string, method = 'card') =>
+      pays({ externalReference, method });
+    // Test numbers the card companies publish.
+    for (const number of [
+      '4111111111111111',
+      '4111 1111 1111 1111',
+      'Visa 5555-5555-5555-4444',
+      '378282246310005 exp 12/29',
+    ]) {
+      expect(reference(number), number).toBe(false);
+    }
+    // What a slip says: an approval code, the terminal's 12 digits, the card's end.
+    for (const slip of ['4821', '**** 1111', '635812004821', 'AUTH 048213', '4111111111111112']) {
+      expect(reference(slip), slip).toBe(true);
+    }
+    // Another way to pay may number its transfers as it likes.
+    expect(reference('4111111111111111', 'whish')).toBe(true);
+  });
+
   it('takes whole amounts above 0 for each person once', () => {
     const part = (participantId: string, amountMinor: number) => ({ participantId, amountMinor });
     expect(pays({ allocations: [part(RAMI, 1), part(NOUR, 2)] })).toBe(true);

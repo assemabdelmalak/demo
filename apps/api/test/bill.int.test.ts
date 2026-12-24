@@ -1934,6 +1934,208 @@ describe.skipIf(!runtime.ready)(
       expect(closed.rawPayload.toString('latin1')).toContain('/FontFile2');
     });
 
+    // ── The security review of Phase 5 (docs/SECURITY_REVIEW_P5.md) ────────────────────────────
+
+    it('limits how often one person changes the split or their note, so the others can still read', async () => {
+      const t = await table('limit-changes');
+      await staffAdded(t, pid(t.rami));
+      await staffAdded(t, pid(t.lina));
+      const modes = ['equal', 'by_person'] as const;
+      for (let change = 0; change < 10; change += 1) {
+        const mode = modes[change % 2] ?? 'equal';
+        billOf(await split(t, t.rami, { mode }));
+        // The same choice again changes nothing and costs nothing.
+        billOf(await split(t, t.rami, { mode }));
+      }
+      const before = { version: await version(t.sessionId), events: await eventCount(t) };
+      for (const over of [
+        await split(t, t.rami, { mode: 'equal' }),
+        await payFor(t, t.rami, [pid(t.lina)]),
+      ]) {
+        expect(over.statusCode, over.body).toBe(429);
+        expect(over.json()).toMatchObject({ code: 'RATE_LIMITED' });
+        expect(Number(over.headers['retry-after'])).toBeGreaterThan(0);
+      }
+      expect({ version: await version(t.sessionId), events: await eventCount(t) }).toEqual(before);
+      // Nobody else pays for it: Lina's phone, on the same Wi-Fi, and staff go on.
+      billOf(
+        await call({ ...t.lina, ip: t.rami.ip }, 'POST', publicUrl(t, 'payment-notes'), {
+          payForParticipantIds: [pid(t.lina)],
+        }),
+      );
+      billOf(await staffSplit(t, { mode: 'equal' }));
+    });
+
+    it('takes no amount from a phone, and from staff only whole ones of the right size', async () => {
+      const t = await table('amounts');
+      await staffAdded(t, pid(t.rami), 2);
+      const before = { version: await version(t.sessionId), events: await eventCount(t) };
+      const custom = [part(pid(t.rami), 1)];
+      for (const res of [
+        await split(t, t.rami, { mode: 'custom', customAmounts: custom }),
+        await split(t, t.rami, { mode: 'equal', totalMinor: 1 }),
+        await call(t.rami, 'POST', publicUrl(t, 'payment-notes'), {
+          payForParticipantIds: [pid(t.rami)],
+          amountMinor: 1,
+        }),
+        ...(await Promise.all(
+          [0, -1, 0.5, 1e10, '100', null].map((amountMinor) =>
+            pay(t, { method: 'card', allocations: [{ participantId: pid(t.rami), amountMinor }] }),
+          ),
+        )),
+        await pay(t, {
+          method: 'card',
+          allocations: [part(pid(t.rami), 1), part(pid(t.rami), 1)],
+        }),
+        // What the bill came to, the rate and who recorded it are the server's to say.
+        ...(await Promise.all(
+          [
+            { amountMinor: 800 },
+            { lbpRate: 1 },
+            { recordedByUserId: uuidv7() },
+            { tipMinor: -1 },
+          ].map((extra) =>
+            pay(t, { method: 'card', allocations: [part(pid(t.rami), 1)], ...extra }),
+          ),
+        )),
+        await discount(t, { scope: 'bill', type: 'amount', value: -500 }),
+        await discount(t, { scope: 'bill', type: 'amount', value: 0.5 }),
+        await staffSplit(t, { mode: 'custom', customAmounts: [part(pid(t.rami), -800)] }),
+      ]) {
+        expect(res.statusCode, res.body).toBe(400);
+        expect(res.json()).toMatchObject({ code: 'VALIDATION_FAILED' });
+      }
+      // A phone has no payment, discount, void or close of its own.
+      for (const path of ['payments', 'discounts', 'close', 'reopen']) {
+        expect((await call(t.rami, 'POST', publicUrl(t, path), {})).statusCode, path).toBe(404);
+        const asStaff = await call(t.rami, 'POST', staffUrl(t, path), {});
+        expect([401, 403], path).toContain(asStaff.statusCode);
+      }
+      expect({ version: await version(t.sessionId), events: await eventCount(t) }).toEqual(before);
+      expect((await staffRead(t)).totals).toMatchObject({ totalMinor: 800, paidMinor: 0 });
+    });
+
+    it('records one payment for one key sent twice at once, and never beside a close', async () => {
+      const t = await table('at-once');
+      await staffAdded(t, pid(t.rami), 2);
+      const half = { method: 'card', allocations: [part(pid(t.rami), 300)] };
+      const same = key();
+      const twice = await Promise.all([pay(t, half, t.client, same), pay(t, half, t.client, same)]);
+      expect(twice.some((res) => res.statusCode === 200)).toBe(true);
+      for (const res of twice) {
+        if (res.statusCode !== 200) expect(code(res)).toBe('IDEMPOTENCY_IN_PROGRESS');
+      }
+      expect((await staffRead(t)).totals).toMatchObject({ paidMinor: 300, dueMinor: 500 });
+      // The key of one payment says nothing of another.
+      const other = await pay(
+        t,
+        { method: 'card', allocations: [part(pid(t.rami), 200)] },
+        t.client,
+        same,
+      );
+      expect(code(other)).toBe('IDEMPOTENCY_MISMATCH');
+
+      // A payment, a discount and a forced close together: whatever came first, the bill that is
+      // kept counts exactly the payments and discounts on record.
+      const manager = await member(t, 'manager');
+      const [payment, off, closed] = await Promise.all([
+        pay(t, { method: 'card', allocations: [part(pid(t.rami), 100)] }),
+        discount(t, { scope: 'bill', type: 'amount', value: 50 }, manager),
+        close(t, { force: true, reason: 'Left' }, manager),
+      ]);
+      expect(closed.statusCode, closed.body).toBe(200);
+      for (const res of [payment, off]) expect([200, 410]).toContain(res.statusCode);
+      const [kept] = await snapshots(t);
+      const paidMinor = payment.statusCode === 200 ? 400 : 300;
+      const totalMinor = off.statusCode === 200 ? 750 : 800;
+      expect(billDocumentSchema.parse(kept?.data).bill).toMatchObject({
+        totalMinor,
+        paidMinor,
+        dueMinor: totalMinor - paidMinor,
+      });
+      const [row] = await query<{ paid: string }>(
+        'select sum(amount_minor)::text as paid from payments where session_id = $1',
+        [t.sessionId],
+      );
+      expect(Number(row?.paid)).toBe(paidMinor);
+    });
+
+    it('finds nothing of a table under another restaurant of the same organisation', async () => {
+      const t = await table('sister');
+      await staffAdded(t, pid(t.rami));
+      const id = await paid(t, pid(t.rami), 100);
+      const ten = { scope: 'bill', type: 'percent', value: 1_000 };
+      const off = staffPart(billOf(await discount(t, ten))).discounts[0]?.id ?? '';
+      const made = await t.client.post(
+        '/v1/restaurants',
+        { name: { en: 'Sister' }, slug: nextSlug() },
+        key(),
+      );
+      expect(made.statusCode, made.body).toBe(201);
+      // Row Level Security lets the owner see both, so only the route's own check stands here.
+      const sister = { ...t, rid: made.json<{ id: string }>().id };
+      const before = { version: await version(t.sessionId), events: await eventCount(t) };
+      for (const res of [
+        await sister.client.get(staffUrl(sister, 'bill')),
+        await sister.client.get(staffUrl(sister, 'receipt.pdf')),
+        await staffPost(sister, 'bill-request'),
+        await staffPost(sister, 'reopen'),
+        await staffSplit(sister, { mode: 'equal' }),
+        await pay(sister, { method: 'card', allocations: [part(pid(t.rami), 1)] }),
+        await voidPayment(sister, id),
+        await discount(sister, ten),
+        await removeDiscount(sister, off),
+        await close(sister, { force: true, reason: 'Mine' }),
+        await sister.client.post(
+          staffUrl(sister, `participants/${pid(t.rami)}/reopen`),
+          undefined,
+          key(),
+        ),
+      ]) {
+        expect(res.statusCode, res.body).toBe(404);
+      }
+      expect({ version: await version(t.sessionId), events: await eventCount(t) }).toEqual(before);
+      expect(await readDay(sister)).toMatchObject({ tables: 0 });
+    });
+
+    it('tells a phone that orders alone nothing of another’s bill, whatever staff do to it', async () => {
+      const t = await table('alone', 'diner_with_approval', false);
+      const { item } = await staffAdded(t, pid(t.rami), 3);
+      await staffAdded(t, pid(t.lina));
+      const count = await eventCount(t);
+      const shown = await readBill(t, t.lina);
+
+      billOf(await askBill(t, t.rami));
+      billOf(await discount(t, { scope: 'item', targetId: item.id, type: 'amount', value: 77 }));
+      billOf(await discount(t, { scope: 'participant', targetId: pid(t.rami), type: 'percent', value: 500 })); // prettier-ignore
+      const payment = await paid(t, pid(t.rami), 333);
+      billOf(await voidPayment(t, payment));
+      await paid(t, pid(t.rami), 444);
+      billOf(
+        await t.client.post(staffUrl(t, `participants/${pid(t.rami)}/reopen`), undefined, key()),
+      );
+
+      const linas = [realtimeRooms.session(t.sessionId), realtimeRooms.participant(pid(t.lina))];
+      const heard = (await heardSince(t, count)).filter((event) =>
+        event.room.some((room) => linas.includes(room)),
+      );
+      expect(heard.length).toBeGreaterThan(0);
+      for (const event of heard) {
+        const text = JSON.stringify(event);
+        expect(text).not.toContain(pid(t.rami));
+        expect(text).not.toContain(item.id);
+        expect(event.type).toBe('bill.updated');
+        expect(event.payload.summary).toMatchObject({ totalMinor: 400, paidMinor: 0 });
+      }
+      const now = await readBill(t, t.lina);
+      expect({ ...now, session: null, money: null }).toEqual({
+        ...shown,
+        session: null,
+        money: null,
+      });
+      expect(JSON.stringify([now, await state(t, t.lina)])).not.toContain(pid(t.rami));
+    });
+
     // ── The daily report (P5-T05.a, ADR-074) ──────────────────────────────────────────────────
 
     const reportUrl = (t: Table, path = 'daily') => `${base(t.rid)}/reports/${path}`;

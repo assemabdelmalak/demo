@@ -1,6 +1,8 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { serializeError } from '@radd/config/logging';
+import { scrubEvent } from '@radd/config/observability';
 import { detectIntegrationRuntime, type StartedService, startPostgres } from '@radd/config/testing';
 import { type AllergenCode } from '@radd/shared';
 
@@ -138,6 +140,26 @@ describe.skipIf(!runtime.ready)('schema constraints (DATA_MODEL)', () => {
     expect(await pgCode(note([participant.id], new Date()))).toBeUndefined();
     expect(await pgCode(note([participant.id]))).toBeUndefined();
     expect(await pgCode(note([participant.id]))).toBe(UNIQUE_VIOLATION);
+  });
+
+  it('fails without its values reaching the log or Sentry (security review of Phase 5, M1)', async () => {
+    const { session, participant } = await openSession();
+    const failure = await createSessionItem(
+      handle.db,
+      { ...scope, sessionId: session.id, participantId: participant.id, menuItemId },
+      { quantity: 0, note: 'peanuts, for Rania' },
+    ).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    if (!(failure instanceof Error)) throw new Error('the insert did not fail');
+    // Drizzle puts every value into its message: if it stops, the cut has nothing to do.
+    expect(failure.message).toContain('Rania');
+    const logged = JSON.stringify(serializeError(failure));
+    expect(logged).toContain('session_items');
+    expect(logged).not.toContain('Rania');
+    const event = scrubEvent({ exception: { values: [{ value: failure.message }] } });
+    expect(JSON.stringify(event)).not.toContain('Rania');
   });
 
   it('rejects quantities outside 1..20, notes over 140 characters and negative prices', async () => {
