@@ -1,4 +1,4 @@
-import { safeUrl } from '../logging/index.js';
+import { safeUrl, withoutQueryValues } from '../logging/index.js';
 
 import type { Options } from '@sentry/core';
 
@@ -38,6 +38,8 @@ export interface ScrubbableEvent {
     data?: unknown;
   };
   user?: unknown;
+  message?: string;
+  exception?: { values?: { value?: string }[] };
   transaction?: string;
   contexts?: Record<string, Record<string, unknown> | undefined>;
   breadcrumbs?: ScrubbableBreadcrumb[];
@@ -59,6 +61,11 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
     }
   }
   delete event.user;
+  // A failed database statement names every value it was sent in its error's message.
+  if (event.message !== undefined) event.message = withoutQueryValues(event.message);
+  for (const error of event.exception?.values ?? []) {
+    if (error.value !== undefined) error.value = withoutQueryValues(error.value);
+  }
   // Before a route is matched the transaction is the raw path; Next's onRequestError adds the
   // raw path and query as contexts.nextjs.request_path.
   if (event.transaction !== undefined) event.transaction = safeUrl(event.transaction);
