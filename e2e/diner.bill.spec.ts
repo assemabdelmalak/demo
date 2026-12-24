@@ -25,6 +25,8 @@ import { expect, test } from './fixtures';
  *   says they will pay for both, which Rami's phone and staff's bill show; "Request the bill" in
  *   the call sheet opens the Bill tab, and asking there locks the rate and stops both phones from
  *   adding dishes until staff open the table again. A reference picture of the tab in en and ar.
+ *   Staff record Nour's payment for both (P5-T03.a): both phones say who is paid and by whom, and
+ *   that more came on Rami's bill when they order again.
  * - Each phone on its own (ADR-067): a phone sees its own part alone, with no split, no table
  *   total and nobody to pay for; one phone asking stops the other's ordering, and it says so.
  *
@@ -438,6 +440,34 @@ test.describe.serial('the bill on the phone @smoke', () => {
         expect(bill.money.rateLocked).toBe(true);
       });
 
+      await test.step('staff record Nour’s payment for both: each phone says who paid', async () => {
+        const { people } = await staffBill(sid);
+        const payer = people.find((person) => person.totalMinor === 825)?.participantId;
+        await write('post', `/v1/restaurants/${world.rid}/sessions/${sid}/payments`, {
+          method: 'whish',
+          allocations: people.map(({ participantId, totalMinor }) => ({
+            participantId,
+            amountMinor: totalMinor,
+          })),
+          payerParticipantId: payer,
+        });
+        const covered = page.getByTestId('bill-card').first().getByTestId('bill-card-status');
+        await expect(covered).toHaveText(
+          dinerText('table.bill.status.coveredBy', { names: nour }),
+          { timeout: LIVE_WITHIN_MS },
+        );
+        await expect(
+          other.getByTestId('bill-card').first().getByTestId('bill-card-status'),
+        ).toHaveText(dinerText('table.bill.status.paid'), { timeout: LIVE_WITHIN_MS });
+        await expect(page.getByTestId('bill-table-total')).toContainText(
+          dinerText('table.bill.paidAndLeft', { paid: '$11.56', left: '$0.00' }),
+        );
+        // Nobody changes the split once somebody paid.
+        await expect(page.getByTestId('split-equal')).toBeDisabled();
+        await expect(page.getByTestId('bill-added-since')).toHaveCount(0);
+        await expectAccessible();
+      });
+
       await test.step('no phone adds a dish until staff open the table again', async () => {
         const sheet = await openTableSheet(page, 'mine');
         await expect(sheet.getByTestId('mine-bill-asked')).toBeVisible();
@@ -453,6 +483,20 @@ test.describe.serial('the bill on the phone @smoke', () => {
         await dish.getByTestId('dish-add').click();
         await expect(dish).toBeHidden();
         await expect(page.getByTestId('table-bar-button')).toHaveAttribute('data-count', '2');
+      });
+
+      await test.step('more on Rami’s bill after the payment: the phone says so', async () => {
+        await sendMine(page);
+        const sheet = await openTableSheet(page, 'bill');
+        const mine = sheet.getByTestId('bill-card').first();
+        await expect(mine.getByTestId('bill-added-since')).toBeVisible({
+          timeout: LIVE_WITHIN_MS,
+        });
+        // $3.31 is paid; falafel at $4.50 with 10 % service is $4.95.
+        await expect(mine.getByTestId('bill-card-left')).toHaveText(
+          dinerText('table.bill.paidAndLeft', { paid: '$3.31', left: '$4.95' }),
+        );
+        await expect(other.getByTestId('bill-added-since')).toHaveCount(0);
       });
 
       await test.step('the menu’s analytics hear that the bill was opened', async () => {
