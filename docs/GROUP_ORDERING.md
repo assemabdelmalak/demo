@@ -346,7 +346,7 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
      - **Print or share the receipt.**
    - Tip is an optional field per payment.
    - Overpayment beyond the due amount must be classed as a tip or as change. It is never left silently as credit.
-   - **As built** (P5-T03.a, the API; ADR-072): recording, voiding and discounts, each under the session's lock. More than someone owes is refused with what they owe; cash less its change must come to the payment and its tip, but for the rounding of pounds; a payment keeps the rate it used. The staff bill screen and recording a payment came with P5-T03.b (the **Bill** tab of the table's detail); discounts, voids and the custom split's screen come with P5-T03.c.
+   - **As built** (P5-T03.a, the API; ADR-072): recording, voiding and discounts, each under the session's lock. More than someone owes is refused with what they owe; cash less its change must come to the payment and its tip, but for the rounding of pounds; a payment keeps the rate it used. The staff bill screen and recording a payment came with P5-T03.b (the **Bill** tab of the table's detail); discounts, voids, the split (custom parts too), asking for the bill and opening the table again came with P5-T03.c.
 4. **Close.** When every participant's due is 0, "Close table" is enabled. On close:
    - The bill snapshot is persisted.
    - The session moves to `closed`.

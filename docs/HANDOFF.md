@@ -52,7 +52,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03.a (payments, voids and discounts: the API) and P5-T03.b (the staff bill screen), P5-T03.c is next** |
+| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04.a is next** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
@@ -73,6 +73,7 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | P5-T02.b The phone's Bill tab | ✅ CI green ([CI 546](https://github.com/assemabdelmalak/demo/actions/runs/51495260839), [Docker 489](https://github.com/assemabdelmalak/demo/actions/runs/51495260841), [Lighthouse 182](https://github.com/assemabdelmalak/demo/actions/runs/51495260796)) | Done 2026-12-24, see §12; ADR-070 (the phone); no migration, no new dependency, no API change |
 | P5-T03.a Payments, voids and discounts (API) | ✅ CI green ([CI 551](https://github.com/assemabdelmalak/demo/actions/runs/51504504592), [Docker 494](https://github.com/assemabdelmalak/demo/actions/runs/51504504645), [Lighthouse 184](https://github.com/assemabdelmalak/demo/actions/runs/51500530950)) | Done 2026-12-24, see §12; ADR-072; no migration, no new dependency, no staff screen yet |
 | P5-T03.b The staff bill screen and recording a payment | ✅ CI green ([CI 556](https://github.com/assemabdelmalak/demo/actions/runs/51514882576), [Docker 499](https://github.com/assemabdelmalak/demo/actions/runs/51514882641), [Lighthouse 186](https://github.com/assemabdelmalak/demo/actions/runs/51509225520)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.b section); no migration, no new dependency, no API route change |
+| P5-T03.c Discounts, voids, the split, reopening | ✅ CI green ([CI 561](https://github.com/assemabdelmalak/demo/actions/runs/51526598732), [Docker 504](https://github.com/assemabdelmalak/demo/actions/runs/51526598704)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.c section); no migration, no new dependency, no API route change; the floor for owners and managers is a default awaiting the owner |
 
 ### Phase 4 tasks
 
@@ -204,9 +205,10 @@ Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Det
 are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
 receipts carry no tax wording).
 
-1. **P5-T03.c** (discounts, voids, the custom split, opening the table again) is first, then
-   P5-T04.a, in the plan's order; read the P5-T03.b, P5-T03.a, P5-T02.a and P5-T01.b notes below
-   first. ~~P5-T03.b~~ (the staff bill screen and recording a payment): done 2026-12-24 (ADR-072,
+1. **P5-T04.a** (closing with every balance 0, force close, the bill snapshot, receipt links: the
+   API) is first, then P5-T04.b, in the plan's order; read the P5-T03.c, P5-T03.b, P5-T03.a,
+   P5-T02.a and P5-T01.b notes below first. ~~P5-T03.c~~ (discounts, voids, the custom split,
+   opening the table again): done 2026-12-24 (ADR-072, P5-T03.c section). ~~P5-T03.b~~ (the staff bill screen and recording a payment): done 2026-12-24 (ADR-072,
    P5-T03.b section). ~~P5-T03.a~~
    (payments, voids and discounts: the API): done 2026-12-24 (ADR-072). ~~P5-T02.b~~
    (the phone's Bill tab): done 2026-12-24 (ADR-070, the phone). ~~P5-T02.a~~ (asking for the
@@ -259,21 +261,32 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P5-T03.c (discounts, voids and the split, ADR-072) for the next tasks:**
+   - **Waiting for the owner:** may owners and managers open the live floor? Built as a default at
+     `/r/{rid}/floor`, in one commit ("owners and managers open the live floor of their
+     restaurant"). If the answer is no, revert it and give discounts and voids another place; if
+     yes, note it in ADR-072 and PROGRESS.
+   - **Where things are:** `apps/console/src/lib/bill-changes.ts` (`billPowers`, `readDiscount`,
+     `readSplit`), `components/table-detail/bill-change-dialogs.tsx`, `use-bill-save.ts` (send a
+     change, say it is done or why not), `use-discount-words.ts`, the hooks built on
+     `useBillChange` in `use-table-api.ts`; messages under `floor.discount`, `floor.voidPayment`
+     and `floor.split`. The floor's own links: `floorLinks()` in `lib/navigation.ts`.
+   - **P5-T04.a and .b:** a force close is a manager's too: add it to `BillPowers`
+     (`session.force_close`) and give **Close table** its reason field with `ReasonField`.
+   - **P5-T05.b:** Reports go in the owner shell; the restaurant's floor is there now.
+   - **Browser tests:** `e2e/phone-helpers.ts` holds the phone that joins a table (`phone`,
+     `joinTable`, `sessionOf`).
+
 0. **Notes from P5-T03.b (the staff bill screen, ADR-072) for the next tasks:**
    - **Where things are:** `apps/console/src/lib/table-bill.ts` (the cards, `draftForPerson`,
      `draftFromNote`, `draftForAll`, `readPayment`, `keepAsTip`),
      `components/table-detail/bill-panel.tsx`, `record-payment-dialog.tsx`, `use-bill-money.ts`,
      `useTableBill` and `useRecordPayment` in `use-table-api.ts`; messages under `floor.bill` and
      `floor.pay`.
-   - **P5-T03.c, first:** owners and managers cannot open the floor or a table's detail
-     (`requireShell('staff')` sends them to their own pages), and discounts and voids are theirs
-     alone. Settle how they get in before building the dialogs: suggestion, let owners and managers
-     open `/floor` and `/floor/sessions/{sid}` with a **Floor** link in their own navigation. The
-     same gap already keeps them from voiding a dish the kitchen started (P4-T09.b). The bill panel
-     needs to know the role, to show those buttons to managers and owners only.
-   - **P5-T03.c:** staff have no button to ask for the bill or to open the table again; the relay
-     passes `bill-request`, `reopen` and `split-mode` already. The panel says how the bill is split
-     and that custom amounts lapsed; the editor goes there. Voided payments are already shown.
+   - ~~**P5-T03.c, first:** a way onto the floor for owners and managers, and the role on the bill
+     panel~~: done in P5-T03.c.
+   - ~~**P5-T03.c:** buttons to ask for the bill and open the table again, and the split's editor~~:
+     done in P5-T03.c.
    - **P5-T04.a (closing):** the panel says "Everything is paid." once nothing is due
      (`staff-bill-settled`); **Close table** does not look at it yet.
    - **P5-T04.b:** **Print bill** goes on the panel's top row.
@@ -287,8 +300,7 @@ its own plan once the owner describes it.
      `packages/shared/src/billing/change.ts`; queries `packages/db/src/payment-queries.ts`.
    - ~~**P5-T03.b:** recording a payment, the console's relay, the floor's events~~: done in
      P5-T03.b.
-   - **P5-T03.c:** `staff.discounts` lists the discounts in force with their reasons: show them
-     before a manager adds another (two of 10 % take off 20 %).
+   - ~~**P5-T03.c:** show the discounts in force before a manager adds another~~: done in P5-T03.c.
    - **P5-T04.a (closing):** `session.close` still closes a table with money owed.
    - **P5-T05.a (the report):** count cash from `tendered` less `change_given` by currency, never
      from `method`; a mixed payment is stored as `cash_usd`. Leave voided payments out.
@@ -976,7 +988,7 @@ demo checkpoint (CLAUDE §2.5).
 - **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
-  which holds P5-T01, P5-T02, P5-T03.a and P5-T03.b; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
+  which holds P5-T01, P5-T02 and P5-T03; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
   (the flaky table fuzz test) is merged into `master` and brought in here.
   [PR #15](https://github.com/assemabdelmalak/demo/pull/15) (Arabic letters on the text-size
   button) is merged into `master` too and brought in by P5-T01.b.
@@ -1144,6 +1156,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | The bill: asking, reading, splitting, notes (ADR-070, ADR-071, P5-T02.a) | rules and the answer `packages/shared/src/ordering/bill.ts`; queries `packages/db/src/bill-queries.ts` (`readSessionBill`), migration `0022_bill_requests.sql`; API `apps/api/src/billing/*`; the live updates in `publishBill` and `changesBill` (`apps/api/src/sessions/sessions.service.ts`); tests `packages/shared/src/ordering/bill.test.ts`, `apps/api/test/bill.int.test.ts` |
 | Payments, voids and discounts (ADR-072, P5-T03.a) | `apps/api/src/billing/payments.service.ts`, `staff-payments.controller.ts`; requests and what staff read `packages/shared/src/ordering/bill.ts`; the cash check `cashDifference` in `packages/shared/src/billing/change.ts`; queries `packages/db/src/payment-queries.ts`; tests in `apps/api/test/bill.int.test.ts`, `change.test.ts`, `bill.test.ts` |
 | The staff bill screen (ADR-072, P5-T03.b) | rules `apps/console/src/lib/table-bill.ts`; `apps/console/src/components/table-detail/bill-panel.tsx`, `record-payment-dialog.tsx`; the relay `lib/device-relay.server.ts` and `app/v1/restaurants/[rid]/sessions/[sid]/{bill,bill-request,reopen,split-mode,payments}/route.ts`; the floor's ring `isBillAsked` in `lib/floor.ts`; tests `table-bill.test.ts`, `e2e/console.bill.spec.ts` |
+| Discounts, voids, the split and reopening on the staff bill (ADR-072, P5-T03.c) | rules `apps/console/src/lib/bill-changes.ts`; `apps/console/src/components/table-detail/bill-change-dialogs.tsx`, `use-bill-save.ts`, `use-discount-words.ts`; the owner's floor `apps/console/src/app/(owner)/r/[rid]/floor/`, `floorLinks` in `lib/navigation.ts`; tests `bill-changes.test.ts`, `e2e/console.bill-changes.spec.ts` |
 | The phone's Bill tab (ADR-070, P5-T02.b) | `apps/diner/src/lib/table-bill.ts` (the calls, `TableBillStore`, the cards), `lib/use-table-bill.ts`, `components/bill-tab.tsx`, `components/pay-for-sheet.tsx`; exact running totals `runningTotals` in `lib/table-sheet.ts`; the call sheet's way in `offerBill` / `showBill` in `lib/call-store.ts`; tests `table-bill.test.ts`, `table-sheet.test.ts`, `e2e/diner.bill.spec.ts` |
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
@@ -1213,13 +1226,21 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P5-T03.c:**
+  - **The floor for owners and managers is a default, not the owner's choice yet** (§3, §11). It
+    gives a manager everything a waiter does there, in their own restaurants alone.
+  - **A discount outlives what it is for.** When a discounted dish is voided, its discount stays in
+    the list and takes nothing off; staff can take it off.
+  - **Messages can cover a dialog's buttons on a phone** for a few seconds when several changes
+    follow each other fast ("Discount given." and the like stack at the bottom). Seen in CI's
+    pictures, not new here; a point for the design overhaul.
+  - **A manager at a shared tablet's PIN** has no discounts or voids: a PIN is for floor and kitchen
+    members (ADR-026). They sign in on their own phone or computer.
 - **New in P5-T03.b:**
-  - **Owners and managers have no floor.** Signed in to the console they are sent to their own
-    pages, so only waiters (and a tablet's PIN) reach a table's detail and its bill. Discounts and
-    voids are for managers and owners only: P5-T03.c needs a way in for them first (§3).
+  - ~~**Owners and managers have no floor**~~: they have it since P5-T03.c, as a default.
   - **"Who paid?" can stay "Not said"** when staff record one payment for several people; the
     phones then say "Paid", not "Covered by".
-  - **A manager's own phone or computer is untested** on this screen, for the reason above.
+  - ~~**A manager's own phone or computer is untested** on this screen~~: tested in P5-T03.c.
 - **New in P5-T03.a:**
   - **Rounding of pounds in the drawer.** A cash payment may be up to half a step (2,500 LBP at a
     5,000 step) short or over, since that is what the bill shows. The daily report counts what is
@@ -1242,14 +1263,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     asked whether only that person's phone should stop; until they answer, it stays.
 - **New in P5-T01.b:**
   - **A custom split stops counting when the bill changes** (a dish added, a discount): the bill
-    goes by person until staff set the amounts again (ADR-069). P5-T03.c's bill screen must say so
-    to staff, with what is left to share out.
+    goes by person until staff set the amounts again (ADR-069). The staff bill says so,
+    and the split's dialog opens on the old parts with what is left to share out (P5-T03.c).
   - **Money owed back.** When a dish is voided after its owner paid, the engine says how much is
     owed back (`overpaidMinor`); the staff bill screen shows it since P5-T03.b.
 - **New in P5-T01.a:**
   - **Discounts typed twice.** Two 10 % discounts on the same dish, person or bill take off 20 %,
-    each worked out from the full amount (ADR-069). P5-T03.c's discount dialog should show the
-    discounts already there before a manager adds another.
+    each worked out from the full amount (ADR-069). The discount dialog names what is
+    already taken off before a manager adds another (P5-T03.c).
 - **New in the Phase 4 docs pass:**
   - ~~Staff cannot let a waiting person in at a locked table~~: added 2026-12-19 on the owner's
     word (ADR-059 staff section).
@@ -2085,10 +2106,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10)** (Phase 4, Demo
-  checkpoint P4): try the demo (`OWNER_CHECKLIST.md` §8, "P4") or look at the pictures in the
-  pull request's `demo-screens` file, then say "merge" or what to change. Phase 5 starts only
-  after the merge and your go.
+- **May owners and managers open the live floor?** (P5-T03.c) Discounts and voided payments are
+  theirs alone and live on a table's bill, so they now have the floor in their own restaurant's
+  pages. It is a default until you answer; one commit takes it back.
+- **"incl. VAT" on the bills:** the phone's Bill tab and the staff's cards show it; receipts will
+  not (your choice). Should it go from the bills too?
+- **Tables where each phone orders on its own:** one person asking for the bill stops ordering for
+  the whole table. Should it stop only that phone?
+
+- ~~**Review and merge PR #10**~~ (Phase 4): merged 2026-12-22.
 
 - ~~**PR #11**~~: merged into the phase branch by you on 2026-12-20; the tablets' same fix is in
   PR #10 too (2026-12-21).
@@ -2161,6 +2187,28 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-24 — P5-T03.c discounts, voids, the split and reopening · branch `claude/p5-t03c-discounts-voids`
+- **Result:** on a table's bill, a manager or owner gives a discount on the whole bill, a person or a
+  dish, in percent or as an amount, with a reason; sees what is already taken off; takes a discount
+  off; and voids a payment with a reason. Any staff ask for the bill, open the table again for a late
+  dessert, and change the split: by person, equally, or a part for each person, which saves only
+  when the parts come to the bill. Phones follow at once. Waiters see no discount or void button.
+- **A default, not the owner's choice yet:** owners and managers now have the live floor and its
+  tables in their own restaurant's pages (**Live floor**, after Tables), since discounts and voids
+  live there. They still land on the menu. One commit, easy to revert (§3).
+- **Decided here:** a discount above what the thing costs is refused on the screen; asking for the
+  bill and opening the table again are one tap each; a discount's and a void's reasons stay with
+  staff.
+- **Left as built, still with the owner:** "incl. VAT" on the bills, and one phone's ask stopping a
+  table where each phone orders on its own.
+- **Specs:** UX §7; ARCHITECTURE (`(staff)`, `(owner)`); GROUP_ORDERING §8; DECISIONS ADR-072 (P5-T03.c section).
+- **Tests:** unit 2514 (console 371, +11; the rest unchanged), integration 557 (unchanged); e2e-smoke 229
+  (+2: `console.bill-changes.spec.ts` in en and ar).
+- **How it was checked:** the project's packages were not installed in this container; the new logic
+  was run with stand-ins and the gates ran in CI on the pushed commit. CI printed pictures of the
+  screens once, in both languages at tablet and phone width, and they were looked at.
+- **CI:** [CI 561](https://github.com/assemabdelmalak/demo/actions/runs/51526598732), [Docker 504](https://github.com/assemabdelmalak/demo/actions/runs/51526598704).
 
 ### 2026-12-24 — P5-T03.b the staff bill screen and recording a payment · branch `claude/p5-t03b-staff-bill`
 - **Result:** a table's detail has a **Bill** tab, and opens on it once the bill was asked for: each
