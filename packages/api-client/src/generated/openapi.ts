@@ -1476,6 +1476,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/sessions/{sid}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicBillController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/bill-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicBillController_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/split-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PublicBillController_setSplit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/payment-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicBillController_addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/sessions/{sid}/payment-notes/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["PublicBillController_withdrawNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffBillController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}/bill-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffBillController_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffBillController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/sessions/{sid}/split-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["StaffBillController_setSplit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assets/presign": {
         parameters: {
             query?: never;
@@ -5294,6 +5438,135 @@ export interface components {
                 voidedReason: string | null;
             }[];
         };
+        TableBillDto: {
+            session: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "open" | "bill_requested" | "closed" | "abandoned";
+                version: number;
+                isLocked: boolean;
+                hostParticipantId: string | null;
+                /** @enum {string} */
+                orderingMode: "browse_only" | "staff_entry" | "diner_with_approval" | "diner_direct";
+                groupOrdering: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** @enum {string} */
+                splitMode: "by_person" | "equal" | "custom";
+                lbpRateSnapshot: number | null;
+                billRequestedAt: string | null;
+            };
+            money: {
+                /** @enum {string} */
+                currency: "USD" | "LBP";
+                showSecondary: boolean;
+                lbpRate: number;
+                rateLocked: boolean;
+                lbpRoundingStep: number;
+                /** @enum {string} */
+                lbpRoundingMode: "nearest" | "up";
+                serviceBps: number;
+                taxBps: number;
+                taxInclusive: boolean;
+            };
+            split: {
+                /** @enum {string} */
+                chosen: "by_person" | "equal" | "custom";
+                /** @enum {string} */
+                inForce: "by_person" | "equal" | "custom";
+                includeEveryone: boolean;
+                customAmounts: {
+                    /** Format: uuid */
+                    participantId: string;
+                    amountMinor: number;
+                }[] | null;
+                customLeftMinor: number | null;
+                changeable: boolean;
+            };
+            lines: {
+                /** Format: uuid */
+                itemId: string;
+                grossMinor: number;
+                discountMinor: number;
+                netMinor: number;
+            }[];
+            people: {
+                /** Format: uuid */
+                participantId: string;
+                items: {
+                    /** Format: uuid */
+                    itemId: string;
+                    weight: number;
+                    totalWeight: number;
+                    amountMinor: number;
+                }[];
+                itemsMinor: number;
+                discountMinor: number;
+                subtotalMinor: number;
+                serviceMinor: number;
+                taxMinor: number;
+                ownTotalMinor: number;
+                totalMinor: number;
+                secondary: {
+                    /** @enum {string} */
+                    currency: "USD" | "LBP";
+                    minor: number;
+                } | null;
+                paidMinor: number;
+                dueMinor: number;
+                overpaidMinor: number;
+                /** @enum {string} */
+                status: "unpaid" | "partial" | "paid" | "covered_by";
+                coveredByIds: string[];
+            }[];
+            totals: {
+                itemsMinor: number;
+                discountMinor: number;
+                subtotalMinor: number;
+                serviceMinor: number;
+                taxMinor: number;
+                totalMinor: number;
+                secondary: {
+                    /** @enum {string} */
+                    currency: "USD" | "LBP";
+                    minor: number;
+                } | null;
+                secondaryRoundingDifferenceMinor: number | null;
+                paidMinor: number;
+                dueMinor: number;
+                overpaidMinor: number;
+            } | null;
+            notes: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                payerParticipantId: string;
+                forParticipantIds: string[];
+                methodHint: ("cash_usd" | "cash_lbp" | "card" | "whish" | "omt" | "bank_transfer" | "other") | null;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+        };
+        SetSplitModeBodyDto: {
+            /** @enum {string} */
+            mode: "by_person" | "equal";
+            includeEveryone?: boolean;
+        };
+        PaymentNoteBodyDto: {
+            payForParticipantIds: string[];
+            methodHint?: ("cash_usd" | "cash_lbp" | "card" | "whish" | "omt" | "bank_transfer" | "other") | null;
+        };
+        StaffSetSplitModeBodyDto: {
+            /** @enum {string} */
+            mode: "by_person" | "equal" | "custom";
+            includeEveryone?: boolean;
+            customAmounts?: {
+                /** Format: uuid */
+                participantId: string;
+                amountMinor: number;
+            }[];
+        };
         PresignAssetDto: {
             /** @enum {string} */
             kind: "image" | "pdf" | "spreadsheet";
@@ -5458,7 +5731,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED" | "PARTICIPANT_HAS_ITEMS" | "ROUNDS_PENDING" | "SESSION_NOT_ENDED";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED" | "PARTICIPANT_HAS_ITEMS" | "ROUNDS_PENDING" | "SESSION_NOT_ENDED" | "NOTHING_TO_BILL" | "SPLIT_LOCKED" | "CUSTOM_SPLIT_TOTAL" | "BILL_PERSON_INVALID";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -10179,6 +10452,526 @@ export interface operations {
             };
             /** @description `SESSION_CLOSED` */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicBillController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 30 reads per person per minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicBillController_request: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOTHING_TO_BILL`: nothing was sent yet; `ORDERING_DISABLED` (browse only) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 2 requests per person per minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicBillController_setSplit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSplitModeBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `HOST_ONLY`, `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SPLIT_LOCKED`: a payment was recorded; `GROUP_ORDERING_OFF` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicBillController_addNote: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentNoteBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `BILL_PERSON_INVALID` with `participantIds`; `GROUP_ORDERING_OFF` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublicBillController_withdrawNote: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            /** @description `PARTICIPANT_TOKEN_REQUIRED` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `PARTICIPANT_NOT_ACTIVE` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StaffBillController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StaffBillController_request: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `NOTHING_TO_BILL`; `ORDERING_DISABLED` (browse only) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StaffBillController_reopen: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StaffBillController_setSplit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffSetSplitModeBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SPLIT_LOCKED`: a payment was recorded; `BILL_PERSON_INVALID` with `participantIds`; `GROUP_ORDERING_OFF` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `CUSTOM_SPLIT_TOTAL` with `customLeftMinor` and `totalMinor` */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
