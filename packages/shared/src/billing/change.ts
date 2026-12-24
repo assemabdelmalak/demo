@@ -123,9 +123,9 @@ export function suggestChange(input: ChangeInput): ChangeSuggestion {
  * Whether the cash kept (tendered less change) comes to the payment, in the base currency: 0 when
  * it does, above 0 what is still missing, below 0 what was kept too much and is neither tip nor
  * change (GROUP_ORDERING §8). What rounding explains counts as nothing: half a pound step (half a
- * cent where prices are in pounds, when that is more) either way, and up to a step kept where the
- * bill rounds pounds up. So the pounds a bill shows, and every way `suggestChange` gives change
- * back, always come to 0.
+ * cent, when that is more) either way, and up to a step kept where the bill rounds pounds up. So
+ * the pounds a bill shows, every way `suggestChange` gives change back, and its `changeMinor` kept
+ * as a tip instead, always come to 0.
  *
  * @example
  * // $32.83 paid with $40: $7 and 15,000 LBP back is right, $7 alone keeps 17 cents.
@@ -144,8 +144,11 @@ export function cashDifference(input: CashCheckInput): number {
 
   const step = BigInt(rounding.step === 0 ? 1 : rounding.step) * HUNDREDTHS;
   // Twice the difference is compared, so half a step is never a fraction.
-  const either = currency === 'LBP' && perCent > step ? perCent : step;
-  const kept = currency === 'USD' && rounding.mode === 'up' ? 2n * step - 1n : either;
+  // Half a cent at least: no amount in cents, a tip above all, says pounds more finely than that.
+  const either = perCent > step ? perCent : step;
+  const roundedUp = 2n * step - 1n;
+  const kept =
+    currency === 'USD' && rounding.mode === 'up' && roundedUp > either ? roundedUp : either;
   if (2n * over >= -either && 2n * over <= kept) return 0;
   const size = over < 0n ? -over : over;
   const minor = toSafeNumber((size + perBase - 1n) / perBase);

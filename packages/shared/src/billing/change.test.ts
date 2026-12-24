@@ -184,6 +184,15 @@ describe('whether the cash comes to the payment (P5-T03.a, ADR-072)', () => {
     expect(kept([usd(647)], [], { ...inPounds, rounding: whole })).toBeGreaterThan(0);
   });
 
+  it('takes a tip in whole cents for pounds kept, also with no pound step (P5-T03.b)', () => {
+    const whole = { step: 0, mode: 'nearest' as const };
+    // 3,000,000 LBP for $32.83 leaves 61,715 LBP, 68.96 cents: a tip of 69 cents is 40 LBP off.
+    expect(kept([lbp(3_000_000)], [], { rounding: whole })).toBe(-69);
+    expect(kept([lbp(3_000_000)], [], { rounding: whole, dueMinor: 3_283 + 69 })).toBe(0);
+    expect(kept([lbp(3_000_000)], [], { rounding: whole, dueMinor: 3_283 + 68 })).toBe(-1);
+    expect(kept([lbp(3_000_000)], [], { rounding: whole, dueMinor: 3_283 + 70 })).toBe(2);
+  });
+
   it('refuses what is not money', () => {
     expect(() => kept([usd(-1)], [])).toThrow(RangeError);
     expect(() => kept([usd(1)], [lbp(0.5)])).toThrow(RangeError);
@@ -285,6 +294,15 @@ describe('any cash for any amount', () => {
       expect(
         cashDifference({ ...input, tendered: [...input.tendered, dollar], changeGiven: best }),
       ).toBeLessThan(0);
+    });
+  });
+
+  it('takes all of the change as a tip instead', () => {
+    always((input) => {
+      const { enough, changeMinor } = suggestChange(input);
+      if (!enough) return;
+      const dueMinor = input.dueMinor + changeMinor;
+      expect(cashDifference({ ...input, dueMinor, changeGiven: [] })).toBe(0);
     });
   });
 
