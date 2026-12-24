@@ -914,6 +914,8 @@ Spec: GO (entire file).
 
 *As built (ADR-074, P5-T05.a):* the report and its CSV on the API, 05:00 to 05:00 on the restaurant's clock. The console's screen, **Reports** in the owner's pages, with a date, the day before and after, and **Download CSV**: built in P5-T05.b.
 
+*As built (ADR-068, P5-T06):* TESTING §4's scenarios 6 (the whole bill, ending with this report) and 9 (an old tab after the close) joined the group ordering suite, and scenario 6 saves the demo pictures.
+
 **Demo checkpoint P5:**
 - The four-phone table requests the bill, sees per-person totals in USD and LBP, and Rami pays for Nour.
 - Staff record cash USD with LBP change plus a Whish payment, then close the table.

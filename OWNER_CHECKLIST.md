@@ -195,6 +195,9 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 5. Once a person's part is paid, tap **View receipt** on their phone: their own dishes, the VAT line, the total and who paid. Tap **Share on WhatsApp**: WhatsApp opens with the message ready, and nothing goes out until you pick someone and send it. Open the receipt in Arabic too.
 6. On the table's **Bill** tab, tap **Print bill** and print it, on a receipt printer if you have one.
 7. Sign in as the owner and open **Reports**. Check the day's bills, what was paid and how, the tips, what was left unpaid and the cash each drawer gained against what you did at the tables. A table counts once it is closed, and a day runs from 5 AM to 5 AM. Tap **Download CSV** and open the file.
+8. Lock one phone's screen (or turn its Wi-Fi off) for a minute before staff close the table, then unlock it: it says "Thanks for coming!" and still has **View receipt**.
+
+The pictures of all this, in English and Arabic, are in the pull request's `demo-screens-bill` file.
 
 **P6** — Photograph a real menu (with permission). Import it. Check prices and Arabic names carefully. Fix, apply, publish.
 

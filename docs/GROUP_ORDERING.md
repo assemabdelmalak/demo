@@ -408,7 +408,7 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | E12 | Duplicate tap on "Add" | Idempotency key + client debounce: one item. |
 | E13 | Diner scans a QR of a table whose session is closing | If status is `closed`, a fresh session is created. |
 | E14 | Group moves to another table | Staff "Transfer" moves the session to the new table, if that table has no live session. Otherwise staff merge sessions (manager): participants and items move, and versions bump. |
-| E15 | Old phone tab open after close | Socket receives `session.closed`. REST calls return `410 SESSION_CLOSED`. UI shows the thank-you screen. |
+| E15 | Old phone tab open after close | Socket receives `session.closed`. REST calls return `410 SESSION_CLOSED`. UI shows the thank-you screen. (As built, P5-T06: a phone that was asleep or offline then is refused with `SESSION_CLOSED` when it connects again, and shows the same screen, its receipt included.) |
 | E16 | Staff-created guest "Teta" has no phone | Appears everywhere like a normal participant, marked "added by staff". |
 | E17 | 0-value items (free bread) | Allowed. Do not affect allocation. |
 | E18 | Bill in LBP-base restaurant | Same algorithm. The secondary display is USD (÷ rate, 2 decimals). |

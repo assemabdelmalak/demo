@@ -971,6 +971,8 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
 - **P4-T07 deviations.** Only the Draft chip can be seen in a browser until rounds exist (P4-T08): the other chips and their announcements are unit-tested. The three-phone browser fuzz is added here (seeded, nine random adds, removals and ready changes; every phone ends with the same table, the one the changes add up to).
 - **P4-T07 tests.** `table-sheet.test.ts` (17: chips, totals, readiness, the Table tab's groups, announcements, ready and lock calls); `components.test.tsx` (3 for `StatusChip`); `e2e/diner.table.spec.ts` (two phones and three phones, en and ar, axe, reference pictures of both tabs); `diner.draft.spec.ts` and `diner.share.spec.ts` open the sheet to find the lines.
 
+- **P5-T06 fix, a phone that missed the end (2026-12-24).** The handshake checks a person's standing before the phone can read anything (ADR-060), so a phone that lost its connection before the table closed was refused with `SESSION_CLOSED` when it came back, and Socket.IO does not try again after a refusal. Nothing on the phone acted on it: the table stayed on the screen. `connectionEnded()` (`apps/diner/src/lib/table-session.ts`) now takes `SESSION_CLOSED`, `PARTICIPANT_NOT_ACTIVE` and `PARTICIPANT_TOKEN_REQUIRED` as the end of the view, the same three cases as a `410`, `403` or `401` from the state route; the phone then asks where it stands and shows the thank-you screen, "Ask your table to let you in", or the pill. Other refusals say nothing about the person and change nothing. Tests: `table-session.test.ts` (11 more), scenario 9.
+
 ## ADR-062 — Order lines: one rule on both sides, prices from the server, names kept on the line · 2026-12-18 · Accepted (P4-T05.a, the API; P4-T05.b, the phone's screens; P4-T06, sharing)
 
 - **Context.** People at a table add dishes to a shared draft before a round is sent (GROUP_ORDERING §5.1). The phone and the server must agree on what may be added and what it costs, a retry on a bad connection must not add a dish twice (E12), and a line must stay readable when the menu changes under it (the ADR-038 risk: a deleted station or ingredient).
@@ -1148,6 +1150,12 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
   - **Reconnect** uses the browser's offline switch (`context.setOffline`), which drops the phone's live connection as a lost network would; the phone's `joined-table` leaves `live` and comes back to it.
 - **Consequences.** Every push runs one more CI job (about 4 minutes of tests after the usual set-up). A new scenario joins the suite with `@group`, and with `@smoke` too if it is quick.
 - **Tests.** The suite itself: 6 scenarios × en and ar, green in CI (`e2e-smoke` 8 of them, `e2e-group` 4), plus the two tagged journeys (4 and 10) in both languages in `e2e-smoke`. The first runs found two things now written above: owners cannot open the floor or the kitchen, and a browser opened inside a test takes the project's language cookie.
+
+- **P5-T06, scenarios 6 and 9 (2026-12-24).**
+  - **Scenario 6 has a spec and a restaurant of its own** (`e2e/console.group-bill.spec.ts`), because the daily report counts every table closed that day. It orders GROUP_ORDERING §7.5's worked example on three phones, so each amount is one the spec states. Not `@smoke`: it runs in `e2e-group`. Its pictures go to `demo-screens/phase-05/` and the artifact `demo-screens-bill`, since two jobs cannot fill one artifact.
+  - **Scenario 9 is in the suite's first spec** and `@smoke`. The phone is offline while the waiter closes the table, so it misses `session.closed`; back online it has to find out by itself. It then joins the table's next session.
+  - **Shared helpers** moved unchanged to `e2e/group-helpers.ts`.
+  - **Steadier checks.** `expectAccessible()` waits for a page title, which a move inside the app takes away for a moment. Tests that close a table right after a payment allow a `410` on the staff page: its bill may be read once more as the table ends. Vitest gives the shared package's tests 30 s, since a thousand random tables can take over 5 s on a busy machine.
 
 ## ADR-069 — The billing engine · 2026-12-24 · Accepted (P5-T01.a by person, P5-T01.b splits, payments and change)
 
