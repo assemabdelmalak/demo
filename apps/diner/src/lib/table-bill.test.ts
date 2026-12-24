@@ -64,7 +64,11 @@ function owing(participantId: string, totalMinor: number, paidMinor = 0): BillPe
   });
 }
 
-function bill(version: number, people: BillPerson[] = [owing(RAMI, 1500)]): TableBill {
+function bill(
+  version: number,
+  people: BillPerson[] = [owing(RAMI, 1500)],
+  owesAgainIds: string[] = [],
+): TableBill {
   return tableBillSchema.parse({
     session: {
       id: SESSION,
@@ -102,6 +106,8 @@ function bill(version: number, people: BillPerson[] = [owing(RAMI, 1500)]): Tabl
     people,
     totals: null,
     notes: [],
+    owesAgainIds,
+    staff: null,
   } satisfies TableBill);
 }
 
@@ -372,21 +378,16 @@ describe('TableBillStore', () => {
     expect(store.get()).toMatchObject({ failure: null, bill: { session: { version: 6 } } });
   });
 
-  it('knows when more came on the bill after this person had paid (E9)', () => {
+  it('says when more came on the bill after this person had paid (E9), as the server does', () => {
     const { store } = setup();
     store.follow(1, RAMI);
-    store.put(bill(1, [owing(RAMI, 1500)]));
+    store.put(bill(1, [owing(RAMI, 1500, 1500)]));
     expect(store.get().addedSincePaid).toBe(false);
-    // A part payment is not that.
-    store.put(bill(2, [owing(RAMI, 1500, 500)]));
-    expect(store.get().addedSincePaid).toBe(false);
-    store.put(bill(3, [owing(RAMI, 1500, 1500)]));
-    expect(store.get().addedSincePaid).toBe(false);
-    store.put(bill(4, [owing(RAMI, 2100, 1500)]));
+    // Also on a page opened after the payment: the answer says it, not what this phone saw.
+    store.put(bill(2, [owing(RAMI, 2100, 1500)], [NOUR, RAMI]));
     expect(store.get().addedSincePaid).toBe(true);
-    store.put(bill(5, [owing(RAMI, 2100, 1800)]));
-    expect(store.get().addedSincePaid).toBe(true);
-    store.put(bill(6, [owing(RAMI, 2100, 2100)]));
+    // Someone else's is not said on this phone.
+    store.put(bill(3, [owing(RAMI, 2100, 1800)], [NOUR]));
     expect(store.get().addedSincePaid).toBe(false);
   });
 });

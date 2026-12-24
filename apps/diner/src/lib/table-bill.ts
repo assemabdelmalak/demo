@@ -157,7 +157,7 @@ export interface BillView {
   bill: TableBill | null;
   /** Why the last read failed. The bill read before it stays on screen. */
   failure: BillFailure | null;
-  /** This person had settled their part, and more came on the bill since (E9). */
+  /** This person had paid their part, and more came on the bill since (E9), as the server says. */
   addedSincePaid: boolean;
 }
 
@@ -235,17 +235,7 @@ export class TableBillStore {
   put(bill: TableBill): void {
     const before = this.view.bill;
     if (before && bill.session.version < before.session.version) return;
-    const mine = (from: TableBill | null) =>
-      from?.people.find((card) => card.participantId === this.meId);
-    const was = mine(before);
-    const now = mine(bill);
-    const owes = (now?.dueMinor ?? 0) > 0;
-    const hadSettled = was !== undefined && was.paidMinor > 0 && was.dueMinor === 0;
-    this.show({
-      bill,
-      failure: null,
-      addedSincePaid: owes && (hadSettled || this.view.addedSincePaid),
-    });
+    this.show({ bill, failure: null, addedSincePaid: bill.owesAgainIds.includes(this.meId) });
   }
 
   private stopTimer(): void {
