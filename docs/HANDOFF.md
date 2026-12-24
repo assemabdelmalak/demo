@@ -52,7 +52,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04 (closing, the kept bill, receipts, their page, sharing and printing), P5-T05.a is next** |
+| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04 (closing, the kept bill, receipts, their page, sharing and printing), P5-T05.a (the daily report: the API), P5-T05.b is next** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
@@ -76,6 +76,7 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | P5-T03.c Discounts, voids, the split, reopening | ✅ CI green ([CI 561](https://github.com/assemabdelmalak/demo/actions/runs/51526598732), [Docker 504](https://github.com/assemabdelmalak/demo/actions/runs/51526598704)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.c section); no migration, no new dependency, no API route change; the floor for owners and managers is a default awaiting the owner |
 | P5-T04.a Closing, the kept bill and receipts (API) | ✅ CI green ([CI 565](https://github.com/assemabdelmalak/demo/actions/runs/51534633577), [Docker 508](https://github.com/assemabdelmalak/demo/actions/runs/51534633492), [Lighthouse 188](https://github.com/assemabdelmalak/demo/actions/runs/51532541636)) | Done 2026-12-24, see §12; ADR-073; no migration, no new dependency; the console's close dialog came with it |
 | P5-T04.b The receipt page, sharing and printing | ✅ CI green ([CI 569](https://github.com/assemabdelmalak/demo/actions/runs/51542669992), [Docker 511](https://github.com/assemabdelmalak/demo/actions/runs/51542670022), [Lighthouse 190](https://github.com/assemabdelmalak/demo/actions/runs/51542670045)) | Done 2026-12-24, see §12; ADR-073 (P5-T04.b section); no migration, no new dependency, no API change |
+| P5-T05.a The daily report and its file (API) | ✅ CI green ([CI 573](https://github.com/assemabdelmalak/demo/actions/runs/51551896432), [Docker 515](https://github.com/assemabdelmalak/demo/actions/runs/51551896476), [Lighthouse 192](https://github.com/assemabdelmalak/demo/actions/runs/51551040104)) | Done 2026-12-24, see §12; ADR-074; migration `0023` (an index); no new dependency, no screen yet |
 
 ### Phase 4 tasks
 
@@ -207,8 +208,9 @@ Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Det
 are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
 receipts carry no tax wording).
 
-1. **P5-T05.a** (the daily report and its CSV: the API) is first, then P5-T05.b, in the plan's
-   order; read the P5-T04.a and P5-T03.a notes below first. ~~P5-T04.b~~ (the receipt page with
+1. **P5-T05.b** (the daily report's screen: **Reports → Daily** in the console) is first, then P5-T06,
+   in the plan's order; read the P5-T05.a notes below first. ~~P5-T05.a~~ (the daily report and its
+   CSV: the API): done 2026-12-24 (ADR-074). ~~P5-T04.b~~ (the receipt page with
    Share on WhatsApp, **View receipt** on the phone, **Print bill** for staff): done 2026-12-24
    (ADR-073, P5-T04.b section). ~~P5-T04.a~~ (closing with every balance 0, force close, the bill
    snapshot, receipt links and the PDF: the API, with the console's close dialog): done 2026-12-24
@@ -266,6 +268,24 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P5-T05.a (the daily report, ADR-074) for the next tasks:**
+   - **Where things are:** `packages/shared/src/billing/daily-report.ts` (`dailyReport`,
+     `paymentChoiceOf`, `cashKept`; exported from `@radd/shared`, not from `@radd/shared/billing`),
+     `packages/shared/src/ordering/report.ts` (`dailyReportSchema`, `businessDayOf`,
+     `businessDayRange`, `localDateTime`), `packages/db/src/report-queries.ts`; API
+     `apps/api/src/billing/reports.controller.ts`, `reports.service.ts`, `report-csv.ts`.
+   - **P5-T05.b (the screen):** `GET …/reports/daily` without `date` is the day it is now, which the
+     answer names (`date`); use it for the date picker's start and its latest day (before 05:00 that is
+     yesterday). Show every entry of `money`: there are two when the restaurant changed its currency
+     that day. `keptMinor` can be below 0. Only the ways to pay that were used are in `methods`.
+     **Download CSV** is a plain link to `daily.csv?date=`; it saves itself. Say near the totals that a
+     table that is still open is not in them. `addedTaxMinor` is 0 in most restaurants: show its line
+     only when it is not. The permission is `reports.read`, and the owner shell's links are in
+     `lib/navigation.ts`.
+   - **P5-T06:** scenario 6 ends with the report; it reads by the closing time, so a test's tables are
+     all in today's report beside other tests' tables of the same restaurant: use a restaurant of its
+     own.
+
 0. **Notes from P5-T04.b (the receipt page, ADR-073) for the next tasks:**
    - **Where things are:** `apps/diner/src/lib/receipt.ts` (`receiptView`, `whatsAppShareUrl`),
      `receipt-data.server.ts`, `my-receipt.ts`, `components/receipt-link.tsx`,
@@ -290,10 +310,7 @@ its own plan once the owner describes it.
      `floor/table-detail.service.ts`; console `components/table-detail/close-dialog.tsx`,
      `readClose` in `lib/bill-changes.ts`.
    - ~~**P5-T04.b:** the page, the phone's link and Print bill~~: done in P5-T04.b.
-   - **P5-T05.a (the report):** closed tables are the rows of `bill_snapshots` (`closed_at`; `data`
-     read with `billDocumentSchema`), also tables with nothing on them. Unsettled money is
-     `bill.dueMinor` where `table_sessions.force_closed`. `data.payments` has no tip or cash: count
-     drawers from `payments`.
+   - ~~**P5-T05.a (the report):** closed tables are the rows of `bill_snapshots`~~: done in P5-T05.a.
    - **P5-T06:** scenario 6 has to pay everybody, or a manager gives a reason, before it closes.
    - **Tests that close a table** now pay first or send `{ force: true, reason }`; the route needs a
      JSON body, `{}` at least.
@@ -338,8 +355,8 @@ its own plan once the owner describes it.
      P5-T03.b.
    - ~~**P5-T03.c:** show the discounts in force before a manager adds another~~: done in P5-T03.c.
    - ~~**P5-T04.a (closing):** `session.close` still closes a table with money owed~~: done in P5-T04.a.
-   - **P5-T05.a (the report):** count cash from `tendered` less `change_given` by currency, never
-     from `method`; a mixed payment is stored as `cash_usd`. Leave voided payments out.
+   - ~~**P5-T05.a (the report):** count cash from `tendered` less `change_given` by currency~~: done in
+     P5-T05.a.
 
 0. **Notes from P5-T02.b (the phone's Bill tab, ADR-070) for the next tasks:**
    - **Where things are:** `apps/diner/src/lib/table-bill.ts` (`billCalls`, `TableBillStore`,
@@ -1022,7 +1039,7 @@ demo checkpoint (CLAUDE §2.5).
 - **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
-  which holds P5-T01 to P5-T04; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
+  which holds P5-T01 to P5-T04 and P5-T05.a; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
   (the flaky table fuzz test) is merged into `master` and brought in here.
   [PR #15](https://github.com/assemabdelmalak/demo/pull/15) (Arabic letters on the text-size
   button) is merged into `master` too and brought in by P5-T01.b.
@@ -1104,7 +1121,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0022` are applied; the next is `0023`). A generated migration may get
+  migration (`0000`–`0023` are applied; the next is `0024`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -1193,11 +1210,12 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Discounts, voids, the split and reopening on the staff bill (ADR-072, P5-T03.c) | rules `apps/console/src/lib/bill-changes.ts`; `apps/console/src/components/table-detail/bill-change-dialogs.tsx`, `use-bill-save.ts`, `use-discount-words.ts`; the owner's floor `apps/console/src/app/(owner)/r/[rid]/floor/`, `floorLinks` in `lib/navigation.ts`; tests `bill-changes.test.ts`, `e2e/console.bill-changes.spec.ts` |
 | Closing, the kept bill and receipts (ADR-073, P5-T04.a) | `packages/shared/src/ordering/receipt.ts`, `packages/db/src/receipt-queries.ts`, `apps/api/src/billing/receipts.service.ts`, `receipt-token.ts`, `receipt-pdf.ts`, `public-receipts.controller.ts`; `close` in `apps/api/src/floor/table-detail.service.ts`; the PDFs' fonts `apps/api/src/common/pdf-fonts.ts`; console `apps/console/src/components/table-detail/close-dialog.tsx`, `readClose` in `lib/bill-changes.ts`; tests beside them and in `apps/api/test/bill.int.test.ts` |
 | The receipt page, View receipt, Print bill (ADR-073, P5-T04.b) | `apps/diner/src/app/receipt/[token]/`, rules `apps/diner/src/lib/receipt.ts`, `my-receipt.ts`, `receipt-data.server.ts`, `components/receipt-link.tsx` (in `bill-tab.tsx` and `table-ordering.tsx`); console `apps/console/src/components/table-detail/print-bill.tsx`, `billPrintUrl` in `lib/table-bill.ts`, relay `app/v1/restaurants/[rid]/sessions/[sid]/receipt.pdf/route.ts`; tests beside them, `e2e/diner.receipt.spec.ts`, `e2e/console.bill.spec.ts` |
+| The daily report and its file (ADR-074, P5-T05.a) | the sums `packages/shared/src/billing/daily-report.ts`, the day and the answer `packages/shared/src/ordering/report.ts`, `packages/db/src/report-queries.ts`, API `apps/api/src/billing/reports.controller.ts`, `reports.service.ts`, `report-csv.ts`; tests beside them and in `apps/api/test/bill.int.test.ts` |
 | The phone's Bill tab (ADR-070, P5-T02.b) | `apps/diner/src/lib/table-bill.ts` (the calls, `TableBillStore`, the cards), `lib/use-table-bill.ts`, `components/bill-tab.tsx`, `components/pay-for-sheet.tsx`; exact running totals `runningTotals` in `lib/table-sheet.ts`; the call sheet's way in `offerBill` / `showBill` in `lib/call-store.ts`; tests `table-bill.test.ts`, `table-sheet.test.ts`, `e2e/diner.bill.spec.ts` |
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-073 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-074 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -1262,6 +1280,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P5-T05.a:**
+  - **Money at a table nobody closed is in no report.** A table counts on the day it closes, so one left
+    open overnight after everyone paid shows up the day staff close it. The screen should say that open
+    tables are not in it (P5-T05.b).
+  - **The drawers hold tips, and not money given back at the close:** nobody records which currency it
+    was given in. `returnedMinor` says how much it was.
+  - **Changing a restaurant's timezone moves the edges of its past days** in the report, never the
+    amounts.
 - **New in P5-T04.b:**
   - **A shared receipt opens in English** on a phone that never chose a language, also for a
     restaurant whose own default is Arabic: the API's answer does not name it. The switch is on the
@@ -1286,7 +1312,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     wording), so there subtotal and service come to less than the total. The owner has been asked
     (§11). Prices that hold their VAT, the usual case and the default, add up.
   - **An amount given back is not recorded** as a movement: the close's audit entry says how much, and
-    the daily report has to take it off the drawer or say so (P5-T05.a).
+    the daily report says how much it was, and does not take it off a drawer (ADR-074).
   - **A restaurant that never records payments** has to have a manager close each table that ordered.
     Shared tablets cannot: a PIN session is never a manager's.
   - **If owners and managers lose the live floor** (the default of P5-T03.c), closing a table that owes
@@ -2177,6 +2203,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - **Restaurants that add VAT on top of their prices:** receipts have no tax words, as you chose, so
   there the subtotal and service come to less than the total, with nothing to say why. Should those
   receipts show a line such as "Other charges" for the difference? Built without one until you answer.
+- **A shared receipt's language** (P5-T04.b): on a phone that never chose a language it opens in English,
+  also for a restaurant whose own is Arabic. Should it open in the restaurant's? English until you answer.
 - **"incl. VAT" on the bills:** the phone's Bill tab and the staff's cards show it; receipts will
   not (your choice). Should it go from the bills too?
 - **Tables where each phone orders on its own:** one person asking for the bill stops ordering for
@@ -2255,6 +2283,28 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-24 — P5-T05.a the daily report and its file (API) · branch `claude/p5-t05a-daily-report`
+- **Result:** an owner or manager can ask for a day's figures: tables, people and dishes sold; what the
+  bills came to, the discounts, what was paid and how, the tips, what stayed unpaid and what was given
+  back; the dollars and pounds each cash drawer gained; and voided dishes and payments on their own. The
+  same day comes as a file for a spreadsheet, payment by payment, with no diner's name, note or
+  reference. Waiters and the kitchen cannot open it. The screen is P5-T05.b.
+- **Decided here:** a table counts on the day it closed, with all its payments, so every day adds up by
+  itself; tables closed with nothing on them are not counted; the drawers hold tips; tax appears only
+  where it was added on top; the file's headings are plain English keys.
+- **Left as built, still with the owner:** the receipt's sums where VAT is added on top, the floor for
+  owners and managers, "incl. VAT" on the bills, one phone's ask stopping a table where each phone orders
+  on its own, and the language a shared receipt opens in.
+- **Specs:** API §3; DATA_MODEL (`bill_snapshots`); ARCHITECTURE; GROUP_ORDERING §8; SECURITY §1, §3;
+  IMPLEMENTATION_PLAN; DECISIONS ADR-074.
+- **Tests:** unit 2579 (shared 1392, +22; api 165, +2; the rest unchanged), integration 565 (+2 in
+  `bill.int.test.ts`, two rows more in the authorisation matrix); e2e-smoke 231 (unchanged).
+- **How it was checked:** the project's packages were not installed in this container; the new unit tests
+  ran with stand-ins and every gate ran in CI on the pushed commits. The API client and migration
+  `0023`'s snapshot were made without the project's tools: CI's drift job and the snapshot test confirm
+  both.
+- **CI:** [CI 573](https://github.com/assemabdelmalak/demo/actions/runs/51551896432), [Docker 515](https://github.com/assemabdelmalak/demo/actions/runs/51551896476), [Lighthouse 192](https://github.com/assemabdelmalak/demo/actions/runs/51551040104).
 
 ### 2026-12-24 — P5-T04.b the receipt page, sharing and printing · branch `claude/p5-t04b-receipt-page`
 - **Result:** once a person's part is paid, their phone shows **View receipt**, on their card of the bill
