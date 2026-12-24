@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
 
 import { type Locator } from '@playwright/test';
 
@@ -8,7 +7,6 @@ import {
   expectNoHorizontalScroll,
   field,
   format,
-  localeOf,
   submitPastRateLimit,
   text,
 } from './console-helpers';
@@ -203,11 +201,6 @@ test.describe('the staff bill screen @smoke', () => {
         expect(pdf.url()).toContain(CONSOLE_URL);
         expect(pdf.headers()['content-type']).toContain('application/pdf');
         expect(pdf.headers()['content-disposition']).toContain('inline');
-        mkdirSync('test-results/new-references/e2e/look', { recursive: true });
-        await page.screenshot({
-          path: `test-results/new-references/e2e/look/print-${localeOf()}.png`,
-          scale: 'css',
-        });
         expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
         // The order is one tap away, and the bill too.
         await page.getByTestId('tab-order').click();
