@@ -192,7 +192,7 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 2. One person "pays for" another.
 3. As staff, record a $20 cash payment with change given in LBP, plus a Whish payment.
 4. Try **Close table** while someone still owes: it says who and how much, and only a manager can close it, with a reason. Then close it paid.
-5. Once a person's part is paid, tap **View receipt** on their phone: their own dishes, the total and who paid, with no tax wording. Tap **Share on WhatsApp**: WhatsApp opens with the message ready, and nothing goes out until you pick someone and send it. Open the receipt in Arabic too.
+5. Once a person's part is paid, tap **View receipt** on their phone: their own dishes, the VAT line, the total and who paid. Tap **Share on WhatsApp**: WhatsApp opens with the message ready, and nothing goes out until you pick someone and send it. Open the receipt in Arabic too.
 6. On the table's **Bill** tab, tap **Print bill** and print it, on a receipt printer if you have one.
 7. Sign in as the owner and open **Reports**. Check the day's bills, what was paid and how, the tips, what was left unpaid and the cash each drawer gained against what you did at the tables. A table counts once it is closed, and a day runs from 5 AM to 5 AM. Tap **Download CSV** and open the file.
 
