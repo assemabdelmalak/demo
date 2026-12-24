@@ -44,7 +44,7 @@ function choose(size: TextSize): void {
 
 /**
  * The text size control in the menu header (UX §9, ADR-058): a small "Aa" button that opens
- * A / A+ / A++ under it. The choice applies at once to the whole diner and is kept on the phone.
+ * A / A+ / A++ under it (on Arabic pages "أ" and أ / أ+ / أ++, written right to left). The choice applies at once to the whole diner and is kept on the phone.
  * Escape, a tap elsewhere or moving focus away closes it; Escape gives focus back to the button.
  * Hidden when JavaScript is off (`globals.css`), since nothing could keep the choice.
  */
@@ -95,9 +95,8 @@ export function TextSizeControl({ className }: { className?: string }) {
           className,
         )}
       >
-        <span aria-hidden="true" dir="ltr">
-          Aa
-        </span>
+        {/* The page's own letters, in its own direction: "Aa" in English, "أ" in Arabic. */}
+        <span aria-hidden="true">{t('button')}</span>
         <span className="sr-only">{t('label')}</span>
       </button>
       {open ? (
@@ -122,7 +121,7 @@ export function TextSizeControl({ className }: { className?: string }) {
               )}
             >
               {/* Short visible label at a fixed size, full name for screen readers (WCAG 2.5.3). */}
-              <span aria-hidden="true" dir="ltr" className={OPTION_FACE[option]}>
+              <span aria-hidden="true" className={OPTION_FACE[option]}>
                 {t(`short.${option}`)}
               </span>
               <span className="sr-only">{t(`name.${option}`)}</span>

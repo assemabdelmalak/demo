@@ -26,10 +26,11 @@
   },
   "textSize": {
     "label": "حجم النص",
+    "button": "أ",
     "short": {
-      "base": "A",
-      "large": "A+",
-      "largest": "A++"
+      "base": "أ",
+      "large": "أ+",
+      "largest": "أ++"
     },
     "name": {
       "base": "نص عادي",
