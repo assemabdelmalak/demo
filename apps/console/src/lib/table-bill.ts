@@ -33,6 +33,28 @@ export type BillNote = StaffBill['notes'][number];
 export type RecordedPayment = NonNullable<StaffBill['staff']>['payments'][number];
 export type RecordPaymentBody = components['schemas']['RecordPaymentBodyDto'];
 
+// ── The print ─────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Where the whole bill opens as a PDF (P5-T04.b, ADR-073): at the API for a signed-in browser, at
+ * the console's own address for a shared tablet's PIN session, whose relay holds the device cookie
+ * (ADR-026). It names no language, so it prints in the restaurant's own.
+ */
+export function billPrintUrl({
+  apiUrl,
+  restaurantId,
+  sessionId,
+  pinSession,
+}: {
+  apiUrl: string;
+  restaurantId: string;
+  sessionId: string;
+  pinSession: boolean;
+}): string {
+  const path = `/v1/restaurants/${restaurantId}/sessions/${sessionId}/receipt.pdf`;
+  return pinSession ? path : new URL(path, apiUrl).href;
+}
+
 // ── The cards ─────────────────────────────────────────────────────────────────────────────────
 
 const STATUS_TONES: Record<BillPersonStatus, StatusTone> = {

@@ -27,6 +27,8 @@ const REQUEST_HEADERS = ['origin', 'content-type', 'idempotency-key', 'accept-la
 /** Response headers handed back. `set-cookie` is handled on its own (it may repeat). */
 const RESPONSE_HEADERS = [
   'content-type',
+  // A bill's PDF: shown in the browser, and the name it is saved under.
+  'content-disposition',
   'retry-after',
   'idempotent-replayed',
   REQUEST_ID_HEADER,
@@ -64,7 +66,9 @@ export type DeviceRoute =
         | 'bill-request'
         | 'reopen'
         | 'split-mode'
-        | 'payments';
+        | 'payments'
+        // The whole bill as a PDF (P5-T04.b, ADR-073), which the tablet opens in a tab of its own.
+        | 'receipt.pdf';
     }
   // Staff remove a person from a table's detail (P4-T12), or let someone waiting in (ADR-059).
   | {

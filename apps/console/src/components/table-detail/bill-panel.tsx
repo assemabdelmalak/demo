@@ -7,6 +7,7 @@ import { formatLbpRate } from '@radd/shared';
 import { Alert, Avatar, Button, Price, StatusChip, SYSTEM_COLORS } from '@radd/ui';
 
 import { type BillChange, BillChangeDialog } from './bill-change-dialogs';
+import { PrintBill } from './print-bill';
 import { RecordPaymentDialog } from './record-payment-dialog';
 import { type BillMoney, useBillMoney } from './use-bill-money';
 import { useBillSave } from './use-bill-save';
@@ -32,6 +33,7 @@ import {
 import { personName, type TableDetail } from '@/lib/table-detail';
 
 export interface BillPanelProps {
+  apiUrl: string;
   restaurantId: string;
   detail: TableDetail;
   timeZone: string;
@@ -50,6 +52,7 @@ export interface BillPanelProps {
  * reads the bill again whenever the table changes.
  */
 export function BillPanel({
+  apiUrl,
   restaurantId,
   detail,
   timeZone,
@@ -88,6 +91,7 @@ export function BillPanel({
     <BillView
       bill={bill}
       stale={query.isError}
+      apiUrl={apiUrl}
       restaurantId={restaurantId}
       detail={detail}
       timeZone={timeZone}
@@ -101,6 +105,7 @@ export function BillPanel({
 function BillView({
   bill,
   stale,
+  apiUrl,
   restaurantId,
   detail,
   timeZone,
@@ -197,6 +202,14 @@ function BillView({
           >
             {t('discounts.give')}
           </Button>
+        ) : null}
+        {onBill ? (
+          <PrintBill
+            apiUrl={apiUrl}
+            restaurantId={restaurantId}
+            sessionId={bill.session.id}
+            pinSession={pinSession}
+          />
         ) : null}
         {!split.changeable && detail.session.groupOrdering && onBill ? (
           <p className="text-caption text-muted">{t('split.locked')}</p>

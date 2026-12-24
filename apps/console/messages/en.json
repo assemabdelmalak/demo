@@ -1860,6 +1860,7 @@
       "empty": "Nothing is on the bill yet. Dishes appear here once they are accepted.",
       "record": "Record a payment",
       "recordFor": "Record {name}’s payment",
+      "print": "Print bill",
       "ask": "Ask for the bill",
       "askDone": "The bill is asked for.",
       "reopen": "Open the table again",

@@ -28,6 +28,7 @@ import { AddDishDialog } from './add-dish-dialog';
 import { BillPanel } from './bill-panel';
 import { CloseDialog } from './close-dialog';
 import { type LineAction, LineDialog } from './line-dialogs';
+import { PrintBill } from './print-bill';
 import { GuestDialog, RemoveDialog, TransferDialog } from './table-dialogs';
 import { useLetIn, useRefreshStaffMenu, useRefreshTable, useTableDetail } from './use-table-api';
 
@@ -211,6 +212,15 @@ export function TableDetailScreen({
       </header>
       {query.isError ? <Alert tone="danger">{t('stale')}</Alert> : null}
       {liveSession ? null : <Alert tone="info">{t('ended')}</Alert>}
+      {/* The bill is kept when a table closes (ADR-073); one let go empty has none. */}
+      {detail.session.status === 'closed' && detail.items.some(isLive) ? (
+        <PrintBill
+          apiUrl={apiUrl}
+          restaurantId={restaurantId}
+          sessionId={sid}
+          pinSession={pinSession}
+        />
+      ) : null}
 
       {/* A visit that ended has no bill to read: its order stays in view. */}
       <Tabs value={liveSession ? tab : 'order'} onValueChange={setTab}>
@@ -254,6 +264,7 @@ export function TableDetailScreen({
         </TabsContent>
         <TabsContent value="bill">
           <BillPanel
+            apiUrl={apiUrl}
             restaurantId={restaurantId}
             detail={detail}
             timeZone={timeZone}

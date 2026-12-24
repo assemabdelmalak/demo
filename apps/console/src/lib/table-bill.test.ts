@@ -4,6 +4,7 @@ import { recordPaymentBodySchema } from '@radd/shared';
 
 import {
   type BillNote,
+  billPrintUrl,
   billStatusTone,
   cashText,
   choiceOf,
@@ -304,5 +305,14 @@ describe('a payment as staff type it', () => {
       const typed = draft({ people: { [RAMI]: null }, tendered: cashText([amount]) });
       expect(readPayment(pounds, typed).cash?.state).toBe('right');
     }
+  });
+});
+
+describe('billPrintUrl', () => {
+  it('opens the PDF at the API, or through the console for a shared tablet (ADR-026)', () => {
+    const where = { apiUrl: 'https://api.radd.test', restaurantId: ID(50), sessionId: ID(60) };
+    const path = `/v1/restaurants/${ID(50)}/sessions/${ID(60)}/receipt.pdf`;
+    expect(billPrintUrl({ ...where, pinSession: false })).toBe(`https://api.radd.test${path}`);
+    expect(billPrintUrl({ ...where, pinSession: true })).toBe(path);
   });
 });

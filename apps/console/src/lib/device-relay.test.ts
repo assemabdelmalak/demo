@@ -110,8 +110,15 @@ describe('deviceRoutePath', () => {
     }
   });
 
-  it('builds the bill’s paths (P5-T03.b)', () => {
-    const actions = ['bill', 'bill-request', 'reopen', 'split-mode', 'payments'] as const;
+  it('builds the bill’s paths (P5-T03.b, P5-T04.b)', () => {
+    const actions = [
+      'bill',
+      'bill-request',
+      'reopen',
+      'split-mode',
+      'payments',
+      'receipt.pdf',
+    ] as const;
     for (const action of actions) {
       expect(
         deviceRoutePath({ kind: 'session', restaurantId: RESTAURANT, sessionId: DEVICE, action }),
@@ -233,6 +240,7 @@ describe('relayResponseHeaders', () => {
     answer.set('content-type', 'application/json');
     answer.set('retry-after', '30');
     answer.set('idempotent-replayed', 'true');
+    answer.set('content-disposition', 'inline; filename="receipt.pdf"');
     answer.set('access-control-allow-origin', 'http://app.test');
     const back = relayResponseHeaders(answer);
     expect(back.getSetCookie()).toEqual([
@@ -240,6 +248,7 @@ describe('relayResponseHeaders', () => {
       'radd-local.session_token=s; Path=/; HttpOnly',
     ]);
     expect(back.get('retry-after')).toBe('30');
+    expect(back.get('content-disposition')).toBe('inline; filename="receipt.pdf"');
     expect(back.get('idempotent-replayed')).toBe('true');
     expect(back.get('cache-control')).toBe('no-store');
     expect(back.has('access-control-allow-origin')).toBe(false);
@@ -285,6 +294,37 @@ describe('relayDeviceCall', () => {
     expect(new TextDecoder().decode(init?.body as ArrayBuffer)).toBe(
       '{"memberId":"m","pin":"2580"}',
     );
+  });
+
+  it('hands a bill’s PDF back byte for byte, with nothing kept (P5-T04.b)', async () => {
+    // Bytes that are not text, so a relay that read them as text would change them.
+    const pdf = Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x00, 0xff, 0xfe, 0x80, 0x0a]);
+    const fetchApi = vi.fn((_url: URL, _init: RequestInit) =>
+      Promise.resolve(
+        new Response(pdf, {
+          headers: {
+            'content-type': 'application/pdf',
+            'content-disposition': 'inline; filename="receipt.pdf"',
+          },
+        }),
+      ),
+    );
+    const path = `/v1/restaurants/${RESTAURANT}/sessions/${DEVICE}/receipt.pdf`;
+    const response = await relayDeviceCall(
+      new Request(`http://app.test${path}`),
+      {
+        kind: 'session',
+        restaurantId: RESTAURANT,
+        sessionId: DEVICE,
+        action: 'receipt.pdf',
+      },
+      fetchApi as unknown as typeof fetch,
+    );
+    expect(String(fetchApi.mock.calls[0]?.[0])).toBe(`http://api.test${path}`);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(pdf);
+    expect(response.headers.get('content-type')).toBe('application/pdf');
+    expect(response.headers.get('content-disposition')).toBe('inline; filename="receipt.pdf"');
+    expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
   it('answers 404 for an ID that is not a UUID without calling the API', async () => {
