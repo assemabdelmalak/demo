@@ -178,8 +178,15 @@ export async function cancelOpenSessionCalls(
     .returning(waiterCallColumns);
 }
 
-/** Whether the session has a line that was sent and is still on the order (GO §3.1). */
-export async function hasOrderedSessionLines(tx: DbExecutor, sessionId: string): Promise<boolean> {
+/**
+ * Whether the session has a line that was sent and is still on the order (GO §3.1), `participantId`'s
+ * own when it is given.
+ */
+export async function hasOrderedSessionLines(
+  tx: DbExecutor,
+  sessionId: string,
+  participantId?: string,
+): Promise<boolean> {
   const [row] = await tx
     .select({ id: sessionItems.id })
     .from(sessionItems)
@@ -187,6 +194,7 @@ export async function hasOrderedSessionLines(tx: DbExecutor, sessionId: string):
       and(
         eq(sessionItems.sessionId, sessionId),
         inArray(sessionItems.status, ORDERED_LINE_STATUSES),
+        participantId === undefined ? undefined : eq(sessionItems.participantId, participantId),
       ),
     )
     .limit(1);

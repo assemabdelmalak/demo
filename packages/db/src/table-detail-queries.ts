@@ -93,9 +93,9 @@ export async function readStaffTableDetail(
   const rest = await readSessionStateRest(tx, session.id);
   const owners = new Set(rest.items.map((item) => item.participantId));
   for (const item of rest.items) for (const share of item.shares) owners.add(share.participantId);
-  const participants = (await listSessionParticipants(tx, session.id))
-    .filter((row) => row.status !== 'removed' || owners.has(row.id))
-    .map(toParticipantView);
+  const people = (await listSessionParticipants(tx, session.id)).filter(
+    (row) => row.status !== 'removed' || owners.has(row.id),
+  );
   return {
     at: at.toISOString(),
     table,
@@ -105,7 +105,8 @@ export async function readStaffTableDetail(
       lbpRateSnapshot: session.lbpRateSnapshot,
       billRequestedAt: session.billRequestedAt?.toISOString() ?? null,
     },
-    participants,
+    participants: people.map(toParticipantView),
+    billAskedIds: people.filter((row) => row.billRequestedAt !== null).map((row) => row.id),
     items: rest.items,
     rounds: rest.rounds,
     freeTables: await listFreeTables(tx, session.restaurantId),

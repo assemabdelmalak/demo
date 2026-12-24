@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import {
   type Locale,
@@ -38,8 +38,12 @@ export interface SessionRow {
   openedAt: Date;
   /** When it ended; null while it is live. */
   closedAt: Date | null;
-  /** Locked when the bill was asked for (ADR-070); null while the table orders. */
+  /** Locked when the bill was first asked for (ADR-070); null while nobody has. */
   lbpRateSnapshot: number | null;
+  /**
+   * When the bill was asked for. Where each phone orders on its own, `status` stays `open` for the
+   * others and this is when the first person still waiting for their bill asked.
+   */
   billRequestedAt: Date | null;
   splitMode: SplitMode;
   /** For an equal split: also people who had nothing. */
@@ -63,6 +67,8 @@ export interface ParticipantRow {
   createdByStaffUserId: string | null;
   joinedAt: Date;
   leftAt: Date | null;
+  /** Their own ask for the bill, where each phone orders on its own (ADR-070). */
+  billRequestedAt: Date | null;
 }
 
 const sessionColumns = {
@@ -99,6 +105,7 @@ export const participantColumns = {
   createdByStaffUserId: sessionParticipants.createdByStaffUserId,
   joinedAt: sessionParticipants.joinedAt,
   leftAt: sessionParticipants.leftAt,
+  billRequestedAt: sessionParticipants.billRequestedAt,
 };
 
 /** The statuses of a session people can still join and order in (GROUP_ORDERING §2). */
@@ -106,6 +113,25 @@ export const LIVE_SESSION_STATUSES = ['open', 'bill_requested'] as const satisfi
 
 export function isLiveSession(session: Pick<SessionRow, 'status'>): boolean {
   return (LIVE_SESSION_STATUSES as readonly string[]).includes(session.status);
+}
+
+/**
+ * The session as one person's phone has it (ADR-070; the owner, 2026-12-24). Where each phone orders
+ * on its own, whoever asked for their bill has a table that asked for it, so nothing more is added
+ * or sent from that phone, while the others' stays open and says nothing of it. A group's table is
+ * one and the same for everybody.
+ */
+export function sessionSeenBy(
+  session: SessionRow,
+  person: Pick<ParticipantRow, 'billRequestedAt'>,
+): SessionRow {
+  if (session.groupOrdering || session.status !== 'open') return session;
+  const { billRequestedAt } = person;
+  return {
+    ...session,
+    status: billRequestedAt === null ? 'open' : 'bill_requested',
+    billRequestedAt,
+  };
 }
 
 export function toSessionView(row: SessionRow): SessionView {
@@ -363,6 +389,8 @@ export interface ParticipantChanges {
   rejoined?: boolean;
   /** Sets `left_at` to now; a participant who comes back has it cleared. */
   left?: boolean;
+  /** Their own ask for the bill (ADR-070); null once staff let them order again. */
+  billRequestedAt?: Date | null;
 }
 
 export async function updateSessionParticipant(
@@ -384,6 +412,19 @@ export async function updateSessionParticipant(
     .returning(participantColumns);
   if (!row) throw new Error('participant to update not found');
   return row;
+}
+
+/** Everybody orders again: no person's own ask for the bill stands any more (ADR-070). */
+export async function clearPersonBillRequests(tx: DbExecutor, sessionId: string): Promise<void> {
+  await tx
+    .update(sessionParticipants)
+    .set({ billRequestedAt: null })
+    .where(
+      and(
+        eq(sessionParticipants.sessionId, sessionId),
+        isNotNull(sessionParticipants.billRequestedAt),
+      ),
+    );
 }
 
 export interface WorkerOutboxEvent {
