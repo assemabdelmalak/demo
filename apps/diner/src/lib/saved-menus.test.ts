@@ -56,6 +56,7 @@ describe('isSavablePath', () => {
 
   it.each([
     '/preview/token',
+    '/receipt/token',
     '/offline',
     '/',
     '//evil.example/r/x',

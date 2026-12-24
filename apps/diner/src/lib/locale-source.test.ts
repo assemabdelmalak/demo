@@ -25,6 +25,7 @@ describe('localeSourceOf', () => {
       '/',
       '/privacy',
       '/offline',
+      '/receipt/token',
       '/r',
       '/r/',
       '/t//x',

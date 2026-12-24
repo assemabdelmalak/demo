@@ -11,7 +11,7 @@ describe('Next config', () => {
     expect(config.turbopack?.resolveAlias?.['use-intl/format-message']).toMatch(/format-only/);
   });
 
-  it.each(['/preview/:path*', '/t/:path*'])(
+  it.each(['/preview/:path*', '/t/:path*', '/receipt/:path*'])(
     'gives %s no referrer, and no indexing, after the baseline',
     async (source) => {
       const rules = (await config.headers?.()) ?? [];

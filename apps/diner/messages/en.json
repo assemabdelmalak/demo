@@ -516,6 +516,49 @@
       "confirm": "Remove",
       "cancel": "Keep",
       "failed": "This did not work. Someone may have sent a dish for them; ask a waiter."
+    },
+    "receipt": {
+      "view": "View receipt",
+      "failed": "We couldn't get your receipt.",
+      "retry": "Try again"
+    }
+  },
+  "receipt": {
+    "title": "Receipt",
+    "pageTitle": "Receipt · {restaurant}",
+    "description": "One person's part of the bill.",
+    "table": "Table {label}",
+    "stillOpen": "The table is still open, so this receipt can still change.",
+    "quantity": "{count} ×",
+    "discount": "Discount",
+    "subtotal": "Subtotal",
+    "service": "Service",
+    "had": "Own dishes in all",
+    "total": "Total",
+    "part": "Part of the bill",
+    "paidAndLeft": "{paid} paid, {left} left",
+    "rate": "LBP amounts use {rate} to the dollar.",
+    "status": {
+      "unpaid": "Unpaid",
+      "partial": "Partly paid",
+      "paid": "Paid",
+      "covered_by": "Covered",
+      "coveredBy": "Covered by {names}"
+    },
+    "share": {
+      "button": "Share on WhatsApp",
+      "note": "Anyone with the link can open this receipt.",
+      "summary": "Receipt from {restaurant}, {when}",
+      "person": "{name}: {total}. {status}."
+    },
+    "gone": {
+      "title": "This receipt can't be opened",
+      "body": "A receipt opens for 30 days after the table closes. Check that you have the whole link, or ask the restaurant."
+    },
+    "retry": {
+      "title": "We couldn't load this receipt",
+      "body": "Check your connection and try again.",
+      "action": "Try again"
     }
   },
   "calls": {
