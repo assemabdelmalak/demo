@@ -206,6 +206,13 @@ jobs:
         env:
           E2E_API_URL: http://localhost:4000
         run: pnpm exec playwright test --grep @group --grep-invert @smoke --project tablet-console --project tablet-console-ar
+      # Temporary, to look at the new screens; taken out again in the next commit.
+      - name: Print the bill's pictures
+        if: always()
+        run: |
+          mkdir -p test-results/new-references/e2e
+          cp -r demo-screens/phase-05 test-results/new-references/e2e/look || true
+          node scripts/visual-references.mjs print
       # The bill's scenario (6) saves its phones, the staff bill, a receipt and the daily report
       # for the owner's review (demo-screens/phase-05/), beside the smoke run's pictures.
       - name: Upload the demo screens
