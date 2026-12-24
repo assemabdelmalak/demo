@@ -1196,6 +1196,10 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
 - **Consequences.** Only the LBP rate is locked: a service or VAT setting changed while a table eats changes its open bill (HANDOFF §10). At a table of phones on their own one person's request stops everyone's ordering, since it is one table and one bill to bring; the phone must say so (P5-T02.b). *Changed by the owner on 2026-12-24: only the asker's phone stops (below).*
 - **Tests.** `bill.test.ts` (shared, 8: who gets which totals, lines and cards; the requests' rules), `session-state.test.ts` (`bill.updated` applied, and re-read when it does not read). `bill.int.test.ts` (api, 9: the rate locked at the request and unlocked at a reopen, a phone's add refused after it and a staff add after a reopen billed, calls done, one version for all; nothing to bill, and an order accepted after the request; every split, its refusals, a payment locking it and a voided one not; notes; a private table's phone seeing only its own card in answers and events; a phone that follows every event showing what a fresh read says, at both kinds of table; the limits; roles, other restaurants, people who left, closed tables).
 
+### A limit on changes (security review of Phase 5, 2026-12-24)
+
+- **10 changes a person a minute,** the split and the "I'll pay for…" note together, counted only when something would change (`429 RATE_LIMITED` with `Retry-After`). Every change makes the table's open Bill tabs read again, so without it one phone could use up the others' 30 reads (`SECURITY_REVIEW_P5.md`, L1). Staff are not limited beyond the API's own 300.
+
 ### The phone (P5-T02.b, 2026-12-24)
 
 - **Decision.**
@@ -1276,6 +1280,11 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
 - **Consequences.** A manager on the floor can also void a dish the kitchen has started, which P4-T09.b left without a screen. The floor rings on a manager's computer too while it is open there (the sound switch is per browser). The console's relay is unchanged: a tablet's PIN session has no discounts or voids to pass.
 - **Tests.** `bill-changes.test.ts` (console, 10: who may, a discount and a split as typed, checked against the API's schemas), `navigation.test.ts` (+1); `e2e/console.bill-changes.spec.ts` (`@smoke`, en and ar: a manager's discount on a dish reaches two phones, a custom split that does not add up cannot be saved, a voided payment, and at 360 px money off a person and an equal split), `console.bill.spec.ts` (a waiter has no discount or void button), `console.roles.spec.ts` (the owner's and manager's navigation).
 
+### ADR-072 — What the security review of Phase 5 added · 2026-12-24
+
+- **The database keeps payments and discounts as they were recorded.** Migration `0025` takes the API's right to update every column of both and gives back only the ones that void one. A later need to change another column takes a migration and a reason (`SECURITY_REVIEW_P5.md`, L2).
+- **A card's whole number is refused as a card payment's reference** (`holdsCardNumber()` in `packages/shared/src/ordering/bill.ts`: 13 to 19 digits that pass the card companies' check, also with spaces, dashes or an expiry). The tablet says so at the field; the API answers `400`. Other ways to pay are not checked, since a transfer may be numbered any way (L4).
+
 ## ADR-073 — Closing a table, the bill it keeps, and receipts · 2026-12-24 · Accepted (P5-T04.a, the API and the close dialog; P5-T04.b, the receipt page, sharing and printing)
 
 - **Context.** A table closes when everybody's part is paid (GROUP_ORDERING §8). What it came to must stay as it was, whatever the restaurant renames or changes later, and each person gets a receipt of their own part, opened from a link, ~~with no tax wording (the owner, 2026-12-23)~~ with its VAT line (the owner, 2026-12-24, below).
@@ -1292,6 +1301,10 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
 - **Deviations.** The plan's token was "valid 30 days": the days count from the close, not from when the link was made. `session.closed` carries one person's link, not everybody's (the plan's "one receipt link per person"), for the reason above. GROUP_ORDERING's `/session/{sid}/receipt/{pid}` became `/receipt/{token}`. The close dialog was not in P5-T04.a's list, but without it nobody could close a table that owes any more.
 - **Consequences.** A receipt link cannot be taken back; changing `RECEIPT_TOKEN_SECRET` ends them all. The links sit in the outbox's rows beside the data they open. P5-T05.a reads the day's totals from the kept bills and `force_closed`.
 - **Tests.** `receipt.test.ts` (shared, 9: one person's part and nobody else's, an equal split, money given back, what is kept reads back, the 30 days, the close's rules), `receipt-token.test.ts` (api, 4: changed anywhere, another secret), `receipt-pdf.test.ts` (api, 5: words in both languages, no tax, one page with both fonts); `bill.int.test.ts` (6 new: closing with money due, the kept bill unchanged by later edits, each phone its own link, a changed and an expired token, money to give back, phones on their own, the PDF); `session-lifecycle.int.test.ts`, the authorisation matrix; `bill-changes.test.ts` (console, 3); `e2e/console.floor-table.spec.ts` (a waiter is sent to the bill) and `console.bill-changes.spec.ts` (a manager's reason).
+
+### ADR-073 — Names on the printed bill (security review of Phase 5, 2026-12-24)
+
+- **PDFs leave soft hyphens out** (`pdfText()` in `apps/api/src/common/pdf-fonts.ts`): react-pdf fails on a text that starts with one, so one diner's name could stop a table's print (`SECURITY_REVIEW_P5.md`, L5). Any new text in a PDF that a person typed goes through it.
 
 ### ADR-073, P5-T04.b — The receipt's page, sharing it, and Print bill · 2026-12-24
 
@@ -1325,7 +1338,7 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
   - **Voided dishes and payments are in no total;** they are counted on their own, with what they came to. A voided dish is one the restaurant had already taken on. Discounts are one figure, whatever they were given on.
   - **Tax appears only where it was added on top of the prices** (`addedTaxMinor`), since the total would not add up without it. This is the owner's own report, not a receipt.
   - **One entry of `money` for each base currency** the day's bills were in. It is one, unless the owner changed the restaurant's currency that day; dollars are never added to pounds.
-  - **The file has one row for each payment,** voided ones marked, at the restaurant's own time, then an empty line and a block of totals. Whole minor units beside their currency; no diner's name, no note, reason or reference. A table's label that a spreadsheet would run as a formula gets an apostrophe in front, and the file starts with a byte order mark so Excel reads Arabic labels. Its headings are plain English keys in both languages, for a spreadsheet or another program.
+  - **The file has one row for each payment,** voided ones marked, at the restaurant's own time, then an empty line and a block of totals. Whole minor units beside their currency; no diner's name, no note, reason or reference. A table's label that a spreadsheet would run as a formula gets an apostrophe in front, also after a semicolon, where computers with French settings split a file (security review of Phase 5, L3), and the file starts with a byte order mark so Excel reads Arabic labels. Its headings are plain English keys in both languages, for a spreadsheet or another program.
   - **Migration `0023`** gives `bill_snapshots` an index on restaurant and closing time, in place of the one on the restaurant alone.
 - **Deviations.** The plan spoke of "the day's payments": they are the payments of the day's tables. The plan had no migration here; without the index, reading one day would go through every bill the restaurant ever kept.
 - **Consequences.** The drawers' figures hold tips, and do not hold money given back when a table closed, since nobody records which currency it was given in; `returnedMinor` says how much it was, so an owner counting a drawer can take it off. Rounding of pounds (ADR-072) can put a drawer up to half a step a payment away from the bills.

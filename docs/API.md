@@ -327,7 +327,7 @@ Everyone who is not a super admin gets `403 FORBIDDEN`, the same answer as any f
 | Item mutations | 60 / participant / min |
 | Round send | ✅ 1 / participant / 10 s, counted only when a round is made (P4-T08.a) |
 | Waiter call | ✅ 1 / kind / participant / 60 s; without joining 1 / kind / device / 60 s (P4-T11) |
-| Bill | ✅ 30 reads / participant / min; 2 requests / participant / min, counted only when the table changes (P5-T02.a) |
+| Bill | ✅ 30 reads / participant / min; 2 requests / participant / min, counted only when the table changes (P5-T02.a); 10 changes of the split or the "I'll pay for…" note together / participant / min, counted only when something changes (security review of Phase 5) |
 | Chat | 20 / device / 10 min; 120 / session / h; org monthly quota |
 | Events ingest | 10 requests / device / min; 3,000 kept events / address / min (security review of Phase 3) |
 | New diner devices (`POST /v1/public/devices` without a genuine cookie) | 30 / address / min, `DINER_NEW_DEVICES_PER_MINUTE` (security review of Phase 3) |

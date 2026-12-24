@@ -525,6 +525,8 @@ voided_at null, voided_by_user_id null, void_reason text null
 INDEX (session_id) INDEX (restaurant_id, recorded_at)
 ```
 
+The API may insert and read `payments` and `discounts`, and update only the columns that void one (`voided_at`, `voided_by_user_id`, `void_reason`; on a discount `voided_at`), since migration `0025` (SECURITY T8, security review of Phase 5).
+
 ### `payment_notes`
 
 "I'll pay for…" (migration `0022`, P5-T02.a, ADR-071): a note for staff, never a payment.
