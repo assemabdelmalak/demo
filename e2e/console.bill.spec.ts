@@ -1,18 +1,18 @@
 import { randomUUID } from 'node:crypto';
 
-import { type Browser, type Locator, type Page } from '@playwright/test';
+import { type Locator } from '@playwright/test';
 
 import {
   API_URL,
   expectNoHorizontalScroll,
   field,
   format,
-  localeOf,
   submitPastRateLimit,
   text,
 } from './console-helpers';
 import { dinerText, openTableSheet } from './diner-helpers';
 import { expect, test } from './fixtures';
+import { joinTable, phone, sessionOf } from './phone-helpers';
 
 /**
  * The staff bill screen and recording payments (P5-T03.b, ADR-072), on the seeded Beit Tayta
@@ -28,65 +28,16 @@ import { expect, test } from './fixtures';
  *   Rami, and Rami's phone says so.
  * - At phone width, Karim pays by card with a tip: more than is owed is refused, the reference
  *   shows only its end, and everything is paid. Rita closes the table.
+ * - Rita has no button for a discount or to void a payment (P5-T03.c); a manager's are in
+ *   `console.bill-changes.spec.ts`.
  */
 
-const DINER_URL = process.env.E2E_DINER_URL ?? 'http://localhost:3000';
 const CONSOLE_URL = process.env.E2E_CONSOLE_URL ?? 'http://localhost:3001';
 const MANAGER = { email: 'manager@beit-tayta.test', password: 'DemoManager!2026' };
 const STAFF = { name: 'Rita Nassar', pin: '1234' };
 const FALAFEL = 'Falafel (6)';
 /** How long a screen may take to hear another's change and read the bill again. */
 const LIVE_WITHIN_MS = 10_000;
-
-async function phone(browser: Browser) {
-  const context = await browser.newContext({
-    baseURL: DINER_URL,
-    locale: localeOf() === 'ar' ? 'ar-LB' : 'en-US',
-    viewport: { width: 360, height: 780 },
-    isMobile: true,
-    hasTouch: true,
-    serviceWorkers: 'block',
-    storageState: {
-      cookies: [
-        {
-          name: 'NEXT_LOCALE',
-          value: localeOf(),
-          domain: new URL(DINER_URL).hostname,
-          path: '/',
-          expires: -1,
-          httpOnly: false,
-          secure: false,
-          sameSite: 'Lax',
-        },
-      ],
-      origins: [],
-    },
-  });
-  const page = await context.newPage();
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  return { page, context, errors };
-}
-
-async function joinTable(page: Page, qrToken: string, label: string, name: string) {
-  await page.goto(`/t/${qrToken}`);
-  await expect(page.locator('html')).toHaveAttribute('data-live', 'connected');
-  await page.getByTestId('table-pill').click();
-  const sheet = page.getByTestId('join-sheet');
-  await sheet.getByLabel(dinerText('table.sheet.name')).fill(name);
-  await sheet.getByRole('button', { name: dinerText('table.sheet.submit', { label }) }).click();
-  await expect(sheet).toBeHidden();
-  await expect(page.getByTestId('joined-table')).toHaveAttribute('data-live', 'live');
-}
-
-/** The session a phone joined, as it keeps it. */
-async function sessionOf(page: Page, qrToken: string): Promise<string> {
-  const ticket = await page.evaluate(
-    (key) => window.localStorage.getItem(key),
-    `radd.table.${qrToken}`,
-  );
-  return (JSON.parse(ticket ?? '{}') as { sessionId: string }).sessionId;
-}
 
 test.describe('the staff bill screen @smoke', () => {
   test('cash in dollars with change in pounds for two people, then a card for the third', async ({
@@ -234,6 +185,10 @@ test.describe('the staff bill screen @smoke', () => {
           format('floor.bill.notes.pays', { name: rami, people: '' }).trim(),
         );
         await expect(page.getByTestId('staff-bill-note')).toContainText(nour);
+        // Discounts are for managers and owners (P5-T03.c); how the bill is split is not.
+        await expect(page.getByTestId('change-split')).toBeVisible();
+        await expect(page.getByTestId('give-discount')).toHaveCount(0);
+        await expect(page.getByTestId('discount-person')).toHaveCount(0);
         await expectAccessible();
         // The order is one tap away, and the bill too.
         await page.getByTestId('tab-order').click();
@@ -289,6 +244,9 @@ test.describe('the staff bill screen @smoke', () => {
         await expect(payment).toContainText('$12.10');
         await expect(payment).toContainText('$20.00');
         await expect(payment).toContainText('705,000');
+        // A waiter cannot void it, and nobody changes the split any more.
+        await expect(page.getByTestId('void-payment')).toHaveCount(0);
+        await expect(page.getByTestId('change-split')).toHaveCount(0);
         await expect(
           ramiPhone.page.getByTestId('bill-card').first().getByTestId('bill-card-status'),
         ).toHaveText(dinerText('table.bill.status.paid'), { timeout: LIVE_WITHIN_MS });

@@ -69,9 +69,10 @@ export default defineConfig({
       },
     },
     {
-      // The account journeys, the seeded roles, the live floor, the staff bill, staff-entry and the group ordering suite again in Arabic (TESTING: every screen in ar and en).
+      // The account journeys, the seeded roles, the live floor, the staff bill and its changes, staff-entry and the group ordering suite again in Arabic (TESTING: every screen in ar and en).
       name: 'tablet-console-ar',
-      testMatch: /console\.(auth|roles|floor|floor-table|bill|staff-entry|group)\.spec\.ts/,
+      testMatch:
+        /console\.(auth|roles|floor|floor-table|bill|bill-changes|staff-entry|group)\.spec\.ts/,
       use: {
         viewport: { width: 1024, height: 768 },
         baseURL: CONSOLE_URL,
