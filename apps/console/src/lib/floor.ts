@@ -214,6 +214,15 @@ export function isNewCall(type: string, payload: unknown): boolean {
   return (payload as { call?: { status?: unknown } }).call?.status === 'open';
 }
 
+/**
+ * Whether an event means a table just asked for its bill (P5-T03.b, ADR-070). Staff asking for it
+ * themselves name nobody, and ring nothing: they are at it already.
+ */
+export function isBillAsked(type: string, payload: unknown): boolean {
+  if (type !== 'bill.requested' || typeof payload !== 'object' || payload === null) return false;
+  return typeof (payload as { participantId?: unknown }).participantId === 'string';
+}
+
 /** The tables with dishes ready to take to them, and how many each. */
 export function readyCountBySession(lines: readonly ReadyLine[]): Map<string, number> {
   const counts = new Map<string, number>();
@@ -237,6 +246,8 @@ export const FLOOR_EVENTS: ReadonlySet<string> = new Set([
   'waiter_call.updated',
   // A table closed or let go (P4-T12): its tile is free again.
   'session.closed',
+  // A table asked for its bill (P5-T03.b).
+  'bill.requested',
 ]);
 
 /** The restaurant the floor shows: the one asked for, else the one used last, else the first. */

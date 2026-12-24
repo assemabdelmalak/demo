@@ -5,8 +5,10 @@ import {
   declineAll,
   decisionBody,
   decisionOutcome,
+  FLOOR_EVENTS,
   FLOOR_SOUND_KEY,
   floorSections,
+  isBillAsked,
   isLongOpen,
   isNewCall,
   isNewPendingRound,
@@ -219,6 +221,14 @@ describe('the live floor (P4-T09.a, ADR-064)', () => {
     expect(isNewCall('waiter_call.updated', { call: { status: 'resolved' } })).toBe(false);
     expect(isNewCall('round.submitted', { call: { status: 'open' } })).toBe(false);
     expect(isNewCall('waiter_call.updated', null)).toBe(false);
+  });
+
+  it('rings when a table asks for its bill, not when staff ask for it (P5-T03.b)', () => {
+    expect(isBillAsked('bill.requested', { participantId: ID(100) })).toBe(true);
+    expect(isBillAsked('bill.requested', { participantId: null })).toBe(false);
+    expect(isBillAsked('bill.updated', { participantId: ID(100) })).toBe(false);
+    expect(isBillAsked('bill.requested', null)).toBe(false);
+    expect(FLOOR_EVENTS.has('bill.requested')).toBe(true);
   });
 
   it('keeps the sound switch per tablet, on by default, and survives a storage that refuses', () => {

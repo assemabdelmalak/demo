@@ -158,6 +158,15 @@ function TileBody({
                 {t('calls', { count: session.openCallCount })}
               </li>
             ) : null}
+            {/* Said beside a call or an order that takes the tile's first word (P5-T03.b). */}
+            {session.status === 'bill_requested' && state !== 'bill' ? (
+              <li
+                className="rounded-chip bg-info px-2 py-0.5 font-semibold text-white"
+                data-testid="tile-bill-asked"
+              >
+                {t('state.bill')}
+              </li>
+            ) : null}
             {!session.groupOrdering ? (
               <li className="rounded-chip border border-line px-2 py-0.5">{t('eachOnOwn')}</li>
             ) : null}
