@@ -231,7 +231,7 @@ function DiscountBody({
 
       {draft.scope === 'bill' ? null : (
         <Field
-          label={t(`scopes.${draft.scope}`)}
+          label={t(`which.${draft.scope}`)}
           error={tried && read.targetMissing ? t('targetMissing') : undefined}
           required
         >

@@ -1974,6 +1974,10 @@
         "participant": "شخص",
         "item": "طبق"
       },
+      "which": {
+        "participant": "أيّ شخص؟",
+        "item": "أيّ طبق؟"
+      },
       "choose": "اختر…",
       "targetMissing": "اختر على ماذا هذا الحسم.",
       "already": "محسوم هنا من قبل: {discounts}. يُضاف هذا الحسم إليه.",

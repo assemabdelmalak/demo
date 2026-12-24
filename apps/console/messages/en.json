@@ -1974,6 +1974,10 @@
         "participant": "A person",
         "item": "A dish"
       },
+      "which": {
+        "participant": "Which person?",
+        "item": "Which dish?"
+      },
       "choose": "Choose…",
       "targetMissing": "Choose what the discount is for.",
       "already": "Already taken off here: {discounts}. This discount adds to it.",
