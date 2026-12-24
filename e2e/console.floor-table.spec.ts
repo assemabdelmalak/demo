@@ -16,8 +16,10 @@ import { expect, test } from './fixtures';
  *   without a phone (E16), then a falafel for her, which goes to the kitchen at once.
  * - Staff move the falafel to Rami: it leaves Teta's column for Rami's, and Rami's phone shows it
  *   in the kitchen.
- * - With nothing of hers left, staff remove Teta, then close the table (P4-T12): back on the floor,
- *   and Rami's phone shows the thank-you screen, where he rates the visit.
+ * - With nothing of hers left, staff remove Teta. The table does not close while Rami owes for the
+ *   falafel (P5-T04.a): the dialog leads to his bill, where they record his card payment. Then it
+ *   closes (P4-T12): back on the floor, and Rami's phone shows the thank-you screen, where he rates
+ *   the visit.
  */
 
 const DINER_URL = process.env.E2E_DINER_URL ?? 'http://localhost:3000';
@@ -27,16 +29,6 @@ const STAFF = { name: 'Rita Nassar', pin: '1234' };
 const FALAFEL = { en: 'Falafel (6)', ar: 'فلافل' } as const;
 
 const pick = (value: { en: string; ar: string }) => value[localeOf()];
-
-/** Temporary: printed in the job's log by "Print new visual references", to look at the screens. */
-async function look(page: Page, name: string): Promise<void> {
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
-  await page.screenshot({
-    path: `test-results/new-references/e2e/look/${localeOf()}-${name}.png`,
-    scale: 'css',
-  });
-}
 
 async function phone(browser: Browser) {
   const context = await browser.newContext({
@@ -223,7 +215,6 @@ test.describe('a table’s detail @smoke', () => {
         );
         await expect(page.getByTestId('close-table-confirm')).toHaveCount(0);
         await expectAccessible();
-        await look(page, 'close-waiter');
         await page.getByTestId('close-table-show-bill').click();
         await expect(page.getByTestId('tab-bill')).toHaveAttribute('aria-selected', 'true');
         await page.getByTestId('record-payment').click();
