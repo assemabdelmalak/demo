@@ -26,6 +26,7 @@ import {
   type ParticipantChanges,
   readSessionBill,
   readSessionStateRest,
+  sessionSeenBy,
   type ParticipantRow,
   type SessionChanges,
   type SessionRow,
@@ -98,6 +99,13 @@ export interface TableSessionSummary {
 export type PendingEvent =
   | { kind: 'opened' }
   | { kind: 'session' }
+  /**
+   * Where each phone orders on its own, one person asked for their bill or orders again (ADR-070):
+   * `session.updated` to their phone alone, with the status it has for them.
+   */
+  | { kind: 'person_session'; row: ParticipantRow }
+  /** What only the floor shows of the session changed: `session.updated` to staff alone. */
+  | { kind: 'staff_session' }
   /** Staff moved the party to another table (P4-T09.b, E14): `session.tableId` is the new one. */
   | { kind: 'transferred'; fromTableId: string; tableLabel: string }
   | { kind: 'participant'; type: 'joined' | 'updated' | 'join_requested'; row: ParticipantRow }
@@ -443,7 +451,7 @@ export class SessionsService {
     return {
       status: outcome.status,
       result: {
-        session: toSessionView(outcome.session),
+        session: toSessionView(sessionSeenBy(outcome.session, outcome.participant)),
         participant: toParticipantView(outcome.participant),
         token,
         pendingUntil: pendingUntil(outcome.participant),
@@ -549,7 +557,7 @@ export class SessionsService {
         { actor: { type: 'diner', id: me.id }, restaurantId: session.restaurantId },
       );
       return {
-        session: toSessionView(bumped),
+        session: toSessionView(sessionSeenBy(bumped, updated)),
         participant: toParticipantView(updated),
         pendingUntil: null,
       };
@@ -796,6 +804,10 @@ export class SessionsService {
    * once the session ended, `403 PARTICIPANT_NOT_ACTIVE` for a person no longer (or not yet) at
    * the table when the route needs them there. The token's signature and device were checked
    * before (`ParticipantTokenGuard`). The draft items' routes run in it too (P4-T05.a).
+   *
+   * `session` is the table as this person has it (`sessionSeenBy`): where each phone orders on its
+   * own and they asked for their bill, its status says so, and every rule that stops a table that
+   * asked for its bill stops them (ADR-070).
    */
   async inSession<T>(
     claims: ParticipantClaims,
@@ -815,7 +827,7 @@ export class SessionsService {
       const me = await findSessionParticipant(tx, session.id, claims.pid);
       if (!me || me.deviceId !== claims.dev) throw new DomainError('PARTICIPANT_NOT_ACTIVE');
       if (requireActive && !isActive(me)) throw new DomainError('PARTICIPANT_NOT_ACTIVE');
-      return fn({ tx, session, me });
+      return fn({ tx, session: sessionSeenBy(session, me), me });
     });
   }
 
@@ -844,6 +856,17 @@ export class SessionsService {
         ? sessionRoom
         : realtimeRooms.participant(participantId);
     const aggregate = { type: 'table_session', id: session.id };
+    const sessionUpdated = (rooms: string[], status = session.status): OutboxEventInput => ({
+      type: 'session.updated',
+      aggregate,
+      rooms,
+      payload: {
+        ...base,
+        status,
+        isLocked: session.isLocked,
+        hostParticipantId: session.hostParticipantId,
+      },
+    });
     for (const event of events) {
       let input: OutboxEventInput;
       switch (event.kind) {
@@ -856,17 +879,16 @@ export class SessionsService {
           };
           break;
         case 'session':
-          input = {
-            type: 'session.updated',
-            aggregate,
-            rooms: [sessionRoom, staffRoom],
-            payload: {
-              ...base,
-              status: session.status,
-              isLocked: session.isLocked,
-              hostParticipantId: session.hostParticipantId,
-            },
-          };
+          input = sessionUpdated([sessionRoom, staffRoom]);
+          break;
+        case 'person_session':
+          input = sessionUpdated(
+            [realtimeRooms.participant(event.row.id)],
+            sessionSeenBy(session, event.row).status,
+          );
+          break;
+        case 'staff_session':
+          input = sessionUpdated([staffRoom]);
           break;
         case 'transferred':
           input = {

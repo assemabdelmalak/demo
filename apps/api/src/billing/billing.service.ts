@@ -2,22 +2,29 @@ import { Injectable } from '@nestjs/common';
 
 import {
   bumpTableSession,
+  clearPersonBillRequests,
   currentTenantScope,
   type DbTransaction,
+  findSessionParticipant,
   findTableSession,
   hasOrderedSessionLines,
   insertPaymentNote,
   isLiveSession,
   listPaymentNotes,
+  listSessionParticipants,
+  type ParticipantRow,
   readBillMoneySettings,
   readSessionBill,
   resolveBillCalls,
+  type SessionChanges,
   type SessionRow,
+  sessionSeenBy,
   toPaymentNote,
   toSessionView,
   toStaffDiscount,
   toStaffPayment,
   toWaiterCallView,
+  updateSessionParticipant,
   withdrawPaymentNote,
 } from '@radd/db';
 import {
@@ -80,7 +87,8 @@ const sameAmounts = (a: SplitChoice['customSplit'], b: SplitChoice['customSplit'
  * session's row, bumps its version once, sends its events (`bill.updated` with the new totals
  * among them) and is audited. Every change answers the bill as it is after it. At a table where
  * each phone orders on its own (ADR-067) a phone reads only its own card, the bill always goes by
- * person, and nobody pays for anybody else.
+ * person, nobody pays for anybody else, and a phone that asks for the bill stops ordering alone
+ * (the owner, 2026-12-24).
  */
 @Injectable()
 export class BillingService {
@@ -103,17 +111,21 @@ export class BillingService {
 
   /**
    * `POST /public/sessions/{sid}/bill-request`: anyone at the table asks for the bill
-   * (GROUP_ORDERING §8). Asking again changes nothing.
+   * (GROUP_ORDERING §8). Where each phone orders on its own they ask for their own part, and the
+   * others go on ordering. Asking again changes nothing.
    */
   async request(claims: ParticipantClaims): Promise<BillRequestOutcome> {
     return this.sessions.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
       if (session.status === 'bill_requested') {
         return { kind: 'bill', bill: await this.view(tx, session, me.id) } as const;
       }
-      await this.requireSomethingToBill(tx, session);
+      const alone = !session.groupOrdering;
+      await this.requireSomethingToBill(tx, session, alone ? me.id : undefined);
       const decision = await this.limit.take('request', me.id);
       if (!decision.allowed) return { kind: 'limited', retryAfter: decision.retryAfter } as const;
-      const bumped = await this.ask(tx, session, { type: 'diner', id: me.id });
+      const bumped = alone
+        ? await this.askAlone(tx, session, me)
+        : await this.ask(tx, session, { type: 'diner', id: me.id });
       return { kind: 'bill', bill: await this.view(tx, bumped, me.id) } as const;
     });
   }
@@ -192,7 +204,10 @@ export class BillingService {
     return this.view(tx, session, null);
   }
 
-  /** `POST …/bill-request`: staff ask for the table ("the bill, please" said aloud). */
+  /**
+   * `POST …/bill-request`: staff ask for the table ("the bill, please" said aloud), also where each
+   * phone orders on its own: every phone there stops.
+   */
   async staffRequest(actor: MemberActor, restaurantId: string, sid: string): Promise<TableBill> {
     assertCan(actor, 'bill.request');
     const tx = scopeTx();
@@ -204,13 +219,15 @@ export class BillingService {
 
   /**
    * `POST …/reopen`: a late dessert (GROUP_ORDERING §3.1). The table orders again and the rate
-   * follows the restaurant's until the bill is asked for again. An open table stays as it is.
+   * follows the restaurant's until the bill is asked for again. An open table stays as it is; one
+   * person who asked for their own bill there orders again with `reopenPerson`.
    */
   async reopen(actor: MemberActor, restaurantId: string, sid: string): Promise<TableBill> {
     assertCan(actor, 'session.reopen.bill_requested');
     const tx = scopeTx();
     const session = await this.staffSession(tx, restaurantId, sid, 'update');
     if (session.status !== 'bill_requested') return this.view(tx, session, null);
+    await clearPersonBillRequests(tx, session.id);
     const bumped = await bumpTableSession(tx, session.id, {
       status: 'open',
       lbpRateSnapshot: null,
@@ -224,6 +241,54 @@ export class BillingService {
         entityId: session.id,
         before: { status: session.status, lbpRateSnapshot: session.lbpRateSnapshot },
         after: { status: bumped.status, lbpRateSnapshot: null },
+      },
+      { restaurantId },
+    );
+    return this.view(tx, bumped, null);
+  }
+
+  /**
+   * `POST …/participants/{pid}/reopen`: a late dessert for one person who asked for their own bill,
+   * where each phone orders on its own. The rate stays locked while somebody else's ask stands.
+   * Someone who did not ask stays as they are.
+   */
+  async reopenPerson(
+    actor: MemberActor,
+    restaurantId: string,
+    sid: string,
+    participantId: string,
+  ): Promise<TableBill> {
+    assertCan(actor, 'session.reopen.bill_requested');
+    const tx = scopeTx();
+    const session = await this.staffSession(tx, restaurantId, sid, 'update');
+    const person = await findSessionParticipant(tx, session.id, participantId);
+    if (!person) throw new DomainError('NOT_FOUND', { detail: 'Nobody by that ID at this table' });
+    if (person.billRequestedAt === null) return this.view(tx, session, null);
+    const row = await updateSessionParticipant(tx, person.id, { billRequestedAt: null });
+    const asked = (await listSessionParticipants(tx, session.id)).some(
+      (other) => other.billRequestedAt !== null,
+    );
+    // A table staff asked the bill of stays as it is: only opening it again starts it.
+    const changes: SessionChanges =
+      session.status === 'open'
+        ? {
+            ...(await this.waitingChanges(tx, session)),
+            ...(asked ? {} : { lbpRateSnapshot: null }),
+          }
+        : {};
+    const bumped = await bumpTableSession(tx, session.id, changes);
+    await this.sessions.publish(tx, bumped, [
+      { kind: 'person_session', row },
+      { kind: 'staff_session' },
+      { kind: 'bill' },
+    ]);
+    await this.audit.record(
+      {
+        action: 'session.reopen',
+        entityType: 'table_session',
+        entityId: session.id,
+        before: { participantId: person.id, lbpRateSnapshot: session.lbpRateSnapshot },
+        after: { participantId: person.id, lbpRateSnapshot: bumped.lbpRateSnapshot },
       },
       { restaurantId },
     );
@@ -294,6 +359,31 @@ export class BillingService {
     };
   }
 
+  /**
+   * Where each phone orders on its own: the change to when the table's bill was asked for, which is
+   * when the first person still waiting for theirs asked. Someone who asked and paid all their part
+   * waits no more, so the floor stops saying so while the others go on. Empty when nothing changes.
+   */
+  async waitingChanges(
+    tx: DbTransaction,
+    session: SessionRow,
+  ): Promise<Pick<SessionChanges, 'billRequestedAt'>> {
+    if (session.groupOrdering || session.status !== 'open') return {};
+    const people = await listSessionParticipants(tx, session.id);
+    const { bill } = await readSessionBill(tx, session);
+    const settled = new Set(
+      bill.people
+        .filter((card) => card.paidMinor > 0 && card.dueMinor === 0)
+        .map((card) => card.participantId),
+    );
+    const asks = people.flatMap(({ id, billRequestedAt }) =>
+      billRequestedAt === null || settled.has(id) ? [] : [billRequestedAt.getTime()],
+    );
+    const first = asks.length === 0 ? null : Math.min(...asks);
+    if (first === (session.billRequestedAt?.getTime() ?? null)) return {};
+    return { billRequestedAt: first === null ? null : new Date(first) };
+  }
+
   /** The notes still standing, naming only people with a card on the bill now. */
   private async notes(tx: DbTransaction, session: SessionRow, bill: Bill): Promise<PaymentNote[]> {
     return (await listPaymentNotes(tx, session.id))
@@ -305,10 +395,19 @@ export class BillingService {
       .filter((note) => note.forParticipantIds.length > 0);
   }
 
-  /** `409 ORDERING_DISABLED` where nobody orders, `409 NOTHING_TO_BILL` before anything is sent. */
-  private async requireSomethingToBill(tx: DbTransaction, session: SessionRow): Promise<void> {
+  /**
+   * `409 ORDERING_DISABLED` where nobody orders, `409 NOTHING_TO_BILL` before anything is sent, by
+   * `participantId` when only their part is asked for.
+   */
+  private async requireSomethingToBill(
+    tx: DbTransaction,
+    session: SessionRow,
+    participantId?: string,
+  ): Promise<void> {
     if (session.orderingMode === 'browse_only') throw new DomainError('ORDERING_DISABLED');
-    if (!(await hasOrderedSessionLines(tx, session.id))) throw new DomainError('NOTHING_TO_BILL');
+    if (!(await hasOrderedSessionLines(tx, session.id, participantId))) {
+      throw new DomainError('NOTHING_TO_BILL');
+    }
   }
 
   requireOnBill(bill: Bill, participantIds: readonly string[]): void {
@@ -319,19 +418,20 @@ export class BillingService {
   }
 
   /**
-   * `open` → `bill_requested` (GROUP_ORDERING §8): the rate is locked at the restaurant's now, and
-   * the table's open "the bill" calls are done. `diner` is null when staff asked.
+   * `open` → `bill_requested` (GROUP_ORDERING §8): the rate is locked at the restaurant's now
+   * (unless one person's ask locked it already), and the table's open "the bill" calls are done.
+   * `diner` is null when staff asked.
    */
   private async ask(
     tx: DbTransaction,
     session: SessionRow,
     diner: { type: 'diner'; id: string } | null,
   ): Promise<SessionRow> {
-    const { lbpRate } = await readBillMoneySettings(tx, session.restaurantId);
+    const lbpRate = await this.rateToLock(tx, session);
     const bumped = await bumpTableSession(tx, session.id, {
       status: 'bill_requested',
       lbpRateSnapshot: lbpRate,
-      billRequestedAt: new Date(),
+      billRequestedAt: session.billRequestedAt ?? new Date(),
     });
     const calls = await resolveBillCalls(tx, session.id);
     await this.sessions.publish(tx, bumped, [
@@ -351,6 +451,47 @@ export class BillingService {
       { ...(diner ? { actor: diner } : {}), restaurantId: session.restaurantId },
     );
     return bumped;
+  }
+
+  /**
+   * Where each phone orders on its own, one person asks for their part (the owner, 2026-12-24): only
+   * their phone stops, and only their "the bill" call is done. The table's pound rate is locked at
+   * the first ask, for everybody: it is one bill, and what was paid at a rate stays right.
+   */
+  private async askAlone(
+    tx: DbTransaction,
+    session: SessionRow,
+    me: ParticipantRow,
+  ): Promise<SessionRow> {
+    const lbpRate = await this.rateToLock(tx, session);
+    const row = await updateSessionParticipant(tx, me.id, { billRequestedAt: new Date() });
+    const bumped = await bumpTableSession(tx, session.id, {
+      lbpRateSnapshot: lbpRate,
+      ...(await this.waitingChanges(tx, session)),
+    });
+    const calls = await resolveBillCalls(tx, session.id, me.id);
+    await this.sessions.publish(tx, bumped, [
+      { kind: 'person_session', row },
+      ...calls.map((call) => ({ kind: 'call' as const, call: toWaiterCallView(call) })),
+      { kind: 'bill_requested', participantId: me.id },
+      { kind: 'bill' },
+    ]);
+    await this.audit.record(
+      {
+        action: 'session.bill_request',
+        entityType: 'table_session',
+        entityId: session.id,
+        after: { participantId: me.id, lbpRateSnapshot: lbpRate, callsResolved: calls.length },
+      },
+      { actor: { type: 'diner', id: me.id }, restaurantId: session.restaurantId },
+    );
+    return sessionSeenBy(bumped, row);
+  }
+
+  /** The rate the bill keeps from its first ask on: the restaurant's then (E19). */
+  private async rateToLock(tx: DbTransaction, session: SessionRow): Promise<number> {
+    if (session.lbpRateSnapshot !== null) return session.lbpRateSnapshot;
+    return (await readBillMoneySettings(tx, session.restaurantId)).lbpRate;
   }
 
   /**
