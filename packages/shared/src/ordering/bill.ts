@@ -29,6 +29,12 @@ import { type SessionBillSummary, sessionStateSessionSchema } from '../sessions.
 export const BILL_READS_PER_MINUTE = 30;
 /** Times one person may ask for the bill in a minute (API §8): staff can reopen it in between. */
 export const BILL_REQUESTS_PER_MINUTE = 2;
+/**
+ * Times one person may change the split or their "I'll pay for…" note in a minute (API §8). Each
+ * change makes every open Bill tab at the table read again, so it stays well under
+ * `BILL_READS_PER_MINUTE` (security review of Phase 5, L1).
+ */
+export const BILL_CHANGES_PER_MINUTE = 10;
 /** People one note pays for at most: as many as a table holds. */
 export const MAX_NOTE_TARGETS = 20;
 /** Custom amounts one split names at most: everyone who was ever at the table, with room. */

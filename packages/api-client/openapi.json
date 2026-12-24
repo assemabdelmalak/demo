@@ -6950,6 +6950,9 @@
           "410": {
             "description": "`SESSION_CLOSED`"
           },
+          "429": {
+            "description": "`RATE_LIMITED`: 10 changes per person per minute, the split and the note together"
+          },
           "default": {
             "description": "Error (RFC 9457 problem details)",
             "content": {
@@ -7022,6 +7025,9 @@
           },
           "410": {
             "description": "`SESSION_CLOSED`"
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: 10 changes per person per minute, the split and the note together"
           },
           "default": {
             "description": "Error (RFC 9457 problem details)",

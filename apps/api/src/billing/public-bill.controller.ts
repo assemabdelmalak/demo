@@ -23,6 +23,7 @@ import {
 import { type FastifyReply } from 'fastify';
 
 import {
+  BILL_CHANGES_PER_MINUTE,
   BILL_READS_PER_MINUTE,
   BILL_REQUESTS_PER_MINUTE,
   DomainError,
@@ -43,6 +44,7 @@ import { ReceiptsService } from './receipts.service';
 const TOKEN = '`PARTICIPANT_TOKEN_REQUIRED`';
 const NOT_ACTIVE = '`PARTICIPANT_NOT_ACTIVE`';
 const CLOSED = '`SESSION_CLOSED`';
+const CHANGES = `\`RATE_LIMITED\`: ${String(BILL_CHANGES_PER_MINUTE)} changes per person per minute, the split and the note together`;
 
 function tooMany(reply: FastifyReply, retryAfter: number, detail: string): DomainError {
   void reply.header('retry-after', String(retryAfter));
@@ -158,6 +160,7 @@ export class PublicBillController {
     description: '`SPLIT_LOCKED`: a payment was recorded; `GROUP_ORDERING_OFF`',
   })
   @ApiGoneResponse({ description: CLOSED })
+  @ApiTooManyRequestsResponse({ description: CHANGES })
   async setSplit(
     @Param() _params: SessionParamsDto,
     @Body() body: SetSplitModeBodyDto,
@@ -184,6 +187,7 @@ export class PublicBillController {
     description: '`BILL_PERSON_INVALID` with `participantIds`; `GROUP_ORDERING_OFF`',
   })
   @ApiGoneResponse({ description: CLOSED })
+  @ApiTooManyRequestsResponse({ description: CHANGES })
   async addNote(
     @Param() _params: SessionParamsDto,
     @Body() body: PaymentNoteBodyDto,

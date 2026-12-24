@@ -167,6 +167,7 @@ export class BillingService {
       ) {
         return this.view(tx, session, me.id);
       }
+      await this.limit.takeChange(me.id);
       if (standing) await withdrawPaymentNote(tx, session.id, me.id);
       const note = await insertPaymentNote(tx, {
         organizationId: claims.oid,
@@ -534,6 +535,7 @@ export class BillingService {
         });
       }
     }
+    if (diner) await this.limit.takeChange(diner.id);
     const bumped = await bumpTableSession(tx, session.id, next);
     await this.sessions.publish(tx, bumped, [{ kind: 'bill' }]);
     await this.audit.record(

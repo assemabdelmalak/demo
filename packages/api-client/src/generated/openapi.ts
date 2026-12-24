@@ -11061,6 +11061,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description `RATE_LIMITED`: 10 changes per person per minute, the split and the note together */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Error (RFC 9457 problem details) */
             default: {
                 headers: {
@@ -11121,6 +11128,13 @@ export interface operations {
             };
             /** @description `SESSION_CLOSED` */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `RATE_LIMITED`: 10 changes per person per minute, the split and the note together */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
