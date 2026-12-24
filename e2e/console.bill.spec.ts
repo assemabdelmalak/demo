@@ -24,6 +24,7 @@ import { joinTable, phone, sessionOf } from './phone-helpers';
  * - Rami joins with a phone; Nour and Karim are guests without one. Each has falafel.
  * - Rami's phone says he will pay for Nour too and asks for the bill: the floor rings, the tile
  *   says so, and the table opens on its Bill tab with the note.
+ * - **Print bill** opens the whole bill as a PDF through the relay (P5-T04.b).
  * - Rita records Rami's $20 for both, with the change in pounds: Rami is paid, Nour is covered by
  *   Rami, and Rami's phone says so.
  * - At phone width, Karim pays by card with a tip: more than is owed is refused, the reference
@@ -190,6 +191,17 @@ test.describe('the staff bill screen @smoke', () => {
         await expect(page.getByTestId('give-discount')).toHaveCount(0);
         await expect(page.getByTestId('discount-person')).toHaveCount(0);
         await expectAccessible();
+        // **Print bill** opens the whole bill as a PDF, through the relay here (P5-T04.b).
+        const print = page.getByTestId('print-bill');
+        await expect(print).toHaveText(text('floor.bill.print'));
+        const pdf = await page.request.get(
+          new URL((await print.getAttribute('href')) ?? '', CONSOLE_URL).href,
+        );
+        expect(pdf.status()).toBe(200);
+        expect(pdf.url()).toContain(CONSOLE_URL);
+        expect(pdf.headers()['content-type']).toContain('application/pdf');
+        expect(pdf.headers()['content-disposition']).toContain('inline');
+        expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
         // The order is one tap away, and the bill too.
         await page.getByTestId('tab-order').click();
         await expect(page.getByTestId('detail-person')).toHaveCount(3);

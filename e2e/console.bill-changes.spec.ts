@@ -124,6 +124,12 @@ test.describe('a manager changes the bill @smoke', () => {
         await expect(page.getByTestId('table-detail')).toHaveAttribute('data-live', 'live');
         await page.getByTestId('tab-bill').click();
         await expect(page.getByTestId('staff-bill-card')).toHaveCount(2);
+        // Signed in on a browser of their own, the bill's PDF comes from the API (P5-T04.b).
+        const print = (await page.getByTestId('print-bill').getAttribute('href')) ?? '';
+        expect(print.startsWith(`${API_URL}/v1/restaurants/${rid}/sessions/`)).toBe(true);
+        const pdf = await page.request.get(print);
+        expect(pdf.status()).toBe(200);
+        expect(pdf.headers()['content-type']).toContain('application/pdf');
       });
 
       await test.step('asking for the bill stops the phones; opening the table again lets them order', async () => {
