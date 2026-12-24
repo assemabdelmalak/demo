@@ -37,11 +37,15 @@ export function shellForRole(role: MemberRole): Exclude<Shell, 'admin'> {
   return SHELL_BY_ROLE[role];
 }
 
-/** The owner shell's sections; each lives under one restaurant, `/r/{id}/{section}` (ADR-036). */
+/**
+ * The owner shell's sections; each lives under one restaurant, `/r/{id}/{section}` (ADR-036). The
+ * live floor is there too (P5-T03.c, ADR-072): discounts and voids are for owners and managers.
+ */
 export const OWNER_SECTIONS = [
   'menu',
   'allergens',
   'tables',
+  'floor',
   'team',
   'insights',
   'settings',
@@ -49,7 +53,7 @@ export const OWNER_SECTIONS = [
 export type OwnerSection = (typeof OWNER_SECTIONS)[number];
 
 /** Message keys under `nav`. */
-export type NavKey = OwnerSection | 'floor' | 'bills' | 'kitchen' | 'organizations' | 'queues';
+export type NavKey = OwnerSection | 'bills' | 'kitchen' | 'organizations' | 'queues';
 
 export interface NavItem {
   key: NavKey;
@@ -87,6 +91,27 @@ function isOwnerSection(value: string | undefined): value is OwnerSection {
 export function switchRestaurantHref(pathname: string, restaurantId: string): string {
   const section = RESTAURANT_PATH.exec(pathname)?.[2];
   return restaurantPath(restaurantId, isOwnerSection(section) ? section : 'menu');
+}
+
+export interface FloorLinks {
+  floor: string;
+  table: (sessionId: string) => string;
+}
+
+/**
+ * The live floor's own links, in the shell it is open in: under the restaurant for owners and
+ * managers, `/floor?r=` for floor staff.
+ */
+export function floorLinks(pathname: string, restaurantId: string): FloorLinks {
+  if (restaurantIdFromPath(pathname) !== null) {
+    const floor = restaurantPath(restaurantId, 'floor');
+    return { floor, table: (sessionId) => `${floor}/sessions/${sessionId}` };
+  }
+  const query = `?r=${restaurantId}`;
+  return {
+    floor: `/floor${query}`,
+    table: (sessionId) => `/floor/sessions/${sessionId}${query}`,
+  };
 }
 
 /**

@@ -24,7 +24,7 @@ import { expect, test } from './fixtures';
  * restaurant of its own that one new owner builds through the API (hummus, falafel, ayran and
  * fries; diners order with staff approval; group ordering on; tables open to join). The owner
  * invites a waiter and a cook, who sign up in their own browsers: the test's page is the waiter's
- * floor, and a browser of the cook's shows the kitchen display (owners have neither screen).
+ * floor, and a browser of the cook's shows the kitchen display (owners have no kitchen display).
  *
  * - 1. Three diners, two rounds (`@smoke`): Rami, Nour and Lina join; Rami is host. Nour shares a
  *   hummus with both and sends her own; Rami and Lina say they are ready and Rami sends everyone's

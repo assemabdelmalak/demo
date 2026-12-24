@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { cn } from '@radd/ui';
@@ -16,6 +17,7 @@ import {
   tileState,
   type TileState,
 } from '@/lib/floor';
+import { floorLinks } from '@/lib/navigation';
 
 /** The colour only repeats what the words say (WCAG 1.4.1); the system colours, as the chips. */
 const STATE_CLASSES: Record<TileState, string> = {
@@ -82,13 +84,14 @@ function TableTile({
   restaurantId: string;
   ready: number;
 }) {
+  const pathname = usePathname();
   const state = tileState(table);
   const session = table.session;
   const tile = <TileBody table={table} now={now} state={state} ready={ready} />;
   if (!session) return tile;
   return (
     <Link
-      href={`/floor/sessions/${session.id}?r=${restaurantId}`}
+      href={floorLinks(pathname, restaurantId).table(session.id)}
       data-testid="floor-table-link"
       className="block h-full rounded-sheet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >

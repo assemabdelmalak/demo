@@ -2,6 +2,7 @@
 
 import { MoreVertical } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
@@ -32,6 +33,7 @@ import { useLetIn, useRefreshStaffMenu, useRefreshTable, useTableDetail } from '
 import { useFloorFailure } from '@/components/floor/use-floor-failure';
 import { type BillPowers } from '@/lib/bill-changes';
 import { lineDetails, localized, minutesSince, removedNames } from '@/lib/floor';
+import { floorLinks } from '@/lib/navigation';
 import {
   concernsSession,
   type DetailLine,
@@ -77,6 +79,7 @@ export function TableDetailScreen({
   billPowers,
 }: TableDetailScreenProps) {
   const t = useTranslations('floor.detail');
+  const pathname = usePathname();
   const sid = initial.session.id;
   const query = useTableDetail(restaurantId, sid, pinSession, initial);
   const refresh = useRefreshTable(restaurantId, sid);
@@ -153,7 +156,7 @@ export function TableDetailScreen({
     >
       <header className="flex flex-col gap-2">
         <Link
-          href={`/floor?r=${restaurantId}`}
+          href={floorLinks(pathname, restaurantId).floor}
           className={buttonVariants({ variant: 'ghost', className: 'self-start' })}
         >
           {t('back')}

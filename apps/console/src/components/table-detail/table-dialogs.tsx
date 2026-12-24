@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -21,6 +21,7 @@ import {
 import { useAddGuest, useCloseTable, useRemovePerson, useTransferTable } from './use-table-api';
 
 import { useFloorFailure } from '@/components/floor/use-floor-failure';
+import { floorLinks } from '@/lib/navigation';
 import { type DetailPerson, type TableDetail } from '@/lib/table-detail';
 
 interface TableDialogProps {
@@ -220,6 +221,7 @@ function CloseBody({ detail, restaurantId, pinSession, onClose, onChanged }: Tab
   const tRound = useTranslations('floor.round');
   const { toast } = useToast();
   const router = useRouter();
+  const pathname = usePathname();
   const close = useCloseTable(restaurantId, detail.session.id, pinSession);
   const failed = useFloorFailure(onChanged);
   const [busy, setBusy] = useState(false);
@@ -234,7 +236,7 @@ function CloseBody({ detail, restaurantId, pinSession, onClose, onChanged }: Tab
     if (result.ok) {
       toast({ title: t('done', { label: detail.table.label }), tone: 'success' });
       onClose();
-      router.push(`/floor?r=${restaurantId}`);
+      router.push(floorLinks(pathname, restaurantId).floor);
       return;
     }
     setError(failed(result.failure));
