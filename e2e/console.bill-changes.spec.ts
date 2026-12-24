@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { type Locator } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
 
 import {
   API_URL,
   expectNoHorizontalScroll,
   field,
+  localeOf,
   submitPastRateLimit,
   text,
 } from './console-helpers';
@@ -36,6 +37,17 @@ const MANAGER = { email: 'manager@beit-tayta.test', password: 'DemoManager!2026'
 const FALAFEL = 'Falafel (6)';
 /** How long a screen may take to hear another's change and read the bill again. */
 const LIVE_WITHIN_MS = 10_000;
+
+/** Temporary: printed in the job's log by "Print new visual references", to look at the screens. */
+async function look(page: Page, name: string): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  await page.screenshot({
+    path: `test-results/new-references/e2e/look/${localeOf()}-${name}.png`,
+    fullPage: !name.startsWith('dialog'),
+    scale: 'css',
+  });
+}
 
 test.describe('a manager changes the bill @smoke', () => {
   test('a discount, a custom split, a voided payment and an equal split', async ({
@@ -118,6 +130,7 @@ test.describe('a manager changes the bill @smoke', () => {
         await expect(page).toHaveURL(new RegExp(`/r/${rid}/floor$`));
         await expect(page.getByTestId('live-floor')).toHaveAttribute('data-live', 'live');
         await expectAccessible();
+        await look(page, '1-floor');
         const tile = page.locator(`[data-testid="floor-table"][data-table="${label}"]`);
         await page.getByTestId('floor-table-link').filter({ has: tile }).click();
         await expect(page).toHaveURL(new RegExp(`/r/${rid}/floor/sessions/[0-9a-f-]{36}$`));
@@ -154,6 +167,7 @@ test.describe('a manager changes the bill @smoke', () => {
         await dialog.getByTestId('bill-change-reason').fill('A long wait');
         await expect(save).toHaveAttribute('aria-disabled', 'false');
         await expectAccessible();
+        await look(page, 'dialog-2-discount');
         await save.click();
         await expect(dialog).toBeHidden();
 
@@ -187,6 +201,7 @@ test.describe('a manager changes the bill @smoke', () => {
         await save.click();
         await expect(dialog).toBeVisible();
         await expect(bill).toHaveAttribute('data-split', 'by_person');
+        await look(page, 'dialog-3-split');
         await part(nour).fill('5.89');
         await expect(left).toHaveAttribute('data-left', '0');
         await expectAccessible();
@@ -223,8 +238,10 @@ test.describe('a manager changes the bill @smoke', () => {
         await expect(dialog).toContainText(text('floor.voidPayment.reasonMissing'));
         await dialog.getByTestId('bill-change-reason').fill('Wrong table');
         await expectAccessible();
+        await look(page, 'dialog-4-void');
         await save.click();
         await expect(dialog).toBeHidden();
+        await look(page, '5-voided');
         const payment = page.getByTestId('staff-payment');
         await expect(payment).toHaveAttribute('data-voided', 'true');
         await expect(payment).toContainText('Wrong table');
@@ -250,6 +267,7 @@ test.describe('a manager changes the bill @smoke', () => {
         await dialog.getByTestId('bill-change-reason').fill('Birthday');
         await expectNoHorizontalScroll(page);
         await expectAccessible();
+        await look(page, 'dialog-6-phone-discount');
         await save.click();
         await expect(dialog).toBeHidden();
         await expect(total(nour)).toContainText('$4.95');
@@ -272,6 +290,7 @@ test.describe('a manager changes the bill @smoke', () => {
       });
 
       await test.step('the manager closes the table and is back on the restaurant’s floor', async () => {
+        await look(page, '7-phone');
         await page.getByTestId('close-table').click();
         await page.getByTestId('close-table-confirm').click();
         await expect(page).toHaveURL(new RegExp(`/r/${rid}/floor$`));
