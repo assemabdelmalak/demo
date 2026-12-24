@@ -53,6 +53,17 @@ interface Bill {
   staff: { payments: { id: string }[] };
 }
 
+/** Temporary: printed in the job's log by "Print new visual references", to look at the screens. */
+async function look(page: Page, name: string): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  await page.screenshot({
+    path: `test-results/new-references/e2e/look/${localeOf()}-${name}.png`,
+    fullPage: true,
+    scale: 'css',
+  });
+}
+
 test.describe('the daily report @smoke', () => {
   test('the day’s figures, another day and the file', async ({
     page,
@@ -246,11 +257,13 @@ test.describe('the daily report @smoke', () => {
       );
       await expectNoHorizontalScroll(page);
       await expectAccessible();
+      await look(page, '1-tablet');
 
       await page.setViewportSize({ width: 360, height: 780 });
       await expect(figure('total')).toHaveText(dollars(money.totalMinor));
       await expectNoHorizontalScroll(page);
       await expectAccessible();
+      await look(page, '2-phone');
     });
 
     await test.step('Download CSV saves the day’s file, which names nobody', async () => {
@@ -292,6 +305,7 @@ test.describe('the daily report @smoke', () => {
         /daily\.csv\?date=2026-01-31$/,
       );
       await expectNoHorizontalScroll(page);
+      await look(page, '3-quiet');
 
       await page.goto(`${path}?date=2099-02-30`);
       await expect(shown).toHaveAttribute('data-date', today);
