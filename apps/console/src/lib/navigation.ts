@@ -40,12 +40,14 @@ export function shellForRole(role: MemberRole): Exclude<Shell, 'admin'> {
 /**
  * The owner shell's sections; each lives under one restaurant, `/r/{id}/{section}` (ADR-036). The
  * live floor is there too (P5-T03.c, ADR-072): discounts and voids are for owners and managers.
+ * **Reports** is the daily report (P5-T05.b, ADR-074).
  */
 export const OWNER_SECTIONS = [
   'menu',
   'allergens',
   'tables',
   'floor',
+  'reports',
   'team',
   'insights',
   'settings',

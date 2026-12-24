@@ -441,6 +441,7 @@
     "menu": "Menu",
     "allergens": "Allergens",
     "tables": "Tables",
+    "reports": "Reports",
     "team": "Team",
     "insights": "Insights",
     "settings": "Settings",
@@ -2049,6 +2050,71 @@
       "save": "Save the split",
       "done": "The split is changed."
     }
+  },
+  "reports": {
+    "title": "Daily report",
+    "intro": "What your tables brought in, day by day. A table counts on the day it closes, with all its payments.",
+    "day": "Day",
+    "show": "Show",
+    "otherDays": "Other days",
+    "before": "Day before",
+    "after": "Day after",
+    "download": "Download CSV",
+    "period": "From <bdi>{from}</bdi> to <bdi>{to}</bdi>",
+    "soFar": "This day is not over yet. Tables that are still open are not in these figures.",
+    "quiet": "No table closed on this day.",
+    "currency": {
+      "USD": "US dollars",
+      "LBP": "Lebanese pounds"
+    },
+    "inCurrency": "{title}, {currency}",
+    "figures": {
+      "tables": "Tables",
+      "covers": "People",
+      "average": "People per table",
+      "dishes": "Dishes sold",
+      "total": "Bills in all",
+      "paid": "Paid",
+      "unsettled": "Left unpaid",
+      "tips": "Tips",
+      "returned": "<bdi>{amount}</bdi> of it was given back",
+      "unsettledTables": "{count, plural, one {At # table} other {At # tables}}"
+    },
+    "sales": {
+      "title": "What the bills came to",
+      "items": "Dishes",
+      "discount": "Discounts",
+      "service": "Service",
+      "addedTax": "VAT added on top",
+      "total": "Bills in all"
+    },
+    "methods": {
+      "title": "How it was paid",
+      "method": "Way to pay",
+      "payments": "Payments",
+      "amount": "Amount",
+      "tips": "Tips",
+      "total": "All payments"
+    },
+    "cash": {
+      "title": "Cash in the drawer",
+      "currency": "Currency",
+      "received": "Taken in",
+      "change": "Change given",
+      "kept": "Added to the drawer",
+      "note": "Tips paid in cash are in these amounts.",
+      "noteReturned": "Tips paid in cash are in these amounts. Money given back when a table closed is not taken off, so take it off when you count the drawer."
+    },
+    "voided": {
+      "title": "Voided",
+      "note": "These are in none of the totals above.",
+      "what": "What",
+      "count": "How many",
+      "amount": "Amount",
+      "dishes": "Dishes",
+      "payments": "Payments"
+    },
+    "rates": "{count, plural, one {Rate used: {rates} LBP to the dollar.} other {Rates used: {rates} LBP to the dollar.}}"
   },
   "kitchen": {
     "noRestaurant": "This organisation has no restaurant yet.",
