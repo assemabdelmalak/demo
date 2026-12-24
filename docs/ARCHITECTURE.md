@@ -101,7 +101,7 @@
 - `/t/[qrToken]` — table entry: resolve, join, menu
 - `/r/[slug]` — browse-only menu, e.g. from an Instagram link
 - `/r/[slug]/d/[dishId]` — deep link to a dish
-- `/session/[sessionId]/receipt/[participantId]`
+- `/receipt/[token]` (P5-T04.b, ADR-073)
 - `/offline`
 
 **Data:**
@@ -246,7 +246,7 @@ As built (Phase 3, ADR-049, ADR-053): the table lookup answers the restaurant's 
    - Items move to `pending_approval` (or `accepted`).
    - The API emits to the session room, `restaurant:{rid}:staff` and, if accepted, `restaurant:{rid}:kitchen`.
 5. Staff accepts the round → statuses change → the kitchen bumps items → diners see live statuses.
-6. Bill: `GET /v1/public/sessions/{sid}/bill` computes with `packages/shared/billing`. Staff record payments, then close.
+6. Bill: `GET /v1/public/sessions/{sid}/bill` computes with `packages/shared/billing`. Staff record payments, then close: the bill is kept in `bill_snapshots` and each phone gets its own receipt link (ADR-073).
 
 As built (Phase 4, ADR-059 to ADR-067): the join needs the `rm_dev` cookie the table page already set (`401 DEVICE_REQUIRED` otherwise) and answers the participant token in an `rm_pt` cookie and in the body; the phone keeps the body's copy for the socket. On every connect the phone reads `GET …/state` first, then applies events one version at a time. A send re-checks and re-prices every line under the session's lock (`409 PRICE_CHANGED` asks the person to look first). Staff decide on `/floor` (`POST /v1/restaurants/{rid}/rounds/{id}/decide`), the kitchen moves dishes on `/kitchen`, the floor marks them served, and staff close the table from its detail (refused while an order waits); the bill (step 6) comes with Phase 5. With group ordering off each phone's own lines and events go to its own room `participant:{pid}`, never the table's (ADR-067).
 

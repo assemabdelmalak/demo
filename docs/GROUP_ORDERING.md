@@ -351,8 +351,9 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
    - The bill snapshot is persisted.
    - The session moves to `closed`.
    - Sockets receive `session.closed`.
-   - Receipts remain viewable at `/session/{sid}/receipt/{pid}` for 30 days via signed link.
-5. **Force close.** Closing with a balance requires a manager, a reason and an audit record. The daily report then shows "Unsettled amount".
+   - Receipts remain viewable at `/receipt/{token}` for 30 days via signed link.
+   - **As built** (P5-T04.a, ADR-073): refused with who owes what while anything is due (`409 BALANCE_DUE`), and until staff say that money paid too much was given back (`409 MONEY_TO_RETURN`). The snapshot holds every name too, so later edits change no receipt. Each phone hears its own receipt's link alone, and can ask for it once its person's part is paid. Staff print the whole bill as a PDF. No receipt words any tax.
+5. **Force close.** Closing with a balance requires a manager, a reason and an audit record. The daily report then shows "Unsettled amount". **As built** (P5-T04.a): `{ force: true, reason }` on the same route; with nothing left to pay it is an ordinary close.
 
 ---
 
@@ -373,7 +374,7 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | `payment.recorded` / `payment.voided` | {payment: id, method, amount, who it is for, payer, time} (no tip, cash, reason or reference) | staff action (P5-T03.a; to staff alone where each phone orders on its own) |
 | `waiter_call.updated` | call DTO | made, ack, resolve (P4-T11: also to staff; only the caller's room where each phone orders on its own) |
 | `session.updated` | {status, isLocked, hostId} | status changes (the split travels in `bill.updated`) |
-| `session.closed` | {receiptUrls} | close |
+| `session.closed` | {status, receiptUrls} | close (P5-T04.a: to each person's own room with their one receipt link, to staff and the kitchen with none) or let go by the worker (to the session's room, no link) |
 | `session.transferred` | {fromTableId, tableId, tableLabel} | staff moved the party to a free table (E14; P4-T09.b) |
 
 **Client reconciliation:**

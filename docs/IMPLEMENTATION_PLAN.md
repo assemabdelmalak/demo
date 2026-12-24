@@ -900,6 +900,8 @@ Spec: GO (entire file).
 
 **Accept:** E9 and E10 pass. Receipts render in `ar` and `en`.
 
+*As built (ADR-073, P5-T04.a):* closing, the kept bill, receipt links, a person's receipt and the staff's PDF, and the console's close dialog. The receipt page, sharing on WhatsApp and **Print bill** are P5-T04.b. No tax wording anywhere on a receipt (the owner, 2026-12-23).
+
 **Test:** integration + E2E.
 
 ### P5-T05 Daily report

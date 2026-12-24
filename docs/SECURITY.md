@@ -74,6 +74,7 @@ Baseline is OWASP ASVS L1 for the whole system, with L2 for authentication, sess
 
 - **Tenancy:** for every repository, an integration test with two orgs asserts zero cross-reads and that cross-writes are rejected.
 - **AuthZ matrix:** a table-driven test of every console endpoint × role (owner, manager, staff, kitchen, no-membership) → expected status.
+- **Receipt tokens** (ADR-073): changed anywhere, signed with another secret, older than 30 days after the close → `404`; one person's token never shows another's dishes, and no event carries a link to anyone but its person.
 - **Diner tokens:** wrong `sid`, removed participant, closed session, expired token, token from another restaurant → all rejected.
 - **Upload:** spoofed MIME, oversize file, polyglot file → rejected.
 - **Rate limits:** each limit in API.md §8 is enforced.

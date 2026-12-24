@@ -183,7 +183,7 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 6. **Calls:** on a phone tap **Call staff** → **Water, please**: it appears on the floor; tap **On my way** and the phone says "On the way".
 7. **Table detail:** on the floor, tap Table 5's tile: everyone's dishes, **Add a guest without a phone**, add a dish for someone, move a dish to another person.
 8. **Catch up:** turn one phone's Wi-Fi off, change something on another phone, turn it back on: it catches up.
-9. **Close:** in the table's detail tap **Close table**: every phone shows "Thanks for coming!" with stars.
+9. **Close:** in the table's detail record the payments on the **Bill** tab, then tap **Close table**: every phone shows "Thanks for coming!" with stars.
 10. Switch the phones and the tablet to Arabic and repeat one or two steps: right-to-left, every label in Arabic.
 11. On the pull request, check that every CI job is green, `e2e-group` included.
 
@@ -191,7 +191,7 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 1. Request the bill. Check that each person's total is right by hand, using the example in GROUP_ORDERING §7.5.
 2. One person "pays for" another.
 3. As staff, record a $20 cash payment with change given in LBP, plus a Whish payment.
-4. Close the table. Open the receipts. Check the daily report.
+4. Try **Close table** while someone still owes: it says who and how much, and only a manager can close it, with a reason. Then close it paid. Open the receipts. Check the daily report.
 
 **P6** — Photograph a real menu (with permission). Import it. Check prices and Arabic names carefully. Fix, apply, publish.
 
