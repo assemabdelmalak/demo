@@ -104,7 +104,7 @@ const cardsOf = (page: Page) =>
         [
           card.dataset.me === 'true' ? 'me' : 'other',
           ...Array.from(card.querySelectorAll('[data-testid="bill-card-total"] bdi')).map(
-            (amount) => /[\d.,]*\d/.exec(amount.textContent ?? '')?.[0] ?? '',
+            (amount) => /[\d.,]*\d/.exec(amount.textContent)?.[0] ?? '',
           ),
         ].join(' '),
       ),
@@ -327,6 +327,7 @@ test.describe('group ordering: the bill @group', () => {
         await expect(dialog.getByTestId('pay-change-LBP')).toHaveValue('45000');
         await expect(dialog.getByTestId('pay-change-USD')).toHaveValue('');
         await expect(dialog.getByTestId('pay-cash')).toHaveAttribute('data-state', 'right');
+        await dialog.getByTestId('pay-save').scrollIntoViewIfNeeded();
         await demoShot(page, DEMO_PHASE, 'staff-record-mixed-cash');
         await dialog.getByTestId('pay-save').click();
         await expect(dialog).toBeHidden();
@@ -378,10 +379,10 @@ test.describe('group ordering: the bill @group', () => {
 
       await test.step('the waiter closes the table: each phone has its own final receipt', async () => {
         await closeTable(page);
-        for (const [each, name, status, total, pounds, vat, own] of [
-          [a, rami, 'paid', '$15.04', '1,345,000', '$1.49', [TAOUK, HUMMUS]],
-          [b, nour, 'covered_by', '$17.79', '1,590,000', '$1.77', [FATTOUSH, LEMONADE, HUMMUS]],
-          [c, karim, 'paid', '$21.62', '1,935,000', '$2.14', [GRILL, HUMMUS]],
+        for (const [each, who, status, total, pounds, vat, own] of [
+          [a, 'rami', 'paid', '$15.04', '1,345,000', '$1.49', [TAOUK, HUMMUS]],
+          [b, 'nour', 'covered_by', '$17.79', '1,590,000', '$1.77', [FATTOUSH, LEMONADE, HUMMUS]],
+          [c, 'karim', 'paid', '$21.62', '1,935,000', '$2.14', [GRILL, HUMMUS]],
         ] as const) {
           const thanks = each.page.getByTestId('thank-you');
           await expect(thanks).toBeVisible({ timeout: LIVE_WITHIN_MS });
@@ -391,7 +392,7 @@ test.describe('group ordering: the bill @group', () => {
           ]);
           await expect(receipt.getByTestId('receipt')).toHaveAttribute('data-final', 'true');
           await expect(receipt.getByTestId('receipt')).toHaveAttribute('data-status', status);
-          await expect(receipt.getByTestId('receipt-name')).toHaveText(name);
+          await expect(receipt.getByTestId('receipt-name')).toHaveText(pick(PEOPLE[who]));
           await expect(receipt.getByTestId('receipt-total')).toContainText(total);
           await expect(receipt.getByTestId('receipt-total')).toContainText(pounds);
           await expect(receipt.getByTestId('receipt-sums')).toContainText(vat);
@@ -407,7 +408,7 @@ test.describe('group ordering: the bill @group', () => {
               dinerText('receipt.status.coveredBy', { names: rami }),
             );
           }
-          await demoShot(receipt, DEMO_PHASE, `receipt-${status}`, { fullPage: true });
+          await demoShot(receipt, DEMO_PHASE, `receipt-${who}`, { fullPage: true });
           await receipt.close();
         }
         await demoShot(a.page, DEMO_PHASE, 'phone-rami-thank-you');
