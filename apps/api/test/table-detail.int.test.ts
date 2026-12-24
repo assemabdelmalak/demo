@@ -557,7 +557,7 @@ describe.skipIf(!runtime.ready)('a table’s detail for staff (P4-T09.b, ADR-064
       status: 'accepted',
     });
     const heard = (await events(t.sessionId)).slice(eventsBefore);
-    expect(heard.map((event) => event.type)).toEqual(['item.upserted']);
+    expect(heard.map((event) => event.type)).toEqual(['item.upserted', 'bill.updated']);
     expect((await state(t, t.nour)).items.find((line) => line.id === item.id)?.participantId).toBe(
       lina,
     );

@@ -95,6 +95,15 @@ describe('route access policies (ADR-024)', () => {
       // The phone's analytics (ADR-056): only with a genuine device cookie, limited per device;
       // events naming anything but the restaurant's current menu are dropped.
       'MenuEventsController.ingest',
+      // The bill (P5-T02.a, ADR-070, ADR-071): the participant token of that session and the same
+      // device, the person still at the table; amounts worked out by the server; only the host
+      // changes the split; where each phone orders on its own, only the person's own card; 30
+      // reads and 2 requests a person a minute.
+      'PublicBillController.addNote',
+      'PublicBillController.read',
+      'PublicBillController.request',
+      'PublicBillController.setSplit',
+      'PublicBillController.withdrawNote',
       // The current version of a live restaurant's menu, read through `withPublic` (RLS shows no
       // other version), and a draft preview behind a random 32-byte token in Valkey (ADR-041).
       // What diners cannot order right now: IDs only, of a live restaurant's published menu,

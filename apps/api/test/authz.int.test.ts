@@ -735,6 +735,18 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/close', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/close`,
           expected: [404, 404, 404, 403, 404, 404, 401] },
+        // The bill (P5-T02.a, ADR-070): floor staff, managers and owners read it (`session.read`),
+        // ask for it (`bill.request`), reopen it (`session.reopen.bill_requested`) and split it
+        // (`bill.split`); a session of no one's is 404 to them.
+        { name: 'GET /v1/restaurants/:rid/sessions/:sid/bill', method: 'GET', url: () => `${menuBase}/sessions/${uuidv7()}/bill`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/sessions/:sid/bill-request', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/bill-request`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/sessions/:sid/reopen', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/reopen`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/sessions/:sid/split-mode', method: 'PUT', url: () => `${menuBase}/sessions/${uuidv7()}/split-mode`,
+          body: () => ({ mode: 'equal' }),
+          expected: [404, 404, 404, 403, 404, 404, 401] },
         // Staff let in someone waiting at a locked table (`session.lock`, ADR-059).
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/participants/:pid/approve', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/participants/${uuidv7()}/approve`,
           expected: [404, 404, 404, 403, 404, 404, 401] },
@@ -808,6 +820,19 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         // A waiter call from a person at the table (ADR-065) needs the same token.
         { name: 'POST /v1/public/sessions/:sid/waiter-calls', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/waiter-calls`,
           body: () => ({ type: 'water' }),
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        // The bill on a phone (P5-T02.a, ADR-070, ADR-071) needs the same token.
+        { name: 'GET /v1/public/sessions/:sid/bill', method: 'GET', url: () => `/v1/public/sessions/${uuidv7()}/bill`,
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        { name: 'POST /v1/public/sessions/:sid/bill-request', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/bill-request`,
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        { name: 'PUT /v1/public/sessions/:sid/split-mode', method: 'PUT', url: () => `/v1/public/sessions/${uuidv7()}/split-mode`,
+          body: () => ({ mode: 'equal' }),
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        { name: 'POST /v1/public/sessions/:sid/payment-notes', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/payment-notes`,
+          body: () => ({ payForParticipantIds: [uuidv7()] }),
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        { name: 'DELETE /v1/public/sessions/:sid/payment-notes/mine', method: 'DELETE', url: () => `/v1/public/sessions/${uuidv7()}/payment-notes/mine`,
           expected: [401, 401, 401, 401, 401, 401, 401] },
         { name: 'GET /v1/admin/orgs', method: 'GET', url: () => '/v1/admin/orgs',
           expected: [403, 403, 403, 403, 403, 403, 401] },

@@ -394,7 +394,7 @@ describe.skipIf(!runtime.ready)('the live floor and staff decisions (P4-T09.a, A
     expect(row?.decided_by_user_id).not.toBeNull();
 
     const heard = (await events(t.sessionId)).slice(eventsBefore);
-    expect(heard.map((event) => event.type)).toEqual(['round.decided']);
+    expect(heard.map((event) => event.type)).toEqual(['round.decided', 'bill.updated']);
     expect(heard[0]?.room).toEqual([
       realtimeRooms.session(t.sessionId),
       realtimeRooms.restaurantStaff(t.rid),

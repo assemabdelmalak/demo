@@ -23,6 +23,7 @@ import { AssetsModule } from './assets/assets.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule, type AuthModuleOptions } from './auth/auth.module';
 import { AuthzModule } from './authz/authz.module';
+import { BillingModule } from './billing/billing.module';
 import { zodFieldErrors } from './common/problem';
 import { ProblemDetailsFilter } from './common/problem.filter';
 import { REQUEST_ID_HEADER } from './common/request-id';
@@ -144,6 +145,7 @@ export class AppModule {
         TablesModule,
         FloorModule,
         KitchenModule,
+        BillingModule,
         AssetsModule,
         StaffModule.register(options.staff),
         AdminModule,
