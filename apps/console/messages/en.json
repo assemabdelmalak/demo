@@ -1657,7 +1657,10 @@
       "callClosed": "Someone already marked this call done.",
       "hasItems": "This person has dishes on the order. Move them to someone else first.",
       "roundsPending": "An order is waiting for a decision. Accept or decline it first.",
-      "notWaiting": "They are no longer waiting: the table answered first."
+      "notWaiting": "They are no longer waiting: the table answered first.",
+      "paymentOverDue": "Someone else took a payment first, or the bill changed. Check what is left to pay.",
+      "billPersonGone": "Someone in this payment is no longer on the bill. Check it again.",
+      "cashMismatch": "The cash does not come to the payment any more: the bill or its rate changed. Check the change again."
     },
     "detail": {
       "back": "Back to the floor",
@@ -1806,6 +1809,11 @@
       },
       "letIn": {
         "done": "{name} is now at the table"
+      },
+      "tabs": {
+        "label": "The table’s order and bill",
+        "order": "Order",
+        "bill": "Bill"
       }
     },
     "ready": {
@@ -1817,6 +1825,122 @@
       "served": "Served",
       "servedLabel": "Mark {name} for table {label} as served",
       "done": "{name} served at table {label}."
+    },
+    "bill": {
+      "loading": "Getting the bill…",
+      "failed": "The bill could not be loaded.",
+      "stale": "The bill could not be refreshed. What you see may be out of date.",
+      "retry": "Try again",
+      "asked": "The bill has been asked for. No more dishes can be added.",
+      "rate": "LBP amounts use {rate} to the dollar.",
+      "rateLocked": "LBP amounts use {rate} to the dollar, fixed when the bill was asked for.",
+      "waiting": "{count, plural, one {# dish is} other {# dishes are}} waiting for a decision, so not on the bill yet.",
+      "split": {
+        "by_person": "Each person pays for what they had",
+        "equal": "Split equally",
+        "custom": "Each person’s part was set by staff",
+        "lapsed": "The bill changed after the parts were set, so it goes by person until they are set again."
+      },
+      "empty": "Nothing is on the bill yet. Dishes appear here once they are accepted.",
+      "record": "Record a payment",
+      "recordFor": "Record {name}’s payment",
+      "notes": {
+        "title": "Who will pay for whom",
+        "pays": "{name} will pay for {people}"
+      },
+      "someone": "Someone who left",
+      "dish": "A dish",
+      "quantity": "{quantity}×",
+      "discount": "Discount",
+      "subtotal": "Subtotal",
+      "service": "Service ({percent}%)",
+      "taxAdded": "VAT ({percent}%)",
+      "taxIncluded": "incl. VAT",
+      "had": "Own dishes in all",
+      "total": "Total",
+      "part": "Part of the bill",
+      "tableTotal": "Whole table",
+      "paidAndLeft": "{paid} paid, {left} left",
+      "giveBack": "{amount} paid too much: give it back",
+      "settled": "Everything is paid.",
+      "owesAgain": "New dishes since the payment",
+      "status": {
+        "unpaid": "Unpaid",
+        "partial": "Partly paid",
+        "paid": "Paid",
+        "coveredBy": "Covered by {names}"
+      },
+      "method": {
+        "cash": "Cash",
+        "card": "Card",
+        "whish": "Whish",
+        "omt": "OMT",
+        "bank_transfer": "Bank transfer",
+        "other": "Another way"
+      },
+      "payments": {
+        "title": "Payments recorded",
+        "for": "For {people}",
+        "forAndBy": "For {people}, paid by {payer}",
+        "tendered": "Handed over: {cash}",
+        "change": "Change given: {cash}",
+        "tip": "Tip: {amount}",
+        "reference": "Reference ending in {ending}",
+        "hasReference": "With a reference",
+        "voided": "Voided",
+        "voidReason": "Why: {reason}"
+      }
+    },
+    "pay": {
+      "close": "Close",
+      "title": "Record a payment",
+      "intro": "Write down what you were paid. The phones at the table show it at once.",
+      "people": "Who is it for?",
+      "owes": "owes {amount}",
+      "nobodyOwes": "Nobody owes anything now.",
+      "chooseSomeone": "Choose who the payment is for.",
+      "amount": {
+        "label": "Amount for {name}",
+        "missing": "Enter an amount, or untick this person.",
+        "invalid": "This is not an amount.",
+        "over": "They owe {due}. Write anything more as a tip or change."
+      },
+      "method": "How was it paid?",
+      "tip": "Tip (optional)",
+      "toPay": "To pay",
+      "toPayWithTip": "To pay, with the tip",
+      "reference": "Reference (optional)",
+      "referenceHint": "From the card slip or the transfer. Only its last characters are shown again.",
+      "payer": "Who paid?",
+      "payerHint": "The others then see “Covered by” this person.",
+      "payerUnknown": "Not said",
+      "cash": {
+        "tendered": "Cash handed over",
+        "currency": {
+          "USD": "Dollars",
+          "LBP": "LBP"
+        },
+        "exact": "Exact amount:",
+        "change": "Change to give: {amount}",
+        "suggestions": "Ways to give the change",
+        "given": {
+          "USD": "Dollars back",
+          "LBP": "LBP back"
+        },
+        "allTip": "Keep it all as a tip",
+        "keepTip": "Keep it as a tip",
+        "state": {
+          "none": "Enter the cash you were handed.",
+          "missing": "{amount} is still missing.",
+          "change_too_much": "That is {amount} too much change.",
+          "kept_too_much": "{amount} is left over: give it back, or keep it as a tip.",
+          "right": "The cash comes out right."
+        }
+      },
+      "cancel": "Cancel",
+      "save": "Record payment",
+      "saveAmount": "Record {amount}",
+      "done": "{amount} recorded."
     }
   },
   "kitchen": {

@@ -36,6 +36,7 @@ export default async function TableDetailPage({
     <TableDetailScreen
       restaurantId={restaurant.id}
       currency={settings.baseCurrency}
+      timeZone={settings.timezone}
       initial={detail}
       apiUrl={loadPublicEnv('console').NEXT_PUBLIC_API_URL}
       pinSession={me?.session.pinSession ?? false}

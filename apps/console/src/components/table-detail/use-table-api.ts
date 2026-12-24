@@ -7,6 +7,7 @@ import { type components } from '@radd/api-client';
 
 import { useFloorClient } from '@/components/floor/use-floor-api';
 import { type Result, runApi } from '@/lib/auth-errors';
+import { type RecordPaymentBody, type StaffBill } from '@/lib/table-bill';
 import { type StaffMenu, type TableDetail } from '@/lib/table-detail';
 import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
 
@@ -18,6 +19,7 @@ type CloseResult = components['schemas']['CloseSessionResultDto'];
 export type StaffAddBody = components['schemas']['StaffAddItemBodyDto'];
 
 export const tableDetailKey = (rid: string, sid: string) => ['table-detail', rid, sid] as const;
+const tableBillKey = (rid: string, sid: string) => ['table-bill', rid, sid] as const;
 const staffMenuKey = (rid: string) => ['staff-menu', rid] as const;
 
 /**
@@ -46,12 +48,54 @@ export function useTableDetail(
   });
 }
 
+/**
+ * Reads the table again, then its bill: at once while the Bill tab is open, else when it opens. A
+ * table that just closed has no bill to read any more.
+ */
 export function useRefreshTable(rid: string, sid: string): () => Promise<void> {
   const client = useQueryClient();
-  return useCallback(
-    () => client.invalidateQueries({ queryKey: tableDetailKey(rid, sid) }),
-    [client, rid, sid],
-  );
+  return useCallback(async () => {
+    await client.invalidateQueries({ queryKey: tableDetailKey(rid, sid) });
+    const status = client.getQueryData<TableDetail>(tableDetailKey(rid, sid))?.session.status;
+    if (status === 'open' || status === 'bill_requested') {
+      await client.invalidateQueries({ queryKey: tableBillKey(rid, sid) });
+    }
+  }, [client, rid, sid]);
+}
+
+/** The table's bill (P5-T03.b, ADR-070), read while the Bill tab is open. */
+export function useTableBill(rid: string, sid: string, pinSession: boolean) {
+  const client = useFloorClient(pinSession);
+  return useQuery({
+    queryKey: tableBillKey(rid, sid),
+    queryFn: async (): Promise<StaffBill> => {
+      const result = await runApi(() =>
+        client().GET('/v1/restaurants/{rid}/sessions/{sid}/bill', {
+          params: { path: { rid, sid } },
+        }),
+      );
+      if (!result.ok) throw Object.assign(new Error('bill'), { failure: result.failure });
+      return result.data;
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: 1,
+  });
+}
+
+/** Records a payment (P5-T03.b, ADR-072); the bill after it is on the screen at once. */
+export function useRecordPayment(rid: string, sid: string, pinSession: boolean) {
+  const client = useFloorClient(pinSession);
+  const queries = useQueryClient();
+  return useIdempotentMutation(async (body: RecordPaymentBody, key): Promise<Result<StaffBill>> => {
+    const result = await runApi(() =>
+      client().POST('/v1/restaurants/{rid}/sessions/{sid}/payments', {
+        params: { path: { rid, sid }, header: { 'idempotency-key': key } },
+        body,
+      }),
+    );
+    if (result.ok) queries.setQueryData<StaffBill>(tableBillKey(rid, sid), result.data);
+    return result;
+  });
 }
 
 /** The published menu and what is switched off, read when the dish picker opens. */

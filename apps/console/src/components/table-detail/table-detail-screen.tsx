@@ -16,10 +16,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   StatusChip,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   useToast,
 } from '@radd/ui';
 
 import { AddDishDialog } from './add-dish-dialog';
+import { BillPanel } from './bill-panel';
 import { type LineAction, LineDialog } from './line-dialogs';
 import { CloseDialog, GuestDialog, RemoveDialog, TransferDialog } from './table-dialogs';
 import { useLetIn, useRefreshStaffMenu, useRefreshTable, useTableDetail } from './use-table-api';
@@ -45,6 +50,8 @@ const REFRESH_DELAY_MS = 80;
 export interface TableDetailScreenProps {
   restaurantId: string;
   currency: Currency;
+  /** The restaurant's, for the times payments were recorded at. */
+  timeZone: string;
   initial: TableDetail;
   apiUrl: string;
   pinSession: boolean;
@@ -55,10 +62,13 @@ export interface TableDetailScreenProps {
  * person with their dishes, statuses and part of the shared ones, and what staff do there: add a
  * dish for anyone, add a guest without a phone, move, share or void a dish, and move the table to
  * a free one. The `/staff` channel says when the table changed and the screen reads it again.
+ * The **Bill** tab (P5-T03.b) holds what each person owes and records what staff are paid; a
+ * table that has asked for its bill opens on it.
  */
 export function TableDetailScreen({
   restaurantId,
   currency,
+  timeZone,
   initial,
   apiUrl,
   pinSession,
@@ -70,6 +80,9 @@ export function TableDetailScreen({
   const refreshMenu = useRefreshStaffMenu(restaurantId);
   const detail = query.data;
   const [now, setNow] = useState(() => Date.now());
+  const [tab, setTab] = useState(() =>
+    initial.session.status === 'bill_requested' ? 'bill' : 'order',
+  );
   const [addFor, setAddFor] = useState<DetailPerson | null>(null);
   const [lineAction, setLineAction] = useState<{ line: DetailLine; action: LineAction } | null>(
     null,
@@ -192,34 +205,56 @@ export function TableDetailScreen({
       {query.isError ? <Alert tone="danger">{t('stale')}</Alert> : null}
       {liveSession ? null : <Alert tone="info">{t('ended')}</Alert>}
 
-      <ul className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {columns.map((column) => (
-          <li key={column.person.id}>
-            <PersonCard
-              column={column}
-              detail={detail}
-              currency={currency}
-              canAdd={open && column.person.status === 'active'}
-              canChange={liveSession}
-              canRemove={liveSession && staffCanRemove(column.person, detail.items)}
-              onRemove={() => {
-                setRemoving(column.person);
-              }}
-              canLetIn={liveSession && column.person.status === 'pending_approval'}
-              letInBusy={lettingIn === column.person.id}
-              onLetIn={() => {
-                void letIn(column.person);
-              }}
-              onAdd={() => {
-                setAddFor(column.person);
-              }}
-              onLineAction={(line, action) => {
-                setLineAction({ line, action });
-              }}
-            />
-          </li>
-        ))}
-      </ul>
+      {/* A visit that ended has no bill to read: its order stays in view. */}
+      <Tabs value={liveSession ? tab : 'order'} onValueChange={setTab}>
+        <TabsList aria-label={t('tabs.label')}>
+          <TabsTrigger value="order" data-testid="tab-order">
+            {t('tabs.order')}
+          </TabsTrigger>
+          <TabsTrigger value="bill" data-testid="tab-bill" disabled={!liveSession}>
+            {t('tabs.bill')}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="order">
+          <ul className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {columns.map((column) => (
+              <li key={column.person.id}>
+                <PersonCard
+                  column={column}
+                  detail={detail}
+                  currency={currency}
+                  canAdd={open && column.person.status === 'active'}
+                  canChange={liveSession}
+                  canRemove={liveSession && staffCanRemove(column.person, detail.items)}
+                  onRemove={() => {
+                    setRemoving(column.person);
+                  }}
+                  canLetIn={liveSession && column.person.status === 'pending_approval'}
+                  letInBusy={lettingIn === column.person.id}
+                  onLetIn={() => {
+                    void letIn(column.person);
+                  }}
+                  onAdd={() => {
+                    setAddFor(column.person);
+                  }}
+                  onLineAction={(line, action) => {
+                    setLineAction({ line, action });
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        </TabsContent>
+        <TabsContent value="bill">
+          <BillPanel
+            restaurantId={restaurantId}
+            detail={detail}
+            timeZone={timeZone}
+            pinSession={pinSession}
+            onChanged={refresh}
+          />
+        </TabsContent>
+      </Tabs>
 
       <AddDishDialog
         person={addFor}
