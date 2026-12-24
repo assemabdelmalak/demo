@@ -87,6 +87,20 @@ export function BillTab({ state, order, locale, bill: handle, optimistic }: Bill
     return words(answer);
   };
 
+  const retry = (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      data-testid="bill-retry"
+      onClick={() => {
+        store.refresh();
+      }}
+    >
+      {t('retry')}
+    </Button>
+  );
+
   if (!bill) {
     return failure ? (
       <div className="flex flex-col items-start gap-2">
@@ -97,16 +111,7 @@ export function BillTab({ state, order, locale, bill: handle, optimistic }: Bill
         >
           {words(failure)}
         </p>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            store.refresh();
-          }}
-        >
-          {t('retry')}
-        </Button>
+        {retry}
       </div>
     ) : (
       <p role="status" className="text-small text-muted" data-testid="bill-loading">
@@ -149,9 +154,12 @@ export function BillTab({ state, order, locale, bill: handle, optimistic }: Bill
         </div>
       ) : null}
       {failure ? (
-        <p role="alert" className="text-small font-semibold text-danger-text">
-          {t('stale')}
-        </p>
+        <div className="flex flex-col items-start gap-2">
+          <p role="alert" className="text-small font-semibold text-danger-text">
+            {t('stale')}
+          </p>
+          {retry}
+        </div>
       ) : null}
       {missing.waiting > 0 ? (
         <p className="text-small text-muted" data-testid="bill-waiting">

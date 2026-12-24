@@ -405,7 +405,7 @@
       "soloDescription": "Only you see your part of the bill, with any service charge. Staff take the payment.",
       "loading": "Getting the bill…",
       "retry": "Try again",
-      "stale": "The bill may have changed. We'll show the latest when the connection is back.",
+      "stale": "We couldn't get the latest bill, so this one may have changed.",
       "you": "{name} (you)",
       "someone": "Someone who left",
       "dish": "A dish",
