@@ -1636,6 +1636,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/sessions/{sid}/participants/{pid}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffBillController_reopenPerson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/sessions/{sid}/split-mode": {
         parameters: {
             query?: never;
@@ -4964,6 +4980,7 @@ export interface components {
                 joinedAt: string;
                 addedByStaff: boolean;
             }[];
+            billAskedIds: string[];
             items: {
                 /** Format: uuid */
                 id: string;
@@ -5793,6 +5810,8 @@ export interface components {
             discountMinor: number;
             subtotalMinor: number;
             serviceMinor: number;
+            taxMinor: number;
+            taxInclusive: boolean;
             ownTotalMinor: number;
             /** @enum {string} */
             splitMode: "by_person" | "equal" | "custom";
@@ -11317,6 +11336,54 @@ export interface operations {
             path: {
                 rid: string;
                 sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableBillDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `SESSION_CLOSED` */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StaffBillController_reopenPerson: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                sid: string;
+                pid: string;
             };
             cookie?: never;
         };
