@@ -110,6 +110,18 @@ describe('deviceRoutePath', () => {
     }
   });
 
+  it('builds the bill’s paths (P5-T03.b)', () => {
+    const actions = ['bill', 'bill-request', 'reopen', 'split-mode', 'payments'] as const;
+    for (const action of actions) {
+      expect(
+        deviceRoutePath({ kind: 'session', restaurantId: RESTAURANT, sessionId: DEVICE, action }),
+      ).toBe(`/v1/restaurants/${RESTAURANT}/sessions/${DEVICE}/${action}`);
+      expect(
+        deviceRoutePath({ kind: 'session', restaurantId: RESTAURANT, sessionId: '..', action }),
+      ).toBeNull();
+    }
+  });
+
   it('builds the kitchen display’s paths (P4-T10)', () => {
     const base = `/v1/restaurants/${RESTAURANT}`;
     expect(deviceRoutePath({ kind: 'kitchen', restaurantId: RESTAURANT })).toBe(`${base}/kitchen`);

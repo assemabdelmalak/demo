@@ -53,8 +53,18 @@ export type DeviceRoute =
       kind: 'session';
       restaurantId: string;
       sessionId: string;
-      // `close` is the session's life (P4-T12).
-      action?: 'guests' | 'items' | 'transfer' | 'close';
+      // `close` is the session's life (P4-T12). The rest are the bill's (P5-T03.b): its read,
+      // asking for it, opening the table again, how it is split, and recording a payment.
+      action?:
+        | 'guests'
+        | 'items'
+        | 'transfer'
+        | 'close'
+        | 'bill'
+        | 'bill-request'
+        | 'reopen'
+        | 'split-mode'
+        | 'payments';
     }
   // Staff remove a person from a table's detail (P4-T12), or let someone waiting in (ADR-059).
   | {
