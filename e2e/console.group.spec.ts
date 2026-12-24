@@ -7,6 +7,7 @@ import { closeTableSheet, dinerText, openTableSheet } from './diner-helpers';
 import { expect, test } from './fixtures';
 import {
   addDish,
+  closeTable,
   confirmSend,
   type Cookies,
   demoShot,
@@ -15,6 +16,7 @@ import {
   LIVE_WITHIN_MS,
   newMember,
   openFloor,
+  openTableDetail,
   ownerWrites,
   PEOPLE,
   type Phone,
@@ -25,6 +27,7 @@ import {
   sendMine,
   shareWith,
 } from './group-helpers';
+import { sessionOf } from './phone-helpers';
 
 /**
  * The group ordering suite (P4-T14, TESTING §4 "Group ordering"), in English (tablet-console)
@@ -54,11 +57,14 @@ import {
  * - 8. Idempotency (`@smoke`): the phone's add and its send each reach the API twice with the same
  *   `Idempotency-Key`; the second answer is the first one replayed, and there is one line and one
  *   order.
+ * - 9. Session closed (`@smoke`): a phone that lost its connection misses the close. Back online it
+ *   reads `410 SESSION_CLOSED` and shows the thank-you screen the other phone already has, and from
+ *   there joins the table's next session (E13, E15).
  *
  * Scenarios 4 (a price changed between add and send) and 10 (a guest created by staff, items
  * moved between people) are in `diner.table.spec.ts` ("sending: …") and
- * `console.floor-table.spec.ts`, tagged `@group` too; 6 (the bill) and 9 (a closed session's old
- * tab) need the bill (Phase 5). The tests marked `@smoke` run in CI's `e2e-smoke` job on every
+ * `console.floor-table.spec.ts`, tagged `@group` too; 6 (the bill) is in
+ * `console.group-bill.spec.ts`, on a restaurant of its own for the daily report. The tests marked `@smoke` run in CI's `e2e-smoke` job on every
  * push; the others in its `e2e-group` job (`--grep @group --grep-invert @smoke`).
  */
 
@@ -809,6 +815,67 @@ test.describe.serial('group ordering @group', () => {
         (each) => each.tableLabel === table.label,
       );
       expect(waiting).toHaveLength(1);
+      for (const each of all) expect(each.errors).toEqual([]);
+    } finally {
+      for (const each of all) await each.context.close();
+    }
+  });
+
+  test('9. an old tab of a closed table reads 410 and shows the thank-you screen @smoke', async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const table = await newTable('O');
+    // Every phone of a table that closed reads 410 for where it stands.
+    const old = await phone(browser, { allowed: [410], offline: true });
+    const other = await phone(browser, { allowed: [410] });
+    const all = [old, other];
+    const gone: string[] = [];
+    old.page.on('response', (response) => {
+      if (response.status() === 410) gone.push(new URL(response.url()).pathname);
+    });
+    try {
+      await joinTable(old.page, table, pick(PEOPLE.rami));
+      await joinTable(other.page, table, pick(PEOPLE.nour));
+      const sid = await sessionOf(old.page, table.qrToken);
+
+      // Rami's phone goes to sleep in a pocket: its connection drops, its tab stays as it was.
+      await old.context.setOffline(true);
+      await expect(old.page.getByTestId('joined-table')).not.toHaveAttribute('data-live', 'live', {
+        timeout: 60_000,
+      });
+
+      await openFloor(page, world.rid);
+      await openTableDetail(page, table.label);
+      await closeTable(page);
+      await expect(other.page.getByTestId('thank-you')).toBeVisible({ timeout: LIVE_WITHIN_MS });
+      await expect(old.page.getByTestId('joined-table')).toBeVisible();
+      await expect(old.page.getByTestId('thank-you')).toHaveCount(0);
+      expect(gone).toEqual([]);
+
+      // Awake again: the table is gone, and the tab says so by itself.
+      await old.context.setOffline(false);
+      const thanks = old.page.getByTestId('thank-you');
+      await expect(thanks).toBeVisible({ timeout: 60_000 });
+      await expect(thanks).toContainText(dinerText('table.closed.title'));
+      await expect(old.page.getByTestId('joined-table')).toHaveCount(0);
+      expect(gone).toContain(`/v1/public/sessions/${sid}/participants/me`);
+
+      // Whatever the old tab still asks of that table gets the same answer.
+      for (const path of ['state', 'bill']) {
+        const answer = await old.context.request.get(
+          `${API_URL}/v1/public/sessions/${sid}/${path}`,
+        );
+        expect(answer.status(), path).toBe(410);
+        expect(((await answer.json()) as { code: string }).code, path).toBe('SESSION_CLOSED');
+      }
+
+      // From the thank-you screen the phone joins the table's next session, not the old one.
+      await thanks.getByRole('button', { name: dinerText('table.closed.done') }).click();
+      await askToJoin(old.page, table.label, pick(PEOPLE.rami));
+      await expect(old.page.getByTestId('joined-table')).toHaveAttribute('data-live', 'live');
+      expect(await sessionOf(old.page, table.qrToken)).not.toBe(sid);
       for (const each of all) expect(each.errors).toEqual([]);
     } finally {
       for (const each of all) await each.context.close();

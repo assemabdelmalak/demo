@@ -18,7 +18,7 @@ import { closeTableSheet, dinerText, openTableSheet } from './diner-helpers';
 import { expect, test } from './fixtures';
 
 /**
- * Shared by the group ordering suite's specs (`console.group.spec.ts`): the restaurant's owner
+ * Shared by the group ordering suite's specs (`console.group.spec.ts` and `console.group-bill.spec.ts`): the restaurant's owner
  * through the API, its staff, phones at 360 px, what a diner taps, and the waiter's floor.
  */
 
@@ -150,12 +150,16 @@ export async function phones(browser: Browser, count: number): Promise<Phone[]> 
   return made;
 }
 
-/** Adds one of a dish from the menu, with the table sheet closed. */
-export async function addDish(page: Page, dish: { en: string; ar: string }) {
+/** Adds a dish from the menu, one of it or `quantity`, with the table sheet closed. */
+export async function addDish(page: Page, dish: { en: string; ar: string }, quantity = 1) {
   await closeTableSheet(page);
   await page.getByRole('link', { name: pick(dish), exact: true }).click();
   const sheet = page.getByRole('dialog', { name: pick(dish) });
   await expect(sheet).toBeVisible();
+  for (let count = 1; count < quantity; count += 1) {
+    await sheet.getByTestId('dish-quantity').getByRole('button').last().click();
+    await expect(sheet.getByTestId('dish-quantity-value')).toHaveText(String(count + 1));
+  }
   await sheet.getByTestId('dish-add').click();
   await expect(sheet).toBeHidden();
   await expect(page.getByTestId('draft-notice')).toHaveText(
@@ -224,14 +228,22 @@ export async function sendMine(page: Page) {
  * A picture that cannot be taken is noted on the test and skipped, never a failure.
  */
 let demoShots = 0;
-export async function demoShot(page: Page, phase: string, name: string): Promise<void> {
+export async function demoShot(
+  page: Page,
+  phase: string,
+  name: string,
+  options: { fullPage?: boolean } = {},
+): Promise<void> {
   try {
     await page.evaluate(() => document.fonts.ready);
     // Let a sheet's slide finish so the picture shows where it stops.
     await page.waitForTimeout(400);
     demoShots += 1;
     const folder = `demo-screens/${phase}/${test.info().project.name}`;
-    await page.screenshot({ path: `${folder}/${String(demoShots).padStart(2, '0')}-${name}.png` });
+    await page.screenshot({
+      ...options,
+      path: `${folder}/${String(demoShots).padStart(2, '0')}-${name}.png`,
+    });
   } catch (error) {
     test
       .info()
@@ -244,6 +256,22 @@ export async function openFloor(page: Page, rid: string) {
   await page.goto(`/floor?r=${rid}`);
   const live = page.getByTestId('live-floor');
   await expect(live).toHaveAttribute('data-live', 'live');
+}
+
+/** Opens a table's detail from its tile on the floor. */
+export async function openTableDetail(page: Page, label: string) {
+  await page
+    .getByTestId('floor-table-link')
+    .filter({ has: page.locator(`[data-testid="floor-table"][data-table="${label}"]`) })
+    .click();
+  await expect(page.getByTestId('table-detail')).toHaveAttribute('data-live', 'live');
+}
+
+/** Closes the table whose detail is open, with nothing left to pay: back to the floor. */
+export async function closeTable(page: Page) {
+  await page.getByTestId('close-table').click();
+  await page.getByTestId('close-table-confirm').click();
+  await expect(page).toHaveURL(/\/floor\?r=/);
 }
 
 /** The waiting order a person sent, on the floor. */
