@@ -81,7 +81,7 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | P5-T05.b The daily report's screen | ✅ CI green ([CI 584](https://github.com/assemabdelmalak/demo/actions/runs/51566703373), [Docker 526](https://github.com/assemabdelmalak/demo/actions/runs/51566703375), [Lighthouse 198](https://github.com/assemabdelmalak/demo/actions/runs/51566703398)) | Done 2026-12-24, see §12; ADR-074 (the screen); no migration, no new dependency, no API change |
 | P5-T06 The bill in the group suite | ✅ CI green ([CI 589](https://github.com/assemabdelmalak/demo/actions/runs/51577163355), [Docker 531](https://github.com/assemabdelmalak/demo/actions/runs/51577163337), [Lighthouse 200](https://github.com/assemabdelmalak/demo/actions/runs/51577163294)) | Done 2026-12-24, see §12; ADR-068 (P5-T06 section), ADR-061 (P5-T06 fix); no migration, no new dependency, no API change |
 | Security review of Phase 5 | ✅ CI green ([CI 594](https://github.com/assemabdelmalak/demo/actions/runs/51583362318), [Docker 536](https://github.com/assemabdelmalak/demo/actions/runs/51583362285), [Lighthouse 204](https://github.com/assemabdelmalak/demo/actions/runs/51583362157)) | Done 2026-12-24, see §12; report `docs/SECURITY_REVIEW_P5.md`; no High; one Medium (older than Phase 5, also on `master`) and five Low fixed; migration `0025` (column rights); no new dependency |
-| Docs pass, acceptance audit, Phase 5 PR | 🟨 awaiting CI on the pull request | Done 2026-12-24, see §12; audit `docs/ACCEPTANCE_P5.md`; [PR #16](https://github.com/assemabdelmalak/demo/pull/16) waits for the owner; no app change |
+| Docs pass, acceptance audit, Phase 5 PR | ✅ CI green ([CI 600](https://github.com/assemabdelmalak/demo/actions/runs/51588287007), [Docker 542](https://github.com/assemabdelmalak/demo/actions/runs/51588286857), [CodeQL 109](https://github.com/assemabdelmalak/demo/actions/runs/51588286910)) | Done 2026-12-24, see §12; audit `docs/ACCEPTANCE_P5.md`; [PR #16](https://github.com/assemabdelmalak/demo/pull/16) waits for the owner; no app change |
 
 ### Phase 4 tasks
 
@@ -2369,7 +2369,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   every document that names them.
 - **How it was checked:** the project's packages were not installed in this container; the code and tests were
   read, and the results are CI's. No app change, no migration, no dependency.
-- **CI:** on the pull request.
+- **Tests:** unit 2610, integration 573, e2e-smoke 235, e2e-group 6: unchanged, all passed on the pull request.
+- **CI:** [CI 600](https://github.com/assemabdelmalak/demo/actions/runs/51588287007), [Docker 542](https://github.com/assemabdelmalak/demo/actions/runs/51588286857), [CodeQL 109](https://github.com/assemabdelmalak/demo/actions/runs/51588286910) on the pull request, every job green; CodeQL found nothing. Lighthouse did not run (no app change).
 - **Open for the owner:** review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16).
 
 ### 2026-12-24 — Security review of Phase 5 · branch `claude/p5-security-review`
