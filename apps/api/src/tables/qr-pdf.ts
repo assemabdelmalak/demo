@@ -1,8 +1,5 @@
-import { join } from 'node:path';
-
 import {
   Document,
-  Font,
   Image,
   Line,
   Page,
@@ -25,42 +22,17 @@ import {
   TENT_TEXT,
 } from '@radd/shared';
 
+import { PDF_FONTS, registerPdfFonts } from '../common/pdf-fonts';
 import { qrMatrix } from './qr-svg';
 
 /**
  * Printed table tents (P2-T10, ADR-043), drawn with `@react-pdf/renderer` in Readex Pro (OFL).
  * The owner-approved check of 2026-12-10 found its Arabic shaping right on «امسح الرمز لتصفّح
  * القائمة والطلب» (the shadda sits on the fāʼ) and on a name with a hamza, matching HarfBuzz, so
- * the SVG-to-PNG fallback is not needed. Readex Pro comes as two subsets per weight (Arabic and
- * Latin, from Fontsource 5.3.1); every text uses both, Arabic first, and react-pdf takes each
- * character from the first font that has it.
+ * the SVG-to-PNG fallback is not needed.
  *
  * `a6`: one A6 tent per page. `a4x4`: four A6 tents on each A4 page, with dashed cut lines.
  */
-
-// `dist/tables` and `src/tables` are both two levels under the package, where `assets` is.
-const FONTS = join(__dirname, '..', '..', 'assets', 'fonts');
-const FAMILY = ['ReadexArabic', 'ReadexLatin'];
-
-let fontsRegistered = false;
-function registerFonts(): void {
-  if (fontsRegistered) return;
-  fontsRegistered = true;
-  for (const [family, subset] of [
-    ['ReadexArabic', 'arabic'],
-    ['ReadexLatin', 'latin'],
-  ] as const) {
-    Font.register({
-      family,
-      fonts: [400, 600].map((fontWeight) => ({
-        src: join(FONTS, `readex-pro-${subset}-${String(fontWeight)}-normal.woff`),
-        fontWeight,
-      })),
-    });
-  }
-  // Labels, names and addresses are never split across lines with a hyphen.
-  Font.registerHyphenationCallback((word) => [word]);
-}
 
 export interface TentTable {
   label: string;
@@ -81,7 +53,7 @@ const A6 = { width: 297.64, height: 419.53 };
 const QR_SIZE = 160;
 
 const styles = StyleSheet.create({
-  page: { fontFamily: FAMILY, color: '#111111' },
+  page: { fontFamily: PDF_FONTS, color: '#111111' },
   a4: { flexDirection: 'row', flexWrap: 'wrap' },
   tent: {
     width: A6.width,
@@ -207,7 +179,7 @@ export function qrPdfPageCount(layout: QrPdfLayout, count: number): number {
 }
 
 export async function renderQrPdf(input: QrPdfInput): Promise<Buffer> {
-  registerFonts();
+  registerPdfFonts();
   const document = h(
     Document,
     { title: 'Table QR codes', creator: 'Radd Menu', producer: 'Radd Menu' },
