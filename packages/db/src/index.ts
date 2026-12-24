@@ -20,6 +20,7 @@ export * from './session-lifecycle-queries.js';
 export * from './bill-queries.js';
 export * from './payment-queries.js';
 export * from './receipt-queries.js';
+export * from './report-queries.js';
 export * from './repositories/assets.js';
 export * from './repositories/dining.js';
 export * from './repositories/kitchen-stations.js';

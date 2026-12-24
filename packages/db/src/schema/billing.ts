@@ -157,6 +157,7 @@ export const billSnapshots = pgTable(
   (t) => [
     tenantFk('bill_snapshots_restaurant_fk', t, t.restaurantId, (): TenantParent => restaurants),
     tenantFk('bill_snapshots_session_fk', t, t.sessionId, (): TenantParent => tableSessions),
-    index('bill_snapshots_restaurant_id_idx').on(t.restaurantId),
+    // The daily report reads one restaurant's day (ADR-074).
+    index('bill_snapshots_restaurant_closed_at_idx').on(t.restaurantId, t.closedAt),
   ],
 );
