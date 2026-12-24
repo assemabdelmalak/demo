@@ -52,12 +52,22 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); nothing built yet, P5-T01.a is next** |
+| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01.a done, P5-T01.b is next** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
 | P10 | Hardening and launch | ⬜ |
+
+### Phase 5 tasks
+
+The owner approved the plan in `docs/plans/phase-05-plan.md` on 2026-12-23 (the defaults, except
+no tax wording on receipts); its design decisions (ADR-069 to ADR-074) are binding. Each ADR is
+written into `docs/DECISIONS.md` by the task that builds it. One sub-task per session.
+
+| Task | State | Notes |
+|---|---|---|
+| P5-T01.a The billing engine, by person | ✅ CI green ([CI 529](https://github.com/assemabdelmalak/demo/actions/runs/51468352138), [Docker 472](https://github.com/assemabdelmalak/demo/actions/runs/51468352155), [Lighthouse 171](https://github.com/assemabdelmalak/demo/actions/runs/51468352102)) | Done 2026-12-24, see §12; ADR-069; no migration, no new dependency, no screen yet |
 
 ### Phase 4 tasks
 
@@ -171,8 +181,9 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-19, Phase 4 docs pass):** lint, typecheck, format and build
-pass. Unit tests: 2311 (shared 1206, console 345, diner 321, api 154, ui 89, config 68, worker
+**Last verified numbers (unit tests 2026-12-24, P5-T01.a; the rest 2026-12-19, Phase 4 docs pass,
+and unchanged since):** lint, typecheck, format and build
+pass. Unit tests: 2383 (shared 1276, console 345, diner 323, api 154, ui 89, config 68, worker
 48, db 43, api-client 24, mail 10, storage 3). Integration: api 388, db 99, worker 41, storage 8,
 config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in
 CI only (no browser in the agent's container); e2e-smoke 221 tests (Phase 4's demo pictures are
@@ -189,8 +200,10 @@ Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Det
 are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
 receipts carry no tax wording).
 
-1. **P5-T01.a** (the billing engine, by person) is first: it creates `phase/05-bill` from
-   `origin/master` and pushes it. ~~Owner: approve the Phase 5 plan~~: approved and merged
+1. **P5-T01.b** (equal and custom splits, payments and statuses, change) is first: it finishes
+   `packages/shared/src/billing` before any bill route exists. Then P5-T02.a, in the plan's order.
+   ~~P5-T01.a~~ (the billing engine, by person): done 2026-12-24 (ADR-069); it created
+   `phase/05-bill`. ~~Owner: approve the Phase 5 plan~~: approved and merged
    ([PR #13](https://github.com/assemabdelmalak/demo/pull/13), 2026-12-23). ~~Owner: review and merge PR #10~~ (Phase 4): merged into
    `master` on 2026-12-22 (`ceb103c`).
 2. ~~**Owner: PR #11**~~ (ChatGPT's diner keys over plain HTTP): reviewed 2026-12-19, merged by
@@ -234,6 +247,23 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P5-T01.a (the billing engine, ADR-069) for the next tasks:**
+   - **P5-T01.b** adds to `BillInput`: `payments`, `splitMode`, `customAmounts` and "include
+     everyone"; to each person: paid, due and status; to the bill: paid, due and `splitMode`. Use
+     `allocate()` and `byJoinOrder()` from `billing/allocate.ts` for the equal split. A person
+     gone with nothing on the bill has no card today (`computeBill`'s filter): keep them once a
+     payment or a custom amount names them, or the sums will not add up.
+   - **P5-T02.a** passes every line, person and discount of the session as the database has them
+     (removed discounts left out) and never filters lines first; `secondary` is `null` when the
+     restaurant hides the other currency. The engine throws a `RangeError` on data no valid
+     session holds: let it be a `500` with an alert, never catch it and show a guess.
+     A private table's phone gets its own entry of `people` and nothing else: the bill's own
+     figures (`lines`, totals) are the whole table's.
+   - **Screens** show the engine's amounts as they are. A card adds up as `itemsMinor` −
+     `discountMinor` = `subtotalMinor`, + `serviceMinor` (+ `taxMinor` when `taxInclusive` is
+     false) = `totalMinor`. `shareFraction(weight, totalWeight)` gives a part's "⅓". On the phone
+     import from `@radd/shared/billing`, only in code that loads at a table (ADR-057, ADR-061).
 
 0. **Notes from the Phase 4 docs pass (2026-12-19) for the next tasks:**
    - **Not met in Phase 4** (`docs/ACCEPTANCE_P4.md`): ~~staff cannot let a waiting person in~~
@@ -823,10 +853,10 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/04-table-sessions` for Phase 4, created from
-  `origin/master` on 2026-12-18 by P4-T02.a. Its PR goes to `master` at the end of Phase 4.
-  `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu` and `phase/03-diner-menu` are finished
-  and merged: do not push to them.
+- **Phase branch (the shared truth):** `phase/05-bill` for Phase 5, created from `origin/master`
+  (`4e0df94`) on 2026-12-24 by P5-T01.a. Its PR goes to `master` at the end of Phase 5.
+  `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu`, `phase/03-diner-menu` and
+  `phase/04-table-sessions` are finished and merged: do not push to them.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
 - **At the start of a session,** find the newest work. The session log (§12) names the branch
@@ -844,8 +874,12 @@ demo checkpoint (CLAUDE §2.5).
   branch in §12.
 - **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
-  ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). P5-T01.a creates `phase/05-bill`
-  from `origin/master`; Phase 5's one PR goes from it to `master`.
+  ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
+  which holds P5-T01.a; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
+  (the flaky table fuzz test) is merged into `master` and brought in here.
+  [PR #15](https://github.com/assemabdelmalak/demo/pull/15) (Arabic letters on the text-size
+  button) was open on 2026-12-24: once merged, bring `master` into the phase branch, keeping both
+  sides' log entries.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -1006,10 +1040,11 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Project rules | `CLAUDE.md` |
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Phase 3 plan and design decisions (approved 2026-12-12) | `docs/plans/phase-03-plan.md` |
+| The bill's arithmetic (ADR-069, P5-T01.a) | `packages/shared/src/billing/` (`compute-bill.ts`: `computeBill`, `isBillableLine`; `allocate.ts`: the largest remainder split, percentages, tax inside an amount, kept inside the package), exported as `@radd/shared/billing`; tests `compute-bill.test.ts`, `allocate.test.ts` beside them |
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-067 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-069 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -1074,6 +1109,10 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P5-T01.a:**
+  - **Discounts typed twice.** Two 10 % discounts on the same dish, person or bill take off 20 %,
+    each worked out from the full amount (ADR-069). P5-T03.c's discount dialog should show the
+    discounts already there before a manager adds another.
 - **New in the Phase 4 docs pass:**
   - ~~Staff cannot let a waiting person in at a locked table~~: added 2026-12-19 on the owner's
     word (ADR-059 staff section).
@@ -1985,6 +2024,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-24 — P5-T01.a the billing engine, by person · branch `claude/p5-t01a-billing-engine`
+- **Result:** `phase/05-bill` created from `master` (`4e0df94`). `computeBill()` in
+  `packages/shared/src/billing/`: each person's part of the bill in whole minor units (their
+  dishes, their exact part of shared ones, discounts, service, VAT inside or on top), adding up
+  exactly to the bill, with each amount in the other currency and the rounding difference
+  (ADR-069). Nothing calls it yet: the bill's routes and screens come with P5-T02.
+- **Accepted:** GROUP_ORDERING §7.5 to the cent (Rami $15.04, Nour $17.79, Karim $21.62, bill
+  $54.45; LBP 1,345,000 / 1,590,000 / 1,935,000 against 4,875,000, difference 5,000) and every
+  invariant of §7.2.
+- **Specs:** GROUP_ORDERING §7 (as built; several discounts; what tax is split by; the sign of the
+  rounding difference).
+- **Tests:** unit 2383 (shared 1276, +70: 41 for the bill, 29 for the arithmetic; the properties
+  run 1,000 to 2,000 random tables each); billing at 100 % of lines and 97 % of branches, now
+  held to money's 95 % limit. No integration or browser test: no route or screen yet.
+- **How it was checked:** the project's packages were not installed in this session's container;
+  the gates (lint, types, format, unit, integration, build, browser) ran in CI on the pushed
+  commit. No commit hook ran, so CI's `lint` job is what checked the formatting.
+- **CI:** [CI 529](https://github.com/assemabdelmalak/demo/actions/runs/51468352138), [Docker 472](https://github.com/assemabdelmalak/demo/actions/runs/51468352155), [Lighthouse 171](https://github.com/assemabdelmalak/demo/actions/runs/51468352102).
 
 ### 2026-12-23 — Phase 5 plan · branch `claude/p5-plan`
 - **Result:** `docs/plans/phase-05-plan.md` written in plan mode from the specs and `master`

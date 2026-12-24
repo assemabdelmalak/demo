@@ -212,6 +212,8 @@ These rules are encoded in `packages/shared/permissions.ts` and enforced in API 
 
 The bill is computed by `computeBill()` in `packages/shared/billing` — a **pure function**, the same code on server and client. The server is authoritative; the client uses it for instant previews.
 
+**As built** (ADR-069): by person since P5-T01.a (§7.1 to §7.2 step 8, and step 10). Payments and statuses (step 9) and the equal and custom splits (§7.3, §7.4) come with P5-T01.b, which adds their inputs. The exact types are in `packages/shared/src/billing/compute-bill.ts`; amounts there end in `Minor`.
+
 ### 7.1 Inputs
 
 ```ts
@@ -240,7 +242,7 @@ Every division uses the **largest remainder method (LRM)**:
 **Steps:**
 
 1. **Billable lines.** Keep items with status in {accepted, preparing, ready, served}.
-2. **Item discounts.** Apply them to the line (percent → `round_half_up(line × bps / 10000)`; amount capped at the line). Result: `net_line`.
+2. **Item discounts.** Apply them to the line (percent → `round_half_up(line × bps / 10000)`; amount capped at the line). Result: `net_line`. Several discounts on one line, person or bill are each worked out from the amount before any of them and capped together, so their order never matters.
 3. **Owner allocation.**
    - No shares: the owner gets `net_line`.
    - With shares: split `net_line` by weights using LRM.
@@ -254,10 +256,10 @@ Every division uses the **largest remainder method (LRM)**:
    - **Inclusive** (Lebanese prices usually include VAT):
      - `taxBase = S + (taxAppliesToService ? SV : 0)`
      - `TX = taxBase − round_half_up(taxBase × 10000 / (10000 + taxBps))`
-     - Inclusive tax is informational only. It is **not added**; it is shown per person, allocated proportionally (LRM).
+     - Inclusive tax is informational only. It is **not added**; it is shown per person, allocated (LRM) in proportion to what each person is taxed on: `subtotal[p] + (taxAppliesToService ? service[p] : 0)`.
    - **Exclusive:**
      - `TX = round_half_up(taxBase × taxBps / 10000)`
-     - Allocate proportionally (LRM) and **add** it to the totals.
+     - Allocate the same way (LRM) and **add** it to the totals.
 8. **Per-person total.** `total[p] = subtotal[p] + service[p] + (exclusive ? tax[p] : 0)`.
 9. **Payments and status.**
    - `paid[p]` is the sum of non-voided allocations to p. `due[p] = max(0, total[p] − paid[p])`.
@@ -265,7 +267,7 @@ Every division uses the **largest remainder method (LRM)**:
 10. **Secondary currency** (display only). For base USD:
     - `lbp[p] = roundStep(total[p] × rate / 100, step, mode)`.
     - The bill total in LBP is rounded the same way.
-    - Because each person's amount is rounded separately, the per-person LBP amounts may not add up exactly to the rounded LBP total. The UI shows a line "LBP rounding difference: X". The authoritative amounts are always in base currency.
+    - Because each person's amount is rounded separately, the per-person LBP amounts may not add up exactly to the rounded LBP total. The UI shows a line "LBP rounding difference: X". The difference is the bill's amount less the people's, so it is below 0 when they come to more. The authoritative amounts are always in base currency.
 
 **Invariants (property-tested with fast-check):**
 - `Σ subtotal[p] = S`.
@@ -303,7 +305,7 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
   - Exact shares: 136.70, 161.70, 196.60. Floors are 136 / 161 / 196 = 493, leaving 2.
   - The largest remainders are .70 (Rami) and .70 (Nour), so service is Rami 137 · Nour 162 · Karim 196. Σ = 495 ✓
 - **Totals.** Rami **$15.04** · Nour **$17.79** · Karim **$21.62**. Σ = **$54.45** = 4950 + 495 ✓
-- **Inclusive VAT shown.** On 5445: TX = 5445 − round(5445 / 1.11) = 5445 − 4905 = 540. Allocated proportionally (info only).
+- **Inclusive VAT shown.** On 5445: TX = 5445 − round(5445 / 1.11) = 5445 − 4905 = 540. Allocated proportionally (info only): Rami 149 · Nour 177 · Karim 214.
 - **LBP (nearest 5,000):**
   - Rami: 1,346,080 → **1,345,000**
   - Nour: 1,592,205 → **1,590,000**
