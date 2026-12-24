@@ -48,7 +48,8 @@ test.describe('the staff bill screen @smoke', () => {
     allowFailedRequests,
   }) => {
     test.setTimeout(180_000);
-    allowFailedRequests(429);
+    // 410: closing right after a payment can end the table while its bill is read once more.
+    allowFailedRequests(429, 410);
     const run = randomUUID().slice(0, 4);
     const label = `B${run}`;
     const rami = `Rami ${run}`;

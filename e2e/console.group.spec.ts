@@ -824,8 +824,11 @@ test.describe.serial('group ordering @group', () => {
   test('9. an old tab of a closed table reads 410 and shows the thank-you screen @smoke', async ({
     page,
     browser,
+    allowFailedRequests,
   }) => {
     test.setTimeout(240_000);
+    // The table can end while the waiter's screen is reading it once more.
+    allowFailedRequests(410);
     const table = await newTable('O');
     // Every phone of a table that closed reads 410 for where it stands.
     const old = await phone(browser, { allowed: [410], offline: true });

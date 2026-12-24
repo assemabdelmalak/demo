@@ -161,8 +161,11 @@ test.describe('group ordering: the bill @group', () => {
   test('6. three people order, one pays for two, the table closes and the report adds up', async ({
     page,
     browser,
+    allowFailedRequests,
   }) => {
     test.setTimeout(300_000);
+    // Closing right after a payment can end the table while its bill is being read once more.
+    allowFailedRequests(410);
     const label = '7';
     const rami = pick(PEOPLE.rami);
     const nour = pick(PEOPLE.nour);
