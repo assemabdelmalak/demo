@@ -228,22 +228,6 @@ function PaymentBody({
         </SegmentedControl>
       </div>
 
-      <Field label={t('tip')} error={read.tipInvalid ? t('amount.invalid') : undefined}>
-        {(control) => (
-          <Input
-            {...control}
-            inputMode="decimal"
-            autoComplete="off"
-            className="w-28"
-            data-testid="pay-tip"
-            value={draft.tip}
-            onChange={(event) => {
-              change({ tip: event.target.value });
-            }}
-          />
-        )}
-      </Field>
-
       {read.toPayMinor === null ? null : (
         <div
           className="flex items-start justify-between gap-3 border-t border-border pt-3"
@@ -252,7 +236,7 @@ function PaymentBody({
           <span className="text-body font-semibold">
             {t(read.tipMinor > 0 ? 'toPayWithTip' : 'toPay')}
           </span>
-          <Price {...money.price(read.toPayMinor)} />
+          <Price {...money.price(read.toPayMinor)} className="shrink-0" />
         </div>
       )}
 
@@ -284,6 +268,22 @@ function PaymentBody({
           )}
         </Field>
       )}
+
+      <Field label={t('tip')} error={read.tipInvalid ? t('amount.invalid') : undefined}>
+        {(control) => (
+          <Input
+            {...control}
+            inputMode="decimal"
+            autoComplete="off"
+            className="w-28"
+            data-testid="pay-tip"
+            value={draft.tip}
+            onChange={(event) => {
+              change({ tip: event.target.value });
+            }}
+          />
+        )}
+      </Field>
 
       <Field label={t('payer')} hint={t('payerHint')}>
         {(control) => (

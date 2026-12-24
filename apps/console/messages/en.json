@@ -1894,7 +1894,7 @@
     "pay": {
       "close": "Close",
       "title": "Record a payment",
-      "intro": "Write down what you were paid. The phones at the table show it at once.",
+      "intro": "The phones at the table show it at once.",
       "people": "Who is it for?",
       "owes": "owes {amount}",
       "nobodyOwes": "Nobody owes anything now.",
