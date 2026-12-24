@@ -372,7 +372,9 @@ export async function updateSessionParticipant(
     .set({
       ...changes,
       ...(rejoined ? { joinedAt: sql`now()` } : {}),
-      ...(left === undefined ? {} : { leftAt: left ? sql`now()` : null }),
+      // The clock, not the transaction's start: a payment recorded under the session's lock came
+      // surely before or after it (P5-T03.a, ADR-072).
+      ...(left === undefined ? {} : { leftAt: left ? sql`clock_timestamp()` : null }),
       lastSeenAt: sql`now()`,
     })
     .where(eq(sessionParticipants.id, participantId))

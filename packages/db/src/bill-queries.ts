@@ -11,7 +11,13 @@ import {
 } from '@radd/shared';
 
 import { type DbExecutor } from './client.js';
-import { discounts, paymentNotes, payments } from './schema/billing.js';
+import {
+  type DiscountRow,
+  listDiscountsInForce,
+  listSessionPayments,
+  type PaymentRow,
+} from './payment-queries.js';
+import { paymentNotes } from './schema/billing.js';
 import { restaurants } from './schema/restaurants.js';
 import { sessionItems, sessionItemShares, sessionParticipants } from './schema/sessions.js';
 import { type SessionRow } from './session-queries.js';
@@ -65,6 +71,10 @@ export interface SessionBill {
   money: BillMoneySettings;
   /** A payment that was not voided: the split can no longer change (ADR-070). */
   hasPayments: boolean;
+  /** Every payment, voided ones too, oldest first. */
+  payments: PaymentRow[];
+  /** The discounts in force, oldest first. */
+  discounts: DiscountRow[];
 }
 
 /** Every line of the session, whatever its status, with who shares it. */
@@ -105,35 +115,33 @@ export async function readSessionBill(tx: DbExecutor, session: SessionRow): Prom
     .select({
       id: sessionParticipants.id,
       joinedAt: sessionParticipants.joinedAt,
+      leftAt: sessionParticipants.leftAt,
       status: sessionParticipants.status,
     })
     .from(sessionParticipants)
     .where(eq(sessionParticipants.sessionId, session.id));
   const items = await listBillLines(tx, session.id);
-  const inForce = await tx
-    .select({
-      scope: discounts.scope,
-      targetId: discounts.targetId,
-      type: discounts.type,
-      value: discounts.value,
-    })
-    .from(discounts)
-    .where(and(eq(discounts.sessionId, session.id), isNull(discounts.voidedAt)));
-  const paid = await tx
-    .select({
-      id: payments.id,
-      payerId: payments.payerParticipantId,
-      allocations: payments.allocations,
-      voidedAt: payments.voidedAt,
-    })
-    .from(payments)
-    .where(eq(payments.sessionId, session.id));
+  const discounts = await listDiscountsInForce(tx, session.id);
+  const payments = await listSessionPayments(tx, session.id);
+  // An equal split stays as it was at the first payment that counts, whoever comes or goes.
+  const counted = payments.filter((payment) => payment.voidedAt === null);
+  const paidSince = counted[0]?.recordedAt;
+  const paidFor = new Set(
+    counted.flatMap(({ allocations }) => allocations.map((part) => part.participantId)),
+  );
 
   const bill = computeBill({
     currency: money.currency,
-    participants: people.map((row) => ({ ...row, joinedAt: row.joinedAt.toISOString() })),
+    participants: people.map(({ id, status, joinedAt, leftAt }) => ({
+      id,
+      status,
+      joinedAt: joinedAt.toISOString(),
+      keepsPart:
+        paidFor.has(id) || (paidSince !== undefined && leftAt !== null && leftAt >= paidSince),
+      joinedAfterPayment: paidSince !== undefined && joinedAt >= paidSince,
+    })),
     items,
-    discounts: inForce,
+    discounts,
     serviceBps: money.serviceBps,
     taxBps: money.taxBps,
     taxInclusive: money.taxInclusive,
@@ -144,9 +152,14 @@ export async function readSessionBill(tx: DbExecutor, session: SessionRow): Prom
     splitMode: session.splitMode,
     includeEveryone: session.splitIncludeEveryone,
     customAmounts: session.customSplit,
-    payments: paid.map(({ voidedAt, ...payment }) => ({ ...payment, voided: voidedAt !== null })),
+    payments: payments.map(({ id, payerParticipantId, allocations, voidedAt }) => ({
+      id,
+      payerId: payerParticipantId,
+      allocations,
+      voided: voidedAt !== null,
+    })),
   });
-  return { bill, money, hasPayments: paid.some((payment) => payment.voidedAt === null) };
+  return { bill, money, hasPayments: paidSince !== undefined, payments, discounts };
 }
 
 // ── "I'll pay for…" notes (ADR-071) ──────────────────────────────────────────────────────────

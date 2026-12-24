@@ -52,6 +52,8 @@ export const discounts = pgTable(
 export interface PaymentAllocation {
   participantId: string;
   amountMinor: number;
+  /** What the person was asked for in all when it was recorded: says when more came since (E9). */
+  partMinor?: number;
 }
 
 export interface TenderedAmount {
