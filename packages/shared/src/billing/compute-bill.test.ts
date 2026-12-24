@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { LBP_ROUNDING_MODES, LBP_ROUNDING_STEPS } from '../dto/restaurants.js';
 import { SESSION_ITEM_STATUSES } from '../enums.js';
 import { lbpToUsd, toSecondary } from '../money/exchange.js';
+import { allocate } from './allocate.js';
 import {
   type Bill,
   type BillDiscountInput,
   type BillInput,
   type BillLineInput,
   type BillParticipantInput,
+  type BillPaymentInput,
   computeBill,
   isBillableLine,
 } from './compute-bill.js';
@@ -48,7 +50,13 @@ const EXAMPLE: BillInput = {
   taxInclusive: true,
   taxAppliesToService: true,
   secondary: { rate: 89_500, step: 5_000, mode: 'nearest' },
+  splitMode: 'by_person',
+  includeEveryone: false,
+  customAmounts: null,
+  payments: [],
 };
+
+const ALL = ['rami', 'nour', 'karim'];
 
 function of(bill: Bill, id: string) {
   const found = bill.people.find((entry) => entry.participantId === id);
@@ -312,6 +320,202 @@ describe('the other currency', () => {
   });
 });
 
+describe('the equal split (GO §7.3)', () => {
+  const equal: BillInput = { ...EXAMPLE, splitMode: 'equal' };
+
+  it('asks everyone for the same amount in the worked example', () => {
+    const bill = computeBill(equal);
+    expect(bill).toMatchObject({ splitMode: 'equal', customLeftMinor: null, totalMinor: 5_445 });
+    expect(totals(bill)).toEqual({ rami: 1_815, nour: 1_815, karim: 1_815 });
+    // $18.15 is 1,624,425 LBP; three times 1,625,000 against 4,875,000.
+    expect(of(bill, 'rami').secondary).toEqual({ currency: 'LBP', minor: 1_625_000 });
+    expect(bill.secondaryRoundingDifferenceMinor).toBe(0);
+  });
+
+  it('still says what each person had', () => {
+    const [mine, byPerson] = [computeBill(equal), computeBill(EXAMPLE)];
+    expect(mine.people.map((entry) => entry.ownTotalMinor)).toEqual([1_504, 1_779, 2_162]);
+    expect(mine.people.map((entry) => entry.items)).toEqual(
+      byPerson.people.map((entry) => entry.items),
+    );
+  });
+
+  it('gives the cents left over to who joined first', () => {
+    const bill = computeBill({ ...equal, serviceBps: 0, items: [line('1', 'karim', 500, ALL)] });
+    expect(totals(bill)).toEqual({ rami: 167, nour: 167, karim: 166 });
+  });
+
+  it('leaves out who had nothing, unless the table includes everyone', () => {
+    const participants = [...EXAMPLE.participants, person('maya', 3)];
+    expect(totals(computeBill({ ...equal, participants }))).toEqual({
+      rami: 1_815,
+      nour: 1_815,
+      karim: 1_815,
+      maya: 0,
+    });
+    // 5445 between four: 1361.25 each.
+    expect(totals(computeBill({ ...equal, participants, includeEveryone: true }))).toEqual({
+      rami: 1_362,
+      nour: 1_361,
+      karim: 1_361,
+      maya: 1_361,
+    });
+  });
+
+  it('is between the people still here, or those who ordered when all of them left', () => {
+    const [rami, nour, karim] = EXAMPLE.participants.map((entry) => ({
+      ...entry,
+      status: 'left' as const,
+    }));
+    if (!rami || !nour || !karim) throw new Error('the example has three people');
+    const here = { ...nour, status: 'active' as const };
+    const one = computeBill({ ...equal, participants: [rami, here, karim] });
+    expect(totals(one)).toEqual({ rami: 0, nour: 5_445, karim: 0 });
+    // Maya is still here with nothing: the bill stays with the people who ordered.
+    const none = computeBill({ ...equal, participants: [rami, nour, karim, person('maya', 3)] });
+    expect(totals(none)).toEqual({ rami: 1_815, nour: 1_815, karim: 1_815, maya: 0 });
+  });
+
+  it('is all zeros at a table with nothing on its bill', () => {
+    expect(totals(computeBill({ ...equal, items: [] }))).toEqual({ rami: 0, nour: 0, karim: 0 });
+  });
+});
+
+describe('the custom split (GO §7.4)', () => {
+  const custom = (customAmounts: BillInput['customAmounts']) =>
+    computeBill({ ...EXAMPLE, splitMode: 'custom', customAmounts });
+
+  it('asks each person for what staff set, once it adds up to the bill', () => {
+    const bill = custom({ rami: 4_000, karim: 1_445 });
+    expect(bill).toMatchObject({ splitMode: 'custom', customLeftMinor: 0, totalMinor: 5_445 });
+    expect(totals(bill)).toEqual({ rami: 4_000, nour: 0, karim: 1_445 });
+    expect(of(bill, 'nour').ownTotalMinor).toBe(1_779);
+  });
+
+  const notAddingUp: [BillInput['customAmounts'], number][] = [
+    [{ rami: 4_000 }, 1_445],
+    [{ rami: 4_000, nour: 1_446 }, -1],
+    [{}, 5_445],
+    [null, 5_445],
+  ];
+  it.each(notAddingUp)(
+    'goes by person while the amounts do not add up: %j leaves %i',
+    (amounts, left) => {
+      const bill = custom(amounts);
+      expect(bill).toMatchObject({ splitMode: 'by_person', customLeftMinor: left });
+      expect(totals(bill)).toEqual({ rami: 1_504, nour: 1_779, karim: 2_162 });
+    },
+  );
+
+  it('keeps a card for someone gone whom staff set an amount for', () => {
+    const participants = [...EXAMPLE.participants, person('maya', 3, 'left')];
+    const customAmounts = { maya: 5_445 };
+    const bill = computeBill({ ...EXAMPLE, participants, splitMode: 'custom', customAmounts });
+    expect(totals(bill)).toEqual({ rami: 0, nour: 0, karim: 0, maya: 5_445 });
+    expect(
+      of(computeBill({ ...EXAMPLE, participants, payments: [pay('maya', { maya: 1 })] }), 'maya'),
+    ).toMatchObject({ totalMinor: 0, paidMinor: 1, overpaidMinor: 1 });
+  });
+});
+
+/** A payment by `payerId` for the people named, in cents. */
+function pay(
+  payerId: string | null,
+  amounts: Record<string, number>,
+  id = 'pay-1',
+): BillPaymentInput {
+  const allocations = Object.entries(amounts).map(([participantId, amountMinor]) => ({
+    participantId,
+    amountMinor,
+  }));
+  return { id, payerId, allocations, voided: false };
+}
+
+describe('payments (GO §7.2 step 9)', () => {
+  const paidWith = (...payments: BillPaymentInput[]) => computeBill({ ...EXAMPLE, payments });
+  const statuses = (bill: Bill) => bill.people.map((entry) => entry.status);
+
+  it('is all due before anyone pays', () => {
+    const bill = computeBill(EXAMPLE);
+    expect(bill).toMatchObject({ paidMinor: 0, dueMinor: 5_445, overpaidMinor: 0 });
+    expect(statuses(bill)).toEqual(['unpaid', 'unpaid', 'unpaid']);
+  });
+
+  it('covers Nour when Rami pays for both (GO §7.5)', () => {
+    const bill = paidWith(pay('rami', { rami: 1_504, nour: 1_779 }));
+    expect(bill).toMatchObject({ paidMinor: 3_283, dueMinor: 2_162 });
+    expect(of(bill, 'rami')).toMatchObject({ status: 'paid', dueMinor: 0, coveredByIds: [] });
+    expect(of(bill, 'nour')).toMatchObject({
+      status: 'covered_by',
+      paidMinor: 1_779,
+      dueMinor: 0,
+      coveredByIds: ['rami'],
+    });
+    expect(of(bill, 'karim')).toMatchObject({ status: 'unpaid', dueMinor: 2_162 });
+  });
+
+  it('is partly paid until the last cent, whoever paid', () => {
+    const bill = paidWith(pay('rami', { nour: 1_778 }));
+    expect(of(bill, 'nour')).toMatchObject({ status: 'partial', dueMinor: 1, coveredByIds: [] });
+  });
+
+  it('names everyone who covered someone, in join order', () => {
+    const bill = paidWith(
+      pay('karim', { nour: 779 }, 'pay-1'),
+      pay('rami', { nour: 1_000 }, 'pay-2'),
+    );
+    expect(of(bill, 'nour')).toMatchObject({
+      status: 'covered_by',
+      coveredByIds: ['rami', 'karim'],
+    });
+  });
+
+  it('says paid, not covered, when they paid some of it or nobody is named', () => {
+    const some = paidWith(pay('rami', { nour: 1_000 }), pay('nour', { nour: 779 }, 'pay-2'));
+    expect(of(some, 'nour')).toMatchObject({ status: 'paid', coveredByIds: [] });
+    expect(of(paidWith(pay(null, { nour: 1_779 })), 'nour').status).toBe('paid');
+    // An amount of 0 pays for nothing, so Nour is still covered by Rami alone.
+    const zero = paidWith(pay('rami', { nour: 1_779 }), pay('nour', { nour: 0 }, 'pay-2'));
+    expect(of(zero, 'nour').status).toBe('covered_by');
+  });
+
+  it('forgets a voided payment', () => {
+    const payment = pay('rami', { rami: 1_504, nour: 1_779 });
+    expect(paidWith({ ...payment, voided: true })).toEqual(computeBill(EXAMPLE));
+  });
+
+  it('is due again when a dish comes after the payment (E9)', () => {
+    const items = [...EXAMPLE.items, line('6-knefeh', 'rami', 700)];
+    const bill = computeBill({ ...EXAMPLE, items, payments: [pay('rami', { rami: 1_504 })] });
+    expect(of(bill, 'rami')).toMatchObject({ status: 'partial', totalMinor: 2_274, dueMinor: 770 });
+  });
+
+  it('shows what is owed back when the bill goes down, and never lends it to another', () => {
+    const items = EXAMPLE.items.filter(({ id }) => id !== '1-taouk');
+    const bill = computeBill({ ...EXAMPLE, items, payments: [pay('rami', { rami: 1_504 })] });
+    // Rami's part is now a third of the hummus and its service: 167 + 17.
+    expect(of(bill, 'rami')).toMatchObject({ totalMinor: 184, dueMinor: 0, overpaidMinor: 1_320 });
+    expect(bill).toMatchObject({ totalMinor: 4_125, paidMinor: 1_504, overpaidMinor: 1_320 });
+    expect(bill.dueMinor).toBe(3_941);
+  });
+
+  it('pays what the table’s split asks for', () => {
+    const payments = [pay('rami', { rami: 1_815 })];
+    const bill = computeBill({ ...EXAMPLE, splitMode: 'equal', payments });
+    expect(of(bill, 'rami')).toMatchObject({ status: 'paid', overpaidMinor: 0 });
+    expect(bill.dueMinor).toBe(3_630);
+  });
+
+  it('has nothing to ask of someone who had nothing', () => {
+    const participants = [...EXAMPLE.participants, person('maya', 3)];
+    expect(of(computeBill({ ...EXAMPLE, participants }), 'maya')).toMatchObject({
+      status: 'paid',
+      paidMinor: 0,
+      dueMinor: 0,
+    });
+  });
+});
+
 describe('what no valid session holds is refused, never guessed at', () => {
   const [taouk] = EXAMPLE.items;
   const [rami] = EXAMPLE.participants;
@@ -334,6 +538,13 @@ describe('what no valid session holds is refused, never guessed at', () => {
     ['a discount on an unknown line', { discounts: [discount('item', 'ghost', 1)] }],
     ['a discount on nobody', { discounts: [discount('participant', null, 1)] }],
     ['a service charge below 0', { serviceBps: -1 }],
+    ['a payment for someone unknown', { payments: [pay('rami', { ghost: 1 })] }],
+    ['a payment by someone unknown', { payments: [pay('ghost', { rami: 1 })] }],
+    ['a payment below 0', { payments: [pay('rami', { rami: -1 })] }],
+    ['part of a cent paid', { payments: [pay('rami', { rami: 0.5 })] }],
+    ['the same payment twice', { payments: [pay('rami', { rami: 1 }), pay('rami', { nour: 1 })] }],
+    ['a custom amount for someone unknown', { splitMode: 'custom', customAmounts: { ghost: 1 } }],
+    ['a custom amount below 0', { splitMode: 'custom', customAmounts: { rami: -1, nour: 5_446 } }],
   ];
   it.each(cases)('%s', (_name, change) => {
     expect(() => computeBill({ ...EXAMPLE, ...change })).toThrow(RangeError);
@@ -383,6 +594,10 @@ const anyTable: fc.Arbitrary<BillInput> = fc
   })
   .map(({ people, lines, discounts, ...settings }) => ({
     ...settings,
+    splitMode: 'by_person' as const,
+    includeEveryone: false,
+    customAmounts: null,
+    payments: [],
     participants: people.map(({ minute, status }, index) =>
       person(`p${String(index).padStart(2, '0')}`, minute, status),
     ),
@@ -527,6 +742,162 @@ describe('every table (GO §7.2 invariants)', () => {
       expect(bill.secondaryRoundingDifferenceMinor).toBe(
         other(bill.totalMinor) - add(bill, (entry) => entry.secondary?.minor ?? 0),
       );
+    });
+  });
+});
+
+/** Any table, split any way (custom amounts that add up or not), with any payments. */
+const anySettledTable: fc.Arbitrary<BillInput> = anyTable.chain((input) => {
+  const { totalMinor } = computeBill(input);
+  const ids = input.participants.map(({ id }) => id);
+  const someone = fc.constantFrom(...ids);
+  const paidAmount = fc.oneof(fc.nat({ max: 5_000 }), fc.nat({ max: totalMinor }));
+  return fc
+    .record({
+      splitMode: fc.constantFrom('by_person' as const, 'equal' as const, 'custom' as const),
+      includeEveryone: fc.boolean(),
+      weights: fc.array(fc.nat({ max: 9 }), { minLength: ids.length, maxLength: ids.length }),
+      extra: fc.constantFrom(0, 0, 1, 250),
+      payments: fc.array(
+        fc.record({
+          payerId: fc.oneof(someone, someone, fc.constant(null)),
+          allocations: fc.array(fc.record({ participantId: someone, amountMinor: paidAmount }), {
+            minLength: 1,
+            maxLength: 4,
+          }),
+          voided: fc.constantFrom(false, false, true),
+        }),
+        { maxLength: 8 },
+      ),
+    })
+    .map(({ splitMode, includeEveryone, weights, extra, payments }) => {
+      const rows = ids.map((id, index) => ({
+        id,
+        weight: (weights[index] ?? 0) + (index ? 0 : 1),
+      }));
+      const parts = allocate(totalMinor + extra, rows, ({ weight }) => weight);
+      return {
+        ...input,
+        splitMode,
+        includeEveryone,
+        customAmounts: Object.fromEntries(parts.map(({ row, part }) => [row.id, part])),
+        payments: payments.map((payment, index) => ({ ...payment, id: `pay-${String(index)}` })),
+      };
+    });
+});
+
+describe('every table, however it splits and pays', () => {
+  const always = (check: (input: BillInput, bill: Bill) => void) => {
+    fc.assert(
+      fc.property(anySettledTable, (input) => {
+        check(input, computeBill(input));
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  };
+
+  it('asks the people for exactly the bill, and changes nothing of what they had', () => {
+    always((input, bill) => {
+      expect(add(bill, (entry) => entry.totalMinor)).toBe(bill.totalMinor);
+      expect(add(bill, (entry) => entry.ownTotalMinor)).toBe(bill.totalMinor);
+      const plain = computeBill({ ...input, splitMode: 'by_person' });
+      expect(bill.totalMinor).toBe(plain.totalMinor);
+      expect(bill.lines).toEqual(plain.lines);
+      for (const entry of plain.people) {
+        const { items, subtotalMinor, serviceMinor, taxMinor } = entry;
+        expect(of(bill, entry.participantId)).toMatchObject({
+          items,
+          subtotalMinor,
+          serviceMinor,
+          taxMinor,
+          ownTotalMinor: entry.totalMinor,
+        });
+      }
+    });
+  });
+
+  it('splits equally to the cent, the first to join paying the cents left over', () => {
+    always((input, bill) => {
+      if (input.splitMode !== 'equal') return;
+      const inIt = bill.people.map((entry) => entry.totalMinor).filter((amount) => amount > 0);
+      expect(inIt).toEqual([...inIt].sort((a, b) => b - a));
+      expect((inIt[0] ?? 0) - (inIt.at(-1) ?? 0)).toBeLessThanOrEqual(1);
+    });
+  });
+
+  it('puts custom amounts in force only when they add up to the bill', () => {
+    always((input, bill) => {
+      if (input.splitMode !== 'custom') {
+        expect(bill).toMatchObject({ splitMode: input.splitMode, customLeftMinor: null });
+        return;
+      }
+      const amounts = input.customAmounts ?? {};
+      const set = Object.values(amounts).reduce((sum, amount) => sum + amount, 0);
+      expect(bill.customLeftMinor).toBe(bill.totalMinor - set);
+      expect(bill.splitMode).toBe(bill.customLeftMinor === 0 ? 'custom' : 'by_person');
+      for (const entry of bill.people) {
+        expect(entry.totalMinor).toBe(
+          bill.splitMode === 'custom' ? amounts[entry.participantId] : entry.ownTotalMinor,
+        );
+      }
+    });
+  });
+
+  it('accounts for every cent paid: part = paid + due − overpaid, for each and for all', () => {
+    always((input, bill) => {
+      for (const entry of [bill, ...bill.people]) {
+        const { totalMinor, paidMinor, dueMinor, overpaidMinor } = entry;
+        expect(totalMinor).toBe(paidMinor + dueMinor - overpaidMinor);
+        for (const amount of [totalMinor, paidMinor, dueMinor, overpaidMinor]) {
+          expect(Number.isSafeInteger(amount) && amount >= 0).toBe(true);
+        }
+      }
+      const counted = input.payments.filter(({ voided }) => !voided);
+      const paid = counted.flatMap(({ allocations }) => allocations);
+      expect(bill.paidMinor).toBe(paid.reduce((sum, part) => sum + part.amountMinor, 0));
+    });
+  });
+
+  it('gives each person the status their payments say', () => {
+    always((input, bill) => {
+      const counted = input.payments.filter(({ voided }) => !voided);
+      for (const { participantId, dueMinor, paidMinor, ...entry } of bill.people) {
+        expect(dueMinor === 0 || entry.overpaidMinor === 0).toBe(true);
+        expect(['paid', 'covered_by'].includes(entry.status)).toBe(dueMinor === 0);
+        if (dueMinor > 0) expect(entry.status).toBe(paidMinor > 0 ? 'partial' : 'unpaid');
+        expect(entry.coveredByIds.length > 0).toBe(entry.status === 'covered_by');
+        expect(entry.coveredByIds).not.toContain(participantId);
+        for (const payer of entry.coveredByIds) {
+          const theirs = counted.filter(({ payerId }) => payerId === payer);
+          const forThem = theirs.flatMap(({ allocations }) => allocations);
+          expect(forThem.some((part) => part.participantId === participantId)).toBe(true);
+        }
+      }
+    });
+  });
+
+  it('is the bill as it was once every payment is voided', () => {
+    always((input) => {
+      const voided = input.payments.map((payment) => ({ ...payment, voided: true }));
+      expect(computeBill({ ...input, payments: voided })).toEqual(
+        computeBill({ ...input, payments: [] }),
+      );
+    });
+  });
+
+  it('is the same bill whatever order people, lines and payments come in', () => {
+    always((input, bill) => {
+      const reversed = {
+        ...input,
+        participants: [...input.participants].reverse(),
+        items: [...input.items].reverse(),
+        payments: [...input.payments].reverse().map((payment) => ({
+          ...payment,
+          allocations: [...payment.allocations].reverse(),
+        })),
+        customAmounts: Object.fromEntries(Object.entries(input.customAmounts ?? {}).reverse()),
+      };
+      expect(computeBill(reversed)).toEqual(bill);
     });
   });
 });

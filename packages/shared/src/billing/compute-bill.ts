@@ -4,6 +4,7 @@ import {
   type DiscountType,
   type ParticipantStatus,
   type SessionItemStatus,
+  type SplitMode,
 } from '../enums.js';
 import { type RoundingMode, secondaryAmount } from '../money/exchange.js';
 import {
@@ -17,10 +18,10 @@ import {
 } from './allocate.js';
 
 /**
- * A table's bill, by person (P5-T01.a, ADR-069; GROUP_ORDERING §7.1 and §7.2). One pure function:
- * the API's answer is the one that counts, and a phone or tablet runs the same code for an instant
- * preview. Whole minor units only, and every person's part adds up exactly to the bill. Equal and
- * custom splits, payments and who is covered by whom come with P5-T01.b.
+ * A table's bill: what each person had, how the table splits it, and what is paid (P5-T01,
+ * ADR-069; GROUP_ORDERING §7.1 to §7.4). One pure function: the API's answer is the one that
+ * counts, and a phone or tablet runs the same code for an instant preview. Whole minor units only,
+ * and every person's part adds up exactly to the bill.
  */
 
 /** Lines the restaurant took on: these are on the bill (GO §3.2). */
@@ -59,6 +60,16 @@ export interface BillDiscountInput {
   value: number;
 }
 
+export interface BillPaymentInput {
+  id: string;
+  /** Whose money it was; null when staff did not say. */
+  payerId: string | null;
+  /** The people it pays for, in the base currency. Tips and change are no part of the bill. */
+  allocations: readonly { participantId: string; amountMinor: number }[];
+  /** A voided payment pays for nobody. */
+  voided: boolean;
+}
+
 export interface BillInput {
   /** The restaurant's base currency: every amount below is in its minor units. */
   currency: Currency;
@@ -74,6 +85,13 @@ export interface BillInput {
   taxAppliesToService: boolean;
   /** The other currency, for display; null when the restaurant hides it or has no rate. */
   secondary: { rate: number; step: number; mode: RoundingMode } | null;
+  splitMode: SplitMode;
+  /** For `equal`: everyone still at the table, also those who had nothing. */
+  includeEveryone: boolean;
+  /** For `custom`: what staff set for each person; whoever is missing pays nothing. */
+  customAmounts: Readonly<Record<string, number>> | null;
+  /** Every payment of the session, voided ones included. */
+  payments: readonly BillPaymentInput[];
 }
 
 /** An amount in the other currency: pounds where prices are in dollars, dollars otherwise. */
@@ -101,6 +119,14 @@ export interface BillPersonLine {
   amountMinor: number;
 }
 
+/**
+ * `covered_by`: nothing left to pay, and all of it came from other people. Someone whose part is 0
+ * is `paid`.
+ */
+export const BILL_PERSON_STATUSES = ['unpaid', 'partial', 'paid', 'covered_by'] as const;
+export type BillPersonStatus = (typeof BILL_PERSON_STATUSES)[number];
+
+/** One person's card: what they had, then their part of the bill, then what is paid of it. */
 export interface BillPerson {
   participantId: string;
   items: BillPersonLine[];
@@ -113,17 +139,34 @@ export interface BillPerson {
   serviceMinor: number;
   /** Inside the total when prices include tax, added to it otherwise. */
   taxMinor: number;
+  /** What they had, with service and any added tax, however the table splits the bill. */
+  ownTotalMinor: number;
+  /** What they are asked to pay: `ownTotalMinor` by person, their part of the bill otherwise. */
   totalMinor: number;
   /** For display only: the authoritative amount is `totalMinor`. */
   secondary: BillSecondaryAmount | null;
+  paidMinor: number;
+  dueMinor: number;
+  /** Paid above their part, when the bill went down after a payment: staff owe it back. */
+  overpaidMinor: number;
+  status: BillPersonStatus;
+  /** Who paid for them, in join order; empty unless `covered_by`. */
+  coveredByIds: string[];
 }
 
 export interface Bill {
   currency: Currency;
   taxInclusive: boolean;
+  /** The split in force: by person while custom amounts do not add up to the bill. */
+  splitMode: SplitMode;
+  /**
+   * What staff still have to share out of a custom split, below 0 when they shared out too much;
+   * null for the other splits. Anything but 0 means the custom amounts are not in force.
+   */
+  customLeftMinor: number | null;
   /** Billable lines by ID, which is the order they were made in (UUIDv7). */
   lines: BillLine[];
-  /** In join order: everyone still at the table, and anyone else with a line on the bill. */
+  /** In join order: everyone still at the table, and anyone gone with a line, a part or a payment. */
   people: BillPerson[];
   itemsMinor: number;
   discountMinor: number;
@@ -137,6 +180,10 @@ export interface Bill {
    * rounded on its own, so they may not add up. Below 0 when the parts come to more.
    */
   secondaryRoundingDifferenceMinor: number | null;
+  paidMinor: number;
+  /** The people's dues added up: one person's overpayment never pays another's part. */
+  dueMinor: number;
+  overpaidMinor: number;
 }
 
 function sum(amounts: readonly number[]): number {
@@ -199,13 +246,103 @@ function payersOf(
   return payers;
 }
 
+type PersonBeforeSplit = Pick<BillPerson, 'participantId' | 'items' | 'ownTotalMinor'> & {
+  status: ParticipantStatus;
+};
+
+/** Who shares an equal split (GO §7.3): people still here who had something, or all of them. */
+function equalPayers(people: readonly PersonBeforeSplit[], everyone: boolean): Set<string> {
+  const ordered = people.filter(({ items }) => items.length > 0);
+  const here = (everyone ? people : ordered).filter(({ status }) => status === 'active');
+  // Everyone who ordered has left: the bill is still theirs, never nobody's.
+  return new Set((here.length > 0 ? here : ordered).map(({ participantId }) => participantId));
+}
+
+/** The bill's total between the people, the way the table splits it (GO §7.3 and §7.4). */
+function splitTotal<T extends PersonBeforeSplit>(
+  { splitMode, includeEveryone, customAmounts }: BillInput,
+  totalMinor: number,
+  people: readonly T[],
+): Pick<Bill, 'splitMode' | 'customLeftMinor'> & { parts: { row: T; part: number }[] } {
+  if (splitMode === 'equal') {
+    const payers = equalPayers(people, includeEveryone);
+    const parts = allocate(totalMinor, people, (row) => (payers.has(row.participantId) ? 1 : 0));
+    return { splitMode, customLeftMinor: null, parts };
+  }
+  const byPerson = people.map((row) => ({ row, part: row.ownTotalMinor }));
+  if (splitMode === 'by_person') return { splitMode, customLeftMinor: null, parts: byPerson };
+
+  const custom = new Map(Object.entries(customAmounts ?? {}));
+  for (const [id, amount] of custom) {
+    assertAmount(amount, 'a custom amount');
+    if (!people.some(({ participantId }) => participantId === id)) {
+      throw new RangeError(`A custom amount for someone not at the table: ${id}`);
+    }
+  }
+  // Amounts that no longer add up (a dish or a discount came after them) are not in force: what
+  // people are asked for must always come to the bill, so it goes by person until staff set them.
+  const customLeftMinor = totalMinor - sum([...custom.values()]);
+  if (customLeftMinor !== 0) return { splitMode: 'by_person', customLeftMinor, parts: byPerson };
+  const parts = people.map((row) => ({ row, part: custom.get(row.participantId) ?? 0 }));
+  return { splitMode, customLeftMinor, parts };
+}
+
+/** What counts of the payments: who each amount above 0 was for, and whose money it was. */
+function paidParts(
+  payments: readonly BillPaymentInput[],
+  participantIds: ReadonlySet<string>,
+): { participantId: string; payerId: string | null; amountMinor: number }[] {
+  idsOf(payments, 'payment');
+  return payments
+    .filter(({ voided }) => !voided)
+    .flatMap(({ payerId, allocations }) => {
+      if (payerId !== null && !participantIds.has(payerId)) {
+        throw new RangeError(`A payment by someone not at the table: ${payerId}`);
+      }
+      return allocations.map(({ participantId, amountMinor }) => {
+        assertAmount(amountMinor, 'a payment');
+        if (!participantIds.has(participantId)) {
+          throw new RangeError(`A payment for someone not at the table: ${participantId}`);
+        }
+        return { participantId, payerId, amountMinor };
+      });
+    })
+    .filter(({ amountMinor }) => amountMinor > 0);
+}
+
+/** What is paid of one person's part and by whom (GO §7.2 step 9). */
+function settle(
+  participantId: string,
+  totalMinor: number,
+  paid: ReturnType<typeof paidParts>,
+  order: readonly { id: string }[],
+): Pick<BillPerson, 'paidMinor' | 'dueMinor' | 'overpaidMinor' | 'status' | 'coveredByIds'> {
+  const theirs = paid.filter((part) => part.participantId === participantId);
+  const paidMinor = sum(theirs.map(({ amountMinor }) => amountMinor));
+  const dueMinor = Math.max(0, totalMinor - paidMinor);
+  const amounts = { paidMinor, dueMinor, overpaidMinor: Math.max(0, paidMinor - totalMinor) };
+  if (dueMinor > 0) {
+    return { ...amounts, status: paidMinor > 0 ? 'partial' : 'unpaid', coveredByIds: [] };
+  }
+  // A payment nobody is named on may be their own: only say "covered" when it surely was not.
+  const covered =
+    theirs.length > 0 &&
+    theirs.every(({ payerId }) => payerId !== null && payerId !== participantId);
+  if (!covered) return { ...amounts, status: 'paid', coveredByIds: [] };
+  const coveredByIds = order
+    .map(({ id }) => id)
+    .filter((id) => theirs.some(({ payerId }) => payerId === id));
+  return { ...amounts, status: 'covered_by', coveredByIds };
+}
+
 /**
- * The bill by person: discounts, then service, then tax, each split with the largest remainder
- * method (`allocate`), so the people's subtotals, service, tax and totals add up exactly to the
- * bill's. The order of anything passed in changes nothing.
+ * The bill: discounts, then service, then tax, each split with the largest remainder method
+ * (`allocate`), so the people's subtotals, service, tax and totals add up exactly to the bill's;
+ * then the table's split and what is paid. The order of anything passed in changes nothing.
  *
  * Refuses, with a `RangeError`, what no valid session holds (an amount that is not whole or is
- * below 0, a line or a share of someone unknown, the same ID twice) rather than guess at money.
+ * below 0, a line, a share or a payment of someone unknown, the same ID twice) rather than guess
+ * at money.
  */
 export function computeBill(input: BillInput): Bill {
   const participantIds = idsOf(input.participants, 'person');
@@ -234,20 +371,12 @@ export function computeBill(input: BillInput): Bill {
     }
   }
 
-  // Someone gone with nothing on the bill has no card; anyone who still owes keeps theirs (E3).
-  const people = order
-    .map(({ id, status }) => ({
-      participantId: id,
-      status,
-      items: parts.filter((part) => part.participantId === id).map((part) => part.line),
-    }))
-    .filter(({ status, items }) => status === 'active' || items.length > 0);
-
   // Steps 4 and 5: people's own discounts, then the bill's.
-  const discounted = people.map(({ participantId, items }) => {
+  const discounted = order.map(({ id: participantId, status }) => {
+    const items = parts.filter((part) => part.participantId === participantId).map((p) => p.line);
     const itemsMinor = sum(items.map((item) => item.amountMinor));
     const own = discountOn(itemsMinor, personDiscounts.get(participantId) ?? []);
-    return { participantId, items, itemsMinor, beforeBill: itemsMinor - own };
+    return { participantId, status, items, itemsMinor, beforeBill: itemsMinor - own };
   });
   const billDiscount = discountOn(
     sum(discounted.map(({ beforeBill }) => beforeBill)),
@@ -271,7 +400,16 @@ export function computeBill(input: BillInput): Bill {
   const taxMinor = taxOn(sum(served.map(taxBase)), input.taxBps);
   const taxed = allocate(taxMinor, served, taxBase);
 
-  // Steps 8 and 10: totals, and the other currency.
+  // Step 8: what each person had in all, then the way the table splits the bill.
+  const withOwnTotals = taxed.map(({ row: person, part }) => ({
+    ...person,
+    taxMinor: part,
+    ownTotalMinor: person.subtotalMinor + person.serviceMinor + (input.taxInclusive ? 0 : part),
+  }));
+  const totalMinor = subtotalMinor + serviceMinor + (input.taxInclusive ? 0 : taxMinor);
+  const split = splitTotal(input, totalMinor, withOwnTotals);
+
+  // Steps 9 and 10: what is paid, and the other currency.
   const inOther = (minor: number): BillSecondaryAmount | null =>
     input.secondary &&
     secondaryAmount(
@@ -279,24 +417,34 @@ export function computeBill(input: BillInput): Bill {
       { base: input.currency, showSecondary: true, rounding: input.secondary },
       input.secondary.rate,
     );
-  const withTotals = taxed.map(({ row: person, part }): BillPerson => {
-    const totalMinor = person.subtotalMinor + person.serviceMinor + (input.taxInclusive ? 0 : part);
-    return {
-      ...person,
-      discountMinor: person.itemsMinor - person.subtotalMinor,
-      taxMinor: part,
-      totalMinor,
-      secondary: inOther(totalMinor),
-    };
-  });
-  const itemsMinor = sum(withTotals.map((person) => person.itemsMinor));
-  const totalMinor = subtotalMinor + serviceMinor + (input.taxInclusive ? 0 : taxMinor);
+  const paid = paidParts(input.payments, participantIds);
+  const people = split.parts
+    .map(({ row: { status: presence, ...person }, part }) => {
+      const card: BillPerson = {
+        ...person,
+        discountMinor: person.itemsMinor - person.subtotalMinor,
+        totalMinor: part,
+        secondary: inOther(part),
+        ...settle(person.participantId, part, paid, order),
+      };
+      return { presence, card };
+    })
+    // Someone gone has a card only when the bill or a payment names them (E3).
+    .filter(
+      ({ presence, card }) =>
+        presence === 'active' || card.items.length > 0 || card.totalMinor > 0 || card.paidMinor > 0,
+    )
+    .map(({ card }) => card);
+
+  const itemsMinor = sum(people.map((person) => person.itemsMinor));
   const secondary = inOther(totalMinor);
   return {
     currency: input.currency,
     taxInclusive: input.taxInclusive,
+    splitMode: split.splitMode,
+    customLeftMinor: split.customLeftMinor,
     lines,
-    people: withTotals,
+    people,
     itemsMinor,
     discountMinor: itemsMinor - subtotalMinor,
     subtotalMinor,
@@ -305,6 +453,9 @@ export function computeBill(input: BillInput): Bill {
     totalMinor,
     secondary,
     secondaryRoundingDifferenceMinor:
-      secondary && secondary.minor - sum(withTotals.map((person) => person.secondary?.minor ?? 0)),
+      secondary && secondary.minor - sum(people.map((person) => person.secondary?.minor ?? 0)),
+    paidMinor: sum(people.map((person) => person.paidMinor)),
+    dueMinor: sum(people.map((person) => person.dueMinor)),
+    overpaidMinor: sum(people.map((person) => person.overpaidMinor)),
   };
 }

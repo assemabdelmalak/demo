@@ -14,7 +14,7 @@ export interface JoinOrdered {
   joinedAt: string;
 }
 
-function toSafeNumber(value: bigint): number {
+export function toSafeNumber(value: bigint): number {
   const result = Number(value);
   if (!Number.isSafeInteger(result)) throw new RangeError('Amount out of range');
   return result;
@@ -28,7 +28,7 @@ export function assertAmount(value: number, what: string): void {
 }
 
 /** n / d to the nearest whole number, a half going up, for n ≥ 0 and d > 0. */
-function roundHalfUp(n: bigint, d: bigint): number {
+export function roundHalfUp(n: bigint, d: bigint): number {
   return toSafeNumber((2n * n + d) / (2n * d));
 }
 
