@@ -15,6 +15,8 @@ import {
   type SessionRow,
   toPaymentNote,
   toSessionView,
+  toStaffDiscount,
+  toStaffPayment,
   toWaiterCallView,
   withdrawPaymentNote,
 } from '@radd/db';
@@ -24,6 +26,7 @@ import {
   billFor,
   DomainError,
   type MemberActor,
+  owesAgain,
   type PaymentNote,
   type PaymentNoteBody,
   type SetSplitModeBody,
@@ -54,7 +57,7 @@ interface SplitChoice {
   customSplit: Record<string, number> | null;
 }
 
-function scopeTx(): DbTransaction {
+export function scopeTx(): DbTransaction {
   const scope = currentTenantScope();
   if (!scope) throw new Error('the bill needs the request transaction');
   return scope.tx;
@@ -240,18 +243,14 @@ export class BillingService {
     return this.view(tx, await this.applySplit(tx, session, body, null), null);
   }
 
-  // ── Helpers ─────────────────────────────────────────────────────────────────────────────────
+  // ── Helpers, shared with `PaymentsService` ──────────────────────────────────────────────────────
 
   /**
    * The bill as `readerId`'s phone or staff (`null`) may see it. The caller holds the session's
    * row, so the answer belongs to its version.
    */
-  private async view(
-    tx: DbTransaction,
-    session: SessionRow,
-    readerId: string | null,
-  ): Promise<TableBill> {
-    const { bill, money, hasPayments } = await readSessionBill(tx, session);
+  async view(tx: DbTransaction, session: SessionRow, readerId: string | null): Promise<TableBill> {
+    const { bill, money, hasPayments, payments, discounts } = await readSessionBill(tx, session);
     const only = readerId !== null && !session.groupOrdering ? readerId : undefined;
     const part = billFor(bill, only);
     return {
@@ -287,6 +286,11 @@ export class BillingService {
       },
       ...part,
       notes: only === undefined ? await this.notes(tx, session, bill) : [],
+      owesAgainIds: owesAgain({ people: part.people }, payments),
+      staff:
+        readerId === null
+          ? { payments: payments.map(toStaffPayment), discounts: discounts.map(toStaffDiscount) }
+          : null,
     };
   }
 
@@ -307,7 +311,7 @@ export class BillingService {
     if (!(await hasOrderedSessionLines(tx, session.id))) throw new DomainError('NOTHING_TO_BILL');
   }
 
-  private requireOnBill(bill: Bill, participantIds: readonly string[]): void {
+  requireOnBill(bill: Bill, participantIds: readonly string[]): void {
     const strangers = withoutBillCard(bill, participantIds);
     if (strangers.length > 0) {
       throw new DomainError('BILL_PERSON_INVALID', { extensions: { participantIds: strangers } });
@@ -429,7 +433,7 @@ export class BillingService {
   }
 
   /** This restaurant's live session; another's is not found, an ended one `410`. */
-  private async staffSession(
+  async staffSession(
     tx: DbTransaction,
     restaurantId: string,
     sid: string,

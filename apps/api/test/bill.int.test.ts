@@ -58,7 +58,7 @@ interface Phone {
 }
 
 describe.skipIf(!runtime.ready)(
-  'asking for the bill and reading it (P5-T02.a, ADR-070, ADR-071)',
+  'the bill: asking, reading, paying (P5-T02.a, P5-T03.a, ADR-070 to ADR-072)',
   () => {
     let postgres: StartedService;
     let valkey: StartedService;
@@ -394,19 +394,42 @@ describe.skipIf(!runtime.ready)(
     const heardSince = async (t: Table, count: number) => (await events(t.sessionId)).slice(count);
     const eventCount = async (t: Table) => (await events(t.sessionId)).length;
 
-    /** A payment recorded for someone; the routes that record payments come with P5-T03.a. */
+    const pay = (
+      t: Table,
+      body: Record<string, unknown>,
+      client: TestBrowser = t.client,
+      k = key(),
+    ) => client.post(staffUrl(t, 'payments'), body, k);
+    const voidPayment = (
+      t: Table,
+      id: string,
+      client: TestBrowser = t.client,
+      reason = 'Wrong table',
+    ) => client.post(`${base(t.rid)}/payments/${id}/void`, { reason }, key());
+    const discount = (t: Table, body: Record<string, unknown>, client: TestBrowser = t.client) =>
+      client.post(staffUrl(t, 'discounts'), { reason: 'Regulars', ...body }, key());
+    const removeDiscount = (t: Table, id: string, client: TestBrowser = t.client) =>
+      client.delete(`${base(t.rid)}/discounts/${id}`, key());
+    const part = (participantId: string, amountMinor: number) => ({ participantId, amountMinor });
+
+    /** What only staff read of a bill. */
+    function staffPart(bill: TableBill) {
+      if (!bill.staff) throw new Error('not a bill for staff');
+      return bill.staff;
+    }
+
+    /** A card payment by someone for themselves, recorded by staff; gives its ID. */
     async function paid(t: Table, participantId: string, amountMinor: number): Promise<string> {
-      const id = uuidv7();
-      await query(
-        `insert into payments (id, organization_id, restaurant_id, session_id, method, amount_minor,
-                             allocations, payer_participant_id, recorded_by_user_id, recorded_at)
-       select $1::uuid, organization_id, restaurant_id, id, 'cash_usd', $3::int,
-              jsonb_build_array(jsonb_build_object('participantId', $4::uuid, 'amountMinor', $3::int)),
-              $4::uuid, (select user_id from member where organization_id = $5 limit 1), now()
-         from table_sessions where id = $2`,
-        [id, t.sessionId, amountMinor, participantId, t.orgId],
+      const bill = billOf(
+        await pay(t, {
+          method: 'card',
+          allocations: [part(participantId, amountMinor)],
+          payerParticipantId: participantId,
+        }),
       );
-      return id;
+      const last = staffPart(bill).payments.at(-1);
+      if (!last) throw new Error('no payment on the bill');
+      return last.id;
     }
 
     const auditOf = (entityId: string) =>
@@ -716,7 +739,7 @@ describe.skipIf(!runtime.ready)(
         expect(res.statusCode, res.body).toBe(409);
         expect(res.json()).toMatchObject({ code: 'SPLIT_LOCKED' });
       }
-      await query('update payments set voided_at = now() where id = $1', [payment]);
+      billOf(await voidPayment(t, payment));
       expect(billOf(await split(t, t.rami, { mode: 'equal' })).split.changeable).toBe(true);
     });
 
@@ -866,15 +889,33 @@ describe.skipIf(!runtime.ready)(
       });
 
       // Someone else's money: the person learns it is covered, not by whom.
-      const payment = await paid(t, pid(t.lina), 400);
-      await query('update payments set payer_participant_id = $2 where id = $1', [
-        payment,
-        pid(t.rami),
+      const paidFrom = await eventCount(t);
+      billOf(
+        await pay(t, {
+          method: 'whish',
+          allocations: [part(pid(t.lina), 400)],
+          payerParticipantId: pid(t.rami),
+        }),
+      );
+      // The payment itself is staff's to hear; each phone gets its own new totals.
+      expect((await heardSince(t, paidFrom)).map((event) => [event.type, event.room])).toEqual([
+        ['payment.recorded', [realtimeRooms.restaurantStaff(t.rid)]],
+        ['bill.updated', [realtimeRooms.participant(pid(t.rami))]],
+        ['bill.updated', [realtimeRooms.participant(pid(t.lina))]],
+        ['bill.updated', [realtimeRooms.participant(pid(t.nour))]],
+        ['bill.updated', [realtimeRooms.restaurantStaff(t.rid)]],
       ]);
       const covered = await readBill(t, t.lina);
       expect(covered.people[0]).toMatchObject({ status: 'covered_by', coveredByIds: [] });
       expect(JSON.stringify(covered)).not.toContain(pid(t.rami));
       expect(card(await staffRead(t), pid(t.lina)).coveredByIds).toEqual([pid(t.rami)]);
+      expect(covered.staff).toBeNull();
+
+      // More for Lina after it: Lina's phone says so, and Rami's says nothing of it.
+      billOf(await staffPost(t, 'reopen'));
+      await staffAdded(t, pid(t.lina));
+      expect((await readBill(t, t.lina)).owesAgainIds).toEqual([pid(t.lina)]);
+      expect((await readBill(t, t.rami)).owesAgainIds).toEqual([]);
     });
 
     it.each([
@@ -899,6 +940,10 @@ describe.skipIf(!runtime.ready)(
         billOf(await askBill(t, t.rami));
         billOf(await staffPost(t, 'reopen'));
         billOf(await askBill(t, t.rami));
+        const payment = await paid(t, pid(t.lina), 100);
+        billOf(await discount(t, { scope: 'bill', type: 'percent', value: 1_000 }));
+        await paid(t, pid(t.rami), 50);
+        billOf(await voidPayment(t, payment));
         await followsEvents(t, t.lina, before, count);
       },
     );
@@ -966,6 +1011,406 @@ describe.skipIf(!runtime.ready)(
         expect(res.statusCode, res.body).toBe(410);
         expect(res.json()).toMatchObject({ code: 'SESSION_CLOSED' });
       }
+    });
+
+    // ── Payments and discounts (P5-T03.a, ADR-072) ──────────────────────────────────────────────
+
+    it('records a part, the rest and a payment for someone else, and tells the table and staff', async () => {
+      const t = await table('pay');
+      await staffAdded(t, pid(t.rami), 4);
+      await staffAdded(t, pid(t.lina));
+      const waiter = await member(t, 'staff');
+      const before = await version(t.sessionId);
+      const count = await eventCount(t);
+      const answer = await pay(
+        t,
+        {
+          method: 'whish',
+          allocations: [part(pid(t.rami), 1_000)],
+          payerParticipantId: pid(t.rami),
+          tipMinor: 200,
+          externalReference: ' WHISH-998877 ',
+        },
+        waiter,
+      );
+      expect(answer.headers['cache-control']).toBe('no-store');
+      const first = billOf(answer);
+      expect(first.session.version).toBe((before ?? 0) + 1);
+      // The tip is no part of the bill.
+      expect(first.totals).toMatchObject({ totalMinor: 2_000, paidMinor: 1_000, dueMinor: 1_000 });
+      expect(card(first, pid(t.rami))).toMatchObject({ status: 'partial', dueMinor: 600 });
+      expect(staffPart(first).payments).toEqual([
+        expect.objectContaining({
+          method: 'whish',
+          amountMinor: 1_000,
+          allocations: [part(pid(t.rami), 1_000)],
+          tipMinor: 200,
+          tendered: null,
+          changeGiven: null,
+          lbpRate: 89_500,
+          referenceEnding: '8877',
+          voidedAt: null,
+        }),
+      ]);
+
+      const heard = await heardSince(t, count);
+      expect(heard.map((event) => [event.type, event.room])).toEqual([
+        [
+          'payment.recorded',
+          [realtimeRooms.session(t.sessionId), realtimeRooms.restaurantStaff(t.rid)],
+        ],
+        [
+          'bill.updated',
+          [realtimeRooms.session(t.sessionId), realtimeRooms.restaurantStaff(t.rid)],
+        ],
+      ]);
+      expect(heard[0]?.payload).toMatchObject({
+        sessionVersion: (before ?? 0) + 1,
+        payment: { method: 'whish', amountMinor: 1_000, payerParticipantId: pid(t.rami) },
+      });
+      expect(heard[1]?.payload).toMatchObject({ summary: { paidMinor: 1_000, dueMinor: 1_000 } });
+
+      // The reference is kept whole in its row, and is nowhere else.
+      const id = staffPart(first).payments[0]?.id ?? '';
+      const [row] = await query<{ external_reference: string; recorded_by_user_id: string }>(
+        'select external_reference, recorded_by_user_id from payments where id = $1',
+        [id],
+      );
+      expect(row?.external_reference).toBe('WHISH-998877');
+      const audits = await auditOf(id);
+      expect(audits).toMatchObject([
+        {
+          action: 'payment.record',
+          actor_type: 'user',
+          after: { amountMinor: 1_000, tipMinor: 200, hasReference: true },
+        },
+      ]);
+      expect(JSON.stringify([answer.body, heard, audits])).not.toContain('WHISH');
+
+      // Rami pays the rest of theirs and Lina's part.
+      const both = billOf(
+        await pay(t, {
+          method: 'card',
+          allocations: [part(pid(t.rami), 600), part(pid(t.lina), 400)],
+          payerParticipantId: pid(t.rami),
+        }),
+      );
+      expect(both.totals).toMatchObject({ paidMinor: 2_000, dueMinor: 0 });
+      expect(card(both, pid(t.rami)).status).toBe('paid');
+      expect(card(both, pid(t.lina))).toMatchObject({
+        status: 'covered_by',
+        coveredByIds: [pid(t.rami)],
+      });
+      const phone = await readBill(t, t.lina);
+      expect(phone.staff).toBeNull();
+      expect(phone.people).toEqual(both.people);
+      expect((await state(t, t.nour)).billSummary).toMatchObject({ dueMinor: 0 });
+
+      // E9: a dish after it is due again, and the bill says that it is new.
+      expect(both.owesAgainIds).toEqual([]);
+      await staffAdded(t, pid(t.lina));
+      const dessert = await readBill(t, t.lina);
+      expect(dessert.totals).toMatchObject({ totalMinor: 2_400, dueMinor: 400 });
+      expect(card(dessert, pid(t.lina)).status).toBe('partial');
+      expect(dessert.owesAgainIds).toEqual([pid(t.lina)]);
+    });
+
+    it('takes cash in dollars and pounds when it comes to the payment, its tip and the change', async () => {
+      const t = await table('cash');
+      await staffAdded(t, pid(t.rami), 4);
+      await staffAdded(t, pid(t.lina));
+      const cash = (
+        amount: number,
+        tendered: Record<string, unknown>[],
+        changeGiven?: Record<string, unknown>[],
+        rest: Record<string, unknown> = {},
+      ) =>
+        pay(t, {
+          method: 'cash',
+          allocations: [part(pid(t.rami), amount)],
+          tendered,
+          ...(changeGiven ? { changeGiven } : {}),
+          ...rest,
+        });
+      const usd = (amount: number) => ({ currency: 'USD', amount });
+      const lbp = (amount: number) => ({ currency: 'LBP', amount });
+
+      // $12.83 with $20: $7 back keeps 17 cents that are neither tip nor change.
+      for (const [changeGiven, differenceMinor] of [
+        [undefined, -717],
+        [[usd(700)], -17],
+        [[usd(800)], 83],
+      ] as const) {
+        const refused = await cash(1_283, [usd(2_000)], changeGiven && [...changeGiven]);
+        expect(refused.statusCode, refused.body).toBe(422);
+        expect(refused.json()).toMatchObject({ code: 'CASH_MISMATCH', differenceMinor });
+      }
+      expect((await cash(1_283, [])).statusCode).toBe(400);
+      expect((await staffRead(t)).totals?.paidMinor).toBe(0);
+
+      const mixed = billOf(await cash(1_283, [usd(2_000)], [usd(700), lbp(15_000)]));
+      expect(staffPart(mixed).payments.at(-1)).toMatchObject({
+        method: 'cash_usd',
+        amountMinor: 1_283,
+        tendered: [usd(2_000)],
+        changeGiven: [usd(700), lbp(15_000)],
+        lbpRate: 89_500,
+      });
+
+      // The bill is asked for: its rate is locked, and a payment keeps it whatever comes later.
+      await setRate(t, 100_000);
+      billOf(await askBill(t, t.rami));
+      await setRate(t, 120_000);
+      // $3.17 left is 317,000 LBP, which the bill shows as 315,000.
+      const pounds = billOf(await cash(317, [lbp(315_000)]));
+      expect(staffPart(pounds).payments.at(-1)).toMatchObject({
+        method: 'cash_lbp',
+        tendered: [lbp(315_000)],
+        changeGiven: [],
+        lbpRate: 100_000,
+      });
+      expect(card(pounds, pid(t.rami))).toMatchObject({ status: 'paid', dueMinor: 0 });
+
+      // Keeping the rest as a tip: $4 paid with $5.
+      const tipped = billOf(
+        await pay(t, {
+          method: 'cash',
+          allocations: [part(pid(t.lina), 400)],
+          tipMinor: 100,
+          tendered: [usd(500)],
+        }),
+      );
+      expect(staffPart(tipped).payments.at(-1)).toMatchObject({ amountMinor: 400, tipMinor: 100 });
+      expect(tipped.totals).toMatchObject({ totalMinor: 2_000, paidMinor: 2_000, dueMinor: 0 });
+    });
+
+    it('never takes more than is due, from two tablets at once or a payment sent twice', async () => {
+      const t = await table('over');
+      await staffAdded(t, pid(t.rami));
+      await staffAdded(t, pid(t.lina));
+      const waiter = await member(t, 'staff');
+      const over = await pay(t, {
+        method: 'card',
+        allocations: [part(pid(t.rami), 401), part(pid(t.lina), 400)],
+      });
+      expect(over.statusCode, over.body).toBe(409);
+      expect(over.json()).toMatchObject({
+        code: 'PAYMENT_OVER_DUE',
+        people: [{ participantId: pid(t.rami), dueMinor: 400 }],
+      });
+      const nobody = uuidv7();
+      for (const body of [
+        { allocations: [part(nobody, 100)] },
+        { allocations: [part(pid(t.rami), 100)], payerParticipantId: nobody },
+      ]) {
+        const stranger = await pay(t, { method: 'card', ...body });
+        expect(stranger.statusCode, stranger.body).toBe(409);
+        expect(stranger.json()).toMatchObject({
+          code: 'BILL_PERSON_INVALID',
+          participantIds: [nobody],
+        });
+      }
+
+      const ramis = { method: 'card', allocations: [part(pid(t.rami), 400)] };
+      const race = await Promise.all([pay(t, ramis), pay(t, ramis, waiter)]);
+      expect(race.map((res) => res.statusCode).sort()).toEqual([200, 409]);
+      const late = race.find((res) => res.statusCode === 409);
+      expect(late?.json()).toMatchObject({
+        code: 'PAYMENT_OVER_DUE',
+        people: [{ participantId: pid(t.rami), dueMinor: 0 }],
+      });
+
+      const linas = { method: 'card', allocations: [part(pid(t.lina), 150)] };
+      const same = key();
+      billOf(await pay(t, linas, t.client, same));
+      billOf(await pay(t, linas, t.client, same));
+      const bill = await staffRead(t);
+      expect(bill.totals).toMatchObject({ paidMinor: 550, dueMinor: 250 });
+      expect(staffPart(bill).payments.map((payment) => payment.amountMinor)).toEqual([400, 150]);
+    });
+
+    it('lets a manager void a payment, once and with a reason, and what it paid is due again', async () => {
+      const t = await table('void');
+      await staffAdded(t, pid(t.rami));
+      const waiter = await member(t, 'staff');
+      const manager = await member(t, 'manager');
+      const id = await paid(t, pid(t.rami), 400);
+      const asWaiter = await voidPayment(t, id, waiter);
+      expect(asWaiter.statusCode, asWaiter.body).toBe(403);
+      expect((await voidPayment(t, id, manager, ' ')).statusCode).toBe(400);
+
+      const count = await eventCount(t);
+      const voided = billOf(await voidPayment(t, id, manager, 'Paid at the next table'));
+      expect(voided.totals).toMatchObject({ paidMinor: 0, dueMinor: 400 });
+      expect(card(voided, pid(t.rami)).status).toBe('unpaid');
+      // It stays on staff's list, marked, and no longer locks the split.
+      expect(staffPart(voided).payments).toEqual([
+        expect.objectContaining({ id, voidReason: 'Paid at the next table' }),
+      ]);
+      expect(staffPart(voided).payments[0]?.voidedAt).not.toBeNull();
+      expect(voided.split.changeable).toBe(true);
+      expect(voided.owesAgainIds).toEqual([]);
+      const heard = await heardSince(t, count);
+      expect(heard.map((event) => event.type)).toEqual(['payment.voided', 'bill.updated']);
+      expect(JSON.stringify(heard)).not.toContain('next table');
+
+      const settled = await version(t.sessionId);
+      const again = billOf(await voidPayment(t, id, manager, 'Again'));
+      expect(staffPart(again).payments[0]?.voidReason).toBe('Paid at the next table');
+      expect(await version(t.sessionId)).toBe(settled);
+      expect((await auditOf(id)).map((entry) => entry.action)).toEqual([
+        'payment.record',
+        'payment.void',
+      ]);
+      expect((await voidPayment(t, uuidv7())).statusCode).toBe(404);
+    });
+
+    it('lets a manager take money off a dish, a person or the bill, and put it back', async () => {
+      const t = await table('discounts');
+      const { item } = await staffAdded(t, pid(t.rami), 2);
+      await staffAdded(t, pid(t.lina), 3);
+      const draft = await add(t, t.nour, 'hummus');
+      const waiter = await member(t, 'staff');
+      const manager = await member(t, 'manager');
+      const ten = { scope: 'bill', type: 'percent', value: 1_000 };
+      expect((await discount(t, ten, waiter)).statusCode).toBe(403);
+
+      const count = await eventCount(t);
+      const onDish = billOf(
+        await discount(
+          t,
+          { scope: 'item', targetId: item.id, type: 'percent', value: 5_000 },
+          manager,
+        ),
+      );
+      expect(onDish.lines.find((line) => line.itemId === item.id)).toMatchObject({
+        grossMinor: 800,
+        discountMinor: 400,
+        netMinor: 400,
+      });
+      const heard = await heardSince(t, count);
+      expect(heard.map((event) => event.type)).toEqual(['bill.updated']);
+      expect(heard[0]?.payload).toMatchObject({ summary: { totalMinor: 1_600 } });
+      const onLina = billOf(
+        await discount(
+          t,
+          { scope: 'participant', targetId: pid(t.lina), type: 'amount', value: 200 },
+          manager,
+        ),
+      );
+      expect(card(onLina, pid(t.lina)).totalMinor).toBe(1_000);
+      const onBill = billOf(await discount(t, ten, manager));
+      expect(onBill.people.map((person) => person.totalMinor)).toEqual([360, 900, 0]);
+      expect(staffPart(onBill).discounts.map((entry) => [entry.scope, entry.value])).toEqual([
+        ['item', 5_000],
+        ['participant', 200],
+        ['bill', 1_000],
+      ]);
+      // A phone sees its card's discount and never why.
+      const phone = await call(t.lina, 'GET', publicUrl(t, 'bill'));
+      expect(phone.body).not.toContain('Regulars');
+
+      // Only for what is on the bill: a dish not sent yet is not.
+      for (const targetId of [draft.id, uuidv7()]) {
+        const off = await discount(t, { scope: 'item', targetId, type: 'amount', value: 1 });
+        expect(off.statusCode, off.body).toBe(409);
+        expect(off.json()).toMatchObject({ code: 'DISCOUNT_TARGET_INVALID' });
+      }
+      expect((await discount(t, { ...ten, value: 10_001 })).statusCode).toBe(400);
+
+      // After a payment it may leave money to give back, which the bill says.
+      await paid(t, pid(t.rami), 360);
+      const free = billOf(
+        await discount(t, {
+          scope: 'participant',
+          targetId: pid(t.rami),
+          type: 'amount',
+          value: 500,
+        }),
+      );
+      expect(card(free, pid(t.rami))).toMatchObject({ totalMinor: 0, overpaidMinor: 360 });
+      expect(free.totals).toMatchObject({ dueMinor: 900, overpaidMinor: 360 });
+
+      const last = staffPart(free).discounts.at(-1)?.id ?? '';
+      expect((await removeDiscount(t, last, waiter)).statusCode).toBe(403);
+      const back = billOf(await removeDiscount(t, last, manager));
+      expect(card(back, pid(t.rami))).toMatchObject({ status: 'paid', overpaidMinor: 0 });
+      expect(staffPart(back).discounts).toHaveLength(3);
+      const settled = await version(t.sessionId);
+      billOf(await removeDiscount(t, last, manager));
+      expect(await version(t.sessionId)).toBe(settled);
+      expect((await auditOf(last)).map((entry) => entry.action)).toEqual([
+        'discount.apply',
+        'discount.remove',
+      ]);
+      expect((await removeDiscount(t, uuidv7())).statusCode).toBe(404);
+    });
+
+    it('keeps an equal split as it was at the first payment, whoever leaves', async () => {
+      const t = await table('leaver');
+      await staffAdded(t, pid(t.rami), 3);
+      await staffAdded(t, pid(t.lina));
+      await staffAdded(t, pid(t.nour));
+      billOf(await split(t, t.rami, { mode: 'equal' }));
+      const parts = async () => (await staffRead(t)).people.map((person) => person.totalMinor);
+      expect(await parts()).toEqual([667, 667, 666]);
+      const payment = await paid(t, pid(t.rami), 667);
+      const left = await call(t.nour, 'POST', publicUrl(t, 'participants/me/leave'));
+      expect(left.statusCode, left.body).toBe(200);
+      expect(await parts()).toEqual([667, 667, 666]);
+      // Lina pays Nour's part too, and nobody owes anything.
+      const all = billOf(
+        await pay(t, {
+          method: 'omt',
+          allocations: [part(pid(t.lina), 667), part(pid(t.nour), 666)],
+          payerParticipantId: pid(t.lina),
+        }),
+      );
+      expect(all.totals).toMatchObject({ dueMinor: 0, overpaidMinor: 0 });
+
+      // Rami's payment voided: theirs is due again, and Nour's part stays, since it is paid.
+      const voided = billOf(await voidPayment(t, payment));
+      expect(voided.people.map((person) => person.dueMinor)).toEqual([667, 0, 0]);
+      // With no payment at all the split is between those still here.
+      billOf(await voidPayment(t, staffPart(all).payments.at(-1)?.id ?? ''));
+      expect(await parts()).toEqual([1_000, 1_000, 0]);
+    });
+
+    it('takes no payment, void or discount after the table closed (E10), nor for another restaurant', async () => {
+      const t = await table('closed');
+      await staffAdded(t, pid(t.rami));
+      const id = await paid(t, pid(t.rami), 100);
+      const ten = { scope: 'bill', type: 'percent', value: 1_000 };
+      const off = staffPart(billOf(await discount(t, ten))).discounts[0]?.id ?? '';
+
+      const other = await table('closed-other');
+      const theirs = base(other.rid);
+      const one = { method: 'card', allocations: [part(pid(t.rami), 1)] };
+      for (const res of [
+        await other.client.post(`${theirs}/sessions/${t.sessionId}/payments`, one, key()),
+        await other.client.post(`${theirs}/payments/${id}/void`, { reason: 'Mine' }, key()),
+        await other.client.delete(`${theirs}/discounts/${off}`, key()),
+      ]) {
+        expect(res.statusCode, res.body).toBe(404);
+      }
+      expect((await pay(t, one, await member(t, 'kitchen'))).statusCode).toBe(403);
+
+      const closed = await t.client.post(staffUrl(t, 'close'), undefined, key());
+      expect(closed.statusCode, closed.body).toBe(200);
+      for (const res of [
+        await pay(t, one),
+        await voidPayment(t, id),
+        await discount(t, ten),
+        await removeDiscount(t, off),
+      ]) {
+        expect(res.statusCode, res.body).toBe(410);
+        expect(res.json()).toMatchObject({ code: 'SESSION_CLOSED' });
+      }
+      const [row] = await query<{ voided_at: Date | null }>(
+        'select voided_at from payments where id = $1',
+        [id],
+      );
+      expect(row?.voided_at).toBeNull();
     });
   },
 );

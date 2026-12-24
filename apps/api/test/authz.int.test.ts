@@ -747,6 +747,19 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'PUT /v1/restaurants/:rid/sessions/:sid/split-mode', method: 'PUT', url: () => `${menuBase}/sessions/${uuidv7()}/split-mode`,
           body: () => ({ mode: 'equal' }),
           expected: [404, 404, 404, 403, 404, 404, 401] },
+        // Payments (P5-T03.a, ADR-072): floor staff record them (`payment.record`); voiding one
+        // and discounts are the managers' and owners' (`payment.void`, `discount.apply`).
+        { name: 'POST /v1/restaurants/:rid/sessions/:sid/payments', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/payments`,
+          body: () => ({ method: 'card', allocations: [{ participantId: uuidv7(), amountMinor: 100 }] }),
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/payments/:id/void', method: 'POST', url: () => `${menuBase}/payments/${uuidv7()}/void`,
+          body: () => ({ reason: 'Wrong table' }),
+          expected: [404, 404, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/sessions/:sid/discounts', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/discounts`,
+          body: () => ({ scope: 'bill', type: 'percent', value: 1_000, reason: 'Regulars' }),
+          expected: [404, 404, 403, 403, 404, 404, 401] },
+        { name: 'DELETE /v1/restaurants/:rid/discounts/:id', method: 'DELETE', url: () => `${menuBase}/discounts/${uuidv7()}`,
+          expected: [404, 404, 403, 403, 404, 404, 401] },
         // Staff let in someone waiting at a locked table (`session.lock`, ADR-059).
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/participants/:pid/approve', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/participants/${uuidv7()}/approve`,
           expected: [404, 404, 404, 403, 404, 404, 401] },

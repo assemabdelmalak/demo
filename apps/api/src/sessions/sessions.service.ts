@@ -58,6 +58,7 @@ import {
   type SessionState,
   type SessionView,
   type SessionWaiterCallView,
+  type StaffPayment,
   type UiLocale,
   hostCanRemove,
   isEndedSession,
@@ -130,8 +131,13 @@ export type PendingEvent =
   /** The bill was asked for (P5-T02.a, ADR-070): to staff. `participantId` null: staff asked. */
   | { kind: 'bill_requested'; participantId: string | null }
   /**
-   * Something on the bill changed that no other event here says (its split, a note, the rate).
-   * What a dish, a round or a person changes is found from their own events (`changesBill`).
+   * Staff recorded a payment or a manager voided one (P5-T03.a, ADR-072): to the table and staff,
+   * to staff alone where each phone orders on its own.
+   */
+  | { kind: 'payment'; type: 'recorded' | 'voided'; payment: StaffPayment }
+  /**
+   * Something on the bill changed that no other event here says (its split, a discount, a note,
+   * the rate). What a dish, a round or a person changes is found from their own events (`changesBill`).
    */
   | { kind: 'bill' };
 
@@ -160,7 +166,7 @@ export function requireHost(session: SessionRow, me: ParticipantRow): void {
 /**
  * Whether a change's events mean the bill is not what it was (P5-T02.a, ADR-070): a dish the
  * restaurant took on was added, moved, shared or voided, a round was accepted, someone came or went
- * where they count in an equal split, or the change says so itself.
+ * where they count in an equal split, staff took or voided a payment, or the change says so itself.
  */
 export function changesBill(
   session: Pick<SessionRow, 'splitMode'>,
@@ -169,6 +175,7 @@ export function changesBill(
   return events.some((event) => {
     switch (event.kind) {
       case 'bill':
+      case 'payment':
         return true;
       case 'item':
         return (
@@ -962,6 +969,21 @@ export class SessionsService {
             payload: { ...base, tableId: session.tableId, participantId: event.participantId },
           };
           break;
+        case 'payment': {
+          // What stays with staff (the tip, the cash, the reference, the reason) is left out.
+          const { id, method, amountMinor, allocations, payerParticipantId, recordedAt } =
+            event.payment;
+          input = {
+            type: `payment.${event.type}`,
+            aggregate,
+            rooms: session.groupOrdering ? [sessionRoom, staffRoom] : [staffRoom],
+            payload: {
+              ...base,
+              payment: { id, method, amountMinor, allocations, payerParticipantId, recordedAt },
+            },
+          };
+          break;
+        }
         case 'bill':
           // Sent once below, whatever else changed the bill.
           continue;
