@@ -19,3 +19,5 @@ export * from './sessions.js';
 export * from './tables.js';
 export * from './session-state.js';
 export * from './ordering/index.js';
+// Not in `billing/index.ts`: phones load that, and only the API adds up a day.
+export * from './billing/daily-report.js';
