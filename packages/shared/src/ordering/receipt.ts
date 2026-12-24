@@ -8,6 +8,7 @@ import {
 } from '../billing/compute-bill.js';
 import { localizedTextViewSchema } from '../dto/restaurants.js';
 import { CURRENCIES, PAYMENT_METHODS, SPLIT_MODES } from '../enums.js';
+import { type Locale, LOCALES } from '../i18n.js';
 import { billLineSchema, billPersonSchema, billTotalsSchema } from './bill.js';
 
 /**
@@ -79,7 +80,12 @@ export type BillDocument = z.infer<typeof billDocumentSchema>;
 
 /** `GET /v1/public/receipts/{token}`: one person's part and nobody else's dishes. */
 export const receiptSchema = z.object({
-  restaurant: z.object({ name: localizedTextViewSchema, timezone: z.string() }),
+  restaurant: z.object({
+    name: localizedTextViewSchema,
+    timezone: z.string(),
+    /** The restaurant's language now: what a reader who never chose one sees (the owner). */
+    defaultLocale: z.enum(LOCALES),
+  }),
   table: z.object({ label: z.string() }),
   displayName: z.string(),
   openedAt: z.iso.datetime(),
@@ -127,8 +133,15 @@ export function hasReceipt(card: Pick<BillPerson, 'items' | 'totalMinor' | 'paid
   return card.items.length > 0 || card.totalMinor > 0 || card.paidMinor > 0;
 }
 
-/** One person's receipt, or null when they have none. */
-export function receiptOf(document: BillDocument, participantId: string): Receipt | null {
+/**
+ * One person's receipt, or null when they have none. `defaultLocale` is the restaurant's as it is
+ * now: how the page opens, and no part of the bill that was kept.
+ */
+export function receiptOf(
+  document: BillDocument,
+  participantId: string,
+  defaultLocale: Locale,
+): Receipt | null {
   const { bill, people, dishes, groupOrdering } = document;
   const card = bill.people.find((person) => person.participantId === participantId);
   const names = new Map(people.map((person) => [person.id, person.displayName]));
@@ -136,7 +149,7 @@ export function receiptOf(document: BillDocument, participantId: string): Receip
   if (!card || displayName === undefined || !hasReceipt(card)) return null;
   const dishById = new Map(dishes.map((dish) => [dish.itemId, dish]));
   return {
-    restaurant: document.restaurant,
+    restaurant: { ...document.restaurant, defaultLocale },
     table: document.table,
     displayName,
     openedAt: document.openedAt,

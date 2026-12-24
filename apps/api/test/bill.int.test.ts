@@ -1557,7 +1557,11 @@ describe.skipIf(!runtime.ready)(
       const linaLink = await receiptLink(t, t.lina);
       const early = receiptFrom(await openReceipt(linaLink));
       expect(early).toMatchObject({
-        restaurant: { name: { en: 'Beit Tayta' }, timezone: 'Asia/Beirut' },
+        restaurant: {
+          name: { en: 'Beit Tayta' },
+          timezone: 'Asia/Beirut',
+          defaultLocale: 'en',
+        },
         table: { label: '5' },
         displayName: 'Lina',
         closedAt: null,
@@ -1604,6 +1608,13 @@ describe.skipIf(!runtime.ready)(
       expect(renamed.statusCode, renamed.body).toBe(200);
       await query('update dining_tables set label = $2 where id = $1', [t.t5.id, '55']);
       expect(receiptFrom(await openReceipt(linaLink))).toEqual(final);
+      // Only the language it opens in follows the restaurant (the owner, 2026-12-24).
+      const arabic = await t.client.patch(base(t.rid), { defaultLocale: 'ar' }, key());
+      expect(arabic.statusCode, arabic.body).toBe(200);
+      expect(receiptFrom(await openReceipt(linaLink))).toEqual({
+        ...final,
+        restaurant: { ...final.restaurant, defaultLocale: 'ar' },
+      });
       expect(await snapshots(t)).toEqual([kept]);
       // Nobody can write it again: not a second one, nor over the first.
       const runtimeDb = createDb({ url: database.urls.runtime, max: 1 });

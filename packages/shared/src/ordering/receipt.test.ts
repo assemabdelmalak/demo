@@ -87,7 +87,7 @@ function document(input: Partial<BillInput> = {}, extra: Partial<BillDocument> =
 
 describe('receiptOf (P5-T04.a, ADR-073)', () => {
   it('holds one person’s part, who paid for it, and nobody else’s dishes', () => {
-    const receipt = receiptOf(document(), NOUR);
+    const receipt = receiptOf(document(), NOUR, 'en');
     expect(receipt).toMatchObject({
       displayName: 'Nour',
       closedAt: null,
@@ -111,20 +111,30 @@ describe('receiptOf (P5-T04.a, ADR-073)', () => {
   });
 
   it('names nobody who paid where each phone orders on its own (ADR-067)', () => {
-    expect(receiptOf(document({}, { groupOrdering: false }), NOUR)).toMatchObject({
+    expect(receiptOf(document({}, { groupOrdering: false }), NOUR, 'en')).toMatchObject({
       status: 'covered_by',
       coveredBy: [],
     });
   });
 
+  it('names the restaurant’s language now, which the kept bill does not hold', () => {
+    const kept = document({}, { closedAt: '2026-12-24T20:00:00.000Z' });
+    expect(JSON.stringify(kept)).not.toContain('defaultLocale');
+    expect(receiptOf(kept, NOUR, 'ar')?.restaurant).toEqual({
+      name: { en: 'Beit Tayta' },
+      timezone: 'Asia/Beirut',
+      defaultLocale: 'ar',
+    });
+  });
+
   it('is there for someone who only pays a part of an equal split', () => {
     const equal = document({ splitMode: 'equal', includeEveryone: true, payments: [] });
-    expect(receiptOf(equal, KARIM)).toMatchObject({
+    expect(receiptOf(equal, KARIM, 'en')).toMatchObject({
       lines: [],
       ownTotalMinor: 0,
       splitMode: 'equal',
     });
-    expect(receiptOf(equal, KARIM)?.totalMinor).toBeGreaterThan(0);
+    expect(receiptOf(equal, KARIM, 'en')?.totalMinor).toBeGreaterThan(0);
   });
 
   it('leaves out what was given back to someone who had paid more', () => {
@@ -142,12 +152,16 @@ describe('receiptOf (P5-T04.a, ADR-073)', () => {
       },
       { dishes: [] },
     );
-    expect(receiptOf(over, NOUR)).toMatchObject({ totalMinor: 0, paidMinor: 0, status: 'paid' });
+    expect(receiptOf(over, NOUR, 'en')).toMatchObject({
+      totalMinor: 0,
+      paidMinor: 0,
+      status: 'paid',
+    });
   });
 
   it('is null for someone with nothing on the bill, and for a stranger', () => {
-    expect(receiptOf(document(), KARIM)).toBeNull();
-    expect(receiptOf(document(), id(8))).toBeNull();
+    expect(receiptOf(document(), KARIM, 'en')).toBeNull();
+    expect(receiptOf(document(), id(8), 'en')).toBeNull();
   });
 });
 

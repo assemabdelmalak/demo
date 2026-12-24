@@ -18,6 +18,8 @@ import { joinTable, phone, sessionOf } from './phone-helpers';
  * - **Share on WhatsApp** carries the summary and the link. Its address is read, never opened, so
  *   nothing is ever sent.
  * - Staff close the table: the thank-you screen has the receipt too, and it is final.
+ * - A phone that never chose a language opens the link in the restaurant's own, English or Arabic,
+ *   and keeps the other one once it is chosen; a phone that chose before keeps its choice.
  * - A link changed by one character opens nothing.
  */
 
@@ -230,6 +232,41 @@ test.describe.serial('a person’s receipt @smoke', () => {
         await expect(page.getByTestId('receipt-line')).toContainText(HUMMUS[other]);
         expect(await words(page)).not.toMatch(TAX_WORDS);
         await expectNoHorizontalScroll(page);
+      });
+
+      await test.step('it opens in the restaurant’s language on a phone that never chose one', async () => {
+        const own = localeOf();
+        const other = own === 'ar' ? 'en' : 'ar';
+        await staff('patch', `/v1/restaurants/${world.rid}`, { defaultLocale: own });
+        const stranger = await browser.newContext({
+          // The browser's own language decides nothing.
+          locale: own === 'ar' ? 'en-US' : 'ar-LB',
+          storageState: { cookies: [], origins: [] },
+        });
+        try {
+          const opened = await stranger.newPage();
+          const shows = async (target: Page, locale: 'en' | 'ar') => {
+            const html = target.locator('html');
+            await expect(html).toHaveAttribute('lang', locale);
+            await expect(html).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+            await expect(target.getByRole('heading', { level: 1 })).toHaveText(NAME[locale]);
+            await expect(target.getByTestId('receipt-line')).toContainText(HUMMUS[locale]);
+          };
+          await opened.goto(path);
+          await shows(opened, own);
+          // The switch is at the top of the page, and what it says is kept.
+          await opened
+            .getByRole('button', { name: dinerText(`language.name.${other}`), exact: true })
+            .click();
+          await shows(opened, other);
+          await opened.reload();
+          await shows(opened, other);
+          // The other phone chose this language above, whatever the restaurant's own is.
+          await page.reload();
+          await shows(page, other);
+        } finally {
+          await stranger.close();
+        }
       });
 
       await test.step('a link changed by one character opens nothing', async () => {

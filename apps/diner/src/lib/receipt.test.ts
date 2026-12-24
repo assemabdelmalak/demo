@@ -8,7 +8,11 @@ import { isReceiptToken, priceText, receiptView, whatsAppShareUrl } from './rece
 
 /** Rami had half a hummus and a large falafel, with 10 % service, and paid. */
 const PAID: Receipt = {
-  restaurant: { name: { en: 'Beit Tayta', ar: 'بيت تيتا' }, timezone: 'Asia/Beirut' },
+  restaurant: {
+    name: { en: 'Beit Tayta', ar: 'بيت تيتا' },
+    timezone: 'Asia/Beirut',
+    defaultLocale: 'ar',
+  },
   table: { label: '12' },
   displayName: 'Rami',
   openedAt: '2026-12-23T18:05:00.000Z',

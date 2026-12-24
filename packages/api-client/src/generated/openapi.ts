@@ -5761,6 +5761,8 @@ export interface components {
                     [key: string]: string;
                 };
                 timezone: string;
+                /** @enum {string} */
+                defaultLocale: "en" | "ar" | "fr";
             };
             table: {
                 label: string;

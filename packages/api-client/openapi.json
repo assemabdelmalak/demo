@@ -29195,11 +29195,20 @@
               },
               "timezone": {
                 "type": "string"
+              },
+              "defaultLocale": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ar",
+                  "fr"
+                ]
               }
             },
             "required": [
               "name",
-              "timezone"
+              "timezone",
+              "defaultLocale"
             ]
           },
           "table": {

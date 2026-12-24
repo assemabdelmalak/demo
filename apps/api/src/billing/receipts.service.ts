@@ -56,7 +56,8 @@ export class ReceiptsService {
       const session = await findTableSession(tx, claims.sid, { forShare: true });
       if (!session || receiptsExpired(session, now)) throw receiptNotFound();
       const document = await this.document(tx, session);
-      const receipt = document && receiptOf(document, claims.pid);
+      const locale = await findRestaurantDefaultLocale(tx, session.restaurantId);
+      const receipt = document && receiptOf(document, claims.pid, locale);
       if (!receipt) throw receiptNotFound();
       return receipt;
     });
