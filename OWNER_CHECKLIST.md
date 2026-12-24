@@ -191,7 +191,10 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 1. Request the bill. Check that each person's total is right by hand, using the example in GROUP_ORDERING §7.5.
 2. One person "pays for" another.
 3. As staff, record a $20 cash payment with change given in LBP, plus a Whish payment.
-4. Try **Close table** while someone still owes: it says who and how much, and only a manager can close it, with a reason. Then close it paid. Open the receipts. Check the daily report.
+4. Try **Close table** while someone still owes: it says who and how much, and only a manager can close it, with a reason. Then close it paid.
+5. Once a person's part is paid, tap **View receipt** on their phone: their own dishes, the total and who paid, with no tax wording. Tap **Share on WhatsApp**: WhatsApp opens with the message ready, and nothing goes out until you pick someone and send it. Open the receipt in Arabic too.
+6. On the table's **Bill** tab, tap **Print bill** and print it, on a receipt printer if you have one.
+7. Check the daily report.
 
 **P6** — Photograph a real menu (with permission). Import it. Check prices and Arabic names carefully. Fix, apply, publish.
 

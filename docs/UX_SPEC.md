@@ -187,7 +187,12 @@ Allergen states always pair colour with an icon and text.
   - **I'll pay for…** lists who still owes and how much, me ticked first, with what the chosen owe together and how I will pay (cash in dollars or LBP, card, Whish, OMT, or not sure yet). It says that nothing is paid by it. The table reads "Nour will pay for Nour and Rami · Whish"; mine has **Change** and **Take it back**.
   - **Ask for the bill** asks first, saying that nobody can add dishes after it and how many dishes were not sent. Then the tab says that staff know, and at which rate the LBP amounts were fixed.
   - **Request the bill** in the call sheet opens this tab for a phone at the table; for a phone that has not joined it stays a call to staff.
-  - The receipt links come with P5-T04.b.
+- **As built in P5-T04.b** (ADR-073):
+  - **View receipt** is on my own card once nothing of my part is left to pay, and on the thank-you screen. It opens in a tab of its own, so the table stays open behind it. **Share on WhatsApp** is on the receipt itself.
+  - **The receipt** (`/receipt/{token}`, en and ar with the language switch): the restaurant, table and time; the person and their status chip; their dishes with parts, size and choices; the discount, subtotal and service when there are any; the total in both currencies with the rate. When the table did not split by person, the sums end with what they had and the total is their **Part of the bill**. No tax wording (the owner, 2026-12-23).
+  - While the table is open it says that it can still change. Under the share button: "Anyone with the link can open this receipt."
+  - The message holds the restaurant and time, the person with their total and status, and the link. The diner picks whom to send it to in WhatsApp; the app sends nothing.
+  - A link that opens nothing (changed, or past 30 days) says "This receipt can't be opened" and what to check.
 
 ### 6.7 Assistant
 
@@ -220,7 +225,7 @@ Allergen states always pair colour with an icon and text.
 - **Invalid or regenerated QR:** "This QR code is no longer active. Please ask your server."
 - **Restaurant suspended:** "This menu isn't available right now."
 - **Session closed:** a thank-you screen with the receipt and a 5-star rating.
-- **As built in P4-T12** (ADR-065): when staff close the table or it is let go after 90 idle minutes, the phone shows "Thanks for coming!", five star buttons ("Thank you for your rating." after a tap; only the number is kept, no comment) and **Back to the menu**. The receipt comes with Phase 5. A phone the host or staff removed sees "Ask your table to let you in".
+- **As built in P4-T12** (ADR-065): when staff close the table or it is let go after 90 idle minutes, the phone shows "Thanks for coming!", five star buttons ("Thank you for your rating." after a tap; only the number is kept, no comment) and **Back to the menu**. Since P5-T04.b, **View receipt** too, for someone who has one. A phone the host or staff removed sees "Ask your table to let you in".
 
 **As built in Phase 3** (every diner screen at 360 px in English and Arabic, keyboard only, with axe; ADR-049 to ADR-058):
 - **Table entry and menu:** the header, status line ("Table 12 · Open until 23:30"; nothing about opening hours when the restaurant entered none), language switch (only the menu's languages; the restaurant's default language applies until the diner switches) and the owner's layout, one list or one category at a time (ADR-050). No table pill or Join yet: tables and joining come with P4.
@@ -269,6 +274,7 @@ Allergen states always pair colour with an icon and text.
 - **Changing a bill** (P5-T03.c): under the split and the rate, **Ask for the bill** or **Open the table again**, **Change the split** (until someone pays, then a line says why not) and, for managers and owners, **Give a discount**; each person's card also has **Discount for {name}** for them. The discount dialog: the whole bill, a person or a dish; what is already taken off there; percent or amount; a reason. "Discounts" lists those in force with their reasons and **Take off**. A recorded payment has **Void**, with a reason. The split dialog: By person, Equally ("Also people who had nothing"), or Set each part, with "$0.89 left to share out" until the parts come to the bill.
 - **Live floor for owners and managers** (P5-T03.c, a default until the owner answers): the same floor and table detail, in their restaurant's pages after **Tables**.
 - **Close table** (P5-T04.a): the dialog says who still owes how much, with **Open the bill**. A waiter goes no further; a manager or owner may write a reason and **Close anyway**. When someone paid too much, it says whom to give how much back before closing.
+- **Print bill** (P5-T04.b): on the Bill tab once something is on the bill, and on the page of a table that closed. It opens the whole bill as a PDF in a tab of its own, in the restaurant's own language, 80 mm wide for a receipt printer; the browser prints it.
 - **Floor:** a table asking for its bill rings, and its tile says **Bill asked**, as a chip when a call or an order comes first.
 
 ## 8. Microcopy (core strings; full catalogs in `messages/*.json`)

@@ -52,7 +52,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04.a (closing, the kept bill, receipts: the API), P5-T04.b is next** |
+| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04 (closing, the kept bill, receipts, their page, sharing and printing), P5-T05.a is next** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
@@ -75,6 +75,7 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | P5-T03.b The staff bill screen and recording a payment | ✅ CI green ([CI 556](https://github.com/assemabdelmalak/demo/actions/runs/51514882576), [Docker 499](https://github.com/assemabdelmalak/demo/actions/runs/51514882641), [Lighthouse 186](https://github.com/assemabdelmalak/demo/actions/runs/51509225520)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.b section); no migration, no new dependency, no API route change |
 | P5-T03.c Discounts, voids, the split, reopening | ✅ CI green ([CI 561](https://github.com/assemabdelmalak/demo/actions/runs/51526598732), [Docker 504](https://github.com/assemabdelmalak/demo/actions/runs/51526598704)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.c section); no migration, no new dependency, no API route change; the floor for owners and managers is a default awaiting the owner |
 | P5-T04.a Closing, the kept bill and receipts (API) | ✅ CI green ([CI 565](https://github.com/assemabdelmalak/demo/actions/runs/51534633577), [Docker 508](https://github.com/assemabdelmalak/demo/actions/runs/51534633492), [Lighthouse 188](https://github.com/assemabdelmalak/demo/actions/runs/51532541636)) | Done 2026-12-24, see §12; ADR-073; no migration, no new dependency; the console's close dialog came with it |
+| P5-T04.b The receipt page, sharing and printing | ✅ CI green ([CI 569](https://github.com/assemabdelmalak/demo/actions/runs/51542669992), [Docker 511](https://github.com/assemabdelmalak/demo/actions/runs/51542670022), [Lighthouse 190](https://github.com/assemabdelmalak/demo/actions/runs/51542670045)) | Done 2026-12-24, see §12; ADR-073 (P5-T04.b section); no migration, no new dependency, no API change |
 
 ### Phase 4 tasks
 
@@ -206,9 +207,10 @@ Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Det
 are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
 receipts carry no tax wording).
 
-1. **P5-T04.b** (the receipt page with Share on WhatsApp, **View receipt** on the phone, **Print
-   bill** for staff) is first, then P5-T05.a, in the plan's order; read the P5-T04.a, P5-T03.c and
-   P5-T02.b notes below first. ~~P5-T04.a~~ (closing with every balance 0, force close, the bill
+1. **P5-T05.a** (the daily report and its CSV: the API) is first, then P5-T05.b, in the plan's
+   order; read the P5-T04.a and P5-T03.a notes below first. ~~P5-T04.b~~ (the receipt page with
+   Share on WhatsApp, **View receipt** on the phone, **Print bill** for staff): done 2026-12-24
+   (ADR-073, P5-T04.b section). ~~P5-T04.a~~ (closing with every balance 0, force close, the bill
    snapshot, receipt links and the PDF: the API, with the console's close dialog): done 2026-12-24
    (ADR-073). ~~P5-T03.c~~ (discounts, voids, the custom split,
    opening the table again): done 2026-12-24 (ADR-072, P5-T03.c section). ~~P5-T03.b~~ (the staff bill screen and recording a payment): done 2026-12-24 (ADR-072,
@@ -264,6 +266,21 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P5-T04.b (the receipt page, ADR-073) for the next tasks:**
+   - **Where things are:** `apps/diner/src/lib/receipt.ts` (`receiptView`, `whatsAppShareUrl`),
+     `receipt-data.server.ts`, `my-receipt.ts`, `components/receipt-link.tsx`,
+     `app/receipt/[token]/`; messages under `receipt` and `table.receipt`. Console
+     `components/table-detail/print-bill.tsx`, `billPrintUrl` in `lib/table-bill.ts`, relay
+     `app/v1/restaurants/[rid]/sessions/[sid]/receipt.pdf`.
+   - **If the owner wants an "Other charges" line** where VAT is added on top: one entry in
+     `receiptSums()` (the difference is `ownTotalMinor` − `subtotalMinor` − `serviceMinor`) with its
+     word in both catalogues, and the same row in `receiptPrint()` (`apps/api/src/billing/receipt-pdf.ts`).
+     The catalogue test refuses any tax word.
+   - **P5-T05.b:** the report's CSV can go the way of **Print bill**: a plain link to the API. Reports
+     are in the owner shell, so no tablet relay is needed.
+   - **P5-T06:** `e2e/diner.receipt.spec.ts` shows how to pay and close a table through the API and
+     open a receipt; the receipt's picture for the owner is still to make.
+
 0. **Notes from P5-T04.a (closing and receipts, ADR-073) for the next tasks:**
    - **Where things are:** `packages/shared/src/ordering/receipt.ts` (`billDocumentSchema`,
      `receiptOf`, `receiptSchema`, `receiptsExpired`), `closeSessionBodySchema` in `lifecycle.ts`,
@@ -272,19 +289,7 @@ its own plan once the owner describes it.
      `receipt-pdf.ts`, `public-receipts.controller.ts`, `close` in
      `floor/table-detail.service.ts`; console `components/table-detail/close-dialog.tsx`,
      `readClose` in `lib/bill-changes.ts`.
-   - **P5-T04.b, the page:** `/receipt/{token}` on the diner reads `GET /v1/public/receipts/{token}`
-     (`receiptSchema`), `404` for anything it cannot open. Keep it out of the service worker's
-     saved pages, out of search engines, and with no referrer: the address is the key. Names come in
-     whatever languages they had. `closedAt` null means "The table is still open". Where the split
-     is not by person, show the sums against `ownTotalMinor` and `totalMinor` as their part.
-     Where VAT is added on top, subtotal and service come to less than the total (the owner has been
-     asked, §11).
-   - **P5-T04.b, the phone's link:** `GET …/sessions/{sid}/receipt` answers `{ receiptUrl }`: ask for
-     it when my card has nothing left to pay (Bill tab), and on the thank-you screen, where it works
-     after the close too; `session.closed` also carries it in `receiptUrls[0]`.
-   - **P5-T04.b, Print bill:** `GET …/receipt.pdf?lang=` is ready. A shared tablet's PIN session needs
-     it in the console's relay, which passes on no `content-disposition` and has only been used for
-     JSON. A closed table has no way to its PDF on a screen yet.
+   - ~~**P5-T04.b:** the page, the phone's link and Print bill~~: done in P5-T04.b.
    - **P5-T05.a (the report):** closed tables are the rows of `bill_snapshots` (`closed_at`; `data`
      read with `billDocumentSchema`), also tables with nothing on them. Unsettled money is
      `bill.dueMinor` where `table_sessions.force_closed`. `data.payments` has no tip or cash: count
@@ -320,7 +325,7 @@ its own plan once the owner describes it.
    - ~~**P5-T03.c:** buttons to ask for the bill and open the table again, and the split's editor~~:
      done in P5-T03.c.
    - ~~**P5-T04.a (closing):** **Close table** does not look at what is due yet~~: done in P5-T04.a.
-   - **P5-T04.b:** **Print bill** goes on the panel's top row.
+   - ~~**P5-T04.b:** **Print bill** goes on the panel's top row~~: done in P5-T04.b.
    - **P5-T06:** scenario 6 can follow `e2e/console.bill.spec.ts`, which already does the two
      payments on a shared tablet.
 
@@ -346,8 +351,7 @@ its own plan once the owner describes it.
      added since your payment" (E9)~~: both done in P5-T03.a.
    - ~~**P5-T03.b (the staff bill screen):** "I'll pay for…" appears on staff's screen~~: checked in
      `e2e/console.bill.spec.ts`.
-   - **P5-T04.b (receipts):** **View receipt** goes on my card in `bill-tab.tsx` once my part is
-     paid, and on `ThankYouView`.
+   - ~~**P5-T04.b (receipts):** **View receipt** on my card and on `ThankYouView`~~: done in P5-T04.b.
    - **P5-T06:** the reference pictures `table-bill`, `table-mine` and `table-table` show the sheet
      with its Bill tab; a change to the sheet makes them again (§6, "Visual references").
 
@@ -1018,7 +1022,7 @@ demo checkpoint (CLAUDE §2.5).
 - **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
-  which holds P5-T01, P5-T02, P5-T03 and P5-T04.a; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
+  which holds P5-T01 to P5-T04; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
   (the flaky table fuzz test) is merged into `master` and brought in here.
   [PR #15](https://github.com/assemabdelmalak/demo/pull/15) (Arabic letters on the text-size
   button) is merged into `master` too and brought in by P5-T01.b.
@@ -1188,6 +1192,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | The staff bill screen (ADR-072, P5-T03.b) | rules `apps/console/src/lib/table-bill.ts`; `apps/console/src/components/table-detail/bill-panel.tsx`, `record-payment-dialog.tsx`; the relay `lib/device-relay.server.ts` and `app/v1/restaurants/[rid]/sessions/[sid]/{bill,bill-request,reopen,split-mode,payments}/route.ts`; the floor's ring `isBillAsked` in `lib/floor.ts`; tests `table-bill.test.ts`, `e2e/console.bill.spec.ts` |
 | Discounts, voids, the split and reopening on the staff bill (ADR-072, P5-T03.c) | rules `apps/console/src/lib/bill-changes.ts`; `apps/console/src/components/table-detail/bill-change-dialogs.tsx`, `use-bill-save.ts`, `use-discount-words.ts`; the owner's floor `apps/console/src/app/(owner)/r/[rid]/floor/`, `floorLinks` in `lib/navigation.ts`; tests `bill-changes.test.ts`, `e2e/console.bill-changes.spec.ts` |
 | Closing, the kept bill and receipts (ADR-073, P5-T04.a) | `packages/shared/src/ordering/receipt.ts`, `packages/db/src/receipt-queries.ts`, `apps/api/src/billing/receipts.service.ts`, `receipt-token.ts`, `receipt-pdf.ts`, `public-receipts.controller.ts`; `close` in `apps/api/src/floor/table-detail.service.ts`; the PDFs' fonts `apps/api/src/common/pdf-fonts.ts`; console `apps/console/src/components/table-detail/close-dialog.tsx`, `readClose` in `lib/bill-changes.ts`; tests beside them and in `apps/api/test/bill.int.test.ts` |
+| The receipt page, View receipt, Print bill (ADR-073, P5-T04.b) | `apps/diner/src/app/receipt/[token]/`, rules `apps/diner/src/lib/receipt.ts`, `my-receipt.ts`, `receipt-data.server.ts`, `components/receipt-link.tsx` (in `bill-tab.tsx` and `table-ordering.tsx`); console `apps/console/src/components/table-detail/print-bill.tsx`, `billPrintUrl` in `lib/table-bill.ts`, relay `app/v1/restaurants/[rid]/sessions/[sid]/receipt.pdf/route.ts`; tests beside them, `e2e/diner.receipt.spec.ts`, `e2e/console.bill.spec.ts` |
 | The phone's Bill tab (ADR-070, P5-T02.b) | `apps/diner/src/lib/table-bill.ts` (the calls, `TableBillStore`, the cards), `lib/use-table-bill.ts`, `components/bill-tab.tsx`, `components/pay-for-sheet.tsx`; exact running totals `runningTotals` in `lib/table-sheet.ts`; the call sheet's way in `offerBill` / `showBill` in `lib/call-store.ts`; tests `table-bill.test.ts`, `table-sheet.test.ts`, `e2e/diner.bill.spec.ts` |
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
@@ -1257,6 +1262,23 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P5-T04.b:**
+  - **A shared receipt opens in English** on a phone that never chose a language, also for a
+    restaurant whose own default is Arabic: the API's answer does not name it. The switch is on the
+    page.
+  - **The WhatsApp message carries the link**, so whoever it is forwarded to can open that person's
+    part until 30 days after the close. The page says that anyone with the link can.
+  - **The link's address is `DINER_PUBLIC_URL`:** until the product has its own address, a link shared
+    from a test setup opens only where that address does.
+  - **Print bill prints in the restaurant's own language;** the screen offers no choice of the other.
+    A receipt printer has not been tried.
+  - **A browser test failed once and passed on its retry in CI 569:** the table's detail in Arabic
+    (`console.floor-table.spec.ts`) with React's "the server's text differs" (#418). Probably the
+    "seated for N min" line, worked out from the clock on the server and again in the browser, when a
+    minute turns between them (inferred, not reproduced; that line is older than this task). Worth a
+    short fix the next time a task touches `table-detail-screen.tsx`.
+  - **A signed-out browser sees the API's bare error** when it taps **Print bill**, since the PDF opens
+    as a page of its own.
 - **New in P5-T04.a:**
   - **A receipt link opens for whoever holds it,** for 30 days after the table closed, and cannot be
     taken back one by one: changing `RECEIPT_TOKEN_SECRET` ends them all. It shows one person's part.
@@ -2233,6 +2255,30 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-24 — P5-T04.b the receipt page, sharing and printing · branch `claude/p5-t04b-receipt-page`
+- **Result:** once a person's part is paid, their phone shows **View receipt**, on their card of the bill
+  and on the thank-you screen. The receipt has their own dishes and parts, the sums, the total in both
+  currencies and Paid or "Covered by Rami", in English or Arabic, and says while the table is open that
+  it can still change. **Share on WhatsApp** opens WhatsApp with a short summary and the link; the diner
+  picks whom to send it to. Staff have **Print bill** on a table's bill, on shared tablets too, and on
+  the page of a table that closed. No receipt words any tax.
+- **Decided here:** the receipt opens in a tab of its own, so the table stays behind it; opening a shared
+  link is not counted in the menu's figures; Print bill is a link to the PDF in the restaurant's own
+  language; a subtotal shows only when something comes on top of it.
+- **Left as built, still with the owner:** the receipt's sums where VAT is added on top, the floor for
+  owners and managers, "incl. VAT" on the bills, and one phone's ask stopping a table where each phone
+  orders on its own.
+- **Specs:** UX §6.6, §6.8, §7; ARCHITECTURE; GROUP_ORDERING §8; IMPLEMENTATION_PLAN; OWNER_CHECKLIST
+  P5; DECISIONS ADR-073 (P5-T04.b section).
+- **Tests:** unit 2555 (diner 361, +18; console 376, +2; the rest unchanged), integration 563
+  (unchanged); e2e-smoke 231 (+2: `diner.receipt.spec.ts` in en and ar; **Print bill** checked in
+  `console.bill.spec.ts` and `console.bill-changes.spec.ts`).
+- **How it was checked:** the project's packages were not installed in this container; the receipt's
+  rules were run with stand-ins and every gate ran in CI on the pushed commits. CI printed pictures of
+  the screens once, in both languages, and they were looked at. The WhatsApp link was read, never
+  opened: nothing was sent.
+- **CI:** [CI 569](https://github.com/assemabdelmalak/demo/actions/runs/51542669992), [Docker 511](https://github.com/assemabdelmalak/demo/actions/runs/51542670022), [Lighthouse 190](https://github.com/assemabdelmalak/demo/actions/runs/51542670045).
 
 ### 2026-12-24 — P5-T04.a closing, the kept bill and receipts (API) · branch `claude/p5-t04a-close-receipts`
 - **Result:** a table closes once everybody's part is paid. While someone owes, **Close table** says who

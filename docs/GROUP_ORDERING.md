@@ -352,7 +352,7 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
    - The session moves to `closed`.
    - Sockets receive `session.closed`.
    - Receipts remain viewable at `/receipt/{token}` for 30 days via signed link.
-   - **As built** (P5-T04.a, ADR-073): refused with who owes what while anything is due (`409 BALANCE_DUE`), and until staff say that money paid too much was given back (`409 MONEY_TO_RETURN`). The snapshot holds every name too, so later edits change no receipt. Each phone hears its own receipt's link alone, and can ask for it once its person's part is paid. Staff print the whole bill as a PDF. No receipt words any tax.
+   - **As built** (P5-T04.a, ADR-073): refused with who owes what while anything is due (`409 BALANCE_DUE`), and until staff say that money paid too much was given back (`409 MONEY_TO_RETURN`). The snapshot holds every name too, so later edits change no receipt. Each phone hears its own receipt's link alone, and can ask for it once its person's part is paid. Staff print the whole bill as a PDF (**Print bill**, P5-T04.b). No receipt words any tax. The page, **Share on WhatsApp** and **View receipt** on the phone are P5-T04.b.
 5. **Force close.** Closing with a balance requires a manager, a reason and an audit record. The daily report then shows "Unsettled amount". **As built** (P5-T04.a): `{ force: true, reason }` on the same route; with nothing left to pay it is an ordinary close.
 
 ---
