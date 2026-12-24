@@ -187,17 +187,21 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 10. Switch the phones and the tablet to Arabic and repeat one or two steps: right-to-left, every label in Arabic.
 11. On the pull request, check that every CI job is green, `e2e-group` included.
 
-**P5**
-1. Request the bill. Check that each person's total is right by hand, using the example in GROUP_ORDERING §7.5.
-2. One person "pays for" another.
-3. As staff, record a $20 cash payment with change given in LBP, plus a Whish payment.
-4. Try **Close table** while someone still owes: it says who and how much, and only a manager can close it, with a reason. Then close it paid.
-5. Once a person's part is paid, tap **View receipt** on their phone: their own dishes, the VAT line, the total and who paid. Tap **Share on WhatsApp**: WhatsApp opens with the message ready, and nothing goes out until you pick someone and send it. Open the receipt in Arabic too.
-6. On the table's **Bill** tab, tap **Print bill** and print it, on a receipt printer if you have one.
-7. Sign in as the owner and open **Reports**. Check the day's bills, what was paid and how, the tips, what was left unpaid and the cash each drawer gained against what you did at the tables. A table counts once it is closed, and a day runs from 5 AM to 5 AM. Tap **Download CSV** and open the file.
-8. Lock one phone's screen (or turn its Wi-Fi off) for a minute before staff close the table, then unlock it: it says "Thanks for coming!" and still has **View receipt**.
-
-The pictures of all this, in English and Arabic, are in the pull request's `demo-screens-bill` file.
+**P5** — Staging does not exist yet, so run it locally (the commands are in the pull request; seed with `pnpm db:seed` without `--with-session`, so Table 5 is free) or look at the pictures on the pull request (CI's `demo-screens-bill` file, English and Arabic). Use 3–4 phones or phone-sized windows, and a tablet or laptop for staff.
+1. **Order:** everyone joins Table 5, in this order: Rami, Nour, Karim, and a fourth person, Maya. Rami adds a Shish taouk plate ($12.00) and a Hummus ($5.00) shared with Nour and Karim. Nour adds a Fattoush ($6.50) and 2 Lemonades ($4.00 each). Karim adds a Mixed grill for one ($18.00). Maya adds one Lemonade. Choose no option that costs extra. Everyone sends, and staff (`staff@beit-tayta.test` / `DemoStaff!2026`) tap **Accept all**.
+2. **Check the bill:** open the **Bill** tab on a phone. With the 10% service it reads: Rami **$15.04**, Nour **$17.79**, Karim **$21.62**, Maya **$4.40**, the whole table **$58.85**, each with its LBP amount.
+3. **Pay for someone:** Rami taps **I'll pay for…** and ticks Nour. The other phones and the staff's **Bill** tab say so.
+4. **Ask for the bill:** Rami taps **Ask for the bill**. The floor rings, and no phone can add dishes. Staff can tap **Open the table again** for a late dessert, then **Ask for the bill** once more.
+5. **Cash with change:** on the floor open Table 5, which opens on its bill, and record Rami's payment: $40 for Rami and Nour. It suggests $7 and 15,000 LBP back. Nour's phone then says "Covered by Rami".
+6. **Whish:** record Karim's $21.62 as **Whish**, with a reference.
+7. **Close:** before Maya pays, try **Close table**: it says who still owes and how much, and only a manager or owner can close it anyway, with a reason. Then record Maya's part as cash in LBP with the **Exact amount** button, and close it.
+8. **Receipts:** once a person's part is paid, tap **View receipt** on their phone: their own dishes, the VAT line, the total and who paid. Tap **Share on WhatsApp**: WhatsApp opens with the message ready, and nothing goes out until you pick someone and send it. Open one in Arabic too.
+9. **Print:** on the table's **Bill** tab, tap **Print bill** and print it, on a receipt printer if you have one. No receipt printer has been tried yet.
+10. **The owner's side:** sign in as the owner (`owner@beit-tayta.test` / `DemoOwner!2026`) and open **Live floor**. At another table give a discount with a reason, and void a payment: a waiter has neither button.
+11. **Reports:** open **Reports** and check the day's bills, what was paid and how, the tips, what was left unpaid and the cash each drawer gained against what you did at the tables. A table counts once it is closed, and a day runs from 5 AM to 5 AM. Tap **Download CSV** and open the file.
+12. **A sleeping phone:** lock one phone's screen (or turn its Wi-Fi off) for a minute before staff close a table, then unlock it: it says "Thanks for coming!" and still has **View receipt**.
+13. **Each phone on its own:** in Settings → Ordering turn group ordering off, and sit two phones at a new table. When one asks for its bill, only that phone stops, and neither sees the other's part. Turn group ordering back on after.
+14. On the pull request, check that every CI job is green, `e2e-group` included.
 
 **P6** — Photograph a real menu (with permission). Import it. Check prices and Arabic names carefully. Fix, apply, publish.
 

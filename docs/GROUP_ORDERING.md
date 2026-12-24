@@ -354,7 +354,7 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
    - The session moves to `closed`.
    - Sockets receive `session.closed`.
    - Receipts remain viewable at `/receipt/{token}` for 30 days via signed link.
-   - **As built** (P5-T04.a, ADR-073): refused with who owes what while anything is due (`409 BALANCE_DUE`), and until staff say that money paid too much was given back (`409 MONEY_TO_RETURN`). The snapshot holds every name too, so later edits change no receipt. Each phone hears its own receipt's link alone, and can ask for it once its person's part is paid. Staff print the whole bill as a PDF (**Print bill**, P5-T04.b). Receipts have the Bill tab's VAT line (the owner, 2026-12-24). The page, **Share on WhatsApp** and **View receipt** on the phone are P5-T04.b.
+   - **As built** (P5-T04.a, ADR-073): refused with who owes what while anything is due (`409 BALANCE_DUE`), and until staff say that money paid too much was given back (`409 MONEY_TO_RETURN`). The snapshot holds every name too, so later edits change no receipt. Each phone hears its own receipt's link alone, and can ask for it once its person's part is paid. Staff print the whole bill as a PDF (**Print bill**, P5-T04.b); sharing a receipt is the diner's own, so staff never handle a person's link. **Close table** is always there and says who still owes how much. Receipts have the Bill tab's VAT line (the owner, 2026-12-24). The page, **Share on WhatsApp** and **View receipt** on the phone are P5-T04.b.
 5. **Force close.** Closing with a balance requires a manager, a reason and an audit record. The daily report then shows "Unsettled amount". **As built** (P5-T04.a): `{ force: true, reason }` on the same route; with nothing left to pay it is an ordinary close. The report's `unsettledMinor` (P5-T05.a, ADR-074).
 
 ---
@@ -403,11 +403,11 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | E7 | Staff rejects one line of a round | Round becomes `partially_accepted`. The diner sees the reason on that line. |
 | E8 | Shared item voided | Removed from all sharers. Bill recomputed. |
 | E9 | Payment recorded, then an item is added | Bill recomputed. Due > 0 again. The diner sees "New items added since your payment". (As built, P5-T02.b and P5-T03.a: the bill's answer says who had paid their part and owes again; every phone shows what is paid and left.) |
-| E10 | Payment voided after close | Not allowed. Reopening a closed session is manager-only; it creates a new adjustment entry and an audit record. |
+| E10 | Payment voided after close | Not allowed. Reopening a closed session is manager-only; it creates a new adjustment entry and an audit record. (As built, ADR-072: no payment, void or discount after the close, `410 SESSION_CLOSED`. Opening a closed session again is not built; the Phase 5 plan left it for a later manager's tool.) |
 | E11 | Network drop during send | Idempotency key: the retry returns the same round, with no duplicates. |
 | E12 | Duplicate tap on "Add" | Idempotency key + client debounce: one item. |
 | E13 | Diner scans a QR of a table whose session is closing | If status is `closed`, a fresh session is created. |
-| E14 | Group moves to another table | Staff "Transfer" moves the session to the new table, if that table has no live session. Otherwise staff merge sessions (manager): participants and items move, and versions bump. |
+| E14 | Group moves to another table | Staff "Transfer" moves the session to the new table, if that table has no live session. Otherwise staff merge sessions (manager): participants and items move, and versions bump. (As built: moving to a free table, P4-T09.b. Merging two sessions is not built; the Phase 5 plan left it for a later manager's tool.) |
 | E15 | Old phone tab open after close | Socket receives `session.closed`. REST calls return `410 SESSION_CLOSED`. UI shows the thank-you screen. (As built, P5-T06: a phone that was asleep or offline then is refused with `SESSION_CLOSED` when it connects again, and shows the same screen, its receipt included.) |
 | E16 | Staff-created guest "Teta" has no phone | Appears everywhere like a normal participant, marked "added by staff". |
 | E17 | 0-value items (free bread) | Allowed. Do not affect allocation. |

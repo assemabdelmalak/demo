@@ -1,8 +1,8 @@
 # Phase 5 — Bill and per-person tab: plan
 
 **Approved by the owner on 2026-12-23** (written the same day; defaults kept except question 4:
-"for 4 there is no need to word anything for the tax", so receipts carry no tax wording; merged
-as [PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Work follows the task order below,
+"for 4 there is no need to word anything for the tax", so receipts carry no tax wording; **changed by
+the owner on 2026-12-24: receipts and the printed bill have the VAT line**, see question 4; merged as [PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Work follows the task order below,
 one sub-task per session, on `phase/05-bill`. No building starts before it. Work then follows the task order below, one sub-task per
 session, on `phase/05-bill`.
 

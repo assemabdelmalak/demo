@@ -1179,7 +1179,7 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
 - **Deviations.** Payments carry no `tipMinor`: a tip is no part of the bill, and the change calculator gets it inside the amount to cover. The plan's `covered_by:{payerId}` is a status and a list. `suggestChange` takes one object, with the restaurant's rounding mode beside the step, to know which pounds the bill shows. A discount's `targetId` is `null` for the bill, as in the database, rather than absent. GROUP_ORDERING §7.1 and §7.2 say all of this.
 - **Tests.** `allocate.test.ts` and `compute-bill.test.ts` (shared): GO §7.5 to the cent (Rami 1504, Nour 1779, Karim 2162; service 495; VAT 540; LBP 1,345,000 / 1,590,000 / 1,935,000 against 4,875,000, difference 5,000); every line status; weights; E3, E17, E18; each discount scope, their order and caps; tax added or included, on service or not; rounding up; refused input. Properties with fast-check, 1,000 random tables each (2,000 for the arithmetic): 1–20 people, 0–60 lines, any shares and discounts, service 0–20 %, tax 0–30 % either way, every LBP step and mode: exact sums, exact splits of each line, nothing negative or fractional, any input order, a free dish, a person with nothing. P5-T01.b adds the equal split ($18.15 each), Rami's $40 for himself and Nour (717 back as $7 and 15,000 LBP, Nour covered by Rami), E9, voided and overpaid cases, mixed cash, both base currencies; and properties over 1,000 tables with any split and payments (exact sums in every split, every cent paid accounted for, a void restores the dues, any input order) and 2,000 random mixes of cash (`change.test.ts`). `packages/shared/vitest.config.ts` now holds billing to the same 95 % coverage as money.
 
-## ADR-070 — Asking for the bill and reading it · 2026-12-24 · Accepted (P5-T02.a, the API)
+## ADR-070 — Asking for the bill and reading it · 2026-12-24 · Accepted (P5-T02.a, the API; P5-T02.b, the phone; each phone on its own, the owner, 2026-12-24)
 
 - **Context.** The engine (ADR-069) works a bill out from what it is given. This is what gives it a table's real order, lets a phone and staff read the answer, and stops the table's ordering when somebody asks for the bill (GROUP_ORDERING §3.1, §8; the plan's ADR-070).
 - **Decision.**
@@ -1316,7 +1316,7 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
 - **View receipt** asks `GET …/sessions/{sid}/receipt` when my card has nothing left to pay, and on the thank-you screen, so a phone that missed `session.closed` finds it too. It opens the link's path on the address the phone is already using, since `DINER_PUBLIC_URL` may not be reachable on a restaurant's own network, in a tab of its own, since leaving the thank-you screen would lose it.
 - **`receipt_view`** is reported when a phone opens its own receipt from its table. Opening a shared link is not counted: the page holds no restaurant ID, and the reader may be anybody.
 - **Print bill is a link, not a download:** the PDF opens in a tab of its own, where every browser can print it and no pop-up blocker stops it. A signed-in browser opens it at the API. A shared tablet's PIN session opens it at the console's own address, whose relay now takes `receipt.pdf` and passes on `content-disposition`. It asks for no language, so it prints in the restaurant's own. It is also on the page of a table that closed.
-- **Tests.** `receipt.test.ts` (diner: parts, sums, splits, currencies, the time zone, the WhatsApp address, no tax word in either catalogue), `my-receipt.test.ts` (diner), `next-config.test.ts`, `saved-menus.test.ts`, `locale-source.test.ts`; `device-relay.test.ts` and `table-bill.test.ts` (console); `e2e/diner.receipt.spec.ts` in en and ar, and **Print bill** in `console.bill.spec.ts` (a shared tablet) and `console.bill-changes.spec.ts` (a manager).
+- **Tests.** `receipt.test.ts` (diner: parts, sums, splits, currencies, the time zone, the WhatsApp address, the VAT words of the Bill tab since 2026-12-24), `my-receipt.test.ts` (diner), `next-config.test.ts`, `saved-menus.test.ts`, `locale-source.test.ts`; `device-relay.test.ts` and `table-bill.test.ts` (console); `e2e/diner.receipt.spec.ts` in en and ar, and **Print bill** in `console.bill.spec.ts` (a shared tablet) and `console.bill-changes.spec.ts` (a manager).
 
 ### ADR-073 — The VAT line is back on receipts (the owner, 2026-12-24)
 
@@ -1325,7 +1325,7 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
 - **The API:** a receipt has `taxMinor` and `taxInclusive`. The kept bill's document has `taxBps`, optional and still `v: 1`, for the PDF's "VAT (11%)"; a bill kept before today prints "VAT" without the rate. Its amounts were always kept, so an old receipt shows its VAT too.
 - **It is no VAT invoice:** no tax number and no invoice number.
 
-## ADR-074 — The daily report · 2026-12-24 · Accepted (P5-T05.a, the API)
+## ADR-074 — The daily report · 2026-12-24 · Accepted (P5-T05.a, the API; P5-T05.b, the screen)
 
 - **Context.** An owner wants to know what a day brought in, how it was paid, what each cash drawer should hold and what went unpaid, and to check it against the bills (IMPLEMENTATION_PLAN P5-T05; SECURITY T8).
 - **Decision.**

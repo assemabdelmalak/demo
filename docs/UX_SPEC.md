@@ -301,12 +301,15 @@ Allergen states always pair colour with an icon and text.
 | calls.waiter | Call waiter | نادِ النادل |
 | calls.bill | Request the bill | اطلب الحساب |
 | calls.water | Water, please | ماء من فضلك |
-| bill.byPerson | By person | حسب الشخص |
-| bill.equal | Split equally | تقسيم بالتساوي |
-| bill.yourShare | Your share | حصّتك |
+| bill.byPerson | By person | كلٌّ عن نفسه |
+| bill.equal | Split equally | بالتساوي |
+| bill.part | Part of the bill | الحصّة من الحساب |
+| bill.ask | Ask for the bill | اطلب الحساب |
 | bill.payFor | I'll pay for… | سأدفع عن… |
-| bill.coveredBy | Covered by {name} | دفع عنه {name} |
-| bill.vatIncluded | Includes VAT {amount} | يشمل ضريبة القيمة المضافة {amount} |
+| bill.coveredBy | Covered by {names} | على حساب {names} |
+| bill.vatIncluded | incl. VAT | منها ضريبة القيمة المضافة |
+| receipt.view | View receipt | عرض الإيصال |
+| receipt.share | Share on WhatsApp | شارك عبر واتساب |
 | allergens.title | Allergens | مسبّبات الحساسية |
 | allergens.confirmedOn | Confirmed by {restaurant} on {date} | أكّده {restaurant} بتاريخ {date} |
 | allergens.notConfirmed | Not confirmed — ask staff | غير مؤكَّد — يُرجى سؤال فريق الخدمة |

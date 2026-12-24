@@ -860,6 +860,8 @@ Spec: GO (entire file).
 
 **Test:** unit + property tests (≥ 1,000 runs per property) with 95% coverage.
 
+*As built (ADR-069):* split into P5-T01.a (by person) and P5-T01.b (equal and custom splits, payments and statuses, `suggestChange()`). Several discounts on one thing are each worked out from the full amount; a tip is no part of the bill.
+
 ### P5-T02 Bill API and diner Bill tab
 
 **Do:**
@@ -871,6 +873,8 @@ Spec: GO (entire file).
 - After the bill request, the LBP amounts use the locked rate.
 
 **Test:** integration + E2E.
+
+*As built (ADR-070, ADR-071):* split into P5-T02.a (the API, migration `0022`) and P5-T02.b (the phone). No `?mode=`: the split is the table's, switched by its host or staff until someone pays. Asking for the bill stops new dishes until staff open the table again; where each phone orders on its own it stops the asker's phone alone (the owner, 2026-12-24, migration `0024`).
 
 ### P5-T03 Staff bill screen and payments
 
@@ -889,6 +893,8 @@ Spec: GO (entire file).
 - Permissions are enforced.
 
 **Test:** unit (change calculator), integration, E2E.
+
+*As built (ADR-072):* split into P5-T03.a (the API), P5-T03.b (the **Bill** tab of the table's detail and recording a payment) and P5-T03.c (discounts, voids, the split, asking for the bill and opening the table again). Cash is one way to pay, counted by currency; more for a person than they owe is refused, and is a tip or change. Owners and managers have the live floor in their own pages (the owner, 2026-12-24).
 
 ### P5-T04 Close and receipts
 
