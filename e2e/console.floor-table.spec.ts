@@ -28,6 +28,16 @@ const FALAFEL = { en: 'Falafel (6)', ar: 'فلافل' } as const;
 
 const pick = (value: { en: string; ar: string }) => value[localeOf()];
 
+/** Temporary: printed in the job's log by "Print new visual references", to look at the screens. */
+async function look(page: Page, name: string): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  await page.screenshot({
+    path: `test-results/new-references/e2e/look/${localeOf()}-${name}.png`,
+    scale: 'css',
+  });
+}
+
 async function phone(browser: Browser) {
   const context = await browser.newContext({
     baseURL: DINER_URL,
@@ -213,6 +223,7 @@ test.describe('a table’s detail @smoke', () => {
         );
         await expect(page.getByTestId('close-table-confirm')).toHaveCount(0);
         await expectAccessible();
+        await look(page, 'close-waiter');
         await page.getByTestId('close-table-show-bill').click();
         await expect(page.getByTestId('tab-bill')).toHaveAttribute('aria-selected', 'true');
         await page.getByTestId('record-payment').click();

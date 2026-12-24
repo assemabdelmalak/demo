@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { type Locator } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
 
 import {
   API_URL,
   expectNoHorizontalScroll,
   field,
+  localeOf,
   submitPastRateLimit,
   text,
 } from './console-helpers';
@@ -36,6 +37,16 @@ const MANAGER = { email: 'manager@beit-tayta.test', password: 'DemoManager!2026'
 const FALAFEL = 'Falafel (6)';
 /** How long a screen may take to hear another's change and read the bill again. */
 const LIVE_WITHIN_MS = 10_000;
+
+/** Temporary: printed in the job's log by "Print new visual references", to look at the screens. */
+async function look(page: Page, name: string): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  await page.screenshot({
+    path: `test-results/new-references/e2e/look/${localeOf()}-${name}.png`,
+    scale: 'css',
+  });
+}
 
 test.describe('a manager changes the bill @smoke', () => {
   test('a discount, a custom split, a voided payment and an equal split', async ({
@@ -285,6 +296,7 @@ test.describe('a manager changes the bill @smoke', () => {
         await expect(page.getByRole('dialog')).toContainText(
           text('floor.detail.close.reasonMissing'),
         );
+        await look(page, 'close-manager');
         await page.getByTestId('bill-change-reason').fill('They left without paying');
         await page.getByTestId('close-table-confirm').click();
         await expect(page).toHaveURL(new RegExp(`/r/${rid}/floor$`));
