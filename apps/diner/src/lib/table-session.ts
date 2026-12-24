@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
+import { type LiveStatus } from '@radd/api-client';
 import {
+  type RealtimeRefusal,
   type SessionState,
   sessionStateEnded,
   sessionStateSchema,
@@ -52,6 +54,24 @@ export function applyTableRead(store: SessionStore, read: TableStateRead): numbe
     return null;
   }
   return read.state.session.version;
+}
+
+/** The live connection's words for what a read answers with 401, 403 and 410. */
+const NOT_AT_TABLE: readonly RealtimeRefusal[] = [
+  'PARTICIPANT_TOKEN_REQUIRED',
+  'PARTICIPANT_NOT_ACTIVE',
+  'SESSION_CLOSED',
+];
+
+/**
+ * Whether the live connection says the phone is no longer at the table. A phone that was asleep or
+ * offline when the table closed never hears `session.closed`: connecting again, it is refused
+ * before it can read anything, and nothing is tried again by itself (E15). Any other refusal says
+ * nothing about the person.
+ */
+export function connectionEnded(status: LiveStatus): boolean {
+  if (status.state === 'ended') return true;
+  return status.state === 'refused' && (NOT_AT_TABLE as readonly string[]).includes(status.code);
 }
 
 export interface TableSessionOptions {

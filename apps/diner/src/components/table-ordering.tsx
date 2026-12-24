@@ -46,7 +46,7 @@ import {
   WAITING_POLL_MS,
 } from '@/lib/table-join';
 import { tableOrder } from '@/lib/table-order';
-import { useTableSession } from '@/lib/table-session';
+import { connectionEnded, useTableSession } from '@/lib/table-session';
 
 export interface TableOrderingProps extends TableJoinProps {
   /** Open the join sheet at once (the pill or a dish sheet asked before this loaded). */
@@ -549,7 +549,7 @@ function JoinedTable({
     else if (status === 'refused') carrier.release();
   }, [carrier, status]);
 
-  const ended = table.ended || status === 'ended';
+  const ended = table.ended || connectionEnded(table.status);
   useEffect(() => {
     if (ended) endedRef.current();
   }, [ended]);
