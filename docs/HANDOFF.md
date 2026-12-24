@@ -52,7 +52,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine) and P5-T02.a (asking for the bill and reading it, the API), P5-T02.b is next** |
+| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine) and P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03.a is next** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
@@ -70,6 +70,7 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | P5-T01.a The billing engine, by person | ✅ CI green ([CI 529](https://github.com/assemabdelmalak/demo/actions/runs/51468352138), [Docker 472](https://github.com/assemabdelmalak/demo/actions/runs/51468352155), [Lighthouse 171](https://github.com/assemabdelmalak/demo/actions/runs/51468352102)) | Done 2026-12-24, see §12; ADR-069; no migration, no new dependency, no screen yet |
 | P5-T01.b Splits, payments and change | ✅ CI green ([CI 538](https://github.com/assemabdelmalak/demo/actions/runs/51476258666), [Docker 481](https://github.com/assemabdelmalak/demo/actions/runs/51476258471), [Lighthouse 177](https://github.com/assemabdelmalak/demo/actions/runs/51476258463)) | Done 2026-12-24, see §12; ADR-069 (P5-T01.b section); no migration, no new dependency, no screen yet |
 | P5-T02.a Asking for the bill and reading it (API) | ✅ CI green ([CI 542](https://github.com/assemabdelmalak/demo/actions/runs/51487062005), [Docker 485](https://github.com/assemabdelmalak/demo/actions/runs/51487062019), [Lighthouse 179](https://github.com/assemabdelmalak/demo/actions/runs/51485473059)) | Done 2026-12-24, see §12; ADR-070, ADR-071; migration `0022`; no new dependency, no screen yet |
+| P5-T02.b The phone's Bill tab | ✅ CI green ([CI 546](https://github.com/assemabdelmalak/demo/actions/runs/51495260839), [Docker 489](https://github.com/assemabdelmalak/demo/actions/runs/51495260841), [Lighthouse 182](https://github.com/assemabdelmalak/demo/actions/runs/51495260796)) | Done 2026-12-24, see §12; ADR-070 (the phone); no migration, no new dependency, no API change |
 
 ### Phase 4 tasks
 
@@ -183,16 +184,15 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (unit tests 2026-12-24, P5-T01.b; the rest 2026-12-19, Phase 4 docs pass,
-and unchanged since):** lint, typecheck, format and build
-pass. Unit tests: 2440 (shared 1333, console 345, diner 323, api 154, ui 89, config 68, worker
-48, db 43, api-client 24, mail 10, storage 3). Integration: api 388, db 99, worker 41, storage 8,
-config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in
-CI only (no browser in the agent's container); e2e-smoke 221 tests (Phase 4's demo pictures are
-taken inside the group suite's scenario 1; 5b, staff let in, added 2) and e2e-group (scenarios 5 and 7, en and ar), and the
-demo screens on pull requests. Lighthouse on `/t/<table 1>` unchanged since the security review
-(Lighthouse 160). No new
-dependency. Migration `0021` (Phase 4's last; `0022` is P5-T02.a's).
+**Last verified numbers (2026-12-24, P5-T02.b, all in CI):** lint, typecheck, format and build
+pass. Unit tests: 2469 (shared 1342, console 345, diner 343, api 154, ui 89, config 68, worker 48,
+db 43, api-client 24, mail 10, storage 3). Integration: 550 in CI (the two PostgreSQL-17 checks in
+config fail in a local container by design). Playwright: in CI only (no browser in the agent's
+container); e2e-smoke 225 tests (Phase 4's demo pictures are taken inside the group suite's
+scenario 1; 5b, staff let in, added 2; the Bill tab added 4) and e2e-group (scenarios 5 and 7, en
+and ar), and the demo screens on pull requests. Lighthouse on `/t/<table 1>` unchanged since the
+security review (Lighthouse 160). No new dependency. Migration `0021` (Phase 4's last; `0022` is
+P5-T02.a's).
 
 ---
 
@@ -202,8 +202,9 @@ Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Det
 are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
 receipts carry no tax wording).
 
-1. **P5-T02.b** (the phone's Bill tab: asking, reading, splitting, "I'll pay for…") is first, then
-   P5-T03.a, in the plan's order; read the P5-T02.a notes below first. ~~P5-T02.a~~ (asking for the
+1. **P5-T03.a** (payments: recording, voiding, discounts and custom amounts, the API) is first, then
+   P5-T03.b, in the plan's order; read the P5-T02.b and P5-T02.a notes below first. ~~P5-T02.b~~
+   (the phone's Bill tab): done 2026-12-24 (ADR-070, the phone). ~~P5-T02.a~~ (asking for the
    bill and reading it: the API, migration `0022`): done 2026-12-24 (ADR-070, ADR-071).
    ~~P5-T01.b~~ (equal and custom splits, payments and statuses,
    change): done 2026-12-24; `packages/shared/src/billing` is complete.
@@ -252,6 +253,24 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from P5-T02.b (the phone's Bill tab, ADR-070) for the next tasks:**
+   - **Where things are:** `apps/diner/src/lib/table-bill.ts` (`billCalls`, `TableBillStore`,
+     `billCards`, `billMoney`), `lib/use-table-bill.ts`, `components/bill-tab.tsx`,
+     `components/pay-for-sheet.tsx`, `components/confirming.tsx` (the ask-in-place step, also used by
+     leave and remove); `runningTotals` and `billAsked` in `lib/table-sheet.ts`. Messages under
+     `table.bill`.
+   - **P5-T03.a (payments):** the tab already shows Partly paid, Paid, "Covered by Nour", what is
+     paid and left, and a locked split, but only unit tests have seen them: extend
+     `e2e/diner.bill.spec.ts` with a real payment. "New items added since your payment" (E9) shows
+     only on a phone that saw its part settled since the page opened; an answer that said when the
+     last payment for a person came would make it sure.
+   - **P5-T03.b (the staff bill screen):** `e2e/diner.bill.spec.ts` reads staff's side from the API;
+     the plan's "I'll pay for… appears on staff's screen" is checked on the screen there.
+   - **P5-T04.b (receipts):** **View receipt** goes on my card in `bill-tab.tsx` once my part is
+     paid, and on `ThankYouView`.
+   - **P5-T06:** the reference pictures `table-bill`, `table-mine` and `table-table` show the sheet
+     with its Bill tab; a change to the sheet makes them again (§6, "Visual references").
 
 0. **Notes from P5-T02.a (asking for the bill and reading it, ADR-070, ADR-071) for the next
    tasks:**
@@ -925,7 +944,7 @@ demo checkpoint (CLAUDE §2.5).
 - **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
-  which holds P5-T01 and P5-T02.a; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
+  which holds P5-T01 and P5-T02; its one PR goes from it to `master`. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
   (the flaky table fuzz test) is merged into `master` and brought in here.
   [PR #15](https://github.com/assemabdelmalak/demo/pull/15) (Arabic letters on the text-size
   button) is merged into `master` too and brought in by P5-T01.b.
@@ -1091,6 +1110,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Phase 3 plan and design decisions (approved 2026-12-12) | `docs/plans/phase-03-plan.md` |
 | The bill's arithmetic (ADR-069, P5-T01) | `packages/shared/src/billing/` (`compute-bill.ts`: `computeBill` with splits and payments, `isBillableLine`; `change.ts`: `suggestChange`; `allocate.ts`: the largest remainder split, percentages, tax inside an amount, kept inside the package), exported as `@radd/shared/billing`; tests `compute-bill.test.ts`, `change.test.ts`, `allocate.test.ts` beside them |
 | The bill: asking, reading, splitting, notes (ADR-070, ADR-071, P5-T02.a) | rules and the answer `packages/shared/src/ordering/bill.ts`; queries `packages/db/src/bill-queries.ts` (`readSessionBill`), migration `0022_bill_requests.sql`; API `apps/api/src/billing/*`; the live updates in `publishBill` and `changesBill` (`apps/api/src/sessions/sessions.service.ts`); tests `packages/shared/src/ordering/bill.test.ts`, `apps/api/test/bill.int.test.ts` |
+| The phone's Bill tab (ADR-070, P5-T02.b) | `apps/diner/src/lib/table-bill.ts` (the calls, `TableBillStore`, the cards), `lib/use-table-bill.ts`, `components/bill-tab.tsx`, `components/pay-for-sheet.tsx`; exact running totals `runningTotals` in `lib/table-sheet.ts`; the call sheet's way in `offerBill` / `showBill` in `lib/call-store.ts`; tests `table-bill.test.ts`, `table-sheet.test.ts`, `e2e/diner.bill.spec.ts` |
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
@@ -1159,6 +1179,10 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P5-T02.b:**
+  - **"New items added since your payment" can be missed** by a phone that opened its page after the
+    payment: it then shows what is paid and what is left, without the sentence (E9). P5-T03.a can
+    make it sure (§3 notes).
 - **New in P5-T02.a:**
   - **A leaver changes an equal split.** It is between those still at the table, so when someone
     leaves after a payment, what the others owe changes although the split is locked. P5-T03.a
@@ -1166,7 +1190,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **Only the LBP rate is locked** when the bill is asked for. A service or VAT setting the owner
     changes while a table eats changes that table's open bill.
   - **Where each phone orders on its own, one person's request stops ordering for everyone**: it is
-    one table and one bill to bring. The phone must say so first (P5-T02.b).
+    one table and one bill to bring. The phone says so before it asks (P5-T02.b). The owner has been
+    asked whether only that person's phone should stop; until they answer, it stays.
 - **New in P5-T01.b:**
   - **A custom split stops counting when the bill changes** (a dish added, a discount): the bill
     goes by person until staff set the amounts again (ADR-069). P5-T03.c's bill screen must say so
@@ -2088,6 +2113,29 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-24 — P5-T02.b the phone's Bill tab · branch `claude/p5-t02b-bill-tab`
+- **Result:** the Table sheet has a **Bill** tab. Each person sees a card with their dishes and
+  exact parts, service, VAT and total in both currencies, theirs first, then the whole table's
+  total. The host splits the bill by person or equally; anyone says "I'll pay for…" and how; anyone
+  asks for the bill, after a line that says nobody can add dishes afterwards. While it is asked for,
+  no phone offers to order; when staff open the table again, ordering is back at once. The table bar
+  and the Table tab count shared dishes by exact parts. Where each phone orders on its own, a phone
+  shows only its own part. Offline, a table page says that ordering comes back with the connection.
+- **Decided here:** the call sheet's "Request the bill" opens the Bill tab at a table (one way to
+  ask); it stays a call for a phone that has not joined. A table of phones on their own gets two
+  tabs, Mine and Bill.
+- **Left for later:** staff's bill screen (P5-T03.b), so the browser test reads staff's side from
+  the API; receipts on the tab (P5-T04.b); a sure "New items added since your payment" (§10).
+- **Specs:** UX §6.5, §6.6, §6.8; GROUP_ORDERING §8, §11, E9; DECISIONS ADR-070 (the phone).
+- **Tests:** unit 2469 (diner 343, +20: `table-bill.test.ts` and `table-sheet.test.ts`; the rest
+  unchanged); integration 550 (unchanged); e2e-smoke 225 (+4: `diner.bill.spec.ts`, a table that
+  orders together and phones on their own, en and ar); six reference pictures made in CI (the Bill
+  tab is new; Mine and Table remade because the sheet has a third tab), looked at in both
+  directions.
+- **How it was checked:** the project's packages were not installed in this container; the new
+  logic was run with stand-ins and the gates ran in CI on the pushed commit.
+- **CI:** [CI 546](https://github.com/assemabdelmalak/demo/actions/runs/51495260839), [Docker 489](https://github.com/assemabdelmalak/demo/actions/runs/51495260841), [Lighthouse 182](https://github.com/assemabdelmalak/demo/actions/runs/51495260796).
 
 ### 2026-12-24 — P5-T02.a asking for the bill and reading it (API) · branch `claude/p5-t02a-bill-request`
 - **Result:** the first routes on the billing engine (ADR-070, ADR-071). Anyone at the table, or

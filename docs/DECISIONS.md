@@ -1188,6 +1188,17 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
 - **Consequences.** Only the LBP rate is locked: a service or VAT setting changed while a table eats changes its open bill (HANDOFF §10). At a table of phones on their own one person's request stops everyone's ordering, since it is one table and one bill to bring; the phone must say so (P5-T02.b).
 - **Tests.** `bill.test.ts` (shared, 8: who gets which totals, lines and cards; the requests' rules), `session-state.test.ts` (`bill.updated` applied, and re-read when it does not read). `bill.int.test.ts` (api, 9: the rate locked at the request and unlocked at a reopen, a phone's add refused after it and a staff add after a reopen billed, calls done, one version for all; nothing to bill, and an order accepted after the request; every split, its refusals, a payment locking it and a voided one not; notes; a private table's phone seeing only its own card in answers and events; a phone that follows every event showing what a fresh read says, at both kinds of table; the limits; roles, other restaurants, people who left, closed tables).
 
+### The phone (P5-T02.b, 2026-12-24)
+
+- **Decision.**
+  - **The Bill tab shows the server's bill and works out nothing.** `TableBillStore` (`apps/diner/src/lib/table-bill.ts`) holds the last answer; a change's own answer goes straight in. The table's state says when the bill moved on (`bill.updated` puts a new `billSummary` in it; people coming and going, the status, the split and the rate count too), and an open tab then reads again: once for a burst of events, not at all when the answer it holds is as new, never while closed.
+  - **What a person has so far** (the table bar, the Table tab) is the same engine over the state's lines, drafts included and without service or tax, so a shared dish counts by exact parts there too.
+  - **One way to ask for the bill at a table.** The call sheet's "Request the bill" opens the Bill tab for a phone at the table, where it is said first that nobody can add dishes afterwards. A phone that has not joined, or a browse-only menu, still calls staff.
+  - **While the bill is asked for** no phone offers to add, change, share, send or say "I'm ready"; the words say that staff can open the table again. The server refused all of it already.
+  - **Where each phone orders on its own** the sheet has Mine and Bill: one's own card, no split, no table total, nobody to pay for. Asking there says that it stops the whole table (kept as it is until the owner says otherwise; the rule is `BillingService.request` alone, and the phone reads only the session's status).
+- **Consequences.** "New items added since your payment" (E9) needs a phone that saw its part settled: the answer does not say when a payment came. P5-T03.a may add that when payments exist.
+- **Tests.** `table-bill.test.ts` (diner, the calls, the store, the cards), `table-sheet.test.ts` (exact parts, the bill's announcements), `e2e/diner.bill.spec.ts` (`@smoke`, en and ar).
+
 ## ADR-071 — "I'll pay for…" notes · 2026-12-24 · Accepted (P5-T02.a, the API)
 
 - **Context.** GROUP_ORDERING §8: a person says who they will pay for and how, so staff know before they come to the table. It must never look like money received.

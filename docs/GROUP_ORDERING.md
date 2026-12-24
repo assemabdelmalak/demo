@@ -328,7 +328,7 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
 
 ## 8. Requesting the bill and paying
 
-**As built** (P5-T02.a, the API; ADR-070, ADR-071): items 1 and 2's data. One read gives each screen the whole bill; at a table where each phone orders on its own (ADR-067) a phone gets only its own card, the split is always by person and there are no notes. The host switches between by person and equal, staff also set custom amounts, and nobody once a payment counts. One note per person: a new one replaces it, and leaving the table takes it back.
+**As built** (P5-T02.a, the API, and P5-T02.b, the phone's Bill tab; ADR-070, ADR-071): items 1 and 2. One read gives each screen the whole bill; at a table where each phone orders on its own (ADR-067) a phone gets only its own card, the split is always by person and there are no notes. The host switches between by person and equal, staff also set custom amounts, and nobody once a payment counts. One note per person: a new one replaces it, and leaving the table takes it back.
 
 1. **Request.** Any participant (or staff) taps "Request bill". The session moves to `bill_requested`, `lbp_rate_snapshot` is locked, and staff get an alert.
 2. **Diner Bill tab:**
@@ -396,7 +396,7 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | E6 | Price changes between add and send | Re-price and re-confirm (§5.1). |
 | E7 | Staff rejects one line of a round | Round becomes `partially_accepted`. The diner sees the reason on that line. |
 | E8 | Shared item voided | Removed from all sharers. Bill recomputed. |
-| E9 | Payment recorded, then an item is added | Bill recomputed. Due > 0 again. The diner sees "New items added since your payment". |
+| E9 | Payment recorded, then an item is added | Bill recomputed. Due > 0 again. The diner sees "New items added since your payment". (As built, P5-T02.b: a phone that saw its part settled says so; every phone shows what is paid and left.) |
 | E10 | Payment voided after close | Not allowed. Reopening a closed session is manager-only; it creates a new adjustment entry and an audit record. |
 | E11 | Network drop during send | Idempotency key: the retry returns the same round, with no duplicates. |
 | E12 | Duplicate tap on "Add" | Idempotency key + client debounce: one item. |
@@ -418,6 +418,7 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
   - **Mine** — drafts (editable) and sent items with live status chips. Ready toggle. "Send my order".
   - **Table** — grouped by person (avatar, name, items, status, subtotal). Shared items show fractions. Host sees "Send everyone's ready orders".
   - **Bill** — mode switch, per-person cards, "I'll pay for…", request bill, receipt links after payment.
+- **As built** (P5-T02.b, ADR-070): the running total and the Table tab's subtotals are the person's exact part of every dish on the order, sent or not, before service and tax (`runningTotals`, the billing engine without charges); the Bill tab is the server's bill (UX §6.6).
 - **Copy tone.** Friendly and clear in Arabic and English. Never shame anyone about money ("Covered by Rami" instead of "Rami paid for you").
 
 ## 12. UI summary (staff)
