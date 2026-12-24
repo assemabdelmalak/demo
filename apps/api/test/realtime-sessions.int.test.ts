@@ -23,6 +23,7 @@ import { MemoryMailer } from '@radd/mail';
 import {
   type DiningTableView,
   type JoinTableResult,
+  MAX_SESSION_PARTICIPANTS,
   type MyParticipant,
   type MemberRole,
   realtimeRooms,
@@ -827,8 +828,9 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
         5_000,
       );
 
-      // A seeded generator, so a failure can be replayed from the seed in its message.
-      const seed = Date.now() % 2_147_483_647 || 1;
+      // A seeded generator, so a failure can be replayed from the seed in its message:
+      // `FUZZ_SEED=<seed> pnpm --filter @radd/api exec vitest run --config vitest.int.config.mts …`.
+      const seed = Number(process.env.FUZZ_SEED) || Date.now() % 2_147_483_647 || 1;
       let next = seed;
       const random = (n: number) => {
         next = (next * 48_271) % 2_147_483_647;
@@ -837,6 +839,9 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
       const names = ['Rami', 'Maya', 'Nour', 'Karim', 'Lea', 'Tayta', 'Jad', 'Rita'];
       const emojis = ['🌶', '🍋', '🫒', '🧆', null];
       let locked = false;
+      // Seats taken, waiting people included, as the API counts them against the table's limit
+      // (MAX_SESSION_PARTICIPANTS): a scan past it must be refused, not let in.
+      let seated = people.length;
       const latecomers: { who: Phone; id: string }[] = [];
       let made = 0;
       while (made < 50) {
@@ -863,10 +868,28 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
           );
           locked = !locked;
         } else if (choice === 4 && latecomers.length < 6) {
-          // Someone else scans the table's code: in at once, or waiting while it is locked.
+          // Someone else scans the table's code: in at once, waiting while it is locked, or
+          // turned away once every seat is taken.
           const late = await phone();
-          const result = await join(late, r.t5.qrToken, `Late ${String(made)}`);
-          expect(result.participant.status).toBe(locked ? 'pending_approval' : 'active');
+          const scan = await app.inject({
+            method: 'POST',
+            url: `/v1/public/tables/${r.t5.qrToken}/join`,
+            headers: { origin: DINER, cookie: late.cookie, 'content-type': 'application/json' },
+            payload: { displayName: `Late ${String(made)}`, locale: 'en' },
+            remoteAddress: late.ip,
+          });
+          if (seated >= MAX_SESSION_PARTICIPANTS) {
+            expect(scan.statusCode, `seed ${String(seed)}: ${scan.body}`).toBe(409);
+            expect(scan.json<{ code: string }>().code).toBe('SESSION_FULL');
+            made += 1;
+            continue;
+          }
+          expect(scan.statusCode, `seed ${String(seed)}: ${scan.body}`).toBe(locked ? 202 : 201);
+          const result = scan.json<JoinTableResult>();
+          expect(result.participant.status, `seed ${String(seed)}`).toBe(
+            locked ? 'pending_approval' : 'active',
+          );
+          seated += 1;
           if (result.participant.status === 'pending_approval') {
             latecomers.push({ who: late, id: result.participant.id });
           }
@@ -875,11 +898,14 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
         } else {
           const waiting = latecomers.pop();
           if (!waiting) continue;
+          const decision = random(2) === 0 ? 'approve' : 'deny';
           res = await asPhone(
             host,
             'POST',
-            `/v1/public/sessions/${sid}/participants/${waiting.id}/${random(2) === 0 ? 'approve' : 'deny'}`,
+            `/v1/public/sessions/${sid}/participants/${waiting.id}/${decision}`,
           );
+          // Someone turned away gives their seat back; someone let in keeps it.
+          if (decision === 'deny') seated -= 1;
         }
         expect(res.statusCode, `seed ${String(seed)}: ${res.body}`).toBe(200);
         made += 1;
