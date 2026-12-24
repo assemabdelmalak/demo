@@ -52,7 +52,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04 (closing, the kept bill, receipts, their page, sharing and printing), P5-T05.a (the daily report: the API), P5-T05.b is next** |
+| **P5** | **Bill and per-person tab** | **🟨 in progress on `phase/05-bill`; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except the tax wording on receipts, which now have the VAT line, the owner, 2026-12-24); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04 (closing, the kept bill, receipts, their page, sharing and printing), P5-T05.a (the daily report: the API), P5-T05.b is next** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
@@ -62,7 +62,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 ### Phase 5 tasks
 
 The owner approved the plan in `docs/plans/phase-05-plan.md` on 2026-12-23 (the defaults, except
-no tax wording on receipts); its design decisions (ADR-069 to ADR-074) are binding. Each ADR is
+the tax wording on receipts: they have the VAT line since 2026-12-24); its design decisions (ADR-069 to ADR-074) are binding. Each ADR is
 written into `docs/DECISIONS.md` by the task that builds it. One sub-task per session.
 
 | Task | State | Notes |
@@ -73,9 +73,10 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | P5-T02.b The phone's Bill tab | ✅ CI green ([CI 546](https://github.com/assemabdelmalak/demo/actions/runs/51495260839), [Docker 489](https://github.com/assemabdelmalak/demo/actions/runs/51495260841), [Lighthouse 182](https://github.com/assemabdelmalak/demo/actions/runs/51495260796)) | Done 2026-12-24, see §12; ADR-070 (the phone); no migration, no new dependency, no API change |
 | P5-T03.a Payments, voids and discounts (API) | ✅ CI green ([CI 551](https://github.com/assemabdelmalak/demo/actions/runs/51504504592), [Docker 494](https://github.com/assemabdelmalak/demo/actions/runs/51504504645), [Lighthouse 184](https://github.com/assemabdelmalak/demo/actions/runs/51500530950)) | Done 2026-12-24, see §12; ADR-072; no migration, no new dependency, no staff screen yet |
 | P5-T03.b The staff bill screen and recording a payment | ✅ CI green ([CI 556](https://github.com/assemabdelmalak/demo/actions/runs/51514882576), [Docker 499](https://github.com/assemabdelmalak/demo/actions/runs/51514882641), [Lighthouse 186](https://github.com/assemabdelmalak/demo/actions/runs/51509225520)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.b section); no migration, no new dependency, no API route change |
-| P5-T03.c Discounts, voids, the split, reopening | ✅ CI green ([CI 561](https://github.com/assemabdelmalak/demo/actions/runs/51526598732), [Docker 504](https://github.com/assemabdelmalak/demo/actions/runs/51526598704)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.c section); no migration, no new dependency, no API route change; the floor for owners and managers is a default awaiting the owner |
+| P5-T03.c Discounts, voids, the split, reopening | ✅ CI green ([CI 561](https://github.com/assemabdelmalak/demo/actions/runs/51526598732), [Docker 504](https://github.com/assemabdelmalak/demo/actions/runs/51526598704)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.c section); no migration, no new dependency, no API route change; the floor for owners and managers is the owner's choice since 2026-12-24 |
 | P5-T04.a Closing, the kept bill and receipts (API) | ✅ CI green ([CI 565](https://github.com/assemabdelmalak/demo/actions/runs/51534633577), [Docker 508](https://github.com/assemabdelmalak/demo/actions/runs/51534633492), [Lighthouse 188](https://github.com/assemabdelmalak/demo/actions/runs/51532541636)) | Done 2026-12-24, see §12; ADR-073; no migration, no new dependency; the console's close dialog came with it |
 | P5-T04.b The receipt page, sharing and printing | ✅ CI green ([CI 569](https://github.com/assemabdelmalak/demo/actions/runs/51542669992), [Docker 511](https://github.com/assemabdelmalak/demo/actions/runs/51542670022), [Lighthouse 190](https://github.com/assemabdelmalak/demo/actions/runs/51542670045)) | Done 2026-12-24, see §12; ADR-073 (P5-T04.b section); no migration, no new dependency, no API change |
+| The owner's answers of 2026-12-24: the VAT line on receipts, one phone's own bill | ✅ CI green ([CI 580](https://github.com/assemabdelmalak/demo/actions/runs/51562648252), [Docker 522](https://github.com/assemabdelmalak/demo/actions/runs/51562648220), [Lighthouse 196](https://github.com/assemabdelmalak/demo/actions/runs/51562648237)) | Done 2026-12-24 beside P5-T05.b, see §12; ADR-070 and ADR-073 (their 2026-12-24 sections); migration `0024`; no new dependency |
 | P5-T05.a The daily report and its file (API) | ✅ CI green ([CI 576](https://github.com/assemabdelmalak/demo/actions/runs/51556414085), [Docker 518](https://github.com/assemabdelmalak/demo/actions/runs/51556413907), [Lighthouse 194](https://github.com/assemabdelmalak/demo/actions/runs/51556413882)) | Done 2026-12-24, see §12; ADR-074; migration `0023` (an index); no new dependency, no screen yet |
 
 ### Phase 4 tasks
@@ -206,7 +207,7 @@ P5-T02.a's).
 
 Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
-receipts carry no tax wording).
+receipts have the VAT line, the owner, 2026-12-24).
 
 1. **P5-T05.b** (the daily report's screen: **Reports → Daily** in the console) is first, then P5-T06,
    in the plan's order; read the P5-T05.a notes below first. ~~P5-T05.a~~ (the daily report and its
@@ -292,10 +293,8 @@ its own plan once the owner describes it.
      `app/receipt/[token]/`; messages under `receipt` and `table.receipt`. Console
      `components/table-detail/print-bill.tsx`, `billPrintUrl` in `lib/table-bill.ts`, relay
      `app/v1/restaurants/[rid]/sessions/[sid]/receipt.pdf`.
-   - **If the owner wants an "Other charges" line** where VAT is added on top: one entry in
-     `receiptSums()` (the difference is `ownTotalMinor` − `subtotalMinor` − `serviceMinor`) with its
-     word in both catalogues, and the same row in `receiptPrint()` (`apps/api/src/billing/receipt-pdf.ts`).
-     The catalogue test refuses any tax word.
+   - ~~**If the owner wants an "Other charges" line**~~: not needed. The VAT line is on receipts (the
+     owner, 2026-12-24): `receiptSums()` and `receiptPrint()` (`apps/api/src/billing/receipt-pdf.ts`).
    - **P5-T05.b:** the report's CSV can go the way of **Print bill**: a plain link to the API. Reports
      are in the owner shell, so no tablet relay is needed.
    - **P5-T06:** `e2e/diner.receipt.spec.ts` shows how to pay and close a table through the API and
@@ -316,10 +315,8 @@ its own plan once the owner describes it.
      JSON body, `{}` at least.
 
 0. **Notes from P5-T03.c (discounts, voids and the split, ADR-072) for the next tasks:**
-   - **Waiting for the owner:** may owners and managers open the live floor? Built as a default at
-     `/r/{rid}/floor`, in one commit ("owners and managers open the live floor of their
-     restaurant"). If the answer is no, revert it and give discounts and voids another place; if
-     yes, note it in ADR-072 and PROGRESS.
+   - ~~**Waiting for the owner:** may owners and managers open the live floor?~~ Yes (the owner,
+     2026-12-24). It is at `/r/{rid}/floor`.
    - **Where things are:** `apps/console/src/lib/bill-changes.ts` (`billPowers`, `readDiscount`,
      `readSplit`), `components/table-detail/bill-change-dialogs.tsx`, `use-bill-save.ts` (send a
      change, say it is done or why not), `use-discount-words.ts`, the hooks built on
@@ -380,7 +377,8 @@ its own plan once the owner describes it.
      or is renamed. Lines hold `itemId`, never a name: names come from the state's `items`. There is
      no `?mode=`: preview another split with `computeBill()`, as `split` and `money` give its input.
    - **What the phone's words must say:** asking for the bill stops new dishes for the whole table
-     until staff reopen it, also where each phone orders on its own. `409 NOTHING_TO_BILL` before
+     until staff reopen it; where each phone orders on its own, for the asker's phone alone (the
+     owner, 2026-12-24). `409 NOTHING_TO_BILL` before
      anything is sent, `409 SPLIT_LOCKED` once somebody paid, `429` after two asks in a minute.
      `409 SESSION_NOT_OPEN` on an add or a send now happens in ordinary use: say the bill was asked
      for, and hide the add buttons while `session.status` is `bill_requested`.
@@ -1121,7 +1119,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0023` are applied; the next is `0024`). A generated migration may get
+  migration (`0000`–`0024` are applied; the next is `0025`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -1307,18 +1305,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 - **New in P5-T04.a:**
   - **A receipt link opens for whoever holds it,** for 30 days after the table closed, and cannot be
     taken back one by one: changing `RECEIPT_TOKEN_SECRET` ends them all. It shows one person's part.
-  - **VAT added on top of prices is in a receipt's total and named nowhere** (the owner: no tax
-    wording), so there subtotal and service come to less than the total. The owner has been asked
-    (§11). Prices that hold their VAT, the usual case and the default, add up.
+  - ~~**VAT added on top of prices is in a receipt's total and named nowhere**~~: receipts have the VAT
+    line (the owner, 2026-12-24), so their sums come to the total.
   - **An amount given back is not recorded** as a movement: the close's audit entry says how much, and
     the daily report says how much it was, and does not take it off a drawer (ADR-074).
   - **A restaurant that never records payments** has to have a manager close each table that ordered.
     Shared tablets cannot: a PIN session is never a manager's.
-  - **If owners and managers lose the live floor** (the default of P5-T03.c), closing a table that owes
-    needs another place too.
 - **New in P5-T03.c:**
-  - **The floor for owners and managers is a default, not the owner's choice yet** (§3, §11). It
-    gives a manager everything a waiter does there, in their own restaurants alone.
+  - **The floor for owners and managers** (the owner's choice, 2026-12-24) gives a manager everything a waiter does there, in their own restaurants alone.
   - **A discount outlives what it is for.** When a discounted dish is voided, its discount stays in
     the list and takes nothing off; staff can take it off.
   - **Messages can cover a dialog's buttons on a phone** for a few seconds when several changes
@@ -1327,7 +1321,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **A manager at a shared tablet's PIN** has no discounts or voids: a PIN is for floor and kitchen
     members (ADR-026). They sign in on their own phone or computer.
 - **New in P5-T03.b:**
-  - ~~**Owners and managers have no floor**~~: they have it since P5-T03.c, as a default.
+  - ~~**Owners and managers have no floor**~~: they have it since P5-T03.c.
   - **"Who paid?" can stay "Not said"** when staff record one payment for several people; the
     phones then say "Paid", not "Covered by".
   - ~~**A manager's own phone or computer is untested** on this screen~~: tested in P5-T03.c.
@@ -1348,9 +1342,12 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     counts, whoever leaves keeps their part, for staff to be paid by someone else (ADR-072).
   - **Only the LBP rate is locked** when the bill is asked for. A service or VAT setting the owner
     changes while a table eats changes that table's open bill.
-  - **Where each phone orders on its own, one person's request stops ordering for everyone**: it is
-    one table and one bill to bring. The phone says so before it asks (P5-T02.b). The owner has been
-    asked whether only that person's phone should stop; until they answer, it stays.
+  - ~~**Where each phone orders on its own, one person's request stops ordering for everyone**~~: it
+    stops the asker's phone alone (the owner, 2026-12-24, ADR-070). Two things follow from it:
+    - **The LBP rate locks for the table at the first ask,** so someone who goes on ordering for an
+      hour pays at that rate too, unless staff let everyone who asked order again.
+    - **Someone who asked and paid stays stopped** until staff let them order again; the phone tells
+      them to ask staff.
 - **New in P5-T01.b:**
   - **A custom split stops counting when the bill changes** (a dish added, a discount): the bill
     goes by person until staff set the amounts again (ADR-069). The staff bill says so,
@@ -2196,18 +2193,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **May owners and managers open the live floor?** (P5-T03.c) Discounts and voided payments are
-  theirs alone and live on a table's bill, so they now have the floor in their own restaurant's
-  pages. It is a default until you answer; one commit takes it back.
-- **Restaurants that add VAT on top of their prices:** receipts have no tax words, as you chose, so
-  there the subtotal and service come to less than the total, with nothing to say why. Should those
-  receipts show a line such as "Other charges" for the difference? Built without one until you answer.
+- ~~**May owners and managers open the live floor?**~~ (P5-T03.c): yes, you said on 2026-12-24.
+- ~~**Restaurants that add VAT on top of their prices**~~: you chose the VAT line on receipts on
+  2026-12-24, so they add up and need no "Other charges" line. Built the same day.
 - ~~**A shared receipt's language** (P5-T04.b)~~: you chose the restaurant's own on 2026-12-24 ("Yes,
   switch it"), for a phone that never chose a language. Built the same day.
-- **"incl. VAT" on the bills:** the phone's Bill tab and the staff's cards show it; receipts will
-  not (your choice). Should it go from the bills too?
-- **Tables where each phone orders on its own:** one person asking for the bill stops ordering for
-  the whole table. Should it stop only that phone?
+- ~~**"incl. VAT" on the bills**~~: it stays, and receipts show it too (you, 2026-12-24).
+- ~~**Tables where each phone orders on its own**~~: one person asking for the bill stops only that
+  phone (you, 2026-12-24). Built the same day.
 
 - ~~**Review and merge PR #10**~~ (Phase 4): merged 2026-12-22.
 
@@ -2308,6 +2301,22 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   `0023`'s snapshot were made without the project's tools: CI's drift job and the snapshot test confirm
   both.
 - **CI:** [CI 576](https://github.com/assemabdelmalak/demo/actions/runs/51556414085), [Docker 518](https://github.com/assemabdelmalak/demo/actions/runs/51556413907), [Lighthouse 194](https://github.com/assemabdelmalak/demo/actions/runs/51556413882).
+
+### 2026-12-24 — The owner's answers: VAT on receipts, one phone's own bill · branch `claude/p5-vat-line-bill-request`
+- **Result:** receipts say how much VAT there is, on the phone and on the printed bill, in English and
+  Arabic, and their sums come to the total whether prices hold the VAT or not. Where each phone orders
+  on its own, asking for the bill stops only the asker's phone; staff see who asked and can let that
+  person order again. Owners and managers keep the live floor: only the notes changed.
+- **Decided here** (ADR-070): someone asks once they sent a dish themselves; the LBP rate locks for the
+  table at the first ask, until staff let the last asker order again; the floor says "Bill asked" until
+  whoever asked has paid; who paid stays stopped until staff let them order; staff asking for the bill
+  still stops the whole table.
+- **Tests:** unit 2582 (+2), integration 566 (+1), e2e-group 4,
+  e2e-smoke 231 (the same number). New: every receipt's sums over random bills, and one phone asking
+  while the other goes on; the tests of the old rules follow the new ones.
+- **Links:** [CI 580](https://github.com/assemabdelmalak/demo/actions/runs/51562648252), [Docker 522](https://github.com/assemabdelmalak/demo/actions/runs/51562648220), [Lighthouse 196](https://github.com/assemabdelmalak/demo/actions/runs/51562648237). Built without the project's tools in the container: migration `0024`'s snapshot and
+  the API client were edited by hand, and CI's snapshot test and drift job confirm them.
+- **Beside P5-T05.b:** a session of its own; "Next up" is that session's.
 
 ### 2026-12-24 — P5-T04.b the receipt page, sharing and printing · branch `claude/p5-t04b-receipt-page`
 - **Result:** once a person's part is paid, their phone shows **View receipt**, on their card of the bill
