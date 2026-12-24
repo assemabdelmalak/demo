@@ -158,6 +158,8 @@ describe('HTTP request logging (pino-http)', () => {
     expect(safeUrl('/v1/public/tables/TableCodeSecret')).toBe('/v1/public/tables/[redacted]');
     expect(safeUrl('/ar/t/TableCodeSecret?x=1')).toBe('/ar/t/[redacted]');
     expect(safeUrl('/t/TableCodeSecret/dish/1')).toBe('/t/[redacted]/dish/1');
+    // A receipt's link on the diner (ADR-073).
+    expect(safeUrl('/ar/receipt/ReceiptSecret?x=1')).toBe('/ar/receipt/[redacted]');
   });
 
   it('masks menu preview tokens, in the API path and the diner path (ADR-041)', async () => {

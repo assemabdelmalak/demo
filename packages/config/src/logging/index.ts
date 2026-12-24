@@ -52,7 +52,8 @@ const LOGGED_REQUEST_HEADERS = ['user-agent', 'content-type', 'content-length', 
  * the diner's `/preview/{token}` (ADR-041). Add a pattern here whenever a route does the same.
  */
 const SECRET_PATH_SEGMENTS: readonly RegExp[] = [
-  /(\/receipts\/)[^/]+/g,
+  // The API's `/public/receipts/{token}` and the diner's `/receipt/{token}`.
+  /(\/receipts?\/)[^/]+/g,
   /(\/menu-previews\/)[^/]+/g,
   /(\/preview\/)[^/]+/g,
   // A table's printed code lets anyone join that table (security review of Phase 3, L8): the API's
