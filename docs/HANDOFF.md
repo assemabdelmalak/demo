@@ -1986,6 +1986,22 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
 ## 12. Session log
 
+### 2026-12-23 — The table fuzz test, made reliable · branch `claude/fuzz-table-full-fix`
+- **Asked by the owner** (2026-12-23): "check the failing test". CI on PR #12 failed once in
+  `apps/api/test/realtime-sessions.int.test.ts`, "keeps three phones on the same table through 50
+  random changes (fuzz)", with `409 SESSION_FULL` on a latecomer's join; the re-run passed.
+- **Cause: the test, not the API.** While the table was unlocked the test let any number of
+  latecomers in, but a table holds at most `MAX_SESSION_PARTICIPANTS` (20, waiting people
+  included). A replay of the generator over 200,000 seeds reaches the limit in about 1 run in
+  1,800; seed 1409583 reproduces CI's exact error on the old test. The API was right to refuse.
+- **Fix (test only):** the test counts seats as the API does (a denied person gives the seat back,
+  an approved one keeps it) and, once the table is full, expects the scan to be refused with
+  `SESSION_FULL`, so the limit is now checked rather than avoided. Joins also check the exact
+  status (`201` in, `202` waiting) and every failure names its seed; `FUZZ_SEED=<seed>` replays one.
+  No retry or skip was added.
+- **Tests:** the fuzz test passed 500 times in a row locally (480 random seeds and 20 seeds that fill
+  the table); the whole file 14 of 14; api unit 154. No app code changed.
+
 ### 2026-12-23 — Phase 5 plan · branch `claude/p5-plan`
 - **Result:** `docs/plans/phase-05-plan.md` written in plan mode from the specs and `master`
   (`ceb103c`, Phase 4 merged), in the Phase 4 plan's format: six design decisions (ADR-069 to
