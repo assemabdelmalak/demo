@@ -88,6 +88,17 @@ async function sessionOf(page: Page, qrToken: string): Promise<string> {
   return (JSON.parse(ticket ?? '{}') as { sessionId: string }).sessionId;
 }
 
+/** Temporary: printed in the job's log by "Print new visual references", to look at the screens. */
+async function look(page: Page, name: string): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  await page.screenshot({
+    path: `test-results/new-references/e2e/look/${localeOf()}-${name}.png`,
+    fullPage: !name.startsWith('dialog'),
+    scale: 'css',
+  });
+}
+
 test.describe('the staff bill screen @smoke', () => {
   test('cash in dollars with change in pounds for two people, then a card for the third', async ({
     page,
@@ -235,6 +246,7 @@ test.describe('the staff bill screen @smoke', () => {
         );
         await expect(page.getByTestId('staff-bill-note')).toContainText(nour);
         await expectAccessible();
+        await look(page, '1-bill');
         // The order is one tap away, and the bill too.
         await page.getByTestId('tab-order').click();
         await expect(page.getByTestId('detail-person')).toHaveCount(3);
@@ -267,6 +279,7 @@ test.describe('the staff bill screen @smoke', () => {
         await expect(dialog.getByTestId('pay-cash')).toHaveAttribute('data-state', 'right');
         await expectAccessible();
 
+        await look(page, 'dialog-2-cash');
         // Too little back is change to give or a tip.
         await dialog.getByTestId('pay-change-LBP').fill('');
         await expect(dialog.getByTestId('pay-cash')).toHaveAttribute('data-state', 'kept_too_much');
@@ -298,6 +311,7 @@ test.describe('the staff bill screen @smoke', () => {
         await page.setViewportSize({ width: 360, height: 780 });
         await expectNoHorizontalScroll(page);
         await expectAccessible();
+        await look(page, '3-phone');
         await page.getByTestId('record-payment').click();
         await expect(dialog.getByTestId('pay-person')).toHaveCount(1);
         await dialog.getByTestId('pay-method-card').click();
@@ -310,6 +324,7 @@ test.describe('the staff bill screen @smoke', () => {
         await amount.fill('12.10');
         await dialog.getByTestId('pay-tip').fill('2');
         await dialog.getByTestId('pay-reference').fill('SLIP-774821');
+        await look(page, 'dialog-4-card');
         await expect(dialog.getByTestId('pay-total')).toContainText('$14.10');
         await expectAccessible();
         await dialog.getByTestId('pay-save').click();
@@ -327,6 +342,7 @@ test.describe('the staff bill screen @smoke', () => {
           { timeout: LIVE_WITHIN_MS },
         );
         await expectNoHorizontalScroll(page);
+        await look(page, '5-settled');
       });
 
       await test.step('Rita closes the table', async () => {
