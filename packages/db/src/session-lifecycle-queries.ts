@@ -137,7 +137,13 @@ export async function dropPersonFromDraftShares(
 export async function endTableSession(
   tx: DbExecutor,
   sessionId: string,
-  end: { status: EndedSessionStatus; closedByUserId?: string | null; closeReason?: string | null },
+  end: {
+    status: EndedSessionStatus;
+    closedByUserId?: string | null;
+    closeReason?: string | null;
+    /** A manager closed it with money still to pay (GO §8). */
+    forceClosed?: boolean;
+  },
 ): Promise<SessionRow> {
   await tx
     .update(tableSessions)
@@ -146,6 +152,7 @@ export async function endTableSession(
       closedAt: sql`now()`,
       closedByUserId: end.closedByUserId ?? null,
       closeReason: end.closeReason ?? null,
+      forceClosed: end.forceClosed ?? false,
       version: sql`${tableSessions.version} + 1`,
     })
     .where(eq(tableSessions.id, sessionId));

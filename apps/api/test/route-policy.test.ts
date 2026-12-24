@@ -101,6 +101,8 @@ describe('route access policies (ADR-024)', () => {
       // reads and 2 requests a person a minute.
       'PublicBillController.addNote',
       'PublicBillController.read',
+      // The person's own receipt link (ADR-073), with the same token, also once the table closed.
+      'PublicBillController.receipt',
       'PublicBillController.request',
       'PublicBillController.setSplit',
       'PublicBillController.withdrawNote',
@@ -111,6 +113,9 @@ describe('route access policies (ADR-024)', () => {
       'PublicMenuController.liveAvailability',
       'PublicMenuController.preview',
       'PublicMenuController.version',
+      // One person's receipt, for whoever holds its signed link, until 30 days after the table
+      // closed (ADR-073).
+      'PublicReceiptsController.read',
       // The diner's lookups and device cookie (ADR-049): a live restaurant's published profile by
       // its link, an active table by its printed code (through `public_table_by_qr_token`), and
       // a signed anonymous device ID that only keys the rate limiter.

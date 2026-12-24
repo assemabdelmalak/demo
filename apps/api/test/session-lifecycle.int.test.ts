@@ -347,8 +347,8 @@ describe.skipIf(!runtime.ready)('the table session’s life (P4-T12, ADR-065)', 
     call(who, 'POST', `${sessions(t.sessionId)}/participants/${pid}/remove`);
   const staffRemove = (t: Table, pid: string, client: TestBrowser = t.client) =>
     client.post(`${base(t.rid)}/sessions/${t.sessionId}/participants/${pid}/remove`, {}, key());
-  const close = (t: Table, client: TestBrowser = t.client) =>
-    client.post(`${base(t.rid)}/sessions/${t.sessionId}/close`, {}, key());
+  const close = (t: Table, client: TestBrowser = t.client, body: Record<string, unknown> = {}) =>
+    client.post(`${base(t.rid)}/sessions/${t.sessionId}/close`, body, key());
   const rate = (t: Table, who: Phone, rating: number) =>
     call(who, 'POST', `${sessions(t.sessionId)}/feedback`, { rating });
   const pid = (who: Phone) => who.participantId ?? '';
@@ -596,10 +596,16 @@ describe.skipIf(!runtime.ready)('the table session’s life (P4-T12, ADR-065)', 
     );
     expect(decided.statusCode, decided.body).toBe(200);
 
-    // A kitchen member cannot close; a waiter can.
+    // A kitchen member cannot close; a waiter can, once everybody's part is paid (P5-T04.a).
     const kitchen = await member(t, 'kitchen');
     expect((await close(t, kitchen)).statusCode).toBe(403);
     const waiter = await member(t, 'staff');
+    const paid = await waiter.post(
+      `${base(t.rid)}/sessions/${t.sessionId}/payments`,
+      { method: 'card', allocations: [{ participantId: pid(t.lina), amountMinor: 400 }] },
+      key(),
+    );
+    expect(paid.statusCode, paid.body).toBe(200);
     const before = await version(t.sessionId);
     const res = await close(t, waiter);
     expect(res.statusCode, res.body).toBe(200);
@@ -608,16 +614,21 @@ describe.skipIf(!runtime.ready)('the table session’s life (P4-T12, ADR-065)', 
       status: 'closed',
       version: (before ?? 0) + 1,
     });
-    const closedEvent = (await events(t.sessionId)).at(-1);
-    expect(closedEvent).toMatchObject({
-      type: 'session.closed',
-      room: [
-        realtimeRooms.session(t.sessionId),
-        realtimeRooms.restaurantStaff(t.rid),
-        realtimeRooms.restaurantKitchen(t.rid),
-      ],
-      payload: { status: 'closed', receiptUrls: [], sessionVersion: (before ?? 0) + 1 },
-    });
+    // Each phone hears it in its own room, with its own receipt's link alone (ADR-073).
+    const closing = (await events(t.sessionId)).filter((event) => event.type === 'session.closed');
+    expect(closing.map((event) => event.room)).toEqual([
+      ...[t.rami, t.lina, t.nour].map((who) => [realtimeRooms.participant(pid(who))]),
+      [realtimeRooms.restaurantStaff(t.rid), realtimeRooms.restaurantKitchen(t.rid)],
+    ]);
+    for (const event of closing) {
+      expect(event.payload).toMatchObject({
+        status: 'closed',
+        sessionVersion: (before ?? 0) + 1,
+      });
+    }
+    expect(closing.map((event) => (event.payload.receiptUrls as string[]).length)).toEqual([
+      0, 1, 0, 0,
+    ]);
     const [row] = await query<{ closed: boolean; by: string | null }>(
       'select closed_at is not null as closed, closed_by_user_id as by from table_sessions where id = $1',
       [t.sessionId],

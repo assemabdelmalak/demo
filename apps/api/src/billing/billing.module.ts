@@ -7,17 +7,34 @@ import { BillLimit } from './bill-limit';
 import { BillingService } from './billing.service';
 import { PaymentsService } from './payments.service';
 import { PublicBillController } from './public-bill.controller';
+import { PublicReceiptsController } from './public-receipts.controller';
+import { ReceiptLinks } from './receipt-token';
+import { ReceiptsService } from './receipts.service';
 import { StaffBillController } from './staff-bill.controller';
 import { StaffPaymentsController } from './staff-payments.controller';
 
 /**
  * The bill (P5-T02.a, ADR-070, ADR-071): asking for it and reading it, on a phone and for staff,
- * how it is split, "I'll pay for…" notes, and staff's payments and discounts (P5-T03.a, ADR-072).
+ * how it is split, "I'll pay for…" notes, and staff's payments and discounts (P5-T03.a, ADR-072),
+ * and receipts (P5-T04.a, ADR-073).
  * `SessionsService` is used for the locked session (`inSession`) and its event routing (`publish`).
  */
 @Module({
   imports: [RealtimeModule],
-  controllers: [PublicBillController, StaffBillController, StaffPaymentsController],
-  providers: [BillingService, PaymentsService, BillLimit, SessionsService, ParticipantTokenGuard],
+  controllers: [
+    PublicBillController,
+    PublicReceiptsController,
+    StaffBillController,
+    StaffPaymentsController,
+  ],
+  providers: [
+    BillingService,
+    PaymentsService,
+    ReceiptsService,
+    ReceiptLinks,
+    BillLimit,
+    SessionsService,
+    ParticipantTokenGuard,
+  ],
 })
 export class BillingModule {}

@@ -26,6 +26,7 @@ import {
   BILL_READS_PER_MINUTE,
   BILL_REQUESTS_PER_MINUTE,
   DomainError,
+  type MyReceipt,
   type TableBill,
 } from '@radd/shared';
 
@@ -35,8 +36,9 @@ import { type ParticipantClaims } from '../sessions/participant-token';
 import { CurrentParticipant, ParticipantTokenGuard } from '../sessions/participant-token.guard';
 import { SessionParamsDto } from '../sessions/sessions.dto';
 import { BillLimit } from './bill-limit';
-import { PaymentNoteBodyDto, SetSplitModeBodyDto, TableBillDto } from './billing.dto';
+import { MyReceiptDto, PaymentNoteBodyDto, SetSplitModeBodyDto, TableBillDto } from './billing.dto';
 import { BillingService } from './billing.service';
+import { ReceiptsService } from './receipts.service';
 
 const TOKEN = '`PARTICIPANT_TOKEN_REQUIRED`';
 const NOT_ACTIVE = '`PARTICIPANT_NOT_ACTIVE`';
@@ -60,6 +62,7 @@ export class PublicBillController {
   constructor(
     private readonly billing: BillingService,
     private readonly limit: BillLimit,
+    private readonly receipts: ReceiptsService,
   ) {}
 
   /** The bill as it is now, worked out by the server. */
@@ -83,6 +86,31 @@ export class PublicBillController {
       throw tooMany(reply, decision.retryAfter, 'Too many bill reads from this person');
     }
     return this.billing.read(claims);
+  }
+
+  /**
+   * The link to this person's receipt: once their part is paid, or the table closed; null before,
+   * and for someone with nothing on the bill. Also answers after the close (ADR-073).
+   */
+  @Get('receipt')
+  @Public()
+  @ApiOkResponse({ type: MyReceiptDto })
+  @ApiUnauthorizedResponse({ description: TOKEN })
+  @ApiForbiddenResponse({ description: NOT_ACTIVE })
+  @ApiTooManyRequestsResponse({
+    description: `\`RATE_LIMITED\`: counted with the bill's ${String(BILL_READS_PER_MINUTE)} reads per person per minute`,
+  })
+  async receipt(
+    @Param() _params: SessionParamsDto,
+    @CurrentParticipant() claims: ParticipantClaims,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<MyReceipt> {
+    void reply.header('cache-control', 'no-store');
+    const decision = await this.limit.take('read', claims.pid);
+    if (!decision.allowed) {
+      throw tooMany(reply, decision.retryAfter, 'Too many bill reads from this person');
+    }
+    return this.receipts.mine(claims);
   }
 
   /**

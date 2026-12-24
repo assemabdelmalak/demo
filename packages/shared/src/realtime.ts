@@ -311,8 +311,11 @@ export type WaiterCallUpdatedPayload = z.infer<typeof waiterCallUpdatedPayloadSc
 /**
  * `session.closed` (P4-T12, ADR-065; GROUP_ORDERING §3.1, E15): staff closed the table (`closed`)
  * or the worker let an idle one go (`abandoned`). To the table, staff and the kitchen; each phone
- * shows the thank-you screen and its token answers `410 SESSION_CLOSED` from now on. Phase 5 fills
- * `receiptUrls`.
+ * shows the thank-you screen and its token answers `410 SESSION_CLOSED` from now on.
+ *
+ * `receiptUrls` (P5-T04.a, ADR-073) holds the receipt link of the one person the event goes to,
+ * when they have a receipt: a link opens for whoever holds it, so nobody gets another's, and staff
+ * and the kitchen get none.
  */
 export const sessionClosedPayloadSchema = z.strictObject({
   ...sessionEventBase,

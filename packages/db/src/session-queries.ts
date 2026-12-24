@@ -36,6 +36,8 @@ export interface SessionRow {
   /** Off: each phone at the table orders on its own (P4-T08.c, ADR-067). */
   groupOrdering: boolean;
   openedAt: Date;
+  /** When it ended; null while it is live. */
+  closedAt: Date | null;
   /** Locked when the bill was asked for (ADR-070); null while the table orders. */
   lbpRateSnapshot: number | null;
   billRequestedAt: Date | null;
@@ -74,6 +76,7 @@ const sessionColumns = {
   orderingMode: tableSessions.orderingModeSnapshot,
   groupOrdering: tableSessions.groupOrderingSnapshot,
   openedAt: tableSessions.openedAt,
+  closedAt: tableSessions.closedAt,
   lbpRateSnapshot: tableSessions.lbpRateSnapshot,
   billRequestedAt: tableSessions.billRequestedAt,
   splitMode: tableSessions.splitMode,

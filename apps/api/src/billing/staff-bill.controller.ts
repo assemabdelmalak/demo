@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, Res } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiGoneResponse,
   ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiProduces,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -15,8 +16,9 @@ import { type MemberActor, type TableBill } from '@radd/shared';
 import { CurrentActor, RequirePermission } from '../authz/access.decorators';
 import { StaffSessionParamsDto } from '../floor/floor.dto';
 import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
-import { StaffSetSplitModeBodyDto, TableBillDto } from './billing.dto';
+import { ReceiptPdfQueryDto, StaffSetSplitModeBodyDto, TableBillDto } from './billing.dto';
 import { BillingService } from './billing.service';
+import { ReceiptsService } from './receipts.service';
 
 /**
  * A table's bill for staff (API §3 "Bills and payments", P5-T02.a, ADR-070): every card and note
@@ -27,7 +29,10 @@ import { BillingService } from './billing.service';
 @ApiTags('billing')
 @Controller('restaurants/:rid/sessions/:sid')
 export class StaffBillController {
-  constructor(private readonly billing: BillingService) {}
+  constructor(
+    private readonly billing: BillingService,
+    private readonly receipts: ReceiptsService,
+  ) {}
 
   /** Every person's card, the table's totals and who said they will pay for whom. */
   @Get('bill')
@@ -107,5 +112,28 @@ export class StaffBillController {
   ): Promise<TableBill> {
     void reply.header('cache-control', 'no-store');
     return this.billing.staffSetSplit(actor, params.rid, params.sid, body);
+  }
+
+  /**
+   * The whole bill to print, while the table is open and after it closed (ADR-073): every dish,
+   * each person's part and the payments. `lang` is `en` or `ar`; without it, the restaurant's own.
+   */
+  @Get('receipt.pdf')
+  @RequirePermission('session.read')
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({ description: 'A PDF file', schema: { type: 'string', format: 'binary' } })
+  @ApiNotFoundResponse()
+  async receiptPdf(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: StaffSessionParamsDto,
+    @Query() query: ReceiptPdfQueryDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<Buffer> {
+    const pdf = await this.receipts.pdf(actor, params.rid, params.sid, query.lang);
+    void reply
+      .header('content-type', 'application/pdf')
+      .header('cache-control', 'no-store')
+      .header('content-disposition', 'inline; filename="receipt.pdf"');
+    return pdf;
   }
 }

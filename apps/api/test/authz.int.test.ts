@@ -734,11 +734,14 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/participants/:pid/remove', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/participants/${uuidv7()}/remove`,
           expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/close', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/close`,
+          body: () => ({}),
           expected: [404, 404, 404, 403, 404, 404, 401] },
         // The bill (P5-T02.a, ADR-070): floor staff, managers and owners read it (`session.read`),
         // ask for it (`bill.request`), reopen it (`session.reopen.bill_requested`) and split it
         // (`bill.split`); a session of no one's is 404 to them.
         { name: 'GET /v1/restaurants/:rid/sessions/:sid/bill', method: 'GET', url: () => `${menuBase}/sessions/${uuidv7()}/bill`,
+          expected: [404, 404, 404, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/sessions/:sid/receipt.pdf', method: 'GET', url: () => `${menuBase}/sessions/${uuidv7()}/receipt.pdf`,
           expected: [404, 404, 404, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/sessions/:sid/bill-request', method: 'POST', url: () => `${menuBase}/sessions/${uuidv7()}/bill-request`,
           expected: [404, 404, 404, 403, 404, 404, 401] },
@@ -837,6 +840,12 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         // The bill on a phone (P5-T02.a, ADR-070, ADR-071) needs the same token.
         { name: 'GET /v1/public/sessions/:sid/bill', method: 'GET', url: () => `/v1/public/sessions/${uuidv7()}/bill`,
           expected: [401, 401, 401, 401, 401, 401, 401] },
+        // A person's receipt (P5-T04.a, ADR-073): their own link with the token, then anybody who
+        // holds the link; a made-up one is not found.
+        { name: 'GET /v1/public/sessions/:sid/receipt', method: 'GET', url: () => `/v1/public/sessions/${uuidv7()}/receipt`,
+          expected: [401, 401, 401, 401, 401, 401, 401] },
+        { name: 'GET /v1/public/receipts/:token', method: 'GET', url: () => '/v1/public/receipts/nonsense',
+          expected: [404, 404, 404, 404, 404, 404, 404] },
         { name: 'POST /v1/public/sessions/:sid/bill-request', method: 'POST', url: () => `/v1/public/sessions/${uuidv7()}/bill-request`,
           expected: [401, 401, 401, 401, 401, 401, 401] },
         { name: 'PUT /v1/public/sessions/:sid/split-mode', method: 'PUT', url: () => `/v1/public/sessions/${uuidv7()}/split-mode`,

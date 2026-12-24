@@ -33,6 +33,7 @@ import {
   SetItemSharesBodyDto,
 } from '../sessions/sessions.dto';
 import {
+  CloseSessionBodyDto,
   CloseSessionResultDto,
   FloorItemParamsDto,
   StaffAddGuestBodyDto,
@@ -197,9 +198,11 @@ export class TableDetailController {
   }
 
   /**
-   * Closes the table (GROUP_ORDERING §3.1): every phone shows the thank-you screen and the next
-   * scan opens a new session. An order still waiting for staff is decided first
-   * (`409 ROUNDS_PENDING`); calls not yet done are cancelled.
+   * Closes the table once everybody's part is paid (GROUP_ORDERING §8, ADR-073): the bill is kept,
+   * every phone shows the thank-you screen with its own receipt, and the next scan opens a new
+   * session. `{ force: true, reason }` closes it with money still to pay (managers and owners);
+   * `{ overpaidReturned: true }` says that money paid above somebody's part was given back. An
+   * order still waiting for staff is decided first; calls not yet done are cancelled.
    */
   @Post('sessions/:sid/close')
   @HttpCode(200)
@@ -207,15 +210,20 @@ export class TableDetailController {
   @Idempotent()
   @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
   @ApiOkResponse({ type: CloseSessionResultDto })
-  @ApiConflictResponse({ description: '`ROUNDS_PENDING`' })
+  @ApiForbiddenResponse({ description: '`force` needs `session.force_close`' })
+  @ApiConflictResponse({
+    description:
+      '`BALANCE_DUE` with `dueMinor`, `currency` and `people`; `MONEY_TO_RETURN` with `overpaidMinor`, `currency` and `people`; `ROUNDS_PENDING`',
+  })
   @ApiGoneResponse({ description: '`SESSION_CLOSED`' })
   close(
     @CurrentActor() actor: MemberActor,
     @Param() params: StaffSessionParamsDto,
+    @Body() body: CloseSessionBodyDto,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<CloseSessionResult> {
     void reply.header('cache-control', 'no-store');
-    return this.tables.close(actor, params.rid, params.sid);
+    return this.tables.close(actor, params.rid, params.sid, body);
   }
 
   /** Gives a line to someone else at the table, sent or not. */

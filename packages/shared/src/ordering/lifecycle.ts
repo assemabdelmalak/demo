@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { type ParticipantStatus, type SessionItemStatus, type SessionStatus } from '../enums.js';
 import { sessionViewSchema } from '../sessions.js';
+import { billReasonSchema } from './bill.js';
 import { isGuestDisplayName } from './calls.js';
 
 /**
@@ -144,7 +145,25 @@ export const staffSessionParticipantParamsSchema = z.strictObject({
   pid: z.uuid(),
 });
 
-/** `POST /v1/restaurants/{rid}/sessions/{sid}/close`: the session as it ended. */
+/**
+ * `POST /v1/restaurants/{rid}/sessions/{sid}/close` (P5-T04.a, ADR-073; GROUP_ORDERING §8). With
+ * nothing in it, the table closes only when everybody's part is paid.
+ */
+export const closeSessionBodySchema = z
+  .strictObject({
+    /** A manager closes with money still to pay, and says why. */
+    force: z.boolean().optional(),
+    reason: billReasonSchema.optional(),
+    /** Staff gave back what somebody had paid above their part. */
+    overpaidReturned: z.boolean().optional(),
+  })
+  .refine((body) => (body.force === true) === (body.reason !== undefined), {
+    path: ['reason'],
+    error: 'A reason goes with closing a table that still owes, and only with it',
+  });
+export type CloseSessionBody = z.input<typeof closeSessionBodySchema>;
+
+/** The session as it ended. */
 export const closeSessionResultSchema = z.object({
   session: sessionViewSchema,
 });

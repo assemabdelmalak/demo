@@ -218,6 +218,19 @@ export const ERROR_CATALOGUE = {
   CASH_MISMATCH: { status: 422, title: 'The cash and the change do not come to this payment' },
   /** The dish or person a discount is for is not on this bill. */
   DISCOUNT_TARGET_INVALID: { status: 409, title: 'This discount is for something not on the bill' },
+
+  // Closing the table (P5-T04.a, ADR-073)
+  /**
+   * Somebody still has to pay, and nobody forced the close; carries `dueMinor`, `currency` and
+   * `people`, each with `participantId` and `dueMinor`.
+   */
+  BALANCE_DUE: { status: 409, title: 'This table still has something to pay' },
+  /**
+   * Somebody paid above their part (a dish came off after they paid) and staff did not say it was
+   * given back; carries `overpaidMinor`, `currency` and `people`, each with `participantId` and
+   * `overpaidMinor`.
+   */
+  MONEY_TO_RETURN: { status: 409, title: 'Someone at this table is owed money back' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

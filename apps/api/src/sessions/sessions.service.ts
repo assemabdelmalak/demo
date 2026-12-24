@@ -125,9 +125,10 @@ export type PendingEvent =
   | { kind: 'call'; call: SessionWaiterCallView }
   /**
    * The session ended (P4-T12, ADR-065): staff closed it or the worker let it go. To the table,
-   * staff and the kitchen, whose tickets for the table go with it.
+   * staff and the kitchen, whose tickets for the table go with it. `receiptUrls` holds each
+   * person's own receipt link by participant ID (ADR-073).
    */
-  | { kind: 'closed' }
+  | { kind: 'closed'; receiptUrls: ReadonlyMap<string, string> }
   /** The bill was asked for (P5-T02.a, ADR-070): to staff. `participantId` null: staff asked. */
   | { kind: 'bill_requested'; participantId: string | null }
   /**
@@ -937,18 +938,26 @@ export class SessionsService {
             payload: { ...base, call: event.call },
           };
           break;
-        case 'closed':
-          input = {
+        case 'closed': {
+          const closed = (rooms: string[], receiptUrls: string[]): OutboxEventInput => ({
             type: 'session.closed',
             aggregate,
-            rooms: [sessionRoom, staffRoom, realtimeRooms.restaurantKitchen(session.restaurantId)],
-            payload: {
-              ...base,
-              status: session.status,
-              receiptUrls: [],
-            },
-          };
+            rooms,
+            payload: { ...base, status: session.status, receiptUrls },
+          });
+          // A receipt's link opens for whoever holds it, so each phone hears its own alone
+          // (ADR-073).
+          for (const person of await listSessionParticipants(tx, session.id)) {
+            if (!isActive(person) || person.deviceId === null) continue;
+            const url = event.receiptUrls.get(person.id);
+            await this.outbox.add(
+              tx,
+              closed([realtimeRooms.participant(person.id)], url === undefined ? [] : [url]),
+            );
+          }
+          input = closed([staffRoom, realtimeRooms.restaurantKitchen(session.restaurantId)], []);
           break;
+        }
         case 'decided':
           input = {
             type: 'round.decided',

@@ -1,9 +1,13 @@
 import { createZodDto } from 'nestjs-zod';
+import { z } from 'zod';
 
 import {
   applyDiscountBodySchema,
   billEntryParamsSchema,
+  myReceiptSchema,
   paymentNoteBodySchema,
+  receiptPdfQuerySchema,
+  receiptSchema,
   recordPaymentBodySchema,
   setSplitModeBodySchema,
   staffSetSplitModeBodySchema,
@@ -21,3 +25,10 @@ export class BillEntryParamsDto extends createZodDto(billEntryParamsSchema) {}
 export class RecordPaymentBodyDto extends createZodDto(recordPaymentBodySchema) {}
 export class VoidPaymentBodyDto extends createZodDto(voidPaymentBodySchema) {}
 export class ApplyDiscountBodyDto extends createZodDto(applyDiscountBodySchema) {}
+
+// Receipts (P5-T04.a, ADR-073)
+export class ReceiptDto extends createZodDto(receiptSchema) {}
+export class MyReceiptDto extends createZodDto(myReceiptSchema) {}
+export class ReceiptPdfQueryDto extends createZodDto(receiptPdfQuerySchema) {}
+/** Any text: a token that is not one of ours is a receipt not found, never a bad request. */
+export class ReceiptParamsDto extends createZodDto(z.object({ token: z.string() })) {}

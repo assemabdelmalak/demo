@@ -328,7 +328,8 @@ export const recordPaymentBodySchema = z
   );
 export type RecordPaymentBody = z.input<typeof recordPaymentBodySchema>;
 
-const billReasonSchema = z.string().trim().min(1).max(MAX_BILL_REASON_LENGTH);
+/** Why staff changed a bill, or closed a table with money still to pay. */
+export const billReasonSchema = z.string().trim().min(1).max(MAX_BILL_REASON_LENGTH);
 
 /** `POST /v1/restaurants/{rid}/payments/{id}/void`: a manager takes a payment back (ADR-072). */
 export const voidPaymentBodySchema = z.strictObject({ reason: billReasonSchema });

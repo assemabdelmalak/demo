@@ -14,14 +14,18 @@ import { MemoryMailer } from '@radd/mail';
 import {
   applySessionEvent,
   BILL_READS_PER_MINUTE,
+  billDocumentSchema,
   type BillUpdatedPayload,
   type DiningTableView,
   type JoinTableResult,
   type MemberRole,
   type MenuItemView,
   type ModifierGroupView,
+  type MyReceipt,
   type OrderingMode,
   realtimeRooms,
+  type Receipt,
+  receiptSchema,
   type SendRoundResult,
   type SessionItemResult,
   type SessionState,
@@ -58,7 +62,7 @@ interface Phone {
 }
 
 describe.skipIf(!runtime.ready)(
-  'the bill: asking, reading, paying (P5-T02.a, P5-T03.a, ADR-070 to ADR-072)',
+  'the bill: asking, reading, paying, closing (P5-T02.a, P5-T03.a, P5-T04.a, ADR-070 to ADR-073)',
   () => {
     let postgres: StartedService;
     let valkey: StartedService;
@@ -1000,7 +1004,11 @@ describe.skipIf(!runtime.ready)(
       const left = await call(t.lina, 'POST', publicUrl(t, 'participants/me/leave'));
       expect(left.statusCode, left.body).toBe(200);
       expect((await call(t.lina, 'GET', publicUrl(t, 'bill'))).statusCode).toBe(403);
-      const closed = await t.client.post(staffUrl(t, 'close'), undefined, key());
+      const closed = await t.client.post(
+        staffUrl(t, 'close'),
+        { force: true, reason: 'Left' },
+        key(),
+      );
       expect(closed.statusCode, closed.body).toBe(200);
       for (const res of [
         await call(t.rami, 'GET', publicUrl(t, 'bill')),
@@ -1395,7 +1403,11 @@ describe.skipIf(!runtime.ready)(
       }
       expect((await pay(t, one, await member(t, 'kitchen'))).statusCode).toBe(403);
 
-      const closed = await t.client.post(staffUrl(t, 'close'), undefined, key());
+      const closed = await t.client.post(
+        staffUrl(t, 'close'),
+        { force: true, reason: 'Left' },
+        key(),
+      );
       expect(closed.statusCode, closed.body).toBe(200);
       for (const res of [
         await pay(t, one),
@@ -1411,6 +1423,357 @@ describe.skipIf(!runtime.ready)(
         [id],
       );
       expect(row?.voided_at).toBeNull();
+    });
+
+    // ── Closing and receipts (P5-T04.a, ADR-073) ──────────────────────────────────────────────
+
+    const close = (
+      t: Table,
+      body: Record<string, unknown> = {},
+      client: TestBrowser = t.client,
+      k = key(),
+    ) => client.post(staffUrl(t, 'close'), body, k);
+    const code = (res: { json: () => unknown }) => (res.json() as { code: string }).code;
+
+    /** The person's own receipt link, as their phone asks for it. */
+    async function receiptLink(t: Table, who: Phone): Promise<string | null> {
+      const res = await call(who, 'GET', publicUrl(t, 'receipt'));
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      return res.json<MyReceipt>().receiptUrl;
+    }
+
+    /** Opens a receipt link the way anybody holding it would: no cookie, no sign-in. */
+    async function openReceipt(link: string | null) {
+      if (link === null) throw new Error('no receipt link');
+      expect(link).toMatch(/^http:\/\/localhost:3000\/receipt\/[A-Za-z0-9_-]{86}$/);
+      const token = link.slice(link.lastIndexOf('/') + 1);
+      return app.inject({
+        method: 'GET',
+        url: `/v1/public/receipts/${token}`,
+        headers: { origin: DINER },
+        remoteAddress: randomIp(),
+      });
+    }
+
+    function receiptFrom(res: { statusCode: number; body: string }): Receipt {
+      expect(res.statusCode, res.body).toBe(200);
+      const sent = JSON.parse(res.body) as Receipt;
+      expect(receiptSchema.parse(sent)).toEqual(sent);
+      return sent;
+    }
+
+    const sessionRow = async (t: Table) =>
+      (
+        await query<{ status: string; force_closed: boolean; close_reason: string | null }>(
+          'select status::text, force_closed, close_reason from table_sessions where id = $1',
+          [t.sessionId],
+        )
+      )[0];
+    const snapshots = (t: Table) =>
+      query<{ data: unknown; total_minor: string; currency: string; lbp_rate: number }>(
+        'select data, total_minor, currency::text, lbp_rate from bill_snapshots where session_id = $1',
+        [t.sessionId],
+      );
+
+    it('closes only once everybody’s part is paid, or when a manager says why not', async () => {
+      const t = await table('close-due');
+      const waiter = await member(t, 'staff');
+      const manager = await member(t, 'manager');
+      await staffAdded(t, pid(t.rami), 2);
+      await staffAdded(t, pid(t.lina));
+      await paid(t, pid(t.rami), 500);
+      const before = { version: await version(t.sessionId), events: await eventCount(t) };
+
+      const refused = await close(t, {}, waiter);
+      expect(refused.statusCode, refused.body).toBe(409);
+      expect(refused.json()).toMatchObject({
+        code: 'BALANCE_DUE',
+        dueMinor: 700,
+        currency: 'USD',
+        people: [
+          { participantId: pid(t.rami), dueMinor: 300 },
+          { participantId: pid(t.lina), dueMinor: 400 },
+        ],
+      });
+      // A waiter cannot force it, and a manager must say why.
+      const why = { force: true, reason: 'They left without paying' };
+      expect((await close(t, why, waiter)).statusCode).toBe(403);
+      expect((await close(t, { force: true }, manager)).statusCode).toBe(400);
+      expect((await close(t, { reason: 'No force' }, manager)).statusCode).toBe(400);
+      expect(await sessionRow(t)).toMatchObject({ status: 'open' });
+      expect(await snapshots(t)).toEqual([]);
+      expect({ version: await version(t.sessionId), events: await eventCount(t) }).toEqual(before);
+
+      const k = key();
+      const forced = await close(t, why, manager, k);
+      expect(forced.statusCode, forced.body).toBe(200);
+      // Sent twice, it is one close.
+      const again = await close(t, why, manager, k);
+      expect(again.statusCode).toBe(200);
+      expect(again.headers['idempotent-replayed']).toBe('true');
+      expect(await sessionRow(t)).toEqual({
+        status: 'closed',
+        force_closed: true,
+        close_reason: 'They left without paying',
+      });
+      const audit = (await auditOf(t.sessionId)).at(-1);
+      expect(audit).toMatchObject({
+        action: 'session.force_close',
+        after: { dueMinor: 700, totalMinor: 1_200, reason: 'They left without paying' },
+      });
+      // The bill is kept as it stood, with what stayed unpaid.
+      const [kept] = await snapshots(t);
+      expect(kept).toMatchObject({ total_minor: '1200', currency: 'USD', lbp_rate: 89_500 });
+      expect(billDocumentSchema.parse(kept?.data).bill).toMatchObject({
+        totalMinor: 1_200,
+        paidMinor: 500,
+        dueMinor: 700,
+      });
+      // Lina's receipt says it was not paid.
+      const lina = receiptFrom(await openReceipt(await receiptLink(t, t.lina)));
+      expect(lina).toMatchObject({ status: 'unpaid', totalMinor: 400, dueMinor: 400 });
+    });
+
+    it('keeps a paid table’s bill for good and gives each phone its own receipt', async () => {
+      const t = await table('close-paid');
+      const manager = await member(t, 'manager');
+      await staffAdded(t, pid(t.rami), 2);
+      await staffAdded(t, pid(t.lina));
+      expect(await receiptLink(t, t.rami)).toBeNull();
+      expect(await receiptLink(t, t.nour)).toBeNull();
+
+      // Rami pays for himself and Lina. Both can open their receipt before the table closes.
+      const both = await pay(t, {
+        method: 'card',
+        allocations: [part(pid(t.rami), 800), part(pid(t.lina), 400)],
+        payerParticipantId: pid(t.rami),
+        externalReference: 'SLIP-774821',
+        tipMinor: 100,
+      });
+      expect(both.statusCode, both.body).toBe(200);
+      const linaLink = await receiptLink(t, t.lina);
+      const early = receiptFrom(await openReceipt(linaLink));
+      expect(early).toMatchObject({
+        restaurant: { name: { en: 'Beit Tayta' }, timezone: 'Asia/Beirut' },
+        table: { label: '5' },
+        displayName: 'Lina',
+        closedAt: null,
+        lines: [{ quantity: 1, name: { en: 'Hummus' }, weight: 1, totalWeight: 1 }],
+        totalMinor: 400,
+        secondary: { currency: 'LBP', minor: 360_000 },
+        status: 'covered_by',
+        coveredBy: ['Rami'],
+      });
+
+      const since = await eventCount(t);
+      // A manager's reason with nothing left to pay is an ordinary close.
+      const closed = await close(t, { force: true, reason: 'In a hurry' }, manager);
+      expect(closed.statusCode, closed.body).toBe(200);
+      expect(await sessionRow(t)).toEqual({
+        status: 'closed',
+        force_closed: false,
+        close_reason: null,
+      });
+
+      // Each phone hears its own link alone; staff and the kitchen hear none.
+      const ramiLink = await receiptLink(t, t.rami);
+      const heard = await heardSince(t, since);
+      expect(heard.map(({ type, room, payload }) => [type, room, payload.receiptUrls])).toEqual([
+        ['session.closed', [realtimeRooms.participant(pid(t.rami))], [ramiLink]],
+        ['session.closed', [realtimeRooms.participant(pid(t.lina))], [linaLink]],
+        ['session.closed', [realtimeRooms.participant(pid(t.nour))], []],
+        [
+          'session.closed',
+          [realtimeRooms.restaurantStaff(t.rid), realtimeRooms.restaurantKitchen(t.rid)],
+          [],
+        ],
+      ]);
+      expect(new Set(heard.map((event) => event.payload.sessionVersion)).size).toBe(1);
+
+      // The link stays the same and is final now. What changes later changes nothing in it.
+      const [kept] = await snapshots(t);
+      expect(JSON.stringify(kept?.data)).not.toContain('SLIP');
+      const final = receiptFrom(await openReceipt(linaLink));
+      expect(final).toEqual({ ...early, closedAt: final.closedAt });
+      expect(final.closedAt).not.toBeNull();
+      await setRate(t, 100_000);
+      const renamed = await t.client.patch(base(t.rid), { name: { en: 'Another Name' } }, key());
+      expect(renamed.statusCode, renamed.body).toBe(200);
+      await query('update dining_tables set label = $2 where id = $1', [t.t5.id, '55']);
+      expect(receiptFrom(await openReceipt(linaLink))).toEqual(final);
+      expect(await snapshots(t)).toEqual([kept]);
+      // Nobody can write it again: not a second one, nor over the first.
+      const runtimeDb = createDb({ url: database.urls.runtime, max: 1 });
+      try {
+        await expect(
+          runtimeDb.pool.query('update bill_snapshots set total_minor = 0'),
+        ).rejects.toThrow(/permission denied/);
+      } finally {
+        await runtimeDb.close();
+      }
+
+      // A phone that slept through the close still finds its receipt; Nour had nothing.
+      expect(await receiptLink(t, t.lina)).toBe(linaLink);
+      expect(await receiptLink(t, t.nour)).toBeNull();
+      expect((await call(t.nour, 'GET', publicUrl(t, 'bill'))).statusCode).toBe(410);
+    });
+
+    it('opens a receipt for its link alone, for 30 days, and shows nobody else’s dishes', async () => {
+      const t = await table('receipt', 'diner_direct');
+      const salad = await add(t, t.rami, 'fattoush');
+      const shared = await add(t, t.rami, 'hummus');
+      const res = await call(t.rami, 'PUT', publicUrl(t, `items/${shared.id}/shares`), {
+        shares: [part(pid(t.rami), 0), part(pid(t.lina), 0)].map(({ participantId }) => ({
+          participantId,
+          weight: 1,
+        })),
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      expect((await send(t, t.rami, { mode: 'mine' })).statusCode).toBe(201);
+      await paid(t, pid(t.lina), 200);
+
+      const link = await receiptLink(t, t.lina);
+      const sent = await openReceipt(link);
+      const lina = receiptFrom(sent);
+      expect(lina.lines).toEqual([
+        {
+          quantity: 1,
+          name: { en: 'Hummus' },
+          variantName: null,
+          options: [],
+          weight: 1,
+          totalWeight: 2,
+          amountMinor: 200,
+        },
+      ]);
+      expect(sent.headers['cache-control']).toBe('no-store');
+      for (const hidden of ['Fattoush', 'Rami', salad.id, pid(t.lina), t.sessionId]) {
+        expect(sent.body).not.toContain(hidden);
+      }
+      expect(sent.body).not.toMatch(/tax|vat/i);
+
+      // Rami still owes, so his phone gets no link; a made-up or changed token opens nothing.
+      expect(await receiptLink(t, t.rami)).toBeNull();
+      const token = (link ?? '').split('/').at(-1) ?? '';
+      const other = token.startsWith('A') ? 'B' : 'A';
+      for (const wrong of ['nonsense', other + token.slice(1), token.slice(0, -2) + 'zz']) {
+        const none = await app.inject({ method: 'GET', url: `/v1/public/receipts/${wrong}` });
+        expect(none.statusCode, wrong).toBe(404);
+        expect(code(none)).toBe('NOT_FOUND');
+      }
+
+      // A payment taken back is taken back on the receipt too, while the table is open.
+      const manager = await member(t, 'manager');
+      const id = staffPart(await staffRead(t)).payments[0]?.id ?? '';
+      expect((await voidPayment(t, id, manager)).statusCode).toBe(200);
+      expect(receiptFrom(await openReceipt(link))).toMatchObject({
+        status: 'unpaid',
+        paidMinor: 0,
+      });
+
+      const closed = await close(t, { force: true, reason: 'On the house' }, manager);
+      expect(closed.statusCode, closed.body).toBe(200);
+      const age = (days: string) =>
+        query(`update table_sessions set closed_at = now() - $2::interval where id = $1`, [
+          t.sessionId,
+          days,
+        ]);
+      await age('29 days 23 hours');
+      expect((await openReceipt(link)).statusCode).toBe(200);
+      await age('30 days 1 minute');
+      expect((await openReceipt(link)).statusCode).toBe(404);
+    });
+
+    it('asks staff to give back what someone paid too much before it closes', async () => {
+      const t = await table('overpaid');
+      const added = await staffAdded(t, pid(t.rami));
+      await staffAdded(t, pid(t.rami));
+      await paid(t, pid(t.rami), 800);
+      const voided = await t.client.post(
+        `${base(t.rid)}/session-items/${added.item.id}/void`,
+        { reason: 'Never came' },
+        key(),
+      );
+      expect(voided.statusCode, voided.body).toBe(200);
+
+      const refused = await close(t);
+      expect(refused.statusCode, refused.body).toBe(409);
+      expect(refused.json()).toMatchObject({
+        code: 'MONEY_TO_RETURN',
+        overpaidMinor: 400,
+        currency: 'USD',
+        people: [{ participantId: pid(t.rami), overpaidMinor: 400 }],
+      });
+      const closed = await close(t, { overpaidReturned: true }, await member(t, 'staff'));
+      expect(closed.statusCode, closed.body).toBe(200);
+      expect((await auditOf(t.sessionId)).at(-1)).toMatchObject({
+        action: 'session.close',
+        after: { overpaidReturnedMinor: 400 },
+      });
+      expect(receiptFrom(await openReceipt(await receiptLink(t, t.rami)))).toMatchObject({
+        totalMinor: 400,
+        paidMinor: 400,
+        status: 'paid',
+      });
+    });
+
+    it('names nobody else where each phone orders alone (ADR-067), and holds VAT added on top in the total', async () => {
+      const t = await table('receipt-solo', 'diner_direct', false);
+      const vat = await t.client.patch(
+        base(t.rid),
+        { taxRateBps: 1_100, taxInclusive: false },
+        key(),
+      );
+      expect(vat.statusCode, vat.body).toBe(200);
+      await staffAdded(t, pid(t.lina));
+      await staffAdded(t, pid(t.nour));
+      const covered = await pay(t, {
+        method: 'card',
+        allocations: [part(pid(t.lina), 444), part(pid(t.nour), 444)],
+        payerParticipantId: pid(t.nour),
+      });
+      expect(covered.statusCode, covered.body).toBe(200);
+      const since = await eventCount(t);
+      expect((await close(t)).statusCode).toBe(200);
+      const lina = await openReceipt(await receiptLink(t, t.lina));
+      expect(receiptFrom(lina)).toMatchObject({
+        status: 'covered_by',
+        coveredBy: [],
+        subtotalMinor: 400,
+        serviceMinor: 0,
+        totalMinor: 444,
+      });
+      expect(lina.body).not.toContain('Nour');
+      // No event tells the whole table: a link would open another person's receipt.
+      for (const event of await heardSince(t, since)) {
+        expect(event.room).not.toContain(realtimeRooms.session(t.sessionId));
+        expect((event.payload.receiptUrls as string[]).length).toBeLessThanOrEqual(1);
+      }
+    });
+
+    it('prints the whole bill for staff, open and closed, in English and Arabic', async () => {
+      const t = await table('receipt-pdf');
+      await staffAdded(t, pid(t.rami));
+      const pdf = async (lang = '', client: TestBrowser = t.client) =>
+        client.get(staffUrl(t, `receipt.pdf${lang}`));
+      const waiter = await member(t, 'staff');
+      const open = await pdf('', waiter);
+      expect(open.statusCode, open.body).toBe(200);
+      expect(open.headers['content-type']).toBe('application/pdf');
+      expect(open.headers['cache-control']).toBe('no-store');
+      expect(open.rawPayload.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+      expect((await pdf('', await member(t, 'kitchen'))).statusCode).toBe(403);
+      expect((await pdf('?lang=fr')).statusCode).toBe(400);
+      const other = await table('receipt-pdf-other');
+      const theirs = `${base(other.rid)}/sessions/${t.sessionId}/receipt.pdf`;
+      expect((await other.client.get(theirs)).statusCode).toBe(404);
+
+      await paid(t, pid(t.rami), 400);
+      expect((await close(t)).statusCode).toBe(200);
+      const closed = await pdf('?lang=ar', waiter);
+      expect(closed.statusCode, closed.body).toBe(200);
+      expect(closed.rawPayload.toString('latin1')).toContain('/FontFile2');
     });
   },
 );
