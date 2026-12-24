@@ -139,8 +139,8 @@ export const ERROR_CATALOGUE = {
 
   // Each phone on its own (P4-T08.c, ADR-067)
   /**
-   * A group action (a host's lock or yes, "I'm ready", sharing a line, sending everyone's) at a
-   * table where each phone orders on its own.
+   * A group action (a host's lock or yes, "I'm ready", sharing a line, sending everyone's, an
+   * equal split, "I'll pay for…") at a table where each phone orders on its own.
    */
   GROUP_ORDERING_OFF: { status: 409, title: 'Each person orders on their own at this table' },
 
@@ -194,6 +194,16 @@ export const ERROR_CATALOGUE = {
   ROUNDS_PENDING: { status: 409, title: 'An order is still waiting for a decision' },
   /** A rating before the table was closed: the thank-you screen comes after closing. */
   SESSION_NOT_ENDED: { status: 409, title: 'This table is still open' },
+
+  // The bill (P5-T02.a, ADR-070, ADR-071)
+  /** Asking for the bill at a table that sent nothing. */
+  NOTHING_TO_BILL: { status: 409, title: 'Nothing was ordered at this table yet' },
+  /** A payment was recorded: the split stays as it is unless staff void the payment. */
+  SPLIT_LOCKED: { status: 409, title: 'The split cannot change after a payment' },
+  /** Custom amounts that do not come to the bill; carries `customLeftMinor` and `totalMinor`. */
+  CUSTOM_SPLIT_TOTAL: { status: 422, title: 'These amounts do not add up to the bill' },
+  /** A person named for a split or a note is not on this bill; carries `participantIds`. */
+  BILL_PERSON_INVALID: { status: 409, title: 'Someone named is not on this bill' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

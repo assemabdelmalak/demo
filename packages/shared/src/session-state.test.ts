@@ -148,9 +148,15 @@ describe('applySessionEvent: versions (GROUP_ORDERING §9)', () => {
     expect(
       applySessionEvent(state, 'session.updated', { ...base(sid, 4), isLocked: 'yes' }),
     ).toEqual({ kind: 'reread', reason: 'unreadable' });
-    expect(applySessionEvent(state, 'bill.updated', { ...base(sid, 4), summary: {} })).toEqual({
+    // An event only a newer server knows.
+    expect(applySessionEvent(state, 'session.flagged', { ...base(sid, 4), flag: 'x' })).toEqual({
       kind: 'reread',
       reason: 'unknown',
+    });
+    // Totals that do not read are never shown: the phone reads the table again.
+    expect(applySessionEvent(state, 'bill.updated', { ...base(sid, 4), summary: {} })).toEqual({
+      kind: 'reread',
+      reason: 'unreadable',
     });
   });
 
@@ -400,6 +406,38 @@ describe('applySessionEvent: each event', () => {
       }),
     );
     expect(acked.waiterCalls).toEqual([{ ...call, status: 'acknowledged', acknowledgedAt: AT }]);
+  });
+});
+
+describe('bill.updated (P5-T02.a, ADR-070)', () => {
+  it('shows the new totals, the split and the locked rate', () => {
+    const { sid, state } = table();
+    const summary = { totalMinor: 5445, paidMinor: 0, dueMinor: 5445, currency: 'USD' };
+    const asked = applied(
+      applySessionEvent(state, 'bill.updated', {
+        ...base(sid, 4),
+        summary,
+        splitMode: 'equal',
+        lbpRateSnapshot: 89_500,
+      }),
+    );
+    expect(asked.billSummary).toEqual(summary);
+    expect(asked.session).toEqual({
+      ...state.session,
+      version: 4,
+      splitMode: 'equal',
+      lbpRateSnapshot: 89_500,
+    });
+    // The last dish voided and the table reopened: nothing on the bill, no locked rate.
+    const reopened = applied(
+      applySessionEvent(asked, 'bill.updated', {
+        ...base(sid, 5),
+        summary: null,
+        splitMode: 'by_person',
+        lbpRateSnapshot: null,
+      }),
+    );
+    expect(reopened).toEqual({ ...state, session: { ...state.session, version: 5 } });
   });
 });
 

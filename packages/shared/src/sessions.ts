@@ -221,7 +221,7 @@ const localizedName = z.partialRecord(z.enum(LOCALES), z.string());
 /** The session as `GET …/state` shows it: its own fields, the split and the locked rate. */
 export const sessionStateSessionSchema = sessionViewSchema.extend({
   splitMode: z.enum(SPLIT_MODES),
-  /** LBP per USD, locked when the bill is asked for (Phase 5); null until then. */
+  /** LBP per USD, locked when the bill is asked for (ADR-070); null until then. */
   lbpRateSnapshot: z.int().positive().nullable(),
 });
 export type SessionStateSession = z.infer<typeof sessionStateSessionSchema>;
@@ -313,7 +313,10 @@ export const sessionWaiterCallViewSchema = z.object({
 });
 export type SessionWaiterCallView = z.infer<typeof sessionWaiterCallViewSchema>;
 
-/** The bill's totals (Phase 5); null until bills exist. */
+/**
+ * The bill's totals (P5-T02.a, ADR-070), in the base currency: the table's, or only this phone's
+ * own part at a table where each phone orders on its own (ADR-067).
+ */
 export const sessionBillSummarySchema = z.object({
   totalMinor: z.int(),
   paidMinor: z.int(),
@@ -334,6 +337,7 @@ export const sessionStateSchema = z.object({
   items: z.array(sessionItemViewSchema),
   rounds: z.array(sessionRoundViewSchema),
   waiterCalls: z.array(sessionWaiterCallViewSchema),
+  /** Null while nothing is on the bill. */
   billSummary: sessionBillSummarySchema.nullable(),
 });
 export type SessionState = z.infer<typeof sessionStateSchema>;

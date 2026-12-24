@@ -1,6 +1,7 @@
 import { type z } from 'zod';
 
 import {
+  billUpdatedPayloadSchema,
   itemRemovedPayloadSchema,
   itemUpsertedPayloadSchema,
   participantLeftPayloadSchema,
@@ -49,6 +50,8 @@ const LIVE_STATUSES: ReadonlySet<string> = new Set(['open', 'bill_requested']);
 // registered events in `realtime.ts`.
 // `session.closed` (P4-T12) carries `sessionClosedPayloadSchema`, kept with the other registered
 // events in `realtime.ts`: staff closed the table, or the worker let an idle one go.
+// `bill.updated` (P5-T02.a) carries `billUpdatedPayloadSchema`, kept there too: the bill's totals
+// with the split and the locked rate, which `session.updated` does not hold.
 
 export type SessionEventResult =
   /** The event moved the state on. */
@@ -170,6 +173,16 @@ function reduce(
       const read = waiterCallUpdatedPayloadSchema.safeParse(payload);
       if (!read.success) return undefined;
       return { ...state, waiterCalls: upsert(state.waiterCalls, read.data.call) };
+    }
+    case 'bill.updated': {
+      const read = billUpdatedPayloadSchema.safeParse(payload);
+      if (!read.success) return undefined;
+      const { summary, splitMode, lbpRateSnapshot } = read.data;
+      return {
+        ...state,
+        session: { ...state.session, splitMode, lbpRateSnapshot },
+        billSummary: summary,
+      };
     }
     default:
       // A session event this phone does not know yet (a newer server): the state cannot follow.

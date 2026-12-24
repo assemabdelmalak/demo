@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
-import { SESSION_STATUSES } from './enums.js';
+import { SESSION_STATUSES, SPLIT_MODES } from './enums.js';
 import {
   PARTICIPANT_EXIT_REASONS,
   participantViewSchema,
+  sessionBillSummarySchema,
   sessionItemViewSchema,
   sessionRoundViewSchema,
   sessionWaiterCallViewSchema,
@@ -320,6 +321,31 @@ export const sessionClosedPayloadSchema = z.strictObject({
 });
 export type SessionClosedPayload = z.infer<typeof sessionClosedPayloadSchema>;
 
+/**
+ * `bill.requested` (staff room, P5-T02.a, ADR-070): the table asked for its bill, or staff asked
+ * for it (`participantId` null). The phones hear the new status in `session.updated`.
+ */
+export const billRequestedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  tableId: z.uuid(),
+  participantId: z.uuid().nullable(),
+});
+export type BillRequestedPayload = z.infer<typeof billRequestedPayloadSchema>;
+
+/**
+ * `bill.updated` (P5-T02.a, ADR-070; GROUP_ORDERING §9): something on the bill changed (a dish, its
+ * split, a discount, a payment, a note, the rate). It carries the totals the state shows; an open
+ * bill reads itself again. To the table and staff; at a table where each phone orders on its own,
+ * each person's room gets that person's own totals and staff the table's (ADR-067).
+ */
+export const billUpdatedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  summary: sessionBillSummarySchema.nullable(),
+  splitMode: z.enum(SPLIT_MODES),
+  lbpRateSnapshot: z.int().positive().nullable(),
+});
+export type BillUpdatedPayload = z.infer<typeof billUpdatedPayloadSchema>;
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
@@ -338,6 +364,8 @@ export const REALTIME_EVENT_PAYLOADS = {
   'round.decided': roundPayloadSchema,
   'waiter_call.updated': waiterCallUpdatedPayloadSchema,
   'session.closed': sessionClosedPayloadSchema,
+  'bill.requested': billRequestedPayloadSchema,
+  'bill.updated': billUpdatedPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 
