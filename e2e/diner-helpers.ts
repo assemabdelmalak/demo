@@ -80,21 +80,15 @@ export async function firstLoadJsBytes(
 }
 
 /**
- * Opens the table's order (P4-T07) from the table bar at the bottom of the menu, on its **Mine**
- * or **Table** tab, and returns the sheet.
+ * Opens the table's order (P4-T07) from the table bar at the bottom of the menu, on its **Mine**,
+ * **Table** or **Bill** tab, and returns the sheet. Where each phone orders on its own (P4-T08.c)
+ * there is no Table tab.
  */
-export async function openTableSheet(page: Page, tab: 'mine' | 'table' = 'mine') {
+export async function openTableSheet(page: Page, tab: 'mine' | 'table' | 'bill' = 'mine') {
   const sheet = page.getByTestId('table-sheet');
   if (!(await sheet.isVisible())) {
     await page.getByTestId('table-bar-button').click();
     await expect(sheet).toBeVisible();
-  }
-  // At a table where each phone orders on its own (P4-T08.c) the sheet is Mine alone, no tabs.
-  if (
-    tab === 'mine' &&
-    (await sheet.getByTestId('mine-tab').getAttribute('data-solo')) === 'true'
-  ) {
-    return sheet;
   }
   const trigger = sheet.getByTestId(`tab-${tab}`);
   await trigger.click();
