@@ -511,7 +511,8 @@ reason text not null, applied_by_user_id, created_at, voided_at null
 id, organization_id, restaurant_id, session_id,
 method payment_method not null,
 amount_minor integer not null check (> 0),         -- amount applied to the bill, base currency
-allocations jsonb not null,                        -- [{ participantId, amountMinor }] sums to amount_minor
+allocations jsonb not null,                        -- [{ participantId, amountMinor, partMinor }] sums to amount_minor;
+                                                   -- partMinor: what they were asked for then (E9, ADR-072)
 tip_minor integer not null default 0,
 tendered jsonb null,     -- [{ currency:'USD', amount: 2000 }, { currency:'LBP', amount: 500000 }] (minor units)
 change_given jsonb null, -- [{ currency:'LBP', amount: 90000 }]

@@ -285,6 +285,8 @@ Every division uses the **largest remainder method (LRM)**:
 
 `billTotal` is split equally across **active participants who have at least one billable item or share**, or all active participants if the host chooses "include everyone". Use LRM with the same tie-breaker. Service and tax are already included in `billTotal`. If nobody still active qualifies (everyone who ordered has left), the split is between those who ordered.
 
+Once a payment counts the split stays as it was (P5-T03.a, ADR-072): whoever leaves after it keeps their part, anyone a payment counts for stays in it, and whoever joins after it is in it only once they have something.
+
 ### 7.4 Custom split
 
 Staff (or the table, with staff confirmation) enter amounts per participant. These must add up to `billTotal`. The UI shows the remaining amount live and blocks confirmation until it is zero.
@@ -344,6 +346,7 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
      - **Print or share the receipt.**
    - Tip is an optional field per payment.
    - Overpayment beyond the due amount must be classed as a tip or as change. It is never left silently as credit.
+   - **As built** (P5-T03.a, the API; ADR-072): recording, voiding and discounts, each under the session's lock. More than someone owes is refused with what they owe; cash less its change must come to the payment and its tip, but for the rounding of pounds; a payment keeps the rate it used. The screens come with P5-T03.b and P5-T03.c.
 4. **Close.** When every participant's due is 0, "Close table" is enabled. On close:
    - The bill snapshot is persisted.
    - The session moves to `closed`.
@@ -367,7 +370,7 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | `round.decided` | round DTO + per-item decisions | staff accept/reject |
 | `bill.requested` | {tableId, participantId} | the bill was asked for (staff room only; P5-T02.a) |
 | `bill.updated` | {summary, splitMode, lbpRateSnapshot} (totals only) | any billable change, discount, payment, note, split, request or reopen (P5-T02.a; where each phone orders on its own, each person's room gets only their own totals) |
-| `payment.recorded` / `payment.voided` | payment DTO (no external refs) | staff action |
+| `payment.recorded` / `payment.voided` | {payment: id, method, amount, who it is for, payer, time} (no tip, cash, reason or reference) | staff action (P5-T03.a; to staff alone where each phone orders on its own) |
 | `waiter_call.updated` | call DTO | made, ack, resolve (P4-T11: also to staff; only the caller's room where each phone orders on its own) |
 | `session.updated` | {status, isLocked, hostId} | status changes (the split travels in `bill.updated`) |
 | `session.closed` | {receiptUrls} | close |
@@ -396,7 +399,7 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | E6 | Price changes between add and send | Re-price and re-confirm (§5.1). |
 | E7 | Staff rejects one line of a round | Round becomes `partially_accepted`. The diner sees the reason on that line. |
 | E8 | Shared item voided | Removed from all sharers. Bill recomputed. |
-| E9 | Payment recorded, then an item is added | Bill recomputed. Due > 0 again. The diner sees "New items added since your payment". (As built, P5-T02.b: a phone that saw its part settled says so; every phone shows what is paid and left.) |
+| E9 | Payment recorded, then an item is added | Bill recomputed. Due > 0 again. The diner sees "New items added since your payment". (As built, P5-T02.b and P5-T03.a: the bill's answer says who had paid their part and owes again; every phone shows what is paid and left.) |
 | E10 | Payment voided after close | Not allowed. Reopening a closed session is manager-only; it creates a new adjustment entry and an audit record. |
 | E11 | Network drop during send | Idempotency key: the retry returns the same round, with no duplicates. |
 | E12 | Duplicate tap on "Add" | Idempotency key + client debounce: one item. |
