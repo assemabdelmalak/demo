@@ -176,6 +176,13 @@
       "when": 1798107600000,
       "tag": "0024_person_bill_request",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798120800000,
+      "tag": "0025_payments_append_only",
+      "breakpoints": true
     }
   ]
 }

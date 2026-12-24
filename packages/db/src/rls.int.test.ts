@@ -746,8 +746,9 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       exchange_rate_history: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       menu_versions: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       bill_snapshots: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
-      payments: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
-      discounts: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
+      // The API sets the columns that void one, and no other (`0025`; tested below).
+      payments: { app_runtime: 'INSERT,SELECT', app_worker: 'SELECT' },
+      discounts: { app_runtime: 'INSERT,SELECT', app_worker: 'SELECT' },
       payment_notes: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
       audit_logs: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       outbox_events: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT' },
