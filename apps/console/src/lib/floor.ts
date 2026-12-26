@@ -24,13 +24,21 @@ export const FLOOR_SOUND_KEY = 'radd.floor.sound';
 
 export type TileState = 'call' | 'pending' | 'bill' | 'seated' | 'free';
 
+/**
+ * Whether the table waits for its bill: the whole table, or somebody of a table where each phone
+ * orders on its own, whose status stays open for the others (ADR-070).
+ */
+export function waitsForBill(session: Pick<FloorSession, 'status' | 'billRequestedAt'>): boolean {
+  return session.status === 'bill_requested' || session.billRequestedAt !== null;
+}
+
 /** What a tile says first, most urgent first (same order as `floorTileState` in the API's rules). */
 export function tileState(table: Pick<FloorTable, 'session'>): TileState {
   const session = table.session;
   if (!session) return 'free';
   if (session.openCallCount > 0) return 'call';
   if (session.pendingRoundCount > 0) return 'pending';
-  if (session.status === 'bill_requested') return 'bill';
+  if (waitsForBill(session)) return 'bill';
   return 'seated';
 }
 
@@ -214,6 +222,15 @@ export function isNewCall(type: string, payload: unknown): boolean {
   return (payload as { call?: { status?: unknown } }).call?.status === 'open';
 }
 
+/**
+ * Whether an event means a table just asked for its bill (P5-T03.b, ADR-070). Staff asking for it
+ * themselves name nobody, and ring nothing: they are at it already.
+ */
+export function isBillAsked(type: string, payload: unknown): boolean {
+  if (type !== 'bill.requested' || typeof payload !== 'object' || payload === null) return false;
+  return typeof (payload as { participantId?: unknown }).participantId === 'string';
+}
+
 /** The tables with dishes ready to take to them, and how many each. */
 export function readyCountBySession(lines: readonly ReadyLine[]): Map<string, number> {
   const counts = new Map<string, number>();
@@ -237,6 +254,8 @@ export const FLOOR_EVENTS: ReadonlySet<string> = new Set([
   'waiter_call.updated',
   // A table closed or let go (P4-T12): its tile is free again.
   'session.closed',
+  // A table asked for its bill (P5-T03.b).
+  'bill.requested',
 ]);
 
 /** The restaurant the floor shows: the one asked for, else the one used last, else the first. */

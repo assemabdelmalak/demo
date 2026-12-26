@@ -95,6 +95,17 @@ describe('route access policies (ADR-024)', () => {
       // The phone's analytics (ADR-056): only with a genuine device cookie, limited per device;
       // events naming anything but the restaurant's current menu are dropped.
       'MenuEventsController.ingest',
+      // The bill (P5-T02.a, ADR-070, ADR-071): the participant token of that session and the same
+      // device, the person still at the table; amounts worked out by the server; only the host
+      // changes the split; where each phone orders on its own, only the person's own card; 30
+      // reads and 2 requests a person a minute.
+      'PublicBillController.addNote',
+      'PublicBillController.read',
+      // The person's own receipt link (ADR-073), with the same token, also once the table closed.
+      'PublicBillController.receipt',
+      'PublicBillController.request',
+      'PublicBillController.setSplit',
+      'PublicBillController.withdrawNote',
       // The current version of a live restaurant's menu, read through `withPublic` (RLS shows no
       // other version), and a draft preview behind a random 32-byte token in Valkey (ADR-041).
       // What diners cannot order right now: IDs only, of a live restaurant's published menu,
@@ -102,6 +113,9 @@ describe('route access policies (ADR-024)', () => {
       'PublicMenuController.liveAvailability',
       'PublicMenuController.preview',
       'PublicMenuController.version',
+      // One person's receipt, for whoever holds its signed link, until 30 days after the table
+      // closed (ADR-073).
+      'PublicReceiptsController.read',
       // The diner's lookups and device cookie (ADR-049): a live restaurant's published profile by
       // its link, an active table by its printed code (through `public_table_by_qr_token`), and
       // a signed anonymous device ID that only keys the rate limiter.

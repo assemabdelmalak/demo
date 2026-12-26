@@ -164,6 +164,7 @@ Allergen states always pair colour with an icon and text.
 - **As built in P4-T08.c** (ADR-067): where each phone orders on its own (group ordering off), the sheet is **Mine** alone, with no tabs, no "I'm ready", no **Share** and no host's controls, under the line "Only you see your order: each person at this table orders on their own. Totals are before service and tax." Each person sends their own order with **Send my order**.
 - **As built in P4-T05.b and P4-T06** (ADR-062): once joined, the dish sheet's bottom bar has a quantity stepper (1 to 20) and **Add to my order · {price}**, with "No {ingredient}" boxes and a 140-character note above it; a draft's **Change** opens the same sheet with **Save changes**. **Share** opens "Share with…": everyone active at the table with a box (the owner always in), **Custom portions** with − / + per person, each part previewed (½, ⅓, ¼, n/d), **Stop sharing**. A shared line shows the sharers' colours and "Shared · your part ⅓"; lines others share with you show under "Shared with you" without buttons. A draft whose dish or option was switched off shows "No longer available".
 - **As built in P4-T12** (ADR-065): the Table sheet ends with **Leave the table**, which asks in place ("What you already sent stays on your order…"); the host sees **Remove {name}** under each person with nothing ordered.
+- **As built in P5-T02.b** (ADR-070): the running total and each subtotal in **Table** count a person's exact part of a shared dish. The sheet has the **Bill** tab (§6.6); where each phone orders on its own it has two tabs, **Mine** and **Bill**. Once the bill was asked for, **Mine** says so, a draft has no buttons, "I'm ready" and the ready counts go, and a dish sheet says "The bill has been asked for…" in place of **Add to my order**, until staff open the table again.
 - **As built in P4-T13** (ADR-065): at a staff-entry table the sheet says "Your waiter takes the order and adds each dish for the person it's for", has no **I'm ready**, no ready count or chips, and heads the lines **On your order**.
 
 ### 6.6 Bill
@@ -179,6 +180,20 @@ Allergen states always pair colour with an icon and text.
 - **My card** is pinned first, then the others in join order.
 - **Buttons:** "I'll pay for…" (multi-select sheet) and "Request the bill".
 - **After payment:** "View receipt" and "Share on WhatsApp".
+- **As built in P5-T02.b** (ADR-070, ADR-071):
+  - **The switch** is the host's; the others read "By person" or "Split equally" and who can change it. With an equal split the host may tick **Also people who had nothing**. After a payment it stays as it is, with the reason. Amounts staff set show as "Set by staff".
+  - **A card** shows only for someone with something on the bill (mine always): each dish with their part ("½ 1 × Hummus") and its amount, a discount, the subtotal, the service with its percentage, "incl. VAT" (or "VAT (11%)" where it is added on top), the total in both currencies and the status chip; "$5.00 paid, $3.00 left" when partly paid, and "New items added since your payment" (E9). When the table does not split by person, the sums end with what the person had and the big total is their **Part of the bill**.
+  - **Whole table** follows the cards. Dishes still waiting for staff are counted in a line, since they are not on the bill yet.
+  - **I'll pay for…** lists who still owes and how much, me ticked first, with what the chosen owe together and how I will pay (cash in dollars or LBP, card, Whish, OMT, or not sure yet). It says that nothing is paid by it. The table reads "Nour will pay for Nour and Rami · Whish"; mine has **Change** and **Take it back**.
+  - **Ask for the bill** asks first, saying that nobody can add dishes after it and how many dishes were not sent. Then the tab says that staff know, and at which rate the LBP amounts were fixed.
+  - **Where each phone orders on its own** asking stops my phone alone, and the words say so (the owner, 2026-12-24).
+  - **Request the bill** in the call sheet opens this tab for a phone at the table; for a phone that has not joined it stays a call to staff.
+- **As built in P5-T04.b** (ADR-073):
+  - **View receipt** is on my own card once nothing of my part is left to pay, and on the thank-you screen. It opens in a tab of its own, so the table stays open behind it. **Share on WhatsApp** is on the receipt itself.
+  - **The receipt** (`/receipt/{token}`, en and ar with the language switch; on a phone that never chose a language it opens in the restaurant's own, the owner, 2026-12-24): the restaurant, table and time; the person and their status chip; their dishes with parts, size and choices; the discount, subtotal and service when there are any; the VAT line as on the Bill tab (the owner, 2026-12-24); the total in both currencies with the rate. When the table did not split by person, the sums end with what they had and the total is their **Part of the bill**.
+  - While the table is open it says that it can still change. Under the share button: "Anyone with the link can open this receipt."
+  - The message holds the restaurant and time, the person with their total and status, and the link. The diner picks whom to send it to in WhatsApp; the app sends nothing.
+  - A link that opens nothing (changed, or past 30 days) says "This receipt can't be opened" and what to check.
 
 ### 6.7 Assistant
 
@@ -211,14 +226,14 @@ Allergen states always pair colour with an icon and text.
 - **Invalid or regenerated QR:** "This QR code is no longer active. Please ask your server."
 - **Restaurant suspended:** "This menu isn't available right now."
 - **Session closed:** a thank-you screen with the receipt and a 5-star rating.
-- **As built in P4-T12** (ADR-065): when staff close the table or it is let go after 90 idle minutes, the phone shows "Thanks for coming!", five star buttons ("Thank you for your rating." after a tap; only the number is kept, no comment) and **Back to the menu**. The receipt comes with Phase 5. A phone the host or staff removed sees "Ask your table to let you in".
+- **As built in P4-T12** (ADR-065): when staff close the table or it is let go after 90 idle minutes, the phone shows "Thanks for coming!", five star buttons ("Thank you for your rating." after a tap; only the number is kept, no comment) and **Back to the menu**. Since P5-T04.b, **View receipt** too, for someone who has one. A phone the host or staff removed sees "Ask your table to let you in".
 
 **As built in Phase 3** (every diner screen at 360 px in English and Arabic, keyboard only, with axe; ADR-049 to ADR-058):
 - **Table entry and menu:** the header, status line ("Table 12 · Open until 23:30"; nothing about opening hours when the restaurant entered none), language switch (only the menu's languages; the restaurant's default language applies until the diner switches) and the owner's layout, one list or one category at a time (ADR-050). No table pill or Join yet: tables and joining come with P4.
 - **Dish rows:** as above, except that an unavailable dish keeps its name, description and price at full opacity in the muted colour (50 % failed contrast); its photo and icons fade. A dish whose required choice has run out also shows "Not available today"; a category closed by its schedule shows its hours (ADR-050, ADR-052).
 - **Search and filters:** results best match first, not grouped by category; search and filters also work without JavaScript (`?q=` and the form's fields) (ADR-054).
 - **Dish sheet:** a sheet over the menu, and a page of its own from a link, a reload or with no JavaScript. Options show their rule, their price change and, under each option, its allergen impact in words ("Adds: Milk", "Allergen impact of this option not confirmed") instead of a tooltip, which a phone cannot open. An optional single choice has "None"; a sold-out option is greyed out. No quantity, note or bottom button yet: "Add to my order" and "Join table to order" come with P4, "Ask about this dish" with P7 (plan question 2, ADR-052).
-- **Offline:** the banner reads "You're offline — showing the saved menu. Saved 14:05." (no ordering exists to come back), and every allergen section of a saved page adds "This saved menu may be out of date. Please ask staff." Offline, a dish opens as its own page (ADR-055).
+- **Offline:** the banner reads "You're offline — showing the saved menu. Saved 14:05." (no ordering exists to come back; at a table where diners order it adds "Ordering will be back when you reconnect." since P5-T02.b), and every allergen section of a saved page adds "This saved menu may be out of date. Please ask staff." Offline, a dish opens as its own page (ADR-055).
 - **Text size:** the A / A+ / A++ choice sits behind a button in the menu header, not an overflow menu (there is none) (ADR-058).
 - **Footer:** the allergen notice, the rate line, links to the allergen notice and the privacy page (both drafts for the owner), and "Powered by Radd" (the owner's choice, 2026-12-12).
 - **Budgets (§10):** Lighthouse on a seeded `/t/{token}` fails below performance 0.9, accessibility 0.95, above CLS 0.05 or TBT 200 ms, and above LCP 2.0 s on a really slowed connection (1.5 s measured); the simulated LCP (2.1 to 3.0 s) is a warning. First JavaScript is 173 KB gzipped under a 180 KB ceiling instead of 130 KB: Next and React alone are about 132 KB (the owner's choice, ADR-057). Two font files (Latin and Arabic) are loaded, not subset further (ADR-058).
@@ -236,6 +251,7 @@ Allergen states always pair colour with an icon and text.
 | Live floor (staff) | Table tiles coloured by state; side panel with pending rounds & calls; sound toggle; works in portrait on phones |
 | Table detail (staff) | Participants columns, items with status, approve/reject, add item for…, bill tab with payments & change calculator |
 | Kitchen display | Dark theme, columns by round, large text, tap to cycle status, station filter, timers with colour thresholds (8/15 min) |
+| Reports (owner, manager) | The daily report: date, day before and after, Download CSV; main figures as cards, then what the bills came to, how it was paid, cash in the drawer, voided |
 | Insights | KPI row, dish funnel table, questions & gaps list ("Fix now"), dietary demand bars, peak-hour heatmap, weekly report card |
 | Settings / Team / Billing | Standard forms; billing shows plan, usage meters, "Renew via WhatsApp" |
 
@@ -253,6 +269,17 @@ Allergen states always pair colour with an icon and text.
 - **Table detail** (P4-T09.b, ADR-064, `/floor/sessions/{sid}`, from a table's tile): a header with the table, its state, people and minutes, **Add a guest without a phone** and **Move to another table**; one card per person (host, added by staff, left) with their lines (quantity, size, choices, left out, note, the diner's six status chips, who shares it, a refused or voided line's reason, the price struck through when off the order), the lines others share with them and their part, their subtotal before service and tax, and **Add a dish for {name}** (a picker over the published menu, with the 86 marks). A line's menu offers Move, Share (equal parts; not where each phone orders on its own) and Void (with a reason; a dish already in the kitchen only for a manager). Under the heading, at a staff-entry table: "Staff take the order: add each dish for its person" (P4-T13). **Close table** (asks first; refused while an order waits) and **Remove {name}** / **Turn {name} away** for someone with nothing ordered (P4-T12). Someone waiting at a locked table also has **Let {name} in** (ADR-059, staff section).
 - **Required-choice warning** (P4-T09.c, ADR-052): in a group's drawer, switching off options until fewer are left than the group's fewest choices shows a red message naming the dishes diners could no longer order (a warning, not a refusal); the publish dialog lists the same dishes with the groups that ran out.
 - **Live floor:** the orders waiting first on a phone, beside the tables on a tablet; each order with its table, sender, minutes, lines (size, choices, left out, note) and total, **Accept all** and **Review** (accept or decline each line with a reason the diner reads, **Decline all**, a note for the kitchen); a line's menu changes its quantity or takes it off; tiles by area with the state in words and a coloured edge (call, order waiting, bill asked, seated, free), people, minutes, badges; a sound for new orders, ready dishes and calls, on by default, switched per tablet. A **Staff take orders** chip on a staff-entry table's tile (P4-T13), "each on their own" on a table where group ordering is off (ADR-067), "Long-open table" after 4 hours.
+
+**As built in Phase 5** (ADR-072, ADR-073):
+- **Staff bill** (P5-T03.b): the table's detail has two tabs, **Order** and **Bill**, and opens on **Bill** once it was asked for. The Bill tab says how the bill is split and at which rate, then "Who will pay for whom" with a button for each note, the person cards (the phones' cards, with "paid too much: give it back" when it is), the whole table, and "Payments recorded" (how, how much, for whom and by whom, the cash and change, the tip, the reference's end, the time; a voided one struck through with its reason).
+- **Record a payment** (a dialog): who it is for, ticked, each with an amount already filled in; how it was paid (Cash, Card, Whish, OMT, Bank transfer, Another way); the amount to pay in both currencies; for cash, dollars and LBP handed over with "Exact amount" buttons, the change to give with its suggestions, **Keep it all as a tip**, and the change really given; for the others a reference; a tip; who paid. One line says what is missing or left over, and the button carries the amount.
+- **Changing a bill** (P5-T03.c): under the split and the rate, **Ask for the bill** or **Open the table again**, **Change the split** (until someone pays, then a line says why not) and, for managers and owners, **Give a discount**; each person's card also has **Discount for {name}** for them. The discount dialog: the whole bill, a person or a dish; what is already taken off there; percent or amount; a reason. "Discounts" lists those in force with their reasons and **Take off**. A recorded payment has **Void**, with a reason. The split dialog: By person, Equally ("Also people who had nothing"), or Set each part, with "$0.89 left to share out" until the parts come to the bill.
+- **Live floor for owners and managers** (P5-T03.c; the owner's choice, 2026-12-24): the same floor and table detail, in their restaurant's pages after **Tables**.
+- **Close table** (P5-T04.a): the dialog says who still owes how much, with **Open the bill**. A waiter goes no further; a manager or owner may write a reason and **Close anyway**. When someone paid too much, it says whom to give how much back before closing.
+- **Print bill** (P5-T04.b): on the Bill tab once something is on the bill, and on the page of a table that closed. It opens the whole bill as a PDF in a tab of its own, in the restaurant's own language, 80 mm wide for a receipt printer; the browser prints it.
+- **Reports** (P5-T05.b, ADR-074), for owners and managers, after **Live floor**: one business day at a time, with its date and hours. A date field with **Show**, **Day before**, **Day after** and **Download CSV**. Cards for tables, people, people per table and dishes sold, then bills in all, paid, left unpaid and tips; under them small tables: what the bills came to, how it was paid, cash in the drawer, and what was voided. Today says that open tables are not in it yet; a day without any says so in one sentence.
+- **Floor:** a table asking for its bill rings, and its tile says **Bill asked**, as a chip when a call or an order comes first.
+- **Where each phone orders on its own** (the owner, 2026-12-24): the tile says **Bill asked** while someone who asked has not paid. The Bill tab lists who asked, each with a button to let them order again; on **Order** their card says that they asked, with no **Add a dish**.
 
 ## 8. Microcopy (core strings; full catalogs in `messages/*.json`)
 
@@ -274,12 +301,15 @@ Allergen states always pair colour with an icon and text.
 | calls.waiter | Call waiter | نادِ النادل |
 | calls.bill | Request the bill | اطلب الحساب |
 | calls.water | Water, please | ماء من فضلك |
-| bill.byPerson | By person | حسب الشخص |
-| bill.equal | Split equally | تقسيم بالتساوي |
-| bill.yourShare | Your share | حصّتك |
+| bill.byPerson | By person | كلٌّ عن نفسه |
+| bill.equal | Split equally | بالتساوي |
+| bill.part | Part of the bill | الحصّة من الحساب |
+| bill.ask | Ask for the bill | اطلب الحساب |
 | bill.payFor | I'll pay for… | سأدفع عن… |
-| bill.coveredBy | Covered by {name} | دفع عنه {name} |
-| bill.vatIncluded | Includes VAT {amount} | يشمل ضريبة القيمة المضافة {amount} |
+| bill.coveredBy | Covered by {names} | على حساب {names} |
+| bill.vatIncluded | incl. VAT | منها ضريبة القيمة المضافة |
+| receipt.view | View receipt | عرض الإيصال |
+| receipt.share | Share on WhatsApp | شارك عبر واتساب |
 | allergens.title | Allergens | مسبّبات الحساسية |
 | allergens.confirmedOn | Confirmed by {restaurant} on {date} | أكّده {restaurant} بتاريخ {date} |
 | allergens.notConfirmed | Not confirmed — ask staff | غير مؤكَّد — يُرجى سؤال فريق الخدمة |

@@ -21,6 +21,11 @@
       "types": "./dist/money/index.d.ts",
       "default": "./dist/money/index.js"
     },
+    "./billing": {
+      "@radd/source": "./src/billing/index.ts",
+      "types": "./dist/billing/index.d.ts",
+      "default": "./dist/billing/index.js"
+    },
     "./menu/selection": {
       "@radd/source": "./src/menu/selection.ts",
       "types": "./dist/menu/selection.d.ts",

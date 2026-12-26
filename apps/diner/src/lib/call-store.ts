@@ -44,6 +44,7 @@ export function callsHeadline(calls: readonly SessionWaiterCallView[]): 'onTheWa
 
 export class CallStore {
   private view: CallsView = EMPTY;
+  private openBill: (() => void) | null = null;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (listener: () => void): (() => void) => {
@@ -81,6 +82,23 @@ export class CallStore {
     const type = this.view.requested;
     if (type) this.put({ ...this.view, requested: null });
     return type;
+  }
+
+  /**
+   * The phone is at a table that orders: its Table sheet can open the bill, where asking for it is
+   * said and done properly (P5-T02.b, ADR-070). Returns how to take the offer back.
+   */
+  offerBill(open: () => void): () => void {
+    this.openBill = open;
+    return () => {
+      if (this.openBill === open) this.openBill = null;
+    };
+  }
+
+  /** Opens the table's bill; false where the phone is at no table, and the call goes to staff. */
+  showBill(): boolean {
+    this.openBill?.();
+    return this.openBill !== null;
   }
 
   /** The table's page went away. */

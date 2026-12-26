@@ -445,6 +445,8 @@ function sessionRows(session: SeedSession, rows: SessionRows): void {
     groupOrderingSnapshot: SEED_RESTAURANT.groupOrderingEnabled,
     lbpRateSnapshot: null,
     splitMode: 'by_person',
+    splitIncludeEveryone: false,
+    customSplit: null,
     billRequestedAt: null,
     closedAt: null,
     closedByUserId: null,

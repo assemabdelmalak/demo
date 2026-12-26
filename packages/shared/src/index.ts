@@ -8,6 +8,7 @@ export * from './open-status.js';
 export * from './theme.js';
 export * from './menu/index.js';
 export * from './money/index.js';
+export * from './billing/index.js';
 export * from './allergens.js';
 export * from './analytics.js';
 export * from './enums.js';
@@ -18,3 +19,5 @@ export * from './sessions.js';
 export * from './tables.js';
 export * from './session-state.js';
 export * from './ordering/index.js';
+// Not in `billing/index.ts`: phones load that, and only the API adds up a day.
+export * from './billing/daily-report.js';

@@ -4,6 +4,7 @@ import {
   activeMembership,
   adminLinkFor,
   destinationFor,
+  floorLinks,
   homeForRole,
   isActivePath,
   isRestaurantId,
@@ -132,6 +133,8 @@ describe('roles and shells', () => {
       'menu',
       'allergens',
       'tables',
+      'floor',
+      'reports',
       'team',
       'insights',
       'settings',
@@ -151,6 +154,8 @@ describe('roles and shells', () => {
       `/r/${RID_A}/menu`,
       `/r/${RID_A}/allergens`,
       `/r/${RID_A}/tables`,
+      `/r/${RID_A}/floor`,
+      `/r/${RID_A}/reports`,
       `/r/${RID_A}/team`,
       `/r/${RID_A}/insights`,
       `/r/${RID_A}/settings`,
@@ -224,6 +229,19 @@ describe('restaurant scope (ADR-036)', () => {
     expect(switchRestaurantHref(`/r/${RID_A}`, RID_B)).toBe(`/r/${RID_B}/menu`);
     expect(switchRestaurantHref(`/r/${RID_A}/unknown`, RID_B)).toBe(`/r/${RID_B}/menu`);
     expect(switchRestaurantHref('/floor', RID_B)).toBe(`/r/${RID_B}/menu`);
+  });
+
+  it("keeps the floor's links in the shell it is open in", () => {
+    const owner = floorLinks(`/r/${RID_A}/floor/sessions/${ORG_A}`, RID_A);
+    expect(owner.floor).toBe(`/r/${RID_A}/floor`);
+    expect(owner.table(ORG_B)).toBe(`/r/${RID_A}/floor/sessions/${ORG_B}`);
+    const staff = floorLinks('/floor', RID_A);
+    expect(staff.floor).toBe(`/floor?r=${RID_A}`);
+    expect(staff.table(ORG_B)).toBe(`/floor/sessions/${ORG_B}?r=${RID_A}`);
+    // A table belongs to its restaurant: the switcher goes back to the other one's floor.
+    expect(switchRestaurantHref(`/r/${RID_A}/floor/sessions/${ORG_A}`, RID_B)).toBe(
+      `/r/${RID_B}/floor`,
+    );
   });
 
   it('opens the restaurant used last only while the API still lists it', () => {

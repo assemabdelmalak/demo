@@ -1,8 +1,8 @@
 # Phase 5 — Bill and per-person tab: plan
 
 **Approved by the owner on 2026-12-23** (written the same day; defaults kept except question 4:
-"for 4 there is no need to word anything for the tax", so receipts carry no tax wording; merged
-as [PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Work follows the task order below,
+"for 4 there is no need to word anything for the tax", so receipts carry no tax wording; **changed by
+the owner on 2026-12-24: receipts and the printed bill have the VAT line**, see question 4; merged as [PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Work follows the task order below,
 one sub-task per session, on `phase/05-bill`. No building starts before it. Work then follows the task order below, one sub-task per
 session, on `phase/05-bill`.
 
@@ -405,7 +405,9 @@ The plan is approved when this pull request is merged.
 4. **Receipts and tax wording.** ~~Default: receipts and the staff PDF say "This is not a tax
    invoice"~~. **The owner, 2026-12-23:** "for 4 there is no need to word anything for the tax".
    So receipts, the WhatsApp summary and the staff PDF carry no tax disclaimer and no tax line;
-   no VAT invoice is built.
+   no VAT invoice is built. **Changed by the owner on 2026-12-24:** the VAT line is back on
+   receipts and the staff PDF, as on the Bill tab (ADR-073); every "no tax wording" above is
+   replaced by it. Still no disclaimer and no VAT invoice.
 5. **Paying before the bill is asked for.** Default: staff can record a payment at any time (a
    café that is paid at the counter); it uses the restaurant's current rate and keeps it.
    Alternative: payments only after the bill is asked for.

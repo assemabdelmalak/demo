@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { ReceiptLinks } from '../billing/receipt-token';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { SessionItemsService } from '../sessions/session-items.service';
 import { SessionsService } from '../sessions/sessions.service';
@@ -23,6 +24,7 @@ import { StaffWaiterCallsService } from './waiter-calls.service';
     StaffWaiterCallsService,
     SessionsService,
     SessionItemsService,
+    ReceiptLinks,
   ],
 })
 export class FloorModule {}

@@ -52,6 +52,8 @@ code, the staff floor and the bill stay as they are. What changes:
   Table tab, ready switch or **Share**.
 - Staff see each round as a separate order of that table, with who sent it
   (`submittedByParticipantId`).
+- Asking for the bill is each person's own (the owner, 2026-12-24, ADR-070): it stops the asker's
+  phone alone, and the others go on ordering.
 
 ---
 
@@ -69,7 +71,7 @@ code, the staff floor and the bill stay as they are. What changes:
 
 - **Idle sessions.** `abandoned` is set by `sessions.housekeeping`. Sessions **with** billable items never auto-close. After 4 h they are flagged on the staff floor ("Long-open table").
 - **As built** (P4-T12, ADR-065): the worker runs every 5 minutes and lets go an `open` session with no change for 90 minutes (any change bumps its version) and no sent line still on the order (waiting for staff, accepted, preparing, ready or served); its open calls are cancelled and the phones get `session.closed`. A session asking for the bill is left alone. The floor works the 4-hour flag out from when the session opened. Staff close from the table's detail once no round waits for them (`409 ROUNDS_PENDING`); the phones show the thank-you screen with a 1–5 rating (only the number is kept, one per person, the last one counts).
-- **Staff reopen.** A bill request can be reopened (e.g. a late dessert): `bill_requested → open`, which unlocks the rate.
+- **Staff reopen.** A bill request can be reopened (e.g. a late dessert): `bill_requested → open`, which unlocks the rate. Where each phone orders on its own the session stays `open` and the ask is the person's: only their phone stops, and staff let that one person order again (ADR-070, 2026-12-24). **As built** (P5-T02.a, ADR-070): any participant or staff ask for the bill once something was sent (`409 NOTHING_TO_BILL` before); an order still waiting for staff can be accepted after it and goes on the bill.
 - **Closing a session:**
   - The participant token stops working, and sockets receive `session.closed`.
   - The diner sees a thank-you screen with their receipt link and a 1–5 feedback prompt.
@@ -212,6 +214,8 @@ These rules are encoded in `packages/shared/permissions.ts` and enforced in API 
 
 The bill is computed by `computeBill()` in `packages/shared/billing` — a **pure function**, the same code on server and client. The server is authoritative; the client uses it for instant previews.
 
+**As built** (ADR-069): all of this section since P5-T01.b. The exact types are in `packages/shared/src/billing/compute-bill.ts` and `change.ts`; amounts there end in `Minor`. Each person has `ownTotalMinor` (what they had, step 8) and `totalMinor` (what they are asked to pay by the split in force); the two are the same by person.
+
 ### 7.1 Inputs
 
 ```ts
@@ -222,9 +226,10 @@ type BillInput = {
            shares?: { participantId: string; weight: number }[] }[];
   discounts: { scope: 'item'|'participant'|'bill'; targetId?: string; type: 'percent'|'amount'; value: number }[];
   serviceBps: number; taxBps: number; taxInclusive: boolean; taxAppliesToService: boolean;
-  payments: { id: string; allocations: { participantId: string; amountMinor: number }[]; tipMinor: number; voided: boolean }[];
+  payments: { id: string; payerId: string | null; allocations: { participantId: string; amountMinor: number }[]; voided: boolean }[];  // tips are not part of the bill
   splitMode: 'by_person' | 'equal' | 'custom';
-  customAmounts?: Record<string, number>;   // for 'custom'
+  includeEveryone: boolean;                       // for 'equal'
+  customAmounts: Record<string, number> | null;   // for 'custom'
   secondary?: { rate: number; step: number; mode: 'nearest'|'up' };  // LBP display
 };
 ```
@@ -240,7 +245,7 @@ Every division uses the **largest remainder method (LRM)**:
 **Steps:**
 
 1. **Billable lines.** Keep items with status in {accepted, preparing, ready, served}.
-2. **Item discounts.** Apply them to the line (percent → `round_half_up(line × bps / 10000)`; amount capped at the line). Result: `net_line`.
+2. **Item discounts.** Apply them to the line (percent → `round_half_up(line × bps / 10000)`; amount capped at the line). Result: `net_line`. Several discounts on one line, person or bill are each worked out from the amount before any of them and capped together, so their order never matters.
 3. **Owner allocation.**
    - No shares: the owner gets `net_line`.
    - With shares: split `net_line` by weights using LRM.
@@ -254,18 +259,19 @@ Every division uses the **largest remainder method (LRM)**:
    - **Inclusive** (Lebanese prices usually include VAT):
      - `taxBase = S + (taxAppliesToService ? SV : 0)`
      - `TX = taxBase − round_half_up(taxBase × 10000 / (10000 + taxBps))`
-     - Inclusive tax is informational only. It is **not added**; it is shown per person, allocated proportionally (LRM).
+     - Inclusive tax is informational only. It is **not added**; it is shown per person, allocated (LRM) in proportion to what each person is taxed on: `subtotal[p] + (taxAppliesToService ? service[p] : 0)`.
    - **Exclusive:**
      - `TX = round_half_up(taxBase × taxBps / 10000)`
-     - Allocate proportionally (LRM) and **add** it to the totals.
+     - Allocate the same way (LRM) and **add** it to the totals.
 8. **Per-person total.** `total[p] = subtotal[p] + service[p] + (exclusive ? tax[p] : 0)`.
 9. **Payments and status.**
-   - `paid[p]` is the sum of non-voided allocations to p. `due[p] = max(0, total[p] − paid[p])`.
-   - Status is `paid` when due = 0. It is `covered_by:<payerId>` when all of p's payment came from another participant's payment. Otherwise it is `partial` or `unpaid`.
+   - `paid[p]` is the sum of non-voided allocations to p. `due[p] = max(0, total[p] − paid[p])`, and `overpaid[p] = max(0, paid[p] − total[p])` when the bill went down after a payment.
+   - The bill's due is the sum of the people's dues: what one person overpaid never pays another's part.
+   - Status is `paid` when due = 0. It is `covered_by`, with the payers in `coveredByIds`, when due = 0 and all of p's payment came from other participants. Otherwise it is `partial` or `unpaid`. A payment that names no payer never counts as covering.
 10. **Secondary currency** (display only). For base USD:
     - `lbp[p] = roundStep(total[p] × rate / 100, step, mode)`.
     - The bill total in LBP is rounded the same way.
-    - Because each person's amount is rounded separately, the per-person LBP amounts may not add up exactly to the rounded LBP total. The UI shows a line "LBP rounding difference: X". The authoritative amounts are always in base currency.
+    - Because each person's amount is rounded separately, the per-person LBP amounts may not add up exactly to the rounded LBP total. The UI shows a line "LBP rounding difference: X". The difference is the bill's amount less the people's, so it is below 0 when they come to more. The authoritative amounts are always in base currency.
 
 **Invariants (property-tested with fast-check):**
 - `Σ subtotal[p] = S`.
@@ -279,11 +285,15 @@ Every division uses the **largest remainder method (LRM)**:
 
 ### 7.3 Equal split
 
-`billTotal` is split equally across **active participants who have at least one billable item or share**, or all active participants if the host chooses "include everyone". Use LRM with the same tie-breaker. Service and tax are already included in `billTotal`.
+`billTotal` is split equally across **active participants who have at least one billable item or share**, or all active participants if the host chooses "include everyone". Use LRM with the same tie-breaker. Service and tax are already included in `billTotal`. If nobody still active qualifies (everyone who ordered has left), the split is between those who ordered.
+
+Once a payment counts the split stays as it was (P5-T03.a, ADR-072): whoever leaves after it keeps their part, anyone a payment counts for stays in it, and whoever joins after it is in it only once they have something.
 
 ### 7.4 Custom split
 
 Staff (or the table, with staff confirmation) enter amounts per participant. These must add up to `billTotal`. The UI shows the remaining amount live and blocks confirmation until it is zero.
+
+`computeBill()` answers that remaining amount as `customLeftMinor`. While it is not 0 (being typed, or a dish or a discount came after the amounts were set) the custom amounts are not in force and the bill goes by person, so what people are asked for always comes to the bill.
 
 ### 7.5 Worked example (by_person)
 
@@ -303,7 +313,7 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
   - Exact shares: 136.70, 161.70, 196.60. Floors are 136 / 161 / 196 = 493, leaving 2.
   - The largest remainders are .70 (Rami) and .70 (Nour), so service is Rami 137 · Nour 162 · Karim 196. Σ = 495 ✓
 - **Totals.** Rami **$15.04** · Nour **$17.79** · Karim **$21.62**. Σ = **$54.45** = 4950 + 495 ✓
-- **Inclusive VAT shown.** On 5445: TX = 5445 − round(5445 / 1.11) = 5445 − 4905 = 540. Allocated proportionally (info only).
+- **Inclusive VAT shown.** On 5445: TX = 5445 − round(5445 / 1.11) = 5445 − 4905 = 540. Allocated proportionally (info only): Rami 149 · Nour 177 · Karim 214.
 - **LBP (nearest 5,000):**
   - Rami: 1,346,080 → **1,345,000**
   - Nour: 1,592,205 → **1,590,000**
@@ -322,6 +332,8 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
 
 ## 8. Requesting the bill and paying
 
+**As built** (P5-T02.a, the API, and P5-T02.b, the phone's Bill tab; ADR-070, ADR-071): items 1 and 2. One read gives each screen the whole bill; at a table where each phone orders on its own (ADR-067) a phone gets only its own card, the split is always by person and there are no notes. The host switches between by person and equal, staff also set custom amounts, and nobody once a payment counts. One note per person: a new one replaces it, and leaving the table takes it back. Where each phone orders on its own, item 1 is the person's own: their phone alone stops, and the rate locks at the table's first ask (the owner, 2026-12-24).
+
 1. **Request.** Any participant (or staff) taps "Request bill". The session moves to `bill_requested`, `lbp_rate_snapshot` is locked, and staff get an alert.
 2. **Diner Bill tab:**
    - Mode switch: By person / Equal (sharing to Custom is staff-only).
@@ -336,12 +348,14 @@ Restaurant settings: USD base, service 10%, VAT 11% inclusive (applies to servic
      - **Print or share the receipt.**
    - Tip is an optional field per payment.
    - Overpayment beyond the due amount must be classed as a tip or as change. It is never left silently as credit.
+   - **As built** (P5-T03.a, the API; ADR-072): recording, voiding and discounts, each under the session's lock. More than someone owes is refused with what they owe; cash less its change must come to the payment and its tip, but for the rounding of pounds; a payment keeps the rate it used. The staff bill screen and recording a payment came with P5-T03.b (the **Bill** tab of the table's detail); discounts, voids, the split (custom parts too), asking for the bill and opening the table again came with P5-T03.c.
 4. **Close.** When every participant's due is 0, "Close table" is enabled. On close:
    - The bill snapshot is persisted.
    - The session moves to `closed`.
    - Sockets receive `session.closed`.
-   - Receipts remain viewable at `/session/{sid}/receipt/{pid}` for 30 days via signed link.
-5. **Force close.** Closing with a balance requires a manager, a reason and an audit record. The daily report then shows "Unsettled amount".
+   - Receipts remain viewable at `/receipt/{token}` for 30 days via signed link.
+   - **As built** (P5-T04.a, ADR-073): refused with who owes what while anything is due (`409 BALANCE_DUE`), and until staff say that money paid too much was given back (`409 MONEY_TO_RETURN`). The snapshot holds every name too, so later edits change no receipt. Each phone hears its own receipt's link alone, and can ask for it once its person's part is paid. Staff print the whole bill as a PDF (**Print bill**, P5-T04.b); sharing a receipt is the diner's own, so staff never handle a person's link. **Close table** is always there and says who still owes how much. Receipts have the Bill tab's VAT line (the owner, 2026-12-24). The page, **Share on WhatsApp** and **View receipt** on the phone are P5-T04.b.
+5. **Force close.** Closing with a balance requires a manager, a reason and an audit record. The daily report then shows "Unsettled amount". **As built** (P5-T04.a): `{ force: true, reason }` on the same route; with nothing left to pay it is an ordinary close. The report's `unsettledMinor` (P5-T05.a, ADR-074).
 
 ---
 
@@ -357,11 +371,12 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | `item.removed` | {itemId} | draft removed |
 | `round.submitted` | round DTO + itemIds | send |
 | `round.decided` | round DTO + per-item decisions | staff accept/reject |
-| `bill.updated` | {summary} (totals only) | any billable change, discount, payment |
-| `payment.recorded` / `payment.voided` | payment DTO (no external refs) | staff action |
+| `bill.requested` | {tableId, participantId} | the bill was asked for (staff room only; P5-T02.a) |
+| `bill.updated` | {summary, splitMode, lbpRateSnapshot} (totals only) | any billable change, discount, payment, note, split, request or reopen (P5-T02.a; where each phone orders on its own, each person's room gets only their own totals) |
+| `payment.recorded` / `payment.voided` | {payment: id, method, amount, who it is for, payer, time} (no tip, cash, reason or reference) | staff action (P5-T03.a; to staff alone where each phone orders on its own) |
 | `waiter_call.updated` | call DTO | made, ack, resolve (P4-T11: also to staff; only the caller's room where each phone orders on its own) |
-| `session.updated` | {status, isLocked, hostId, splitMode} | status changes |
-| `session.closed` | {receiptUrls} | close |
+| `session.updated` | {status, isLocked, hostId} | status changes (the split travels in `bill.updated`) |
+| `session.closed` | {status, receiptUrls} | close (P5-T04.a: to each person's own room with their one receipt link, to staff and the kitchen with none) or let go by the worker (to the session's room, no link) |
 | `session.transferred` | {fromTableId, tableId, tableLabel} | staff moved the party to a free table (E14; P4-T09.b) |
 
 **Client reconciliation:**
@@ -387,13 +402,13 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 | E6 | Price changes between add and send | Re-price and re-confirm (§5.1). |
 | E7 | Staff rejects one line of a round | Round becomes `partially_accepted`. The diner sees the reason on that line. |
 | E8 | Shared item voided | Removed from all sharers. Bill recomputed. |
-| E9 | Payment recorded, then an item is added | Bill recomputed. Due > 0 again. The diner sees "New items added since your payment". |
-| E10 | Payment voided after close | Not allowed. Reopening a closed session is manager-only; it creates a new adjustment entry and an audit record. |
+| E9 | Payment recorded, then an item is added | Bill recomputed. Due > 0 again. The diner sees "New items added since your payment". (As built, P5-T02.b and P5-T03.a: the bill's answer says who had paid their part and owes again; every phone shows what is paid and left.) |
+| E10 | Payment voided after close | Not allowed. Reopening a closed session is manager-only; it creates a new adjustment entry and an audit record. (As built, ADR-072: no payment, void or discount after the close, `410 SESSION_CLOSED`. Opening a closed session again is not built; the Phase 5 plan left it for a later manager's tool.) |
 | E11 | Network drop during send | Idempotency key: the retry returns the same round, with no duplicates. |
 | E12 | Duplicate tap on "Add" | Idempotency key + client debounce: one item. |
 | E13 | Diner scans a QR of a table whose session is closing | If status is `closed`, a fresh session is created. |
-| E14 | Group moves to another table | Staff "Transfer" moves the session to the new table, if that table has no live session. Otherwise staff merge sessions (manager): participants and items move, and versions bump. |
-| E15 | Old phone tab open after close | Socket receives `session.closed`. REST calls return `410 SESSION_CLOSED`. UI shows the thank-you screen. |
+| E14 | Group moves to another table | Staff "Transfer" moves the session to the new table, if that table has no live session. Otherwise staff merge sessions (manager): participants and items move, and versions bump. (As built: moving to a free table, P4-T09.b. Merging two sessions is not built; the Phase 5 plan left it for a later manager's tool.) |
+| E15 | Old phone tab open after close | Socket receives `session.closed`. REST calls return `410 SESSION_CLOSED`. UI shows the thank-you screen. (As built, P5-T06: a phone that was asleep or offline then is refused with `SESSION_CLOSED` when it connects again, and shows the same screen, its receipt included.) |
 | E16 | Staff-created guest "Teta" has no phone | Appears everywhere like a normal participant, marked "added by staff". |
 | E17 | 0-value items (free bread) | Allowed. Do not affect allocation. |
 | E18 | Bill in LBP-base restaurant | Same algorithm. The secondary display is USD (÷ rate, 2 decimals). |
@@ -409,6 +424,7 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
   - **Mine** — drafts (editable) and sent items with live status chips. Ready toggle. "Send my order".
   - **Table** — grouped by person (avatar, name, items, status, subtotal). Shared items show fractions. Host sees "Send everyone's ready orders".
   - **Bill** — mode switch, per-person cards, "I'll pay for…", request bill, receipt links after payment.
+- **As built** (P5-T02.b, ADR-070): the running total and the Table tab's subtotals are the person's exact part of every dish on the order, sent or not, before service and tax (`runningTotals`, the billing engine without charges); the Bill tab is the server's bill (UX §6.6).
 - **Copy tone.** Friendly and clear in Arabic and English. Never shame anyone about money ("Covered by Rami" instead of "Rami paid for you").
 
 ## 12. UI summary (staff)
@@ -417,4 +433,4 @@ All payloads include `sessionId`, `sessionVersion` and `at`.
 - **Table detail:**
   - Participants and their items, add item for a participant, move or share, approve rounds, void.
   - Bill: per-person cards → record payment (multi-select participants), change calculator, discounts (manager), close.
-- **Change calculator:** shows the due amount in USD and LBP. Staff enter tendered amounts per currency, and it suggests change combinations (USD notes first, remainder in LBP rounded to the nearest 5,000 by default).
+- **Change calculator:** shows the due amount in USD and LBP. Staff enter tendered amounts per currency, and it suggests change combinations (USD notes first, remainder in LBP rounded to the nearest 5,000 by default). Built as `suggestChange()` (ADR-069): whole dollars with the rest in pounds, then pounds alone. Handing over the LBP that the bill shows is always enough. On the screen (P5-T03.b) the first suggestion is filled in, staff may type what they really hand back, and what is left over is given back or kept as a tip.

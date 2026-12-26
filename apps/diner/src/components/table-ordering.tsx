@@ -17,6 +17,7 @@ import {
   SheetTitle,
 } from '@radd/ui';
 
+import { ReceiptLink } from '@/components/receipt-link';
 import { TableBar } from '@/components/table-bar';
 import { type TableJoinProps, type TableOrderInfo } from '@/components/table-join';
 import { TablePill } from '@/components/table-pill';
@@ -45,7 +46,7 @@ import {
   WAITING_POLL_MS,
 } from '@/lib/table-join';
 import { tableOrder } from '@/lib/table-order';
-import { useTableSession } from '@/lib/table-session';
+import { connectionEnded, useTableSession } from '@/lib/table-session';
 
 export interface TableOrderingProps extends TableJoinProps {
   /** Open the join sheet at once (the pill or a dish sheet asked before this loaded). */
@@ -268,6 +269,7 @@ export function TableOrdering(props: TableOrderingProps) {
             <ThankYouView
               apiUrl={apiUrl}
               sessionId={phase.sessionId}
+              restaurantId={order.restaurantId}
               onDone={() => {
                 setSheetOpen(false);
                 setPhase({ kind: 'out' });
@@ -428,15 +430,18 @@ function TurnedAwayView({ onAskAgain }: { onAskAgain: () => void }) {
 
 /**
  * The table closed while the phone was at it (P4-T12, GROUP_ORDERING §3.1, E15): "Thanks for
- * coming!" and a 1–5 rating, sent once and changeable. Phase 5 adds the receipt's link.
+ * coming!", this person's receipt when they have one (P5-T04.b, ADR-073) and a 1–5 rating, sent
+ * once and changeable.
  */
 function ThankYouView({
   apiUrl,
   sessionId,
+  restaurantId,
   onDone,
 }: {
   apiUrl: string;
   sessionId: string;
+  restaurantId: string;
   onDone: () => void;
 }) {
   const t = useTranslations('table.closed');
@@ -481,6 +486,7 @@ function ThankYouView({
           {t('failed')}
         </p>
       ) : null}
+      <ReceiptLink apiUrl={apiUrl} sessionId={sessionId} restaurantId={restaurantId} />
       <Button type="button" variant="secondary" onClick={onDone}>
         {t('done')}
       </Button>
@@ -543,7 +549,7 @@ function JoinedTable({
     else if (status === 'refused') carrier.release();
   }, [carrier, status]);
 
-  const ended = table.ended || status === 'ended';
+  const ended = table.ended || connectionEnded(table.status);
   useEffect(() => {
     if (ended) endedRef.current();
   }, [ended]);

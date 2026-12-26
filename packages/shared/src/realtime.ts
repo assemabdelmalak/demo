@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
-import { SESSION_STATUSES } from './enums.js';
+import { PAYMENT_METHODS, SESSION_STATUSES, SPLIT_MODES } from './enums.js';
 import {
   PARTICIPANT_EXIT_REASONS,
   participantViewSchema,
+  sessionBillSummarySchema,
   sessionItemViewSchema,
   sessionRoundViewSchema,
   sessionWaiterCallViewSchema,
@@ -310,8 +311,11 @@ export type WaiterCallUpdatedPayload = z.infer<typeof waiterCallUpdatedPayloadSc
 /**
  * `session.closed` (P4-T12, ADR-065; GROUP_ORDERING §3.1, E15): staff closed the table (`closed`)
  * or the worker let an idle one go (`abandoned`). To the table, staff and the kitchen; each phone
- * shows the thank-you screen and its token answers `410 SESSION_CLOSED` from now on. Phase 5 fills
- * `receiptUrls`.
+ * shows the thank-you screen and its token answers `410 SESSION_CLOSED` from now on.
+ *
+ * `receiptUrls` (P5-T04.a, ADR-073) holds the receipt link of the one person the event goes to,
+ * when they have a receipt: a link opens for whoever holds it, so nobody gets another's, and staff
+ * and the kitchen get none.
  */
 export const sessionClosedPayloadSchema = z.strictObject({
   ...sessionEventBase,
@@ -319,6 +323,50 @@ export const sessionClosedPayloadSchema = z.strictObject({
   receiptUrls: z.array(z.string()).max(20),
 });
 export type SessionClosedPayload = z.infer<typeof sessionClosedPayloadSchema>;
+
+/**
+ * `bill.requested` (staff room, P5-T02.a, ADR-070): the table asked for its bill, or staff asked
+ * for it (`participantId` null). The phones hear the new status in `session.updated`.
+ */
+export const billRequestedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  tableId: z.uuid(),
+  participantId: z.uuid().nullable(),
+});
+export type BillRequestedPayload = z.infer<typeof billRequestedPayloadSchema>;
+
+/**
+ * `bill.updated` (P5-T02.a, ADR-070; GROUP_ORDERING §9): something on the bill changed (a dish, its
+ * split, a discount, a payment, a note, the rate). It carries the totals the state shows; an open
+ * bill reads itself again. To the table and staff; at a table where each phone orders on its own,
+ * each person's room gets that person's own totals and staff the table's (ADR-067).
+ */
+export const billUpdatedPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  summary: sessionBillSummarySchema.nullable(),
+  splitMode: z.enum(SPLIT_MODES),
+  lbpRateSnapshot: z.int().positive().nullable(),
+});
+export type BillUpdatedPayload = z.infer<typeof billUpdatedPayloadSchema>;
+
+/**
+ * `payment.recorded` and `payment.voided` (P5-T03.a, ADR-072; GROUP_ORDERING §9): staff took a
+ * payment, or a manager voided one. To the table and staff; where each phone orders on its own,
+ * to staff alone (ADR-067). It says who it paid for; the tip, the cash that changed hands, the
+ * reference and the reason stay with staff. `bill.updated` follows with the new totals.
+ */
+export const paymentPayloadSchema = z.strictObject({
+  ...sessionEventBase,
+  payment: z.strictObject({
+    id: z.uuid(),
+    method: z.enum(PAYMENT_METHODS),
+    amountMinor: z.int(),
+    allocations: z.array(z.strictObject({ participantId: z.uuid(), amountMinor: z.int() })),
+    payerParticipantId: z.uuid().nullable(),
+    recordedAt: z.iso.datetime(),
+  }),
+});
+export type PaymentPayload = z.infer<typeof paymentPayloadSchema>;
 
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
@@ -338,6 +386,10 @@ export const REALTIME_EVENT_PAYLOADS = {
   'round.decided': roundPayloadSchema,
   'waiter_call.updated': waiterCallUpdatedPayloadSchema,
   'session.closed': sessionClosedPayloadSchema,
+  'bill.requested': billRequestedPayloadSchema,
+  'bill.updated': billUpdatedPayloadSchema,
+  'payment.recorded': paymentPayloadSchema,
+  'payment.voided': paymentPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 

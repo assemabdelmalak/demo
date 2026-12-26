@@ -41,6 +41,11 @@ export type DishCta =
 /** The modes in which a diner adds dishes themselves (GROUP_ORDERING §2). */
 const DINERS_ORDER: ReadonlySet<OrderingMode> = new Set(['diner_with_approval', 'diner_direct']);
 
+/** Whether diners add dishes themselves in this mode. */
+export function dinersOrder(orderingMode: OrderingMode): boolean {
+  return DINERS_ORDER.has(orderingMode);
+}
+
 export interface DishCtaInput {
   orderingMode: OrderingMode;
   seat: DinerSeat;
@@ -61,7 +66,7 @@ export interface DishCtaInput {
 export function dishCta({ orderingMode, seat, dishState, features }: DishCtaInput): DishCta {
   const canOrderHere =
     features.ordering &&
-    DINERS_ORDER.has(orderingMode) &&
+    dinersOrder(orderingMode) &&
     seat.kind === 'table' &&
     dishState === 'available';
   if (canOrderHere) return seat.joined ? { kind: 'add' } : { kind: 'join' };

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { type SessionState, SessionStore, uuidv7 } from '@radd/shared';
 
-import { applyTableRead, readTableState } from './table-session';
+import { applyTableRead, connectionEnded, readTableState } from './table-session';
 
 function state(
   overrides: Partial<SessionState['session']> = {},
@@ -94,5 +94,29 @@ describe('applyTableRead', () => {
     const store = new SessionStore();
     expect(applyTableRead(store, { kind: 'gone' })).toBeNull();
     expect(store.getSnapshot().ended).toBe(true);
+  });
+});
+
+describe('connectionEnded', () => {
+  it.each(['SESSION_CLOSED', 'PARTICIPANT_NOT_ACTIVE', 'PARTICIPANT_TOKEN_REQUIRED'])(
+    'a connection refused with %s means the phone is no longer at the table',
+    (code) => {
+      expect(connectionEnded({ state: 'refused', code })).toBe(true);
+    },
+  );
+
+  it('nor is it once the channel ended', () => {
+    expect(connectionEnded({ state: 'ended' })).toBe(true);
+  });
+
+  it.each(['RATE_LIMITED', 'UNAVAILABLE', 'DEVICE_REQUIRED', 'PARTICIPANT_PENDING'])(
+    'refused with %s, it may still be there',
+    (code) => {
+      expect(connectionEnded({ state: 'refused', code })).toBe(false);
+    },
+  );
+
+  it.each(['connecting', 'live', 'reconnecting'] as const)('nothing ended while %s', (state) => {
+    expect(connectionEnded({ state })).toBe(false);
   });
 });

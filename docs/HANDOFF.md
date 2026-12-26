@@ -52,12 +52,36 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except no tax wording on receipts); nothing built yet, P5-T01.a is next** |
+| **P5** | **Bill and per-person tab** | **🟨 every task done on `phase/05-bill`, waiting for the owner's review; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except the tax wording on receipts, which now have the VAT line, the owner, 2026-12-24); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04 (closing, the kept bill, receipts, their page, sharing and printing), P5-T05 (the daily report: the API and its screen), P5-T06 (the bill in the group suite), the security review (`docs/SECURITY_REVIEW_P5.md`), the docs pass and the acceptance audit (`docs/ACCEPTANCE_P5.md`); [PR #16](https://github.com/assemabdelmalak/demo/pull/16) waits for the owner** |
 | P6 | AI menu import and translation | ⬜ |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
 | P10 | Hardening and launch | ⬜ |
+
+### Phase 5 tasks
+
+The owner approved the plan in `docs/plans/phase-05-plan.md` on 2026-12-23 (the defaults, except
+the tax wording on receipts: they have the VAT line since 2026-12-24); its design decisions (ADR-069 to ADR-074) are binding. Each ADR is
+written into `docs/DECISIONS.md` by the task that builds it. One sub-task per session.
+
+| Task | State | Notes |
+|---|---|---|
+| P5-T01.a The billing engine, by person | ✅ CI green ([CI 529](https://github.com/assemabdelmalak/demo/actions/runs/51468352138), [Docker 472](https://github.com/assemabdelmalak/demo/actions/runs/51468352155), [Lighthouse 171](https://github.com/assemabdelmalak/demo/actions/runs/51468352102)) | Done 2026-12-24, see §12; ADR-069; no migration, no new dependency, no screen yet |
+| P5-T01.b Splits, payments and change | ✅ CI green ([CI 538](https://github.com/assemabdelmalak/demo/actions/runs/51476258666), [Docker 481](https://github.com/assemabdelmalak/demo/actions/runs/51476258471), [Lighthouse 177](https://github.com/assemabdelmalak/demo/actions/runs/51476258463)) | Done 2026-12-24, see §12; ADR-069 (P5-T01.b section); no migration, no new dependency, no screen yet |
+| P5-T02.a Asking for the bill and reading it (API) | ✅ CI green ([CI 542](https://github.com/assemabdelmalak/demo/actions/runs/51487062005), [Docker 485](https://github.com/assemabdelmalak/demo/actions/runs/51487062019), [Lighthouse 179](https://github.com/assemabdelmalak/demo/actions/runs/51485473059)) | Done 2026-12-24, see §12; ADR-070, ADR-071; migration `0022`; no new dependency, no screen yet |
+| P5-T02.b The phone's Bill tab | ✅ CI green ([CI 546](https://github.com/assemabdelmalak/demo/actions/runs/51495260839), [Docker 489](https://github.com/assemabdelmalak/demo/actions/runs/51495260841), [Lighthouse 182](https://github.com/assemabdelmalak/demo/actions/runs/51495260796)) | Done 2026-12-24, see §12; ADR-070 (the phone); no migration, no new dependency, no API change |
+| P5-T03.a Payments, voids and discounts (API) | ✅ CI green ([CI 551](https://github.com/assemabdelmalak/demo/actions/runs/51504504592), [Docker 494](https://github.com/assemabdelmalak/demo/actions/runs/51504504645), [Lighthouse 184](https://github.com/assemabdelmalak/demo/actions/runs/51500530950)) | Done 2026-12-24, see §12; ADR-072; no migration, no new dependency, no staff screen yet |
+| P5-T03.b The staff bill screen and recording a payment | ✅ CI green ([CI 556](https://github.com/assemabdelmalak/demo/actions/runs/51514882576), [Docker 499](https://github.com/assemabdelmalak/demo/actions/runs/51514882641), [Lighthouse 186](https://github.com/assemabdelmalak/demo/actions/runs/51509225520)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.b section); no migration, no new dependency, no API route change |
+| P5-T03.c Discounts, voids, the split, reopening | ✅ CI green ([CI 561](https://github.com/assemabdelmalak/demo/actions/runs/51526598732), [Docker 504](https://github.com/assemabdelmalak/demo/actions/runs/51526598704)) | Done 2026-12-24, see §12; ADR-072 (P5-T03.c section); no migration, no new dependency, no API route change; the floor for owners and managers is the owner's choice since 2026-12-24 |
+| P5-T04.a Closing, the kept bill and receipts (API) | ✅ CI green ([CI 565](https://github.com/assemabdelmalak/demo/actions/runs/51534633577), [Docker 508](https://github.com/assemabdelmalak/demo/actions/runs/51534633492), [Lighthouse 188](https://github.com/assemabdelmalak/demo/actions/runs/51532541636)) | Done 2026-12-24, see §12; ADR-073; no migration, no new dependency; the console's close dialog came with it |
+| P5-T04.b The receipt page, sharing and printing | ✅ CI green ([CI 569](https://github.com/assemabdelmalak/demo/actions/runs/51542669992), [Docker 511](https://github.com/assemabdelmalak/demo/actions/runs/51542670022), [Lighthouse 190](https://github.com/assemabdelmalak/demo/actions/runs/51542670045)) | Done 2026-12-24, see §12; ADR-073 (P5-T04.b section); no migration, no new dependency, no API change |
+| The owner's answers of 2026-12-24: the VAT line on receipts, one phone's own bill | ✅ CI green ([CI 580](https://github.com/assemabdelmalak/demo/actions/runs/51562648252), [Docker 522](https://github.com/assemabdelmalak/demo/actions/runs/51562648220), [Lighthouse 196](https://github.com/assemabdelmalak/demo/actions/runs/51562648237)) | Done 2026-12-24 beside P5-T05.b, see §12; ADR-070 and ADR-073 (their 2026-12-24 sections); migration `0024`; no new dependency |
+| P5-T05.a The daily report and its file (API) | ✅ CI green ([CI 576](https://github.com/assemabdelmalak/demo/actions/runs/51556414085), [Docker 518](https://github.com/assemabdelmalak/demo/actions/runs/51556413907), [Lighthouse 194](https://github.com/assemabdelmalak/demo/actions/runs/51556413882)) | Done 2026-12-24, see §12; ADR-074; migration `0023` (an index); no new dependency, no screen yet |
+| P5-T05.b The daily report's screen | ✅ CI green ([CI 584](https://github.com/assemabdelmalak/demo/actions/runs/51566703373), [Docker 526](https://github.com/assemabdelmalak/demo/actions/runs/51566703375), [Lighthouse 198](https://github.com/assemabdelmalak/demo/actions/runs/51566703398)) | Done 2026-12-24, see §12; ADR-074 (the screen); no migration, no new dependency, no API change |
+| P5-T06 The bill in the group suite | ✅ CI green ([CI 589](https://github.com/assemabdelmalak/demo/actions/runs/51577163355), [Docker 531](https://github.com/assemabdelmalak/demo/actions/runs/51577163337), [Lighthouse 200](https://github.com/assemabdelmalak/demo/actions/runs/51577163294)) | Done 2026-12-24, see §12; ADR-068 (P5-T06 section), ADR-061 (P5-T06 fix); no migration, no new dependency, no API change |
+| Security review of Phase 5 | ✅ CI green ([CI 594](https://github.com/assemabdelmalak/demo/actions/runs/51583362318), [Docker 536](https://github.com/assemabdelmalak/demo/actions/runs/51583362285), [Lighthouse 204](https://github.com/assemabdelmalak/demo/actions/runs/51583362157)) | Done 2026-12-24, see §12; report `docs/SECURITY_REVIEW_P5.md`; no High; one Medium (older than Phase 5, also on `master`) and five Low fixed; migration `0025` (column rights); no new dependency |
+| Docs pass, acceptance audit, Phase 5 PR | ✅ CI green ([CI 600](https://github.com/assemabdelmalak/demo/actions/runs/51588287007), [Docker 542](https://github.com/assemabdelmalak/demo/actions/runs/51588286857), [CodeQL 109](https://github.com/assemabdelmalak/demo/actions/runs/51588286910)) | Done 2026-12-24, see §12; audit `docs/ACCEPTANCE_P5.md`; [PR #16](https://github.com/assemabdelmalak/demo/pull/16) waits for the owner; no app change |
 
 ### Phase 4 tasks
 
@@ -171,15 +195,10 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-19, Phase 4 docs pass):** lint, typecheck, format and build
-pass. Unit tests: 2311 (shared 1206, console 345, diner 321, api 154, ui 89, config 68, worker
-48, db 43, api-client 24, mail 10, storage 3). Integration: api 388, db 99, worker 41, storage 8,
-config 2 of 4 (the two PostgreSQL-17 checks fail locally by design; green in CI). Playwright: in
-CI only (no browser in the agent's container); e2e-smoke 221 tests (Phase 4's demo pictures are
-taken inside the group suite's scenario 1; 5b, staff let in, added 2) and e2e-group (scenarios 5 and 7, en and ar), and the
-demo screens on pull requests. Lighthouse on `/t/<table 1>` unchanged since the security review
-(Lighthouse 160). No new
-dependency. Migration `0021` (the last).
+**Last verified numbers (2026-12-24, the security review of Phase 5, all in CI):** lint, typecheck, format and build pass. Unit
+tests: 2610. Integration: 573 (the two PostgreSQL-17 checks in config fail in a local container by
+design). Playwright, in CI only: e2e-smoke 235 and e2e-group 6 (scenarios 5, 6 and 7, en and ar),
+and the demo screens on pull requests. No new dependency in Phase 5. Latest migration `0025`.
 
 ---
 
@@ -187,10 +206,31 @@ dependency. Migration `0021` (the last).
 
 Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
-receipts carry no tax wording).
+receipts have the VAT line, the owner, 2026-12-24).
 
-1. **P5-T01.a** (the billing engine, by person) is first: it creates `phase/05-bill` from
-   `origin/master` and pushes it. ~~Owner: approve the Phase 5 plan~~: approved and merged
+1. **Owner: review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16)** (Phase 5, Demo checkpoint P5: the script is `OWNER_CHECKLIST.md`
+   §8, P5). **No session starts Phase 6 before the owner merges it and says go;** the first Phase 6
+   session then writes its plan (`docs/plans/phase-06-plan.md`), as for every phase. A change the owner
+   asks for in the review goes on `phase/05-bill`, in the same PR.
+   ~~The docs pass of Phase 5, its acceptance audit and the phase's PR to `master`~~: done 2026-12-24
+   (`docs/ACCEPTANCE_P5.md`). ~~The security
+   review of Phase 5~~: done 2026-12-24 (`docs/SECURITY_REVIEW_P5.md`). ~~P5-T06~~ (the bill in
+   the group suite, with the demo pictures of Phase 5): done 2026-12-24 (ADR-068). ~~P5-T05.b~~ (the daily report's screen, **Reports** in the owner's
+   pages): done 2026-12-24 (ADR-074, the screen). ~~P5-T05.a~~ (the daily report and its
+   CSV: the API): done 2026-12-24 (ADR-074). ~~P5-T04.b~~ (the receipt page with
+   Share on WhatsApp, **View receipt** on the phone, **Print bill** for staff): done 2026-12-24
+   (ADR-073, P5-T04.b section). ~~P5-T04.a~~ (closing with every balance 0, force close, the bill
+   snapshot, receipt links and the PDF: the API, with the console's close dialog): done 2026-12-24
+   (ADR-073). ~~P5-T03.c~~ (discounts, voids, the custom split,
+   opening the table again): done 2026-12-24 (ADR-072, P5-T03.c section). ~~P5-T03.b~~ (the staff bill screen and recording a payment): done 2026-12-24 (ADR-072,
+   P5-T03.b section). ~~P5-T03.a~~
+   (payments, voids and discounts: the API): done 2026-12-24 (ADR-072). ~~P5-T02.b~~
+   (the phone's Bill tab): done 2026-12-24 (ADR-070, the phone). ~~P5-T02.a~~ (asking for the
+   bill and reading it: the API, migration `0022`): done 2026-12-24 (ADR-070, ADR-071).
+   ~~P5-T01.b~~ (equal and custom splits, payments and statuses,
+   change): done 2026-12-24; `packages/shared/src/billing` is complete.
+   ~~P5-T01.a~~ (the billing engine, by person): done 2026-12-24 (ADR-069); it created
+   `phase/05-bill`. ~~Owner: approve the Phase 5 plan~~: approved and merged
    ([PR #13](https://github.com/assemabdelmalak/demo/pull/13), 2026-12-23). ~~Owner: review and merge PR #10~~ (Phase 4): merged into
    `master` on 2026-12-22 (`ceb103c`).
 2. ~~**Owner: PR #11**~~ (ChatGPT's diner keys over plain HTTP): reviewed 2026-12-19, merged by
@@ -235,6 +275,193 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from the Phase 5 docs pass for the Phase 6 plan:**
+   - **Split `e2e-smoke` first** (§10): it takes about 20 to 22 of its 30 minutes.
+   - **Left out of Phase 5 on purpose, for a later manager's tool:** opening a closed table again with an
+     adjustment (GROUP_ORDERING E10) and putting two tables' sessions together (E14).
+   - **French:** both `fr.json` catalogues are empty; no phase has a task for the words yet.
+
+0. **Notes from the security review of Phase 5 (`docs/SECURITY_REVIEW_P5.md`) for the next tasks:**
+   - **No High finding.** M1 (a failed database statement wrote its values into the logs and Sentry) is
+     older than Phase 5 and is on `master` until the phase's PR merges: say so in the PR.
+   - ~~**Docs pass:** list the review in the PR's checklist and in `ACCEPTANCE_P5.md`~~: done; L6 to L8 are open in §10.
+     The specs the fixes touch are already corrected (SECURITY, API §8, DATA_MODEL, ADR-070, ADR-072 to
+     ADR-074).
+   - **A new column of `payments` or `discounts` the API must change** needs its own `GRANT UPDATE (…)`:
+     since `0025` the API may set only what voids one.
+   - **A person's own words in a PDF** go through `pdfText()` (`apps/api/src/common/pdf-fonts.ts`).
+   - **P9 or P10:** L7 (failed jobs' errors in the queue); **P10:** L6 with the join limits, and
+     L8 (how long names are kept) with the privacy notice and the retention job.
+
+0. **Notes from P5-T06 (the bill in the group suite, ADR-068) for the next tasks:**
+   - **Where things are:** scenario 6 is `e2e/console.group-bill.spec.ts` (`@group`, CI's `e2e-group`
+     job, a restaurant of its own); scenario 9 is in `e2e/console.group.spec.ts` (`@group @smoke`).
+     What both files use is in `e2e/group-helpers.ts`: `phone`, `addDish`, `shareWith`, `newMember`,
+     `openTableDetail`, `closeTable`, `demoShot(page, phase, name)`.
+   - **Security review:** the live connection refuses a phone that is no longer at the table before it
+     can read anything; `connectionEnded()` in `apps/diner/src/lib/table-session.ts` ends the phone's
+     view on those three codes only. The refusal itself did not change.
+   - Phase 5's pictures (12 screens, en and ar) are the `demo-screens-bill` file of the PR's CI run,
+     beside `demo-screens` (earlier phases).
+   - **New browser tests:** `expectAccessible()` now waits for the page's title. A test that closes a
+     table right after a payment allows a `410` on the staff page.
+
+0. **Notes from P5-T05.b (the daily report's screen, ADR-074) for the next tasks:**
+   - **Where things are:** `apps/console/src/lib/daily-report.ts` (`reportDay`, `neighbourDays`,
+     `reportHref`, `reportCsvUrl`, `salesRows`, `usedDrawers`, `voidedRows`), `reports.server.ts`,
+     `components/reports/` (`report-day-bar.tsx`, `daily-report-figures.tsx`), the page
+     `app/(owner)/r/[rid]/reports/`; messages under `reports`.
+   - ~~**P5-T06:** the report's picture for the owner~~: done in P5-T06. Every figure of the page has a
+     `data-figure` or `data-row`.
+   - **Security review:** the page adds no route to the API; the console asks as the signed-in
+     person, and the file is a plain link to the API.
+
+0. **Notes from P5-T05.a (the daily report, ADR-074) for the next tasks:**
+   - **Where things are:** `packages/shared/src/billing/daily-report.ts` (`dailyReport`,
+     `paymentChoiceOf`, `cashKept`; exported from `@radd/shared`, not from `@radd/shared/billing`),
+     `packages/shared/src/ordering/report.ts` (`dailyReportSchema`, `businessDayOf`,
+     `businessDayRange`, `localDateTime`), `packages/db/src/report-queries.ts`; API
+     `apps/api/src/billing/reports.controller.ts`, `reports.service.ts`, `report-csv.ts`.
+   - ~~**P5-T05.b (the screen)**~~: done in P5-T05.b.
+   - **A test that reads the report** needs a restaurant of its own: every table closed today is in it.
+
+0. **Notes from P5-T04.b (the receipt page, ADR-073) for the next tasks:**
+   - **Where things are:** `apps/diner/src/lib/receipt.ts` (`receiptView`, `whatsAppShareUrl`),
+     `receipt-data.server.ts`, `my-receipt.ts`, `components/receipt-link.tsx`,
+     `app/receipt/[token]/`; messages under `receipt` and `table.receipt`. Console
+     `components/table-detail/print-bill.tsx`, `billPrintUrl` in `lib/table-bill.ts`, relay
+     `app/v1/restaurants/[rid]/sessions/[sid]/receipt.pdf`.
+   - ~~**If the owner wants an "Other charges" line**~~: not needed. The VAT line is on receipts (the
+     owner, 2026-12-24): `receiptSums()` and `receiptPrint()` (`apps/api/src/billing/receipt-pdf.ts`).
+   - **P5-T05.b:** the report's CSV can go the way of **Print bill**: a plain link to the API. Reports
+     are in the owner shell, so no tablet relay is needed.
+   - ~~**P5-T06:** the receipt's picture for the owner~~: done in P5-T06.
+
+0. **Notes from P5-T04.a (closing and receipts, ADR-073) for the next tasks:**
+   - **Where things are:** `packages/shared/src/ordering/receipt.ts` (`billDocumentSchema`,
+     `receiptOf`, `receiptSchema`, `receiptsExpired`), `closeSessionBodySchema` in `lifecycle.ts`,
+     `receiptUrl()` in `tables.ts`; `packages/db/src/receipt-queries.ts`; API
+     `apps/api/src/billing/receipts.service.ts`, `receipt-token.ts` (`ReceiptLinks`),
+     `receipt-pdf.ts`, `public-receipts.controller.ts`, `close` in
+     `floor/table-detail.service.ts`; console `components/table-detail/close-dialog.tsx`,
+     `readClose` in `lib/bill-changes.ts`.
+   - ~~**P5-T04.b:** the page, the phone's link and Print bill~~: done in P5-T04.b.
+   - ~~**P5-T05.a (the report):** closed tables are the rows of `bill_snapshots`~~: done in P5-T05.a.
+   - **Tests that close a table** now pay first or send `{ force: true, reason }`; the route needs a
+     JSON body, `{}` at least.
+
+0. **Notes from P5-T03.c (discounts, voids and the split, ADR-072) for the next tasks:**
+   - ~~**Waiting for the owner:** may owners and managers open the live floor?~~ Yes (the owner,
+     2026-12-24). It is at `/r/{rid}/floor`.
+   - **Where things are:** `apps/console/src/lib/bill-changes.ts` (`billPowers`, `readDiscount`,
+     `readSplit`), `components/table-detail/bill-change-dialogs.tsx`, `use-bill-save.ts` (send a
+     change, say it is done or why not), `use-discount-words.ts`, the hooks built on
+     `useBillChange` in `use-table-api.ts`; messages under `floor.discount`, `floor.voidPayment`
+     and `floor.split`. The floor's own links: `floorLinks()` in `lib/navigation.ts`.
+   - ~~**P5-T04.a and .b:** a force close is a manager's too: add it to `BillPowers`, and a reason
+     field on **Close table**~~: done in P5-T04.a.
+   - **P5-T05.b:** Reports go in the owner shell; the restaurant's floor is there now.
+   - **Browser tests:** `e2e/phone-helpers.ts` holds the phone that joins a table (`phone`,
+     `joinTable`, `sessionOf`).
+
+0. **Notes from P5-T03.b (the staff bill screen, ADR-072) for the next tasks:**
+   - **Where things are:** `apps/console/src/lib/table-bill.ts` (the cards, `draftForPerson`,
+     `draftFromNote`, `draftForAll`, `readPayment`, `keepAsTip`),
+     `components/table-detail/bill-panel.tsx`, `record-payment-dialog.tsx`, `use-bill-money.ts`,
+     `useTableBill` and `useRecordPayment` in `use-table-api.ts`; messages under `floor.bill` and
+     `floor.pay`.
+   - ~~**P5-T03.c, first:** a way onto the floor for owners and managers, and the role on the bill
+     panel~~: done in P5-T03.c.
+   - ~~**P5-T03.c:** buttons to ask for the bill and open the table again, and the split's editor~~:
+     done in P5-T03.c.
+   - ~~**P5-T04.a (closing):** **Close table** does not look at what is due yet~~: done in P5-T04.a.
+   - ~~**P5-T04.b:** **Print bill** goes on the panel's top row~~: done in P5-T04.b.
+   - ~~**P5-T06:** scenario 6~~: done in P5-T06.
+
+0. **Notes from P5-T03.a (payments, voids and discounts, ADR-072) for the next tasks:**
+   - **Where things are:** `apps/api/src/billing/payments.service.ts` and
+     `staff-payments.controller.ts`; requests, `staffPaymentSchema`, `staffDiscountSchema` and
+     `owesAgain` in `packages/shared/src/ordering/bill.ts`; `cashDifference` in
+     `packages/shared/src/billing/change.ts`; queries `packages/db/src/payment-queries.ts`.
+   - ~~**P5-T03.b:** recording a payment, the console's relay, the floor's events~~: done in
+     P5-T03.b.
+   - ~~**P5-T03.c:** show the discounts in force before a manager adds another~~: done in P5-T03.c.
+   - ~~**P5-T04.a (closing):** `session.close` still closes a table with money owed~~: done in P5-T04.a.
+   - ~~**P5-T05.a (the report):** count cash from `tendered` less `change_given` by currency~~: done in
+     P5-T05.a.
+
+0. **Notes from P5-T02.b (the phone's Bill tab, ADR-070) for the next tasks:**
+   - **Where things are:** `apps/diner/src/lib/table-bill.ts` (`billCalls`, `TableBillStore`,
+     `billCards`, `billMoney`), `lib/use-table-bill.ts`, `components/bill-tab.tsx`,
+     `components/pay-for-sheet.tsx`, `components/confirming.tsx` (the ask-in-place step, also used by
+     leave and remove); `runningTotals` and `billAsked` in `lib/table-sheet.ts`. Messages under
+     `table.bill`.
+   - ~~**P5-T03.a (payments):** a real payment in `e2e/diner.bill.spec.ts`, and a sure "New items
+     added since your payment" (E9)~~: both done in P5-T03.a.
+   - ~~**P5-T03.b (the staff bill screen):** "I'll pay for…" appears on staff's screen~~: checked in
+     `e2e/console.bill.spec.ts`.
+   - ~~**P5-T04.b (receipts):** **View receipt** on my card and on `ThankYouView`~~: done in P5-T04.b.
+   - **P5-T06:** the reference pictures `table-bill`, `table-mine` and `table-table` show the sheet
+     with its Bill tab; a change to the sheet makes them again (§6, "Visual references").
+
+0. **Notes from P5-T02.a (asking for the bill and reading it, ADR-070, ADR-071) for the next
+   tasks:**
+   - **P5-T02.b (the phone):** `GET …/bill` answers `tableBillSchema`; every write answers the same,
+     so put it straight in the cache. The state's `billSummary` and `bill.updated` give the total
+     without a read; an open Bill tab reads again on `bill.updated` and when someone joins, leaves
+     or is renamed. Lines hold `itemId`, never a name: names come from the state's `items`. There is
+     no `?mode=`: preview another split with `computeBill()`, as `split` and `money` give its input.
+   - **What the phone's words must say:** asking for the bill stops new dishes for the whole table
+     until staff reopen it; where each phone orders on its own, for the asker's phone alone (the
+     owner, 2026-12-24). `409 NOTHING_TO_BILL` before
+     anything is sent, `409 SPLIT_LOCKED` once somebody paid, `429` after two asks in a minute.
+     `409 SESSION_NOT_OPEN` on an add or a send now happens in ordinary use: say the bill was asked
+     for, and hide the add buttons while `session.status` is `bill_requested`.
+   - **Where each phone orders on its own** `totals` is null, `people` is `[me]` and `notes` is
+     empty: show that one card, no split switch and no "I'll pay for…".
+   - **The waiter call "Request the bill"** still only tells staff; the Bill tab's button is the real
+     one. P5-T02.b decides which the call sheet shows (suggestion: the same button).
+   - ~~**P5-T03.a (payments):** its events in `changesBill`, and a leaver in an equal split~~: done
+     in P5-T03.a.
+   - ~~**P5-T03.b (the staff bill screen):** the console's relay and the floor's sound~~: done in
+     P5-T03.b.
+   - ~~**P5-T04.a (closing):** "every balance is 0" goes in there~~: done in P5-T04.a.
+
+0. **Notes from P5-T01.b (splits, payments and change, ADR-069) for the next tasks:**
+   - **P5-T02.a** passes the session's `split_mode`, `split_include_everyone` (`includeEveryone`)
+     and `custom_split` (`customAmounts`, participant ID to minor units), and every payment with
+     `payer_participant_id` as `payerId` and `voided` from `voided_at`. Refuse a custom split with
+     `422 CUSTOM_SPLIT_TOTAL` when `computeBill()` with those amounts answers a `customLeftMinor`
+     other than 0. The answer's `splitMode` is the one in force: `by_person` while a stored custom
+     split no longer adds up. A split changes only while no payment that counts exists (ADR-070).
+   - **Amounts to show:** `totalMinor` is what a person is asked for, `ownTotalMinor` what they
+     had. In an equal or custom split show the breakdown against `ownTotalMinor`. `dueMinor` is
+     what is left, `overpaidMinor` what staff owe back; never work out either on a screen. Someone
+     who had nothing is `paid` with a total of 0: P5-T02.b shows no chip for them.
+   - **"Covered by"** names everyone in `coveredByIds` (usually one person).
+   - **P5-T03.a:** `suggestChange()` decides whether cash covers a payment (`enough`): "tendered
+     minus change equals amount plus tip" has to allow what LBP rounding takes off, or paying the
+     pounds the bill shows would be refused. Pass the amount plus the tip as `dueMinor`. For two
+     people, show the pounds of their dues added up, not the two cards' pounds added up: they can
+     differ by a step.
+   - **P5-T03.b and .c:** `options` are suggestions, the best first (`[]` when there is no change
+     to give); staff enter what they really hand over. The custom split editor runs `computeBill()`
+     with the amounts being typed and shows `customLeftMinor` as "left to assign".
+   - ~~**P5-T04.a:** close needs the bill's `dueMinor` at 0; settle what a table with an
+     `overpaidMinor` above 0 does~~: done in P5-T04.a (staff are told whom to give it back to first).
+
+0. **Notes from P5-T01.a (the billing engine, ADR-069) for the next tasks:**
+   - **P5-T02.a** passes every line, person and discount of the session as the database has them
+     (removed discounts left out) and never filters lines first; `secondary` is `null` when the
+     restaurant hides the other currency. The engine throws a `RangeError` on data no valid
+     session holds: let it be a `500` with an alert, never catch it and show a guess.
+     A private table's phone gets its own entry of `people` and nothing else: the bill's own
+     figures (`lines`, totals) are the whole table's.
+   - **Screens** show the engine's amounts as they are. A card adds up as `itemsMinor` −
+     `discountMinor` = `subtotalMinor`, + `serviceMinor` (+ `taxMinor` when `taxInclusive` is
+     false) = `totalMinor`. `shareFraction(weight, totalWeight)` gives a part's "⅓". On the phone
+     import from `@radd/shared/billing`, only in code that loads at a table (ADR-057, ADR-061).
+
 0. **Notes from the Phase 4 docs pass (2026-12-19) for the next tasks:**
    - **Not met in Phase 4** (`docs/ACCEPTANCE_P4.md`): ~~staff cannot let a waiting person in~~
      (added the same day: **Let {name} in** in the table's detail, ADR-059 staff section); the offline banner does not say that ordering comes back on
@@ -278,7 +505,7 @@ its own plan once the owner describes it.
      Arabic project's language cookie, so read its pages with `text()` in the project's language.
    - **Security review:** the suite's scenario 8 already shows a replayed `Idempotency-Key` on a
      phone's add and send (`idempotent-replayed: true`, the same body, one line, one order).
-   - **Phase 5:** scenarios 6 (the bill) and 9 (a closed session's old tab: `410` and the
+   - ~~**Phase 5:**~~ (done in P5-T06) scenarios 6 (the bill) and 9 (a closed session's old tab: `410` and the
      thank-you screen) join the suite with `@group` when the bill exists.
 
 0. **Notes from P4-T13 (staff-entry mode, ADR-065) for the next tasks:**
@@ -823,10 +1050,10 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/04-table-sessions` for Phase 4, created from
-  `origin/master` on 2026-12-18 by P4-T02.a. Its PR goes to `master` at the end of Phase 4.
-  `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu` and `phase/03-diner-menu` are finished
-  and merged: do not push to them.
+- **Phase branch (the shared truth):** `phase/05-bill` for Phase 5, created from `origin/master`
+  (`4e0df94`) on 2026-12-24 by P5-T01.a. Its PR goes to `master` at the end of Phase 5.
+  `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu`, `phase/03-diner-menu` and
+  `phase/04-table-sessions` are finished and merged: do not push to them.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
 - **At the start of a session,** find the newest work. The session log (§12) names the branch
@@ -844,8 +1071,12 @@ demo checkpoint (CLAUDE §2.5).
   branch in §12.
 - **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
-  ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). P5-T01.a creates `phase/05-bill`
-  from `origin/master`; Phase 5's one PR goes from it to `master`.
+  ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
+  which holds P5-T01 to P5-T06, the security review and the docs pass; its one PR to `master` is [PR #16](https://github.com/assemabdelmalak/demo/pull/16).
+  Until the owner merges it, only changes they ask for go on that branch. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
+  (the flaky table fuzz test) is merged into `master` and brought in here.
+  [PR #15](https://github.com/assemabdelmalak/demo/pull/15) (Arabic letters on the text-size
+  button) is merged into `master` too and brought in by P5-T01.b.
   (`claude/p4-t05a-draft-items` is an old copy of P4-T04.b's commits pushed under the wrong name;
   ignore it.)
 
@@ -924,7 +1155,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0021` are applied; the next is `0022`). A generated migration may get
+  migration (`0000`–`0025` are applied; the next is `0026`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -1006,10 +1237,24 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Project rules | `CLAUDE.md` |
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Phase 3 plan and design decisions (approved 2026-12-12) | `docs/plans/phase-03-plan.md` |
+| The bill's arithmetic (ADR-069, P5-T01) | `packages/shared/src/billing/` (`compute-bill.ts`: `computeBill` with splits and payments, `isBillableLine`; `change.ts`: `suggestChange`; `allocate.ts`: the largest remainder split, percentages, tax inside an amount, kept inside the package), exported as `@radd/shared/billing`; tests `compute-bill.test.ts`, `change.test.ts`, `allocate.test.ts` beside them |
+| The bill: asking, reading, splitting, notes (ADR-070, ADR-071, P5-T02.a) | rules and the answer `packages/shared/src/ordering/bill.ts`; queries `packages/db/src/bill-queries.ts` (`readSessionBill`), migration `0022_bill_requests.sql`; API `apps/api/src/billing/*`; the live updates in `publishBill` and `changesBill` (`apps/api/src/sessions/sessions.service.ts`); tests `packages/shared/src/ordering/bill.test.ts`, `apps/api/test/bill.int.test.ts` |
+| Payments, voids and discounts (ADR-072, P5-T03.a) | `apps/api/src/billing/payments.service.ts`, `staff-payments.controller.ts`; requests and what staff read `packages/shared/src/ordering/bill.ts`; the cash check `cashDifference` in `packages/shared/src/billing/change.ts`; queries `packages/db/src/payment-queries.ts`; tests in `apps/api/test/bill.int.test.ts`, `change.test.ts`, `bill.test.ts` |
+| The staff bill screen (ADR-072, P5-T03.b) | rules `apps/console/src/lib/table-bill.ts`; `apps/console/src/components/table-detail/bill-panel.tsx`, `record-payment-dialog.tsx`; the relay `lib/device-relay.server.ts` and `app/v1/restaurants/[rid]/sessions/[sid]/{bill,bill-request,reopen,split-mode,payments}/route.ts`; the floor's ring `isBillAsked` in `lib/floor.ts`; tests `table-bill.test.ts`, `e2e/console.bill.spec.ts` |
+| Discounts, voids, the split and reopening on the staff bill (ADR-072, P5-T03.c) | rules `apps/console/src/lib/bill-changes.ts`; `apps/console/src/components/table-detail/bill-change-dialogs.tsx`, `use-bill-save.ts`, `use-discount-words.ts`; the owner's floor `apps/console/src/app/(owner)/r/[rid]/floor/`, `floorLinks` in `lib/navigation.ts`; tests `bill-changes.test.ts`, `e2e/console.bill-changes.spec.ts` |
+| Closing, the kept bill and receipts (ADR-073, P5-T04.a) | `packages/shared/src/ordering/receipt.ts`, `packages/db/src/receipt-queries.ts`, `apps/api/src/billing/receipts.service.ts`, `receipt-token.ts`, `receipt-pdf.ts`, `public-receipts.controller.ts`; `close` in `apps/api/src/floor/table-detail.service.ts`; the PDFs' fonts `apps/api/src/common/pdf-fonts.ts`; console `apps/console/src/components/table-detail/close-dialog.tsx`, `readClose` in `lib/bill-changes.ts`; tests beside them and in `apps/api/test/bill.int.test.ts` |
+| The receipt page, View receipt, Print bill (ADR-073, P5-T04.b) | `apps/diner/src/app/receipt/[token]/`, rules `apps/diner/src/lib/receipt.ts`, `my-receipt.ts`, `receipt-data.server.ts`, `components/receipt-link.tsx` (in `bill-tab.tsx` and `table-ordering.tsx`); console `apps/console/src/components/table-detail/print-bill.tsx`, `billPrintUrl` in `lib/table-bill.ts`, relay `app/v1/restaurants/[rid]/sessions/[sid]/receipt.pdf/route.ts`; tests beside them, `e2e/diner.receipt.spec.ts`, `e2e/console.bill.spec.ts` |
+| The daily report and its file (ADR-074, P5-T05.a) | the sums `packages/shared/src/billing/daily-report.ts`, the day and the answer `packages/shared/src/ordering/report.ts`, `packages/db/src/report-queries.ts`, API `apps/api/src/billing/reports.controller.ts`, `reports.service.ts`, `report-csv.ts`; tests beside them and in `apps/api/test/bill.int.test.ts` |
+| The daily report's screen (ADR-074, P5-T05.b) | `apps/console/src/app/(owner)/r/[rid]/reports/page.tsx`, `apps/console/src/components/reports/*`, rules `apps/console/src/lib/daily-report.ts`, `reports.server.ts`; tests `daily-report.test.ts`, `e2e/console.report.spec.ts` |
+| The group ordering suite (ADR-068, P4-T14, P5-T06) | `e2e/console.group.spec.ts` (1, 2, 3, 5, 7, 8, 9), `e2e/console.group-bill.spec.ts` (6), shared `e2e/group-helpers.ts`; 4 in `e2e/diner.table.spec.ts`, 10 in `e2e/console.floor-table.spec.ts`; CI jobs `e2e-smoke` and `e2e-group` |
+| Phase 5 acceptance audit | `docs/ACCEPTANCE_P5.md` |
+| Security review of Phase 5 | report `docs/SECURITY_REVIEW_P5.md`; values cut from logs `withoutQueryValues` in `packages/config/src/logging/index.ts`, `scrubEvent` in `src/observability/index.ts`; `apps/api/src/billing/bill-limit.ts` (`takeChange`); migration `0025_payments_append_only.sql`; `holdsCardNumber` in `packages/shared/src/ordering/bill.ts`; `pdfText` in `apps/api/src/common/pdf-fonts.ts`; its tests carry the finding's number |
+| Phase 5 demo screens (en and ar) | made by CI on every pull request by scenario 6, artifact `demo-screens-bill`, 14 days |
+| The phone's Bill tab (ADR-070, P5-T02.b) | `apps/diner/src/lib/table-bill.ts` (the calls, `TableBillStore`, the cards), `lib/use-table-bill.ts`, `components/bill-tab.tsx`, `components/pay-for-sheet.tsx`; exact running totals `runningTotals` in `lib/table-sheet.ts`; the call sheet's way in `offerBill` / `showBill` in `lib/call-store.ts`; tests `table-bill.test.ts`, `table-sheet.test.ts`, `e2e/diner.bill.spec.ts` |
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-067 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-074 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -1074,6 +1319,122 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in the Phase 5 docs pass** (from `docs/ACCEPTANCE_P5.md`):
+  - **A closed table stays closed.** Nobody can correct a payment recorded wrongly once its table is closed:
+    the bill, the receipts and the day's report keep it. Opening a closed table again is not built.
+  - **Not tried by hand yet:** a real receipt printer, WhatsApp on a real phone, four real phones.
+    Whish is recorded in tests through the API; the browser tests tap Card, the same form.
+- **New in the security review of Phase 5** (details in `docs/SECURITY_REVIEW_P5.md`):
+  - **M1 is still on `master`** until the phase's PR merges: a failed statement's values (notes, names,
+    references) go into logs and Sentry there. Nothing is deployed.
+  - **L6:** anyone holding a table's code can join and ask for its bill, which stops a table that orders
+    together until staff open it again, and as host change the split. Today: remove the person or print a new
+    code. P10, with L2 of the Phase 4 review.
+  - **L7:** a failed job's error stays in the queue with the database's own words, values included; only the
+    super admin sees the queue board. P9 or P10.
+  - **L8:** closed bills keep diners' first names with no end date. P10, with the privacy notice.
+  - **An error logged by its name and message alone prints as `[object Object]`** (`errorFields` in
+    `apps/worker/src/analytics/menu-events-flusher.ts`, the sign-in library's logger): nothing leaks, but the
+    line does not say what went wrong.
+  - **A card number is looked for only in a card payment's reference,** and one 16-digit number in ten
+    that is no card is refused there.
+- **New in P5-T06:**
+  - **`e2e-smoke` takes about 20 to 22 of its 30 minutes** (235 tests). Splitting it in two jobs, or
+    moving slow journeys to `e2e-group`, should come before Phase 6 adds many more.
+  - **A phone whose live connection is refused for another reason stays as it is:** when the check could
+    not be made (`UNAVAILABLE`) or it connected too often (`RATE_LIMITED`), the phone does not try again
+    by itself until its page is loaded again. Read in the code, not seen happen; it is older than this
+    task. P10's work on bad networks can add a slow retry.
+- **New in P5-T05.b:**
+  - **The report does not follow the tables live:** it is right when it opens, and a table that closes
+    after that shows after a reload.
+  - **A signed-out browser sees the API's bare error** when it taps **Download CSV**, as with **Print
+    bill**.
+  - **The date field shows dates the browser's own way** (day and month in the order of the device's
+    settings); the day is written out in the page's language under it.
+  - **A browser test failed once and passed on its retry:** the diner's one-category layout in Arabic
+    (`diner.layout.spec.ts`) was checked for accessibility while the page had no title for a moment.
+    ~~Open~~: the check waits for the title since P5-T06.
+- **New in P5-T05.a:**
+  - **Money at a table nobody closed is in no report.** A table counts on the day it closes, so one left
+    open overnight after everyone paid shows up the day staff close it. The screen says that open
+    tables are not in it (P5-T05.b).
+  - **The drawers hold tips, and not money given back at the close:** nobody records which currency it
+    was given in. `returnedMinor` says how much it was.
+  - **Changing a restaurant's timezone moves the edges of its past days** in the report, never the
+    amounts.
+- **New in P5-T04.b:**
+  - ~~**A shared receipt opens in English** on a phone that never chose a language~~: in the
+    restaurant's own language since 2026-12-24, the owner's choice.
+  - **The WhatsApp message carries the link**, so whoever it is forwarded to can open that person's
+    part until 30 days after the close. The page says that anyone with the link can.
+  - **The link's address is `DINER_PUBLIC_URL`:** until the product has its own address, a link shared
+    from a test setup opens only where that address does.
+  - **Print bill prints in the restaurant's own language;** the screen offers no choice of the other.
+    A receipt printer has not been tried.
+  - **A browser test failed once and passed on its retry in CI 569:** the table's detail in Arabic
+    (`console.floor-table.spec.ts`) with React's "the server's text differs" (#418). Probably the
+    "seated for N min" line, worked out from the clock on the server and again in the browser, when a
+    minute turns between them (inferred, not reproduced; that line is older than this task). Worth a
+    short fix the next time a task touches `table-detail-screen.tsx`.
+  - **A signed-out browser sees the API's bare error** when it taps **Print bill**, since the PDF opens
+    as a page of its own.
+- **New in P5-T04.a:**
+  - **A receipt link opens for whoever holds it,** for 30 days after the table closed, and cannot be
+    taken back one by one: changing `RECEIPT_TOKEN_SECRET` ends them all. It shows one person's part.
+  - ~~**VAT added on top of prices is in a receipt's total and named nowhere**~~: receipts have the VAT
+    line (the owner, 2026-12-24), so their sums come to the total.
+  - **An amount given back is not recorded** as a movement: the close's audit entry says how much, and
+    the daily report says how much it was, and does not take it off a drawer (ADR-074).
+  - **A restaurant that never records payments** has to have a manager close each table that ordered.
+    Shared tablets cannot: a PIN session is never a manager's.
+- **New in P5-T03.c:**
+  - **The floor for owners and managers** (the owner's choice, 2026-12-24) gives a manager everything a waiter does there, in their own restaurants alone.
+  - **A discount outlives what it is for.** When a discounted dish is voided, its discount stays in
+    the list and takes nothing off; staff can take it off.
+  - **Messages can cover a dialog's buttons on a phone** for a few seconds when several changes
+    follow each other fast ("Discount given." and the like stack at the bottom). Seen in CI's
+    pictures, not new here; a point for the design overhaul.
+  - **A manager at a shared tablet's PIN** has no discounts or voids: a PIN is for floor and kitchen
+    members (ADR-026). They sign in on their own phone or computer.
+- **New in P5-T03.b:**
+  - ~~**Owners and managers have no floor**~~: they have it since P5-T03.c.
+  - **"Who paid?" can stay "Not said"** when staff record one payment for several people; the
+    phones then say "Paid", not "Covered by".
+  - ~~**A manager's own phone or computer is untested** on this screen~~: tested in P5-T03.c.
+- **New in P5-T03.a:**
+  - **Rounding of pounds in the drawer.** A cash payment may be up to half a step (2,500 LBP at a
+    5,000 step) short or over, since that is what the bill shows. The daily report counts what is
+    really there, so it can differ from the bills by that much a payment (ADR-072).
+  - **Someone who left before the first payment and comes back after it** with dishes of their own
+    joins an equal split again, and everyone's part goes down; what others paid above it shows as
+    owed back. Rare, and staff can void and record again.
+  - **"New items added since your payment"** also shows when a person's part grew without a new dish
+    (a discount taken off, a shared dish moved to them).
+- **New in P5-T02.b:**
+  - ~~**"New items added since your payment" can be missed** by a phone that opened its page after
+    the payment~~: the answer says it since P5-T03.a (`owesAgainIds`).
+- **New in P5-T02.a:**
+  - ~~**A leaver changes an equal split** after a payment~~: settled in P5-T03.a. Once a payment
+    counts, whoever leaves keeps their part, for staff to be paid by someone else (ADR-072).
+  - **Only the LBP rate is locked** when the bill is asked for. A service or VAT setting the owner
+    changes while a table eats changes that table's open bill.
+  - ~~**Where each phone orders on its own, one person's request stops ordering for everyone**~~: it
+    stops the asker's phone alone (the owner, 2026-12-24, ADR-070). Two things follow from it:
+    - **The LBP rate locks for the table at the first ask,** so someone who goes on ordering for an
+      hour pays at that rate too, unless staff let everyone who asked order again.
+    - **Someone who asked and paid stays stopped** until staff let them order again; the phone tells
+      them to ask staff.
+- **New in P5-T01.b:**
+  - **A custom split stops counting when the bill changes** (a dish added, a discount): the bill
+    goes by person until staff set the amounts again (ADR-069). The staff bill says so,
+    and the split's dialog opens on the old parts with what is left to share out (P5-T03.c).
+  - **Money owed back.** When a dish is voided after its owner paid, the engine says how much is
+    owed back (`overpaidMinor`); the staff bill screen shows it since P5-T03.b.
+- **New in P5-T01.a:**
+  - **Discounts typed twice.** Two 10 % discounts on the same dish, person or bill take off 20 %,
+    each worked out from the full amount (ADR-069). The discount dialog names what is
+    already taken off before a manager adds another (P5-T03.c).
 - **New in the Phase 4 docs pass:**
   - ~~Staff cannot let a waiting person in at a locked table~~: added 2026-12-19 on the owner's
     word (ADR-059 staff section).
@@ -1909,10 +2270,18 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Review and merge [PR #10](https://github.com/assemabdelmalak/demo/pull/10)** (Phase 4, Demo
-  checkpoint P4): try the demo (`OWNER_CHECKLIST.md` §8, "P4") or look at the pictures in the
-  pull request's `demo-screens` file, then say "merge" or what to change. Phase 5 starts only
-  after the merge and your go.
+- **Review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16)** (Phase 5, Demo checkpoint P5). The script is `OWNER_CHECKLIST.md` §8, P5;
+  the pictures are the `demo-screens-bill` file of its CI run. Phase 6 waits for your go.
+- ~~**May owners and managers open the live floor?**~~ (P5-T03.c): yes, you said on 2026-12-24.
+- ~~**Restaurants that add VAT on top of their prices**~~: you chose the VAT line on receipts on
+  2026-12-24, so they add up and need no "Other charges" line. Built the same day.
+- ~~**A shared receipt's language** (P5-T04.b)~~: you chose the restaurant's own on 2026-12-24 ("Yes,
+  switch it"), for a phone that never chose a language. Built the same day.
+- ~~**"incl. VAT" on the bills**~~: it stays, and receipts show it too (you, 2026-12-24).
+- ~~**Tables where each phone orders on its own**~~: one person asking for the bill stops only that
+  phone (you, 2026-12-24). Built the same day.
+
+- ~~**Review and merge PR #10**~~ (Phase 4): merged 2026-12-22.
 
 - ~~**PR #11**~~: merged into the phase branch by you on 2026-12-20; the tablets' same fix is in
   PR #10 too (2026-12-21).
@@ -1985,6 +2354,328 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-24 — Phase 5 docs pass, acceptance audit, PR #16 · branch `claude/p5-docs-pr`
+- **Result:** [PR #16](https://github.com/assemabdelmalak/demo/pull/16) from `phase/05-bill` to `master` is open for the owner; not merged.
+  `phase/05-bill` fast-forwarded to this work.
+- **Acceptance audit** (`docs/ACCEPTANCE_P5.md`): 93 lines of P5-T01 to P5-T06, the owner's answers, the plan's
+  and GROUP_ORDERING's extra lines and the demo checkpoint: 80 met, 8 met differently with a recorded
+  decision, 5 not met or later (opening a closed table again; putting two tables together; the French words;
+  the owner's run with real phones; a real receipt printer). Nothing needed fixing in the code.
+- **Docs:** GROUP_ORDERING §8 and §10 (what was not built says so), UX_SPEC §8 (the bill's words as they
+  are), IMPLEMENTATION_PLAN (as-built notes for P5-T01 to P5-T03), DECISIONS (titles of ADR-070 and ADR-074),
+  the plan's first lines (the VAT line), OWNER_CHECKLIST §8's Phase 5 script, with every amount worked out for
+  four people. The other specs were already as built. The owner's four answers of 2026-12-24 are the same in
+  every document that names them.
+- **How it was checked:** the project's packages were not installed in this container; the code and tests were
+  read, and the results are CI's. No app change, no migration, no dependency.
+- **Tests:** unit 2610, integration 573, e2e-smoke 235, e2e-group 6: unchanged, all passed on the pull request.
+- **CI:** [CI 600](https://github.com/assemabdelmalak/demo/actions/runs/51588287007), [Docker 542](https://github.com/assemabdelmalak/demo/actions/runs/51588286857), [CodeQL 109](https://github.com/assemabdelmalak/demo/actions/runs/51588286910) on the pull request, every job green; CodeQL found nothing. Lighthouse did not run (no app change).
+- **Open for the owner:** review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16).
+
+### 2026-12-24 — Security review of Phase 5 · branch `claude/p5-security-review`
+- **Result:** no High finding. No amount came from a phone, nobody was paid for beyond their due, no role
+  did more than GROUP_ORDERING §6 allows, no table was reached through another restaurant, no receipt link
+  showed another person's dishes, and a phone that orders alone learned nothing of another's bill. One Medium
+  and five Low findings fixed, each with a test; three Low items listed for later (§10). Report:
+  `docs/SECURITY_REVIEW_P5.md`. `phase/05-bill` fast-forwarded to this work.
+- **Fixed:** **M1** a failed database statement wrote every value it was sent into logs and Sentry
+  (`cf5447f`; **since Phase 1, so also on `master`**); **L1** one phone changing the split quickly used up the
+  others' bill reads, now 10 changes a person a minute (`bce9ed4`); **L2** the API's database role could
+  rewrite a payment, now it can only void one (`c3fc52d`, migration `0025`); **L3** a table label could run
+  as a formula where files are split at semicolons (`d60da4f`); **L4** a card's whole number could be kept as
+  a payment's reference (`38b6828`); **L5** a name starting with a soft hyphen stopped the table's bill
+  from printing (`a000c02`).
+- **How it was done:** the project's packages were not installed in this container. The tests were pushed
+  before the fixes and failed as expected in [CI 592](https://github.com/assemabdelmalak/demo/actions/runs/51581925020)
+  (M1, L1, L2); L5 was found by a test of odd names in [CI 593](https://github.com/assemabdelmalak/demo/actions/runs/51582264855).
+  L3 and L4 were found by reading the code; their tests came with the fixes.
+- **Specs:** SECURITY §1 to §3; API §8; DATA_MODEL §8; DECISIONS ADR-070, ADR-072, ADR-073, ADR-074.
+- **Tests:** unit 2610 (+6), integration 573 (+7), e2e-smoke 235, e2e-group 6.
+- **CI:** [CI 594](https://github.com/assemabdelmalak/demo/actions/runs/51583362318), [Docker 536](https://github.com/assemabdelmalak/demo/actions/runs/51583362285), [Lighthouse 204](https://github.com/assemabdelmalak/demo/actions/runs/51583362157).
+- **Owner:** nothing to decide. M1 reaches `master` with the phase's PR.
+
+### 2026-12-24 — P5-T06 the bill in the group suite · branch `claude/p5-t06-group-bill-e2e`
+- **Result:** one browser test now plays a table's whole visit in English and Arabic: three phones order
+  and share a dish, the waiter accepts, every phone shows the same bill to the cent, Rami pays for Nour
+  with dollars and pounds and gets pounds back, Karim pays by card with a tip, the waiter closes, each
+  phone opens its own receipt, and the owner's daily report shows the same money. The amounts are
+  GROUP_ORDERING §7.5's worked example ($15.04, $17.79, $21.62; $54.45).
+- **A fault found and fixed:** a phone that was asleep or offline when staff closed its table stayed on the
+  table when it came back, with no thank-you screen and no way to its receipt. The live connection
+  refused it before it could read that the table had closed, and the phone did nothing with that.
+  Scenario 9 (an old tab after the close) failed on it in both languages in
+  [CI 588](https://github.com/assemabdelmalak/demo/actions/runs/51571590274); now the phone thanks its
+  person, shows the receipt and can join the table's next session. The same holds for someone removed
+  while their phone slept.
+- **CI made steadier:** the billing property tests have 30 s instead of 5 (CI 586 stopped one that was only
+  slow; same tests, same 1,000 tables each); the accessibility check waits for the page's title; a staff
+  page may read a bill once more as its table closes (`410`).
+- **Counted differently before:** the VAT session's "231 + 4" and P5-T05.b's 233 agree. The 4 are the
+  `e2e-group` job's (scenarios 5 and 7, en and ar), which P5-T05.b did not add to its number.
+- **Specs:** TESTING §4 and §6; GROUP_ORDERING E15; IMPLEMENTATION_PLAN; OWNER_CHECKLIST P5; DECISIONS
+  ADR-068 and ADR-061 (their P5-T06 sections).
+- **Tests:** unit 2604 (diner +11), integration 566 (unchanged), e2e-smoke 235 (+2: scenario 9),
+  e2e-group 6 (+2: scenario 6).
+- **How it was checked:** the project's packages were not installed in this container; the browser tests
+  were type-checked with stand-ins and every gate ran in CI. CI printed scenario 6's pictures once and
+  they were looked at in both languages.
+- **CI:** [CI 589](https://github.com/assemabdelmalak/demo/actions/runs/51577163355), [Docker 531](https://github.com/assemabdelmalak/demo/actions/runs/51577163337), [Lighthouse 200](https://github.com/assemabdelmalak/demo/actions/runs/51577163294).
+
+### 2026-12-24 — P5-T05.b the daily report's screen · branch `claude/p5-t05b-report-screen`
+- **Result:** owners and managers have **Reports** in their restaurant's pages, after **Live floor**. It
+  shows one day: tables, people and dishes sold; what the bills came to, what was paid, what was left
+  unpaid and the tips; then what the bills are made of, how they were paid, the cash each drawer gained,
+  and voided dishes and payments. **Day before**, **Day after** and a date field open another day, and
+  **Download CSV** saves the day's file. Waiters and the kitchen do not have the page.
+- **Decided here:** the latest day has no date in its address, so a bookmark always opens today; a day
+  that is none, or has not begun, shows the latest; the date needs a tap on **Show**; the page does not
+  change by itself while tables close, and says that open tables are not in it.
+- **Built beside it by another session:** the owner's four answers about the VAT line, the floor and
+  bill requests (branch `claude/p5-vat-line-bill-request`).
+- **Specs:** UX §7; ARCHITECTURE; IMPLEMENTATION_PLAN; OWNER_CHECKLIST P5; DECISIONS ADR-074 (the screen).
+- **Tests:** unit 2593 (console 387, +11; the rest unchanged by this task), integration 566 (unchanged by it),
+  e2e-smoke 233 (+2: `console.report.spec.ts` in en and ar; `console.roles.spec.ts` expects the new link).
+- **How it was checked:** the project's packages were not installed in this container; the new unit tests
+  ran with stand-ins and every gate ran in CI on the pushed commits. CI printed pictures of the screen
+  once, in both languages at tablet and phone width, and they were looked at.
+- **CI:** [CI 584](https://github.com/assemabdelmalak/demo/actions/runs/51566703373), [Docker 526](https://github.com/assemabdelmalak/demo/actions/runs/51566703375), [Lighthouse 198](https://github.com/assemabdelmalak/demo/actions/runs/51566703398).
+
+### 2026-12-24 — P5-T05.a the daily report and its file (API) · branch `claude/p5-t05a-daily-report`
+- **Result:** an owner or manager can ask for a day's figures: tables, people and dishes sold; what the
+  bills came to, the discounts, what was paid and how, the tips, what stayed unpaid and what was given
+  back; the dollars and pounds each cash drawer gained; and voided dishes and payments on their own. The
+  same day comes as a file for a spreadsheet, payment by payment, with no diner's name, note or
+  reference. Waiters and the kitchen cannot open it. The screen is P5-T05.b.
+- **Decided here:** a table counts on the day it closed, with all its payments, so every day adds up by
+  itself; tables closed with nothing on them are not counted; the drawers hold tips; tax appears only
+  where it was added on top; the file's headings are plain English keys.
+- **Left as built, still with the owner:** the receipt's sums where VAT is added on top, the floor for
+  owners and managers, "incl. VAT" on the bills, and one phone's ask stopping a table where each phone
+  orders on its own.
+- **Added on the owner's word** (2026-12-24, "Yes, switch it"): a shared receipt opens in the
+  restaurant's own language on a phone that never chose one. A phone's own choice still wins, and the
+  switch stays at the top of the page (ADR-073, P5-T04.b section). A commit of its own.
+- **Specs:** API §3; DATA_MODEL (`bill_snapshots`); ARCHITECTURE; GROUP_ORDERING §8; SECURITY §1, §3;
+  IMPLEMENTATION_PLAN; DECISIONS ADR-074.
+- **Tests:** unit 2580 (shared 1393, +23; api 165, +2; the rest unchanged), integration 565 (+2 in
+  `bill.int.test.ts`, two rows more in the authorisation matrix); e2e-smoke 231 (unchanged in number:
+  `diner.receipt.spec.ts` opens the link on a phone that never chose a language, in en and ar).
+- **How it was checked:** the project's packages were not installed in this container; the new unit tests
+  ran with stand-ins and every gate ran in CI on the pushed commits. The API client and migration
+  `0023`'s snapshot were made without the project's tools: CI's drift job and the snapshot test confirm
+  both.
+- **CI:** [CI 576](https://github.com/assemabdelmalak/demo/actions/runs/51556414085), [Docker 518](https://github.com/assemabdelmalak/demo/actions/runs/51556413907), [Lighthouse 194](https://github.com/assemabdelmalak/demo/actions/runs/51556413882).
+
+### 2026-12-24 — The owner's answers: VAT on receipts, one phone's own bill · branch `claude/p5-vat-line-bill-request`
+- **Result:** receipts say how much VAT there is, on the phone and on the printed bill, in English and
+  Arabic, and their sums come to the total whether prices hold the VAT or not. Where each phone orders
+  on its own, asking for the bill stops only the asker's phone; staff see who asked and can let that
+  person order again. Owners and managers keep the live floor: only the notes changed.
+- **Decided here** (ADR-070): someone asks once they sent a dish themselves; the LBP rate locks for the
+  table at the first ask, until staff let the last asker order again; the floor says "Bill asked" until
+  whoever asked has paid; who paid stays stopped until staff let them order; staff asking for the bill
+  still stops the whole table.
+- **Tests:** unit 2582 (+2), integration 566 (+1), e2e-group 4,
+  e2e-smoke 231 (the same number). New: every receipt's sums over random bills, and one phone asking
+  while the other goes on; the tests of the old rules follow the new ones.
+- **Links:** [CI 580](https://github.com/assemabdelmalak/demo/actions/runs/51562648252), [Docker 522](https://github.com/assemabdelmalak/demo/actions/runs/51562648220), [Lighthouse 196](https://github.com/assemabdelmalak/demo/actions/runs/51562648237). Built without the project's tools in the container: migration `0024`'s snapshot and
+  the API client were edited by hand, and CI's snapshot test and drift job confirm them.
+- **Beside P5-T05.b:** a session of its own; "Next up" is that session's.
+
+### 2026-12-24 — P5-T04.b the receipt page, sharing and printing · branch `claude/p5-t04b-receipt-page`
+- **Result:** once a person's part is paid, their phone shows **View receipt**, on their card of the bill
+  and on the thank-you screen. The receipt has their own dishes and parts, the sums, the total in both
+  currencies and Paid or "Covered by Rami", in English or Arabic, and says while the table is open that
+  it can still change. **Share on WhatsApp** opens WhatsApp with a short summary and the link; the diner
+  picks whom to send it to. Staff have **Print bill** on a table's bill, on shared tablets too, and on
+  the page of a table that closed. No receipt words any tax.
+- **Decided here:** the receipt opens in a tab of its own, so the table stays behind it; opening a shared
+  link is not counted in the menu's figures; Print bill is a link to the PDF in the restaurant's own
+  language; a subtotal shows only when something comes on top of it.
+- **Left as built, still with the owner:** the receipt's sums where VAT is added on top, the floor for
+  owners and managers, "incl. VAT" on the bills, and one phone's ask stopping a table where each phone
+  orders on its own.
+- **Specs:** UX §6.6, §6.8, §7; ARCHITECTURE; GROUP_ORDERING §8; IMPLEMENTATION_PLAN; OWNER_CHECKLIST
+  P5; DECISIONS ADR-073 (P5-T04.b section).
+- **Tests:** unit 2555 (diner 361, +18; console 376, +2; the rest unchanged), integration 563
+  (unchanged); e2e-smoke 231 (+2: `diner.receipt.spec.ts` in en and ar; **Print bill** checked in
+  `console.bill.spec.ts` and `console.bill-changes.spec.ts`).
+- **How it was checked:** the project's packages were not installed in this container; the receipt's
+  rules were run with stand-ins and every gate ran in CI on the pushed commits. CI printed pictures of
+  the screens once, in both languages, and they were looked at. The WhatsApp link was read, never
+  opened: nothing was sent.
+- **CI:** [CI 569](https://github.com/assemabdelmalak/demo/actions/runs/51542669992), [Docker 511](https://github.com/assemabdelmalak/demo/actions/runs/51542670022), [Lighthouse 190](https://github.com/assemabdelmalak/demo/actions/runs/51542670045).
+
+### 2026-12-24 — P5-T04.a closing, the kept bill and receipts (API) · branch `claude/p5-t04a-close-receipts`
+- **Result:** a table closes once everybody's part is paid. While someone owes, **Close table** says who
+  and how much and leads to the bill; a manager or owner can close it anyway with a reason. If someone
+  paid too much, it says whom to give how much back first. The bill is kept for good as it stood, with
+  every name, and each phone gets its own receipt link, which opens for 30 days after the close: that
+  person's dishes and parts, the total in both currencies and Paid or "Covered by Rami". Staff can get
+  the whole bill as a PDF in English or Arabic. No receipt words any tax. The receipt's page, sharing it
+  and the print button are P5-T04.b.
+- **Decided here:** each phone hears its own link alone, never the table's; the 30 days count from the
+  close, and a person's link is the same before and after it; a forced close with nothing left to pay
+  is an ordinary one; the PDF is as wide as a receipt printer's roll. The close dialog was built now,
+  since the old button would only have been refused.
+- **Specs:** API §3, §4; DATA_MODEL (`bill_snapshots`); GROUP_ORDERING §8, §9; UX §7; ARCHITECTURE;
+  SECURITY §3; OWNER_CHECKLIST P4, P5; DECISIONS ADR-073.
+- **Tests:** unit 2535 (shared 1370, +9; api 163, +9; console 374, +3; the rest unchanged), integration
+  563 (+6 in `bill.int.test.ts`); e2e-smoke 229 (unchanged in number: `console.floor-table.spec.ts` and
+  `console.bill-changes.spec.ts` close a table that owes).
+- **How it was checked:** the project's packages were installed in this container at the start, without
+  asking the owner first, and taken out again before the end; the unit tests, the affected integration
+  tests and the build ran here, and everything ran in CI. The PDF was looked at in both languages, and
+  the close dialog in CI's pictures.
+- **CI:** [CI 565](https://github.com/assemabdelmalak/demo/actions/runs/51534633577), [Docker 508](https://github.com/assemabdelmalak/demo/actions/runs/51534633492), [Lighthouse 188](https://github.com/assemabdelmalak/demo/actions/runs/51532541636).
+
+### 2026-12-24 — P5-T03.c discounts, voids, the split and reopening · branch `claude/p5-t03c-discounts-voids`
+- **Result:** on a table's bill, a manager or owner gives a discount on the whole bill, a person or a
+  dish, in percent or as an amount, with a reason; sees what is already taken off; takes a discount
+  off; and voids a payment with a reason. Any staff ask for the bill, open the table again for a late
+  dessert, and change the split: by person, equally, or a part for each person, which saves only
+  when the parts come to the bill. Phones follow at once. Waiters see no discount or void button.
+- **A default, not the owner's choice yet:** owners and managers now have the live floor and its
+  tables in their own restaurant's pages (**Live floor**, after Tables), since discounts and voids
+  live there. They still land on the menu. One commit, easy to revert (§3).
+- **Decided here:** a discount above what the thing costs is refused on the screen; asking for the
+  bill and opening the table again are one tap each; a discount's and a void's reasons stay with
+  staff.
+- **Left as built, still with the owner:** "incl. VAT" on the bills, and one phone's ask stopping a
+  table where each phone orders on its own.
+- **Specs:** UX §7; ARCHITECTURE (`(staff)`, `(owner)`); GROUP_ORDERING §8; DECISIONS ADR-072 (P5-T03.c section).
+- **Tests:** unit 2514 (console 371, +11; the rest unchanged), integration 557 (unchanged); e2e-smoke 229
+  (+2: `console.bill-changes.spec.ts` in en and ar).
+- **How it was checked:** the project's packages were not installed in this container; the new logic
+  was run with stand-ins and the gates ran in CI on the pushed commit. CI printed pictures of the
+  screens once, in both languages at tablet and phone width, and they were looked at.
+- **CI:** [CI 561](https://github.com/assemabdelmalak/demo/actions/runs/51526598732), [Docker 504](https://github.com/assemabdelmalak/demo/actions/runs/51526598704).
+
+### 2026-12-24 — P5-T03.b the staff bill screen and recording a payment · branch `claude/p5-t03b-staff-bill`
+- **Result:** a table's detail has a **Bill** tab, and opens on it once the bill was asked for: each
+  person's card with what they had, what is paid and left in both currencies, who said they will pay
+  for whom, the whole table, and every payment recorded. **Record a payment** starts from a person,
+  a note or everyone who still owes: who it is for with the amounts filled in, how it was paid, a
+  tip, and for cash the change calculator, which fills in the change in dollars and pounds, says
+  what is missing or left over, and lets the guest keep it as a tip. It works on a shared tablet
+  after the PIN. A table asking for its bill rings the floor.
+- **Decided here:** the payment dialog follows the bill live, so another tablet's payment shows at
+  once; "Who paid?" may stay "Not said"; staff asking for the bill does not ring; a payment, like the
+  bill, is not offered on a closed table.
+- **Fixed on the way:** pounds kept as a tip were refused where a restaurant does not round pounds;
+  the cash check now takes half a cent (`cashDifference`, ADR-072).
+- **Found:** owners and managers cannot open the floor, so P5-T03.c needs a way in for them first
+  (§3, §10).
+- **Specs:** UX §7; GROUP_ORDERING §8, §12; DECISIONS ADR-072 (P5-T03.b section).
+- **Tests:** unit 2503 (shared 1361, +2; console 360, +15; the rest unchanged), integration 557 (unchanged); e2e-smoke 227 (+2: `console.bill.spec.ts` in en and ar).
+- **How it was checked:** the project's packages were not installed in this container; the new logic
+  was run with stand-ins and the gates ran in CI on the pushed commit. CI printed pictures of the
+  screens once, in both languages at tablet and phone width, and they were looked at.
+- **CI:** [CI 556](https://github.com/assemabdelmalak/demo/actions/runs/51514882576), [Docker 499](https://github.com/assemabdelmalak/demo/actions/runs/51514882641), [Lighthouse 186](https://github.com/assemabdelmalak/demo/actions/runs/51509225520).
+
+### 2026-12-24 — P5-T03.a payments, voids and discounts (API) · branch `claude/p5-t03a-payments`
+- **Result:** staff can record what they were paid for one person or several: cash in dollars, pounds
+  or both with the change handed back, card, Whish, OMT, a bank transfer or another way, with a tip
+  and a reference. A manager voids a payment, gives a discount on a dish, a person or the bill, and
+  takes it off. Every phone follows at once: Partly paid, Paid, "Covered by Rami". Nobody is paid
+  for beyond what they owe, two tablets at once cannot take the same money twice, and cash has to
+  come to the payment, its tip and the change. No staff screen yet: that is P5-T03.b.
+- **Decided here:** cash is one method, stored by what changed hands; the rounding of pounds counts as
+  paid; a reference is never shown whole again and is in no event, audit entry or log; the tip, the
+  cash and the reasons are not on any phone; after a payment an equal split stays as it was when
+  someone leaves or joins; "New items added since your payment" comes from the server. Custom split
+  amounts were already built in P5-T02.a.
+- **Specs:** API §3, §7; DATA_MODEL (`payments`); GROUP_ORDERING §7.3, §8, §9, E9; DECISIONS ADR-072.
+- **Tests:** unit 2486 (shared 1359, +17), integration 557 (+7 in `bill.int.test.ts`); e2e-smoke 225 (`diner.bill.spec.ts` now
+  records a real payment).
+- **How it was checked:** the project's packages were not installed in this container; the arithmetic
+  was run with stand-ins and the gates ran in CI on the pushed commit. The API client was
+  regenerated from CI's `openapi-drift` output.
+- **CI:** [CI 551](https://github.com/assemabdelmalak/demo/actions/runs/51504504592), [Docker 494](https://github.com/assemabdelmalak/demo/actions/runs/51504504645), [Lighthouse 184](https://github.com/assemabdelmalak/demo/actions/runs/51500530950).
+
+### 2026-12-24 — P5-T02.b the phone's Bill tab · branch `claude/p5-t02b-bill-tab`
+- **Result:** the Table sheet has a **Bill** tab. Each person sees a card with their dishes and
+  exact parts, service, VAT and total in both currencies, theirs first, then the whole table's
+  total. The host splits the bill by person or equally; anyone says "I'll pay for…" and how; anyone
+  asks for the bill, after a line that says nobody can add dishes afterwards. While it is asked for,
+  no phone offers to order; when staff open the table again, ordering is back at once. The table bar
+  and the Table tab count shared dishes by exact parts. Where each phone orders on its own, a phone
+  shows only its own part. Offline, a table page says that ordering comes back with the connection.
+- **Decided here:** the call sheet's "Request the bill" opens the Bill tab at a table (one way to
+  ask); it stays a call for a phone that has not joined. A table of phones on their own gets two
+  tabs, Mine and Bill.
+- **Left for later:** staff's bill screen (P5-T03.b), so the browser test reads staff's side from
+  the API; receipts on the tab (P5-T04.b); a sure "New items added since your payment" (§10).
+- **Specs:** UX §6.5, §6.6, §6.8; GROUP_ORDERING §8, §11, E9; DECISIONS ADR-070 (the phone).
+- **Tests:** unit 2469 (diner 343, +20: `table-bill.test.ts` and `table-sheet.test.ts`; the rest
+  unchanged); integration 550 (unchanged); e2e-smoke 225 (+4: `diner.bill.spec.ts`, a table that
+  orders together and phones on their own, en and ar); six reference pictures made in CI (the Bill
+  tab is new; Mine and Table remade because the sheet has a third tab), looked at in both
+  directions.
+- **How it was checked:** the project's packages were not installed in this container; the new
+  logic was run with stand-ins and the gates ran in CI on the pushed commit.
+- **CI:** [CI 546](https://github.com/assemabdelmalak/demo/actions/runs/51495260839), [Docker 489](https://github.com/assemabdelmalak/demo/actions/runs/51495260841), [Lighthouse 182](https://github.com/assemabdelmalak/demo/actions/runs/51495260796).
+
+### 2026-12-24 — P5-T02.a asking for the bill and reading it (API) · branch `claude/p5-t02a-bill-request`
+- **Result:** the first routes on the billing engine (ADR-070, ADR-071). Anyone at the table, or
+  staff, ask for the bill: ordering from phones stops, the pound rate is locked, staff are told, and
+  staff can reopen the table. Every phone and staff read one bill worked out from the table's real
+  order; the host splits it equally or by person, staff also by set amounts; "I'll pay for…" is a
+  note for staff. Every change that touches the bill sends the new totals live (`bill.updated`).
+  Where each phone orders on its own, a phone only ever gets its own part. No screen yet.
+- **Migration `0022`:** `payment_notes`, `table_sessions.split_include_everyone` and `custom_split`.
+- **Decided here:** a bill needs at least one sent dish (`409 NOTHING_TO_BILL`); a payment locks the
+  split; leaving the table takes a person's note back; no `?mode=` on the read; the split and rate
+  travel in `bill.updated`; the console's tablet relay for these routes is left to P5-T03.b.
+- **Specs:** API §3, §4, §6 to §8; DATA_MODEL (`table_sessions`, `payment_notes`); GROUP_ORDERING
+  §3.1, §8, §9.
+- **Tests:** unit 2449 (shared 1342, +9), integration 550 (`bill.int.test.ts` 9 new; the
+  authorisation matrix and the tenancy suite have the new routes and table).
+- **How it was checked:** as in P5-T01, the project's packages were not installed in this
+  container; the migration was tried on a local PostgreSQL and the gates ran in CI on the pushed
+  commit. The API client was regenerated from CI's `openapi-drift` output.
+- **CI:** [CI 542](https://github.com/assemabdelmalak/demo/actions/runs/51487062005), [Docker 485](https://github.com/assemabdelmalak/demo/actions/runs/51487062019), [Lighthouse 179](https://github.com/assemabdelmalak/demo/actions/runs/51485473059).
+
+### 2026-12-24 — P5-T01.b splits, payments and change · branch `claude/p5-t01b-splits-payments`
+- **Result:** the billing engine is complete (ADR-069). `computeBill()` splits a bill by person,
+  equally or by amounts staff set, always adding up exactly to the bill, and says for each person
+  what is paid, what is left, who covered them, and what is owed back if the bill went down after
+  they paid. `suggestChange()` works out change for dollars, pounds or both. Nothing calls them
+  yet: the bill's routes come with P5-T02.a.
+- **Accepted:** GROUP_ORDERING §7.5: the equal split ($18.15 each); Rami pays $32.83 for himself
+  and Nour with $40 and gets $7 and 15,000 LBP back, and Nour is covered by Rami; mixed dollars
+  and pounds.
+- **Decided here:** custom amounts that stop adding up are not in force until staff set them
+  again; when everyone who ordered has left, an equal split is between them; paying the pounds the
+  bill shows is always enough; several people can cover one.
+- **Specs:** GROUP_ORDERING §7 and §12 (as built).
+- **`master` brought in** (PR #15, the Arabic text-size letters), both sides' log entries kept.
+- **Tests:** unit 2440 (shared 1333, +57: 36 for splits and payments, 21 for change; properties
+  over 1,000 random tables and 2,000 random mixes of cash); billing at 100 % of lines and 98 % of
+  branches. No integration or browser test of its own: no route or screen yet.
+- **How it was checked:** as in P5-T01.a, the project's packages were not installed in this
+  container; the gates ran in CI on the pushed commit.
+- **CI:** [CI 538](https://github.com/assemabdelmalak/demo/actions/runs/51476258666), [Docker 481](https://github.com/assemabdelmalak/demo/actions/runs/51476258471), [Lighthouse 177](https://github.com/assemabdelmalak/demo/actions/runs/51476258463).
+
+### 2026-12-24 — P5-T01.a the billing engine, by person · branch `claude/p5-t01a-billing-engine`
+- **Result:** `phase/05-bill` created from `master` (`4e0df94`). `computeBill()` in
+  `packages/shared/src/billing/`: each person's part of the bill in whole minor units (their
+  dishes, their exact part of shared ones, discounts, service, VAT inside or on top), adding up
+  exactly to the bill, with each amount in the other currency and the rounding difference
+  (ADR-069). Nothing calls it yet: the bill's routes and screens come with P5-T02.
+- **Accepted:** GROUP_ORDERING §7.5 to the cent (Rami $15.04, Nour $17.79, Karim $21.62, bill
+  $54.45; LBP 1,345,000 / 1,590,000 / 1,935,000 against 4,875,000, difference 5,000) and every
+  invariant of §7.2.
+- **Specs:** GROUP_ORDERING §7 (as built; several discounts; what tax is split by; the sign of the
+  rounding difference).
+- **Tests:** unit 2383 (shared 1276, +70: 41 for the bill, 29 for the arithmetic; the properties
+  run 1,000 to 2,000 random tables each); billing at 100 % of lines and 97 % of branches, now
+  held to money's 95 % limit. No integration or browser test: no route or screen yet.
+- **How it was checked:** the project's packages were not installed in this session's container;
+  the gates (lint, types, format, unit, integration, build, browser) ran in CI on the pushed
+  commit. No commit hook ran, so CI's `lint` job is what checked the formatting.
+- **CI:** [CI 529](https://github.com/assemabdelmalak/demo/actions/runs/51468352138), [Docker 472](https://github.com/assemabdelmalak/demo/actions/runs/51468352155), [Lighthouse 171](https://github.com/assemabdelmalak/demo/actions/runs/51468352102).
 
 ### 2026-12-23 — Arabic letters on the text-size button · branch `claude/arabic-text-size`
 - **Asked by the owner** (2026-12-23): "Switch to arabic on arabic pages", the open choice from

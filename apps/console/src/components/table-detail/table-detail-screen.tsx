@@ -2,6 +2,7 @@
 
 import { MoreVertical } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
@@ -16,16 +17,25 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   StatusChip,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   useToast,
 } from '@radd/ui';
 
 import { AddDishDialog } from './add-dish-dialog';
+import { BillPanel } from './bill-panel';
+import { CloseDialog } from './close-dialog';
 import { type LineAction, LineDialog } from './line-dialogs';
-import { CloseDialog, GuestDialog, RemoveDialog, TransferDialog } from './table-dialogs';
+import { PrintBill } from './print-bill';
+import { GuestDialog, RemoveDialog, TransferDialog } from './table-dialogs';
 import { useLetIn, useRefreshStaffMenu, useRefreshTable, useTableDetail } from './use-table-api';
 
 import { useFloorFailure } from '@/components/floor/use-floor-failure';
-import { lineDetails, localized, minutesSince, removedNames } from '@/lib/floor';
+import { type BillPowers } from '@/lib/bill-changes';
+import { lineDetails, localized, minutesSince, removedNames, waitsForBill } from '@/lib/floor';
+import { floorLinks } from '@/lib/navigation';
 import {
   concernsSession,
   type DetailLine,
@@ -45,9 +55,12 @@ const REFRESH_DELAY_MS = 80;
 export interface TableDetailScreenProps {
   restaurantId: string;
   currency: Currency;
+  /** The restaurant's, for the times payments were recorded at. */
+  timeZone: string;
   initial: TableDetail;
   apiUrl: string;
   pinSession: boolean;
+  billPowers: BillPowers;
 }
 
 /**
@@ -55,21 +68,27 @@ export interface TableDetailScreenProps {
  * person with their dishes, statuses and part of the shared ones, and what staff do there: add a
  * dish for anyone, add a guest without a phone, move, share or void a dish, and move the table to
  * a free one. The `/staff` channel says when the table changed and the screen reads it again.
+ * The **Bill** tab (P5-T03.b, P5-T03.c) holds what each person owes and records what staff are
+ * paid; a table that has asked for its bill opens on it.
  */
 export function TableDetailScreen({
   restaurantId,
   currency,
+  timeZone,
   initial,
   apiUrl,
   pinSession,
+  billPowers,
 }: TableDetailScreenProps) {
   const t = useTranslations('floor.detail');
+  const pathname = usePathname();
   const sid = initial.session.id;
   const query = useTableDetail(restaurantId, sid, pinSession, initial);
   const refresh = useRefreshTable(restaurantId, sid);
   const refreshMenu = useRefreshStaffMenu(restaurantId);
   const detail = query.data;
   const [now, setNow] = useState(() => Date.now());
+  const [tab, setTab] = useState(() => (waitsForBill(initial.session) ? 'bill' : 'order'));
   const [addFor, setAddFor] = useState<DetailPerson | null>(null);
   const [lineAction, setLineAction] = useState<{ line: DetailLine; action: LineAction } | null>(
     null,
@@ -137,7 +156,7 @@ export function TableDetailScreen({
     >
       <header className="flex flex-col gap-2">
         <Link
-          href={`/floor?r=${restaurantId}`}
+          href={floorLinks(pathname, restaurantId).floor}
           className={buttonVariants({ variant: 'ghost', className: 'self-start' })}
         >
           {t('back')}
@@ -191,35 +210,72 @@ export function TableDetailScreen({
       </header>
       {query.isError ? <Alert tone="danger">{t('stale')}</Alert> : null}
       {liveSession ? null : <Alert tone="info">{t('ended')}</Alert>}
+      {/* The bill is kept when a table closes (ADR-073); one let go empty has none. */}
+      {detail.session.status === 'closed' && detail.items.some(isLive) ? (
+        <PrintBill
+          apiUrl={apiUrl}
+          restaurantId={restaurantId}
+          sessionId={sid}
+          pinSession={pinSession}
+        />
+      ) : null}
 
-      <ul className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {columns.map((column) => (
-          <li key={column.person.id}>
-            <PersonCard
-              column={column}
-              detail={detail}
-              currency={currency}
-              canAdd={open && column.person.status === 'active'}
-              canChange={liveSession}
-              canRemove={liveSession && staffCanRemove(column.person, detail.items)}
-              onRemove={() => {
-                setRemoving(column.person);
-              }}
-              canLetIn={liveSession && column.person.status === 'pending_approval'}
-              letInBusy={lettingIn === column.person.id}
-              onLetIn={() => {
-                void letIn(column.person);
-              }}
-              onAdd={() => {
-                setAddFor(column.person);
-              }}
-              onLineAction={(line, action) => {
-                setLineAction({ line, action });
-              }}
-            />
-          </li>
-        ))}
-      </ul>
+      {/* A visit that ended has no bill to read: its order stays in view. */}
+      <Tabs value={liveSession ? tab : 'order'} onValueChange={setTab}>
+        <TabsList aria-label={t('tabs.label')}>
+          <TabsTrigger value="order" data-testid="tab-order">
+            {t('tabs.order')}
+          </TabsTrigger>
+          <TabsTrigger value="bill" data-testid="tab-bill" disabled={!liveSession}>
+            {t('tabs.bill')}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="order">
+          <ul className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {columns.map((column) => (
+              <li key={column.person.id}>
+                <PersonCard
+                  column={column}
+                  detail={detail}
+                  currency={currency}
+                  canAdd={
+                    open &&
+                    column.person.status === 'active' &&
+                    !detail.billAskedIds.includes(column.person.id)
+                  }
+                  canChange={liveSession}
+                  canRemove={liveSession && staffCanRemove(column.person, detail.items)}
+                  onRemove={() => {
+                    setRemoving(column.person);
+                  }}
+                  canLetIn={liveSession && column.person.status === 'pending_approval'}
+                  letInBusy={lettingIn === column.person.id}
+                  onLetIn={() => {
+                    void letIn(column.person);
+                  }}
+                  onAdd={() => {
+                    setAddFor(column.person);
+                  }}
+                  onLineAction={(line, action) => {
+                    setLineAction({ line, action });
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        </TabsContent>
+        <TabsContent value="bill">
+          <BillPanel
+            apiUrl={apiUrl}
+            restaurantId={restaurantId}
+            detail={detail}
+            timeZone={timeZone}
+            pinSession={pinSession}
+            powers={billPowers}
+            onChanged={refresh}
+          />
+        </TabsContent>
+      </Tabs>
 
       <AddDishDialog
         person={addFor}
@@ -267,6 +323,10 @@ export function TableDetailScreen({
         detail={detail}
         restaurantId={restaurantId}
         pinSession={pinSession}
+        powers={billPowers}
+        onShowBill={() => {
+          setTab('bill');
+        }}
         onClose={() => {
           setCloseOpen(false);
         }}
@@ -327,6 +387,7 @@ function PersonCard({
     person.status === 'left' ? t('left') : null,
     person.status === 'removed' ? t('removed') : null,
     person.status === 'pending_approval' ? t('waiting') : null,
+    detail.billAskedIds.includes(person.id) ? t('billAsked') : null,
   ].filter((badge): badge is string => badge !== null);
 
   return (

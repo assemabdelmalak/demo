@@ -139,8 +139,8 @@ export const ERROR_CATALOGUE = {
 
   // Each phone on its own (P4-T08.c, ADR-067)
   /**
-   * A group action (a host's lock or yes, "I'm ready", sharing a line, sending everyone's) at a
-   * table where each phone orders on its own.
+   * A group action (a host's lock or yes, "I'm ready", sharing a line, sending everyone's, an
+   * equal split, "I'll pay for…") at a table where each phone orders on its own.
    */
   GROUP_ORDERING_OFF: { status: 409, title: 'Each person orders on their own at this table' },
 
@@ -194,6 +194,43 @@ export const ERROR_CATALOGUE = {
   ROUNDS_PENDING: { status: 409, title: 'An order is still waiting for a decision' },
   /** A rating before the table was closed: the thank-you screen comes after closing. */
   SESSION_NOT_ENDED: { status: 409, title: 'This table is still open' },
+
+  // The bill (P5-T02.a, ADR-070, ADR-071)
+  /** Asking for the bill at a table that sent nothing. */
+  NOTHING_TO_BILL: { status: 409, title: 'Nothing was ordered at this table yet' },
+  /** A payment was recorded: the split stays as it is unless staff void the payment. */
+  SPLIT_LOCKED: { status: 409, title: 'The split cannot change after a payment' },
+  /** Custom amounts that do not come to the bill; carries `customLeftMinor` and `totalMinor`. */
+  CUSTOM_SPLIT_TOTAL: { status: 422, title: 'These amounts do not add up to the bill' },
+  /** A person named for a split or a note is not on this bill; carries `participantIds`. */
+  BILL_PERSON_INVALID: { status: 409, title: 'Someone named is not on this bill' },
+
+  // Payments and discounts (P5-T03.a, ADR-072)
+  /**
+   * A payment for more than someone still has to pay (another payment may have come first);
+   * carries `people`, each with `participantId` and the `dueMinor` they have now.
+   */
+  PAYMENT_OVER_DUE: { status: 409, title: 'This is more than what is left to pay' },
+  /**
+   * Cash that does not come to the payment and its tip; carries `differenceMinor`: above 0 is still
+   * missing, below 0 must be handed back or counted as a tip.
+   */
+  CASH_MISMATCH: { status: 422, title: 'The cash and the change do not come to this payment' },
+  /** The dish or person a discount is for is not on this bill. */
+  DISCOUNT_TARGET_INVALID: { status: 409, title: 'This discount is for something not on the bill' },
+
+  // Closing the table (P5-T04.a, ADR-073)
+  /**
+   * Somebody still has to pay, and nobody forced the close; carries `dueMinor`, `currency` and
+   * `people`, each with `participantId` and `dueMinor`.
+   */
+  BALANCE_DUE: { status: 409, title: 'This table still has something to pay' },
+  /**
+   * Somebody paid above their part (a dish came off after they paid) and staff did not say it was
+   * given back; carries `overpaidMinor`, `currency` and `people`, each with `participantId` and
+   * `overpaidMinor`.
+   */
+  MONEY_TO_RETURN: { status: 409, title: 'Someone at this table is owed money back' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

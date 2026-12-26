@@ -146,7 +146,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
     // The allowlist itself must not go stale.
     const names = tables.map((table) => table.name);
     expect(GLOBAL_TABLES.filter((name) => !names.includes(name))).toEqual([]);
-    expect(tenantTables).toHaveLength(43);
+    expect(tenantTables).toHaveLength(44);
   });
 
   it('keys every reference between tenant tables on the organisation as well', async () => {
@@ -746,8 +746,10 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       exchange_rate_history: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       menu_versions: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       bill_snapshots: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
-      payments: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
-      discounts: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
+      // The API sets the columns that void one, and no other (`0025`; tested below).
+      payments: { app_runtime: 'INSERT,SELECT', app_worker: 'SELECT' },
+      discounts: { app_runtime: 'INSERT,SELECT', app_worker: 'SELECT' },
+      payment_notes: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'SELECT' },
       audit_logs: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       outbox_events: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT' },
       menu_events: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
@@ -788,6 +790,36 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         );
       expect(await set(sql`dispatched_at = now()`)).toBeUndefined();
       expect(await set(sql`payload = '{}'`)).toBe(INSUFFICIENT_PRIVILEGE);
+    });
+
+    it('lets the API void a payment and take a discount off, and rewrite neither (SECURITY T8)', async () => {
+      const set = (table: string, assignment: string) =>
+        pgCode(
+          probe(app.db, orgA.organizationId, (tx) =>
+            tx.execute(sql.raw(`update ${table} set ${assignment}`)),
+          ),
+        );
+      expect(
+        await set('payments', "voided_at = now(), voided_by_user_id = null, void_reason = 'x'"),
+      ).toBeUndefined();
+      expect(await set('discounts', 'voided_at = now()')).toBeUndefined();
+      for (const [table, assignment] of [
+        ['payments', 'amount_minor = 1'],
+        ['payments', 'tip_minor = 0'],
+        ['payments', "allocations = '[]'"],
+        ['payments', "method = 'card'"],
+        ['payments', "tendered = '[]'"],
+        ['payments', 'recorded_by_user_id = recorded_by_user_id'],
+        ['payments', 'recorded_at = now()'],
+        ['payments', 'external_reference = null'],
+        ['discounts', 'value = 1'],
+        ['discounts', "reason = 'x'"],
+        ['discounts', 'applied_by_user_id = applied_by_user_id'],
+      ] as const) {
+        expect(await set(table, assignment), `${table}: ${assignment}`).toBe(
+          INSUFFICIENT_PRIVILEGE,
+        );
+      }
     });
 
     it('lets the worker append an outbox event for its tenant only (ADR-059)', async () => {

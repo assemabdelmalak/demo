@@ -441,6 +441,7 @@
     "menu": "Menu",
     "allergens": "Allergens",
     "tables": "Tables",
+    "reports": "Reports",
     "team": "Team",
     "insights": "Insights",
     "settings": "Settings",
@@ -1657,7 +1658,16 @@
       "callClosed": "Someone already marked this call done.",
       "hasItems": "This person has dishes on the order. Move them to someone else first.",
       "roundsPending": "An order is waiting for a decision. Accept or decline it first.",
-      "notWaiting": "They are no longer waiting: the table answered first."
+      "notWaiting": "They are no longer waiting: the table answered first.",
+      "paymentOverDue": "Someone else took a payment first, or the bill changed. Check what is left to pay.",
+      "billPersonGone": "Someone in this payment is no longer on the bill. Check it again.",
+      "cashMismatch": "The cash does not come to the payment any more: the bill or its rate changed. Check the change again.",
+      "discountTargetGone": "What this discount is for is no longer on the bill. Choose again.",
+      "splitLocked": "Someone has already paid, so the split stays as it is.",
+      "splitTotal": "The bill changed meanwhile, so the parts no longer come to it. Check them again.",
+      "nothingToBill": "Nothing was sent at this table yet, so there is no bill to ask for.",
+      "balanceDue": "Someone at this table still has something to pay. Record it first.",
+      "moneyToReturn": "Someone paid too much. Give the money back first."
     },
     "detail": {
       "back": "Back to the floor",
@@ -1682,6 +1692,7 @@
         "left": "Left",
         "removed": "Removed",
         "waiting": "Waiting to join",
+        "billAsked": "Asked for their bill",
         "none": "Nothing ordered yet.",
         "sharedWith": "Shared with {name}",
         "subtotal": "Subtotal before service and tax",
@@ -1795,7 +1806,15 @@
         "intro": "Everyone at the table sees a thank-you screen, and the next scan starts a new table. Calls not yet answered are cancelled. Dishes still in the kitchen leave the kitchen screen.",
         "confirm": "Close table",
         "cancel": "Cancel",
-        "done": "Table {label} closed"
+        "done": "Table {label} closed",
+        "owing": "Still to pay:",
+        "waiter": "Record the payments first. If someone left without paying, a manager can close the table.",
+        "manager": "Record the payments first, or close the table anyway and say why. What is left stays marked as unpaid.",
+        "toReturn": "Paid too much. Give this back before you close the table:",
+        "reasonHint": "For example: they left without paying. Only staff see it.",
+        "reasonMissing": "Say why the table closes with money still to pay.",
+        "showBill": "Open the bill",
+        "force": "Close anyway"
       },
       "remove": {
         "title": "Remove {name} from the table?",
@@ -1806,6 +1825,11 @@
       },
       "letIn": {
         "done": "{name} is now at the table"
+      },
+      "tabs": {
+        "label": "The table’s order and bill",
+        "order": "Order",
+        "bill": "Bill"
       }
     },
     "ready": {
@@ -1817,7 +1841,288 @@
       "served": "Served",
       "servedLabel": "Mark {name} for table {label} as served",
       "done": "{name} served at table {label}."
+    },
+    "bill": {
+      "loading": "Getting the bill…",
+      "failed": "The bill could not be loaded.",
+      "stale": "The bill could not be refreshed. What you see may be out of date.",
+      "retry": "Try again",
+      "asked": "The bill has been asked for. No more dishes can be added.",
+      "rate": "LBP amounts use {rate} to the dollar.",
+      "rateLocked": "LBP amounts use {rate} to the dollar, fixed when the bill was asked for.",
+      "waiting": "{count, plural, one {# dish is} other {# dishes are}} waiting for a decision, so not on the bill yet.",
+      "split": {
+        "by_person": "Each person pays for what they had",
+        "equal": "Split equally",
+        "custom": "Each person’s part was set by staff",
+        "lapsed": "The bill changed after the parts were set, so it goes by person until they are set again.",
+        "change": "Change the split",
+        "locked": "Someone has paid, so the split stays as it is."
+      },
+      "empty": "Nothing is on the bill yet. Dishes appear here once they are accepted.",
+      "record": "Record a payment",
+      "recordFor": "Record {name}’s payment",
+      "print": "Print bill",
+      "ask": "Ask for the bill",
+      "askDone": "The bill is asked for.",
+      "reopen": "Open the table again",
+      "reopenDone": "The table can order again.",
+      "alone": {
+        "title": "Asked for their own bill",
+        "note": "Their phones add no more dishes. The others go on ordering.",
+        "reopen": "Let {name} order again",
+        "done": "{name} can order again."
+      },
+      "notes": {
+        "title": "Who will pay for whom",
+        "pays": "{name} will pay for {people}"
+      },
+      "discounts": {
+        "give": "Give a discount",
+        "givePerson": "Discount for {name}",
+        "title": "Discounts",
+        "off": "{amount} off {target}",
+        "wholeBill": "the whole bill",
+        "person": "{name}’s part",
+        "dish": "{name} · {person}",
+        "reason": "Why: {reason}",
+        "remove": "Take off",
+        "removeLabel": "Take off this discount: {discount}"
+      },
+      "someone": "Someone who left",
+      "dish": "A dish",
+      "quantity": "{quantity}×",
+      "discount": "Discount",
+      "subtotal": "Subtotal",
+      "service": "Service ({percent}%)",
+      "taxAdded": "VAT ({percent}%)",
+      "taxIncluded": "incl. VAT",
+      "had": "Own dishes in all",
+      "total": "Total",
+      "part": "Part of the bill",
+      "tableTotal": "Whole table",
+      "paidAndLeft": "{paid} paid, {left} left",
+      "giveBack": "{amount} paid too much: give it back",
+      "settled": "Everything is paid.",
+      "owesAgain": "New dishes since the payment",
+      "status": {
+        "unpaid": "Unpaid",
+        "partial": "Partly paid",
+        "paid": "Paid",
+        "coveredBy": "Covered by {names}"
+      },
+      "method": {
+        "cash": "Cash",
+        "card": "Card",
+        "whish": "Whish",
+        "omt": "OMT",
+        "bank_transfer": "Bank transfer",
+        "other": "Another way"
+      },
+      "payments": {
+        "title": "Payments recorded",
+        "for": "For {people}",
+        "forAndBy": "For {people}, paid by {payer}",
+        "tendered": "Handed over: {cash}",
+        "change": "Change given: {cash}",
+        "tip": "Tip: {amount}",
+        "reference": "Reference ending in {ending}",
+        "hasReference": "With a reference",
+        "voided": "Voided",
+        "voidReason": "Why: {reason}",
+        "void": "Void"
+      }
+    },
+    "pay": {
+      "close": "Close",
+      "title": "Record a payment",
+      "intro": "The phones at the table show it at once.",
+      "people": "Who is it for?",
+      "owes": "owes {amount}",
+      "nobodyOwes": "Nobody owes anything now.",
+      "chooseSomeone": "Choose who the payment is for.",
+      "amount": {
+        "label": "Amount for {name}",
+        "missing": "Enter an amount, or untick this person.",
+        "invalid": "This is not an amount.",
+        "over": "They owe {due}. Write anything more as a tip or change."
+      },
+      "method": "How was it paid?",
+      "tip": "Tip (optional)",
+      "toPay": "To pay",
+      "toPayWithTip": "To pay, with the tip",
+      "reference": "Reference (optional)",
+      "referenceHint": "From the card slip or the transfer. Only its last characters are shown again.",
+      "referenceIsCard": "This is a card’s whole number. Write what the slip says instead.",
+      "payer": "Who paid?",
+      "payerHint": "The others then see “Covered by” this person.",
+      "payerUnknown": "Not said",
+      "cash": {
+        "tendered": "Cash handed over",
+        "currency": {
+          "USD": "Dollars",
+          "LBP": "LBP"
+        },
+        "exact": "Exact amount:",
+        "change": "Change to give: {amount}",
+        "suggestions": "Ways to give the change",
+        "given": {
+          "USD": "Dollars back",
+          "LBP": "LBP back"
+        },
+        "allTip": "Keep it all as a tip",
+        "keepTip": "Keep it as a tip",
+        "state": {
+          "none": "Enter the cash you were handed.",
+          "missing": "{amount} is still missing.",
+          "change_too_much": "That is {amount} too much change.",
+          "kept_too_much": "{amount} is left over: give it back, or keep it as a tip.",
+          "right": "The cash comes out right."
+        }
+      },
+      "cancel": "Cancel",
+      "save": "Record payment",
+      "saveAmount": "Record {amount}",
+      "done": "{amount} recorded."
+    },
+    "discount": {
+      "title": "Give a discount",
+      "intro": "Every phone at the table shows the new amounts at once.",
+      "scope": "What is it for?",
+      "scopes": {
+        "bill": "Whole bill",
+        "participant": "A person",
+        "item": "A dish"
+      },
+      "which": {
+        "participant": "Which person?",
+        "item": "Which dish?"
+      },
+      "choose": "Choose…",
+      "targetMissing": "Choose what the discount is for.",
+      "already": "Already taken off here: {discounts}. This discount adds to it.",
+      "type": "How is it counted?",
+      "types": {
+        "percent": "Percent",
+        "amount": "Amount"
+      },
+      "value": {
+        "percent": "Percent off",
+        "amount": "Amount off"
+      },
+      "problem": {
+        "missing": "Enter how much to take off.",
+        "invalid": "This is not a number.",
+        "over": "That is more than it costs ({cost}).",
+        "overPercent": "100% is the most."
+      },
+      "reason": "Reason",
+      "reasonHint": "For example: a long wait. Only staff see it.",
+      "reasonMissing": "Say why the discount is given.",
+      "save": "Give the discount",
+      "done": "Discount given.",
+      "remove": {
+        "title": "Take this discount off?",
+        "confirm": "Take it off",
+        "done": "Discount taken off."
+      }
+    },
+    "voidPayment": {
+      "title": "Void the payment of {amount}?",
+      "intro": "The people it paid for owe it again. The payment stays in the list, marked as voided. If money changed hands, give it back.",
+      "reasonHint": "For example: the wrong amount. Only staff see it.",
+      "reasonMissing": "Say why the payment is voided.",
+      "confirm": "Void the payment",
+      "done": "Payment of {amount} voided."
+    },
+    "split": {
+      "title": "How is the bill split?",
+      "intro": "Every phone at the table shows it at once. After someone pays, it stays as it is.",
+      "modes": {
+        "by_person": "By person",
+        "equal": "Equally",
+        "custom": "Set each part"
+      },
+      "hints": {
+        "by_person": "Each person pays for what they had.",
+        "equal": "Everyone who had something pays the same.",
+        "custom": "Write what each person pays. The parts must come to the bill."
+      },
+      "everyone": "Also people who had nothing",
+      "invalid": "This is not an amount.",
+      "left": {
+        "some": "{amount} left to share out.",
+        "over": "{amount} more than the bill.",
+        "none": "The parts come to the bill."
+      },
+      "save": "Save the split",
+      "done": "The split is changed."
     }
+  },
+  "reports": {
+    "title": "Daily report",
+    "intro": "What your tables brought in, day by day. A table counts on the day it closes, with all its payments.",
+    "day": "Day",
+    "show": "Show",
+    "otherDays": "Other days",
+    "before": "Day before",
+    "after": "Day after",
+    "download": "Download CSV",
+    "period": "From <bdi>{from}</bdi> to <bdi>{to}</bdi>",
+    "soFar": "This day is not over yet. Tables that are still open are not in these figures.",
+    "quiet": "No table closed on this day.",
+    "currency": {
+      "USD": "US dollars",
+      "LBP": "Lebanese pounds"
+    },
+    "inCurrency": "{title}, {currency}",
+    "figures": {
+      "tables": "Tables",
+      "covers": "People",
+      "average": "People per table",
+      "dishes": "Dishes sold",
+      "total": "Bills in all",
+      "paid": "Paid",
+      "unsettled": "Left unpaid",
+      "tips": "Tips",
+      "returned": "<bdi>{amount}</bdi> of it was given back",
+      "unsettledTables": "{count, plural, one {At # table} other {At # tables}}"
+    },
+    "sales": {
+      "title": "What the bills came to",
+      "items": "Dishes",
+      "discount": "Discounts",
+      "service": "Service",
+      "addedTax": "VAT added on top",
+      "total": "Bills in all"
+    },
+    "methods": {
+      "title": "How it was paid",
+      "method": "Way to pay",
+      "payments": "Payments",
+      "amount": "Amount",
+      "tips": "Tips",
+      "total": "All payments"
+    },
+    "cash": {
+      "title": "Cash in the drawer",
+      "currency": "Currency",
+      "received": "Taken in",
+      "change": "Change given",
+      "kept": "Added to the drawer",
+      "note": "Tips paid in cash are in these amounts.",
+      "noteReturned": "Tips paid in cash are in these amounts. Money given back when a table closed is not taken off, so take it off when you count the drawer."
+    },
+    "voided": {
+      "title": "Voided",
+      "note": "These are in none of the totals above.",
+      "what": "What",
+      "count": "How many",
+      "amount": "Amount",
+      "dishes": "Dishes",
+      "payments": "Payments"
+    },
+    "rates": "{count, plural, one {Rate used: {rates} LBP to the dollar.} other {Rates used: {rates} LBP to the dollar.}}"
   },
   "kitchen": {
     "noRestaurant": "This organisation has no restaurant yet.",

@@ -155,6 +155,10 @@ export const floorSessionSchema = z.object({
   groupOrdering: z.boolean(),
   isLocked: z.boolean(),
   openedAt: z.iso.datetime(),
+  /**
+   * When the bill was asked for; at an open table where each phone orders on its own, when the
+   * first person still waiting for theirs asked (ADR-070).
+   */
   billRequestedAt: z.iso.datetime().nullable(),
   /** People at the table now. */
   participantCount: z.int().min(0),
@@ -240,7 +244,8 @@ export function floorTileState(table: Pick<FloorTable, 'session'>): FloorTileSta
   if (!session) return 'free';
   if (session.openCallCount > 0) return 'call';
   if (session.pendingRoundCount > 0) return 'pending';
-  if (session.status === 'bill_requested') return 'bill';
+  // Where each phone orders on its own, one person may wait for their bill at an open table.
+  if (session.status === 'bill_requested' || session.billRequestedAt !== null) return 'bill';
   return 'seated';
 }
 

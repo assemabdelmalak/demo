@@ -28,6 +28,18 @@ const OUT_OF_DATE = new Set([
   'ROUNDS_PENDING',
   // Letting someone in (ADR-059): the host, the 120 s or another tablet answered first.
   'NOT_PENDING',
+  // Payments (P5-T03.b): another tablet took one first, or the bill, its people or its rate changed.
+  'PAYMENT_OVER_DUE',
+  'BILL_PERSON_INVALID',
+  'CASH_MISMATCH',
+  // Discounts and the split (P5-T03.c): the bill changed, or somebody paid meanwhile.
+  'DISCOUNT_TARGET_INVALID',
+  'SPLIT_LOCKED',
+  'CUSTOM_SPLIT_TOTAL',
+  'NOTHING_TO_BILL',
+  // Closing (P5-T04.a): a dish or a void came in after the dialog read the bill.
+  'BALANCE_DUE',
+  'MONEY_TO_RETURN',
 ]);
 const FLOOR_CODES: Readonly<Record<string, string>> = {
   ROUND_ALREADY_DECIDED: 'alreadyDecided',
@@ -54,6 +66,15 @@ const FLOOR_CODES: Readonly<Record<string, string>> = {
   PARTICIPANT_HAS_ITEMS: 'hasItems',
   ROUNDS_PENDING: 'roundsPending',
   NOT_PENDING: 'notWaiting',
+  PAYMENT_OVER_DUE: 'paymentOverDue',
+  BILL_PERSON_INVALID: 'billPersonGone',
+  CASH_MISMATCH: 'cashMismatch',
+  DISCOUNT_TARGET_INVALID: 'discountTargetGone',
+  SPLIT_LOCKED: 'splitLocked',
+  CUSTOM_SPLIT_TOTAL: 'splitTotal',
+  NOTHING_TO_BILL: 'nothingToBill',
+  BALANCE_DUE: 'balanceDue',
+  MONEY_TO_RETURN: 'moneyToReturn',
 };
 
 /**

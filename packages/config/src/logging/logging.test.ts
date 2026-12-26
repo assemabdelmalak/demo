@@ -158,6 +158,8 @@ describe('HTTP request logging (pino-http)', () => {
     expect(safeUrl('/v1/public/tables/TableCodeSecret')).toBe('/v1/public/tables/[redacted]');
     expect(safeUrl('/ar/t/TableCodeSecret?x=1')).toBe('/ar/t/[redacted]');
     expect(safeUrl('/t/TableCodeSecret/dish/1')).toBe('/t/[redacted]/dish/1');
+    // A receipt's link on the diner (ADR-073).
+    expect(safeUrl('/ar/receipt/ReceiptSecret?x=1')).toBe('/ar/receipt/[redacted]');
   });
 
   it('masks menu preview tokens, in the API path and the diner path (ADR-041)', async () => {
@@ -179,5 +181,23 @@ describe('error logging', () => {
     const text = output();
     expect(text).toContain('OOM command not allowed');
     expect(text).not.toContain('participant-jwt-secret');
+  });
+
+  it('keeps a failed statement and drops the values it was sent (security review of Phase 5, M1)', () => {
+    const { logger, output } = capture();
+    // Drizzle's message (`DrizzleQueryError`): a note may hold line breaks of its own.
+    const failed = new Error(
+      'Failed query: insert into "payments" ("tip_minor", "external_reference") values ($1, $2)\nparams: -1,WHISH-998877\nfor Rania',
+      { cause: Object.assign(new Error('violates check constraint'), { code: '23514' }) },
+    );
+    logger.error({ err: failed }, 'unhandled error');
+    logger.error({ err: new Error('could not record', { cause: failed }) }, 'wrapped');
+    const text = output();
+    expect(text).not.toMatch(/WHISH-998877|Rania/);
+    expect(text).toContain('insert into');
+    expect(text).toContain('violates check constraint');
+    const [line] = text.split('\n');
+    const { err } = JSON.parse(line ?? '{}') as { err: { stack: string } };
+    expect(err.stack).toMatch(/\n {4}at /);
   });
 });

@@ -52,7 +52,8 @@ const LOGGED_REQUEST_HEADERS = ['user-agent', 'content-type', 'content-length', 
  * the diner's `/preview/{token}` (ADR-041). Add a pattern here whenever a route does the same.
  */
 const SECRET_PATH_SEGMENTS: readonly RegExp[] = [
-  /(\/receipts\/)[^/]+/g,
+  // The API's `/public/receipts/{token}` and the diner's `/receipt/{token}`.
+  /(\/receipts?\/)[^/]+/g,
   /(\/menu-previews\/)[^/]+/g,
   /(\/preview\/)[^/]+/g,
   // A table's printed code lets anyone join that table (security review of Phase 3, L8): the API's
@@ -92,6 +93,26 @@ export function serializeResponse(res: { statusCode?: number }) {
 }
 
 /**
+ * An error's text without the values of a failed database statement. Drizzle's error reads
+ * `Failed query: <SQL with $1, $2…>\nparams: <every value sent>`, so any statement that fails, for
+ * whatever reason, would write its payment reference, names and notes into the logs and Sentry
+ * (security review of Phase 5, M1). The SQL itself holds no values and stays.
+ */
+export function withoutQueryValues(text: string): string {
+  const query = text.indexOf('Failed query: ');
+  const values = query === -1 ? -1 : text.indexOf('\nparams: ', query);
+  return values === -1 ? text : `${text.slice(0, values)}\nparams: [redacted]`;
+}
+
+/** The stack starts with the message: only that is cut, and the frames after it stay. */
+function safeStack({ stack, message }: Error): string | undefined {
+  if (stack === undefined) return undefined;
+  return message !== '' && stack.includes(message)
+    ? stack.replace(message, () => withoutQueryValues(message))
+    : withoutQueryValues(stack);
+}
+
+/**
  * Name, message, code, stack and cause only. Client libraries attach extra properties to errors;
  * ioredis, for one, puts the full command (key and value) on `err.command`, which would put
  * stored response bodies, tokens included, into the logs.
@@ -101,9 +122,9 @@ export function serializeError(err: unknown): Record<string, unknown> {
   const code = (err as { code?: unknown }).code;
   return {
     type: err.name,
-    message: err.message,
+    message: withoutQueryValues(err.message),
     ...(typeof code === 'string' || typeof code === 'number' ? { code } : {}),
-    stack: err.stack,
+    stack: safeStack(err),
     ...(err.cause === undefined ? {} : { cause: serializeError(err.cause) }),
   };
 }

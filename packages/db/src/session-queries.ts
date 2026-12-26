@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import {
   type Locale,
@@ -8,6 +8,7 @@ import {
   type ParticipantView,
   type SessionStatus,
   type SessionView,
+  type SplitMode,
 } from '@radd/shared';
 
 import { type DbExecutor } from './client.js';
@@ -35,6 +36,20 @@ export interface SessionRow {
   /** Off: each phone at the table orders on its own (P4-T08.c, ADR-067). */
   groupOrdering: boolean;
   openedAt: Date;
+  /** When it ended; null while it is live. */
+  closedAt: Date | null;
+  /** Locked when the bill was first asked for (ADR-070); null while nobody has. */
+  lbpRateSnapshot: number | null;
+  /**
+   * When the bill was asked for. Where each phone orders on its own, `status` stays `open` for the
+   * others and this is when the first person still waiting for their bill asked.
+   */
+  billRequestedAt: Date | null;
+  splitMode: SplitMode;
+  /** For an equal split: also people who had nothing. */
+  splitIncludeEveryone: boolean;
+  /** For a custom split: what staff set, by participant ID. */
+  customSplit: Record<string, number> | null;
 }
 
 export interface ParticipantRow {
@@ -52,6 +67,8 @@ export interface ParticipantRow {
   createdByStaffUserId: string | null;
   joinedAt: Date;
   leftAt: Date | null;
+  /** Their own ask for the bill, where each phone orders on its own (ADR-070). */
+  billRequestedAt: Date | null;
 }
 
 const sessionColumns = {
@@ -65,6 +82,12 @@ const sessionColumns = {
   orderingMode: tableSessions.orderingModeSnapshot,
   groupOrdering: tableSessions.groupOrderingSnapshot,
   openedAt: tableSessions.openedAt,
+  closedAt: tableSessions.closedAt,
+  lbpRateSnapshot: tableSessions.lbpRateSnapshot,
+  billRequestedAt: tableSessions.billRequestedAt,
+  splitMode: tableSessions.splitMode,
+  splitIncludeEveryone: tableSessions.splitIncludeEveryone,
+  customSplit: tableSessions.customSplit,
 };
 
 export const participantColumns = {
@@ -82,6 +105,7 @@ export const participantColumns = {
   createdByStaffUserId: sessionParticipants.createdByStaffUserId,
   joinedAt: sessionParticipants.joinedAt,
   leftAt: sessionParticipants.leftAt,
+  billRequestedAt: sessionParticipants.billRequestedAt,
 };
 
 /** The statuses of a session people can still join and order in (GROUP_ORDERING §2). */
@@ -89,6 +113,25 @@ export const LIVE_SESSION_STATUSES = ['open', 'bill_requested'] as const satisfi
 
 export function isLiveSession(session: Pick<SessionRow, 'status'>): boolean {
   return (LIVE_SESSION_STATUSES as readonly string[]).includes(session.status);
+}
+
+/**
+ * The session as one person's phone has it (ADR-070; the owner, 2026-12-24). Where each phone orders
+ * on its own, whoever asked for their bill has a table that asked for it, so nothing more is added
+ * or sent from that phone, while the others' stays open and says nothing of it. A group's table is
+ * one and the same for everybody.
+ */
+export function sessionSeenBy(
+  session: SessionRow,
+  person: Pick<ParticipantRow, 'billRequestedAt'>,
+): SessionRow {
+  if (session.groupOrdering || session.status !== 'open') return session;
+  const { billRequestedAt } = person;
+  return {
+    ...session,
+    status: billRequestedAt === null ? 'open' : 'bill_requested',
+    billRequestedAt,
+  };
 }
 
 export function toSessionView(row: SessionRow): SessionView {
@@ -253,6 +296,13 @@ export async function findTableSession(
 export interface SessionChanges {
   isLocked?: boolean;
   hostParticipantId?: string | null;
+  /** Asking for the bill and reopening it (ADR-070); a session ends in `endTableSession`. */
+  status?: (typeof LIVE_SESSION_STATUSES)[number];
+  lbpRateSnapshot?: number | null;
+  billRequestedAt?: Date | null;
+  splitMode?: SplitMode;
+  splitIncludeEveryone?: boolean;
+  customSplit?: Record<string, number> | null;
 }
 
 /**
@@ -339,6 +389,8 @@ export interface ParticipantChanges {
   rejoined?: boolean;
   /** Sets `left_at` to now; a participant who comes back has it cleared. */
   left?: boolean;
+  /** Their own ask for the bill (ADR-070); null once staff let them order again. */
+  billRequestedAt?: Date | null;
 }
 
 export async function updateSessionParticipant(
@@ -351,13 +403,28 @@ export async function updateSessionParticipant(
     .set({
       ...changes,
       ...(rejoined ? { joinedAt: sql`now()` } : {}),
-      ...(left === undefined ? {} : { leftAt: left ? sql`now()` : null }),
+      // The clock, not the transaction's start: a payment recorded under the session's lock came
+      // surely before or after it (P5-T03.a, ADR-072).
+      ...(left === undefined ? {} : { leftAt: left ? sql`clock_timestamp()` : null }),
       lastSeenAt: sql`now()`,
     })
     .where(eq(sessionParticipants.id, participantId))
     .returning(participantColumns);
   if (!row) throw new Error('participant to update not found');
   return row;
+}
+
+/** Everybody orders again: no person's own ask for the bill stands any more (ADR-070). */
+export async function clearPersonBillRequests(tx: DbExecutor, sessionId: string): Promise<void> {
+  await tx
+    .update(sessionParticipants)
+    .set({ billRequestedAt: null })
+    .where(
+      and(
+        eq(sessionParticipants.sessionId, sessionId),
+        isNotNull(sessionParticipants.billRequestedAt),
+      ),
+    );
 }
 
 export interface WorkerOutboxEvent {

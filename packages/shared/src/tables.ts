@@ -39,6 +39,11 @@ export function tableUrl(dinerPublicUrl: string, qrToken: string): string {
   return `${withoutTrailingSlashes(dinerPublicUrl)}/t/${qrToken}`;
 }
 
+/** Where a person's receipt opens: `{DINER_PUBLIC_URL}/receipt/{token}` (P5-T04, ADR-073). */
+export function receiptUrl(dinerPublicUrl: string, token: string): string {
+  return `${withoutTrailingSlashes(dinerPublicUrl)}/receipt/${token}`;
+}
+
 /** Drops trailing slashes in one linear pass (a `/\/+$/` regex is quadratic on long runs). */
 function withoutTrailingSlashes(value: string): string {
   let end = value.length;

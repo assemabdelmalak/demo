@@ -604,7 +604,9 @@ test.describe.serial('the table bar and the Table sheet @smoke', () => {
       // Rami's order: his hummus only, and none of the group's controls.
       const mine = await openTableSheet(page, 'mine');
       await expect(mine.getByTestId('mine-tab')).toHaveAttribute('data-solo', 'true');
-      await expect(mine.getByRole('tab')).toHaveCount(0);
+      // Mine and Bill (P5-T02.b), no Table.
+      await expect(mine.getByRole('tab')).toHaveCount(2);
+      await expect(mine.getByTestId('tab-table')).toHaveCount(0);
       await expect(mine.getByTestId('ready-switch')).toHaveCount(0);
       await expect(mine.getByTestId('draft-share')).toHaveCount(0);
       await expect(mine.getByTestId('send-all-ready')).toHaveCount(0);

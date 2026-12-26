@@ -62,6 +62,20 @@ describe('scrubEvent', () => {
     });
   });
 
+  it('drops the values of a failed database statement (security review of Phase 5, M1)', () => {
+    const message =
+      'Failed query: insert into "payments" ("external_reference") values ($1)\nparams: WHISH-998877';
+    const event = scrubEvent({
+      message,
+      exception: {
+        values: [{ type: 'Error', value: 'violates check constraint' }, { value: message }, {}],
+      },
+    });
+    expect(JSON.stringify(event)).not.toContain('WHISH-998877');
+    expect(event.exception.values[0]?.value).toBe('violates check constraint');
+    expect(event.exception.values[1]?.value).toContain('insert into "payments"');
+  });
+
   it('scrubs breadcrumbs already on the event', () => {
     const event = scrubEvent({
       breadcrumbs: [

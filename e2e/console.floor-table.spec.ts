@@ -16,8 +16,10 @@ import { expect, test } from './fixtures';
  *   without a phone (E16), then a falafel for her, which goes to the kitchen at once.
  * - Staff move the falafel to Rami: it leaves Teta's column for Rami's, and Rami's phone shows it
  *   in the kitchen.
- * - With nothing of hers left, staff remove Teta, then close the table (P4-T12): back on the floor,
- *   and Rami's phone shows the thank-you screen, where he rates the visit.
+ * - With nothing of hers left, staff remove Teta. The table does not close while Rami owes for the
+ *   falafel (P5-T04.a): the dialog leads to his bill, where they record his card payment. Then it
+ *   closes (P4-T12): back on the floor, and Rami's phone shows the thank-you screen, where he rates
+ *   the visit.
  */
 
 const DINER_URL = process.env.E2E_DINER_URL ?? 'http://localhost:3000';
@@ -77,7 +79,8 @@ test.describe('a table’s detail @smoke', () => {
     allowFailedRequests,
   }) => {
     test.setTimeout(180_000);
-    allowFailedRequests(429);
+    // 410: closing right after a payment can end the table while its bill is read once more.
+    allowFailedRequests(429, 410);
     const run = randomUUID().slice(0, 4);
     const label = `T${run}`;
     const rami = `Rami ${run}`;
@@ -195,7 +198,7 @@ test.describe('a table’s detail @smoke', () => {
         await expect(sent.getByTestId('line-status')).toHaveAttribute('data-chip', 'kitchen');
       });
 
-      await test.step('staff remove Teta and close the table; Rami’s phone says thank you (P4-T12)', async () => {
+      await test.step('staff remove Teta, take Rami’s payment and close the table; his phone says thank you (P4-T12, P5-T04.a)', async () => {
         const tetas = page.locator(`[data-testid="detail-person"][data-person="${teta}"]`);
         await tetas.getByTestId('remove-person').click();
         await page.getByTestId('remove-person-confirm').click();
@@ -205,8 +208,25 @@ test.describe('a table’s detail @smoke', () => {
         const ramis = page.locator(`[data-testid="detail-person"][data-person="${rami}"]`);
         await expect(ramis.getByTestId('remove-person')).toHaveCount(0);
 
+        // He still has to pay: Rita is sent to his bill, and cannot close the table (P5-T04.a).
         await page.getByTestId('close-table').click();
+        await expect(page.getByTestId('close-table-owing')).toContainText(rami);
+        await expect(page.getByTestId('close-table-owing')).toContainText(
+          text('floor.detail.close.waiter'),
+        );
+        await expect(page.getByTestId('close-table-confirm')).toHaveCount(0);
         await expectAccessible();
+        await page.getByTestId('close-table-show-bill').click();
+        await expect(page.getByTestId('tab-bill')).toHaveAttribute('aria-selected', 'true');
+        await page.getByTestId('record-payment').click();
+        const payment = page.getByTestId('record-payment-dialog');
+        await payment.getByTestId('pay-method-card').click();
+        await payment.getByTestId('pay-save').click();
+        await expect(payment).toBeHidden();
+        await expect(page.getByTestId('staff-bill-settled')).toBeVisible();
+
+        await page.getByTestId('close-table').click();
+        await expect(page.getByTestId('close-table-owing')).toHaveCount(0);
         await page.getByTestId('close-table-confirm').click();
         await expect(page).toHaveURL(/\/floor\?r=/);
 

@@ -3,6 +3,9 @@ import { test as base, expect, type APIRequestContext, type Page } from '@playwr
 
 /** WCAG 2.2 AA (PRD §7): no serious or critical axe violation on any screen (UX §9). */
 async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
+  // Moving to another page inside the app takes the old title away a moment before the new one is
+  // in. A page that never gets one still fails here.
+  await expect(page).toHaveTitle(/\S/);
   // Measure what stays on screen: a colour caught halfway through a 150 ms fade (a radio just
   // checked) fails contrast although neither end does. A spinner never finishes, so it is left.
   await page.evaluate(() =>

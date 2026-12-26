@@ -61,6 +61,8 @@ const EVERY_DETAIL: MenuEventDetail[] = [
   { type: 'menu_view' },
   { type: 'category_view', categoryId: CATEGORY },
   { type: 'dish_view', dishId: DISH },
+  { type: 'bill_view' },
+  { type: 'receipt_view' },
   { type: 'search', query: 'fatoush', results: 2 },
   { type: 'filter', diets: ['vegetarian'], avoid: ['peanuts'], maxPrice: 1500, maxSpice: 1 },
 ];

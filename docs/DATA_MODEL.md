@@ -394,9 +394,11 @@ host_participant_id uuid null,
 is_locked boolean not null default false,     -- new joiners need host/staff approval
 ordering_mode_snapshot ordering_mode not null,
 group_ordering_snapshot boolean not null default true, -- the restaurant's group ordering at open; off: each phone on its own (ADR-067, migration 0020)
-lbp_rate_snapshot integer null,               -- locked when bill requested
+lbp_rate_snapshot integer null,               -- locked when bill requested, cleared when staff reopen it (ADR-070)
 split_mode split_mode not null default 'by_person',
-opened_at timestamptz not null default now(), bill_requested_at null, closed_at null,
+split_include_everyone boolean not null default false, -- equal split: also people who had nothing (migration 0022)
+custom_split jsonb null,                      -- custom split: {participantId: minor units}, set by staff (migration 0022)
+opened_at timestamptz not null default now(), bill_requested_at null, closed_at null,  -- each phone on its own and open: the earliest person's ask still waiting (ADR-070)
 closed_by_user_id null, close_reason text null, force_closed boolean default false,
 feedback jsonb null,                          -- [{participantId, rating 1-5}]; no comment kept yet (P4-T12, ADR-065)
 merged_into_session_id uuid null,
@@ -418,6 +420,7 @@ status participant_status not null default 'active',
 is_ready boolean not null default false,
 locale locale not null default 'en',      -- join always sends the diner's UI locale; staff-created guests get restaurants.default_locale
 created_by_staff_user_id uuid null,
+bill_requested_at null,                   -- this person asked for their own bill, where each phone orders on its own (ADR-070, migration 0024)
 joined_at, last_seen_at, left_at null
 UNIQUE (session_id, device_id) WHERE device_id IS NOT NULL
 ```
@@ -509,7 +512,8 @@ reason text not null, applied_by_user_id, created_at, voided_at null
 id, organization_id, restaurant_id, session_id,
 method payment_method not null,
 amount_minor integer not null check (> 0),         -- amount applied to the bill, base currency
-allocations jsonb not null,                        -- [{ participantId, amountMinor }] sums to amount_minor
+allocations jsonb not null,                        -- [{ participantId, amountMinor, partMinor }] sums to amount_minor;
+                                                   -- partMinor: what they were asked for then (E9, ADR-072)
 tip_minor integer not null default 0,
 tendered jsonb null,     -- [{ currency:'USD', amount: 2000 }, { currency:'LBP', amount: 500000 }] (minor units)
 change_given jsonb null, -- [{ currency:'LBP', amount: 90000 }]
@@ -521,6 +525,23 @@ voided_at null, voided_by_user_id null, void_reason text null
 INDEX (session_id) INDEX (restaurant_id, recorded_at)
 ```
 
+The API may insert and read `payments` and `discounts`, and update only the columns that void one (`voided_at`, `voided_by_user_id`, `void_reason`; on a discount `voided_at`), since migration `0025` (SECURITY T8, security review of Phase 5).
+
+### `payment_notes`
+
+"I'll pay for…" (migration `0022`, P5-T02.a, ADR-071): a note for staff, never a payment.
+
+```
+id, organization_id, restaurant_id, session_id → table_sessions.id,
+payer_participant_id uuid not null → session_participants.id,
+for_participant_ids uuid[] not null CHECK (1 to 20 of them),
+method_hint payment_method null,
+created_at, withdrawn_at timestamptz null
+INDEX (session_id)  UNIQUE (payer_participant_id) WHERE withdrawn_at IS NULL    -- one standing note per payer
+```
+
+The API adds and withdraws notes and never deletes one; the worker only reads them.
+
 ### `bill_snapshots`
 
 Written on close; immutable.
@@ -530,6 +551,8 @@ id, organization_id, restaurant_id, session_id unique,
 data jsonb not null,           -- full computeBill() output incl. per-person breakdown
 total_minor bigint, currency currency, lbp_rate integer, closed_at
 ```
+
+`data` is `billDocumentSchema` (`@radd/shared`, P5-T04.a, ADR-073), `v: 1`: the bill, the names receipts print (restaurant, table, people, dishes with size and choices), the LBP rate, the service rate, when the table opened and closed, and the counted payments by method and amount. No payment reference, tip or cash. Every session staff close has one row, written in the closing transaction; one let go by the worker has none. The API and the worker may insert and read, never update or delete. The daily report reads a restaurant's rows by `closed_at` (index on both since migration `0023`, ADR-074).
 
 ---
 

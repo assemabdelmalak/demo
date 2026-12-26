@@ -7,3 +7,6 @@ export * from './table-detail.js';
 export * from './kitchen.js';
 export * from './calls.js';
 export * from './lifecycle.js';
+export * from './bill.js';
+export * from './receipt.js';
+export * from './report.js';

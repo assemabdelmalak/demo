@@ -16,6 +16,7 @@ import { useLiveFloor, useRefreshFloor } from './use-floor-api';
 import { chimeReady, playChime, unlockChime } from '@/lib/chime';
 import {
   FLOOR_EVENTS,
+  isBillAsked,
   isNewCall,
   isNewPendingRound,
   isReadyAlert,
@@ -73,8 +74,8 @@ export interface FloorScreenProps {
  * The live floor (P4-T09.a, ADR-064; UX §7): the orders waiting for staff, oldest first, and
  * every table by area with its state and timers. The `/staff` channel says when something
  * changed and the floor reads it again from the API (Postgres is the truth, CLAUDE §3.6); a new
- * order, a ready dish or a call rings, unless this tablet turned the sound off. Works in portrait on a phone (the orders
- * come first) and side by side on a tablet.
+ * order, a ready dish, a call or a bill asked for rings, unless this tablet turned the sound off.
+ * Works in portrait on a phone (the orders come first) and side by side on a tablet.
  */
 export function FloorScreen({
   restaurantId,
@@ -134,12 +135,13 @@ export function FloorScreen({
     pinSession,
     onEvent: (type, envelope) => {
       if (!FLOOR_EVENTS.has(type)) return;
-      // A new order to decide, a dish the kitchen just finished (P4-T10) or a table calling staff
-      // (P4-T11) rings the floor.
+      // A new order to decide, a dish the kitchen just finished (P4-T10), a table calling staff
+      // (P4-T11) or asking for its bill (P5-T03.b) rings the floor.
       const alert =
         isNewPendingRound(type, envelope.payload) ||
         isReadyAlert(type, envelope.payload) ||
-        isNewCall(type, envelope.payload);
+        isNewCall(type, envelope.payload) ||
+        isBillAsked(type, envelope.payload);
       if (alert && soundRef.current) {
         setChimes((count) => count + 1);
         if (!playChime()) setSoundBlocked(true);

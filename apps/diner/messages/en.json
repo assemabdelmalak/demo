@@ -183,7 +183,7 @@
       "note": "Note for the kitchen",
       "noteHint": "Optional. {used} of {max} characters.",
       "problem": {
-        "SESSION_NOT_OPEN": "This table isn't taking orders now. Ask a staff member for help.",
+        "SESSION_NOT_OPEN": "The bill has been asked for, so no more dishes can be added. A staff member can open the table again.",
         "ORDERING_DISABLED": "Ordering from the phone isn't on at this table. A staff member will take your order.",
         "QTY_RANGE": "Choose between 1 and {max}.",
         "NOTE_TOO_LONG": "Keep the note to {max} characters or fewer.",
@@ -205,7 +205,8 @@
     "none": "No menu is saved on this phone yet.",
     "retry": "Try again",
     "banner": "You're offline — showing the saved menu.",
-    "bannerSaved": "Saved {time}."
+    "bannerSaved": "Saved {time}.",
+    "bannerOrdering": "Ordering will be back when you reconnect."
   },
   "allergenNotice": {
     "title": "Allergen information",
@@ -305,7 +306,7 @@
       "problem": {
         "SHARE_TARGET_INVALID": "Someone you chose has left the table. Check who shares it and try again.",
         "ITEM_NOT_DRAFT": "This dish was already sent or removed.",
-        "SESSION_NOT_OPEN": "This table is no longer taking changes.",
+        "SESSION_NOT_OPEN": "This table isn't taking changes now. If the bill was asked for, a staff member can open the table again.",
         "NOT_AT_TABLE": "You're no longer at this table.",
         "RATE_LIMITED": "Too many changes at once. Wait a moment and try again.",
         "FAILED": "Couldn't save. Check your connection and try again."
@@ -329,6 +330,8 @@
       "failed": "That didn't go through. Try again.",
       "sent": "Sent",
       "staffAdded": "On your order",
+      "billAsked": "The bill has been asked for, so dishes can't be added or changed from phones. A staff member can open the table again.",
+      "billAskedAlone": "The bill has been asked for, so you can't add or change dishes. A staff member can let you order again.",
       "empty": "Nothing on your order yet. Open a dish on the menu to add it.",
       "emptyStaff": "Nothing on your order yet. Your waiter adds your dishes, and they show here.",
       "readyCount": "{ready} of {of} ready",
@@ -339,7 +342,7 @@
       "left": "Left the table",
       "nothing": "No dishes yet",
       "subtotal": "Subtotal",
-      "sharedNote": "A shared dish counts in full for the person who added it until the bill splits it.",
+      "sharedNote": "Each person's subtotal has their part of the shared dishes.",
       "sharedFrom": "Added by {name} · part {part}",
       "reason": "Reason: {reason}",
       "lock": "Ask before letting new people in",
@@ -359,7 +362,9 @@
       "ready": "{name} is ready to order",
       "notReady": "{name} is no longer ready",
       "joined": "{name} joined the table",
-      "left": "{name} left the table"
+      "left": "{name} left the table",
+      "billAsked": "The bill has been asked for",
+      "reopened": "The table is open again: you can order"
     },
     "send": {
       "mine": "Send my order",
@@ -389,10 +394,104 @@
         "NOTHING_TO_SEND": "These dishes were already sent.",
         "HOST_ONLY": "Only the table's host can send everyone's orders.",
         "ORDERING_DISABLED": "This restaurant isn't taking orders from phones right now. A staff member will take your order.",
-        "SESSION_NOT_OPEN": "This table is no longer taking orders.",
+        "SESSION_NOT_OPEN": "This table isn't taking orders now. If the bill was asked for, a staff member can open the table again.",
         "NOT_AT_TABLE": "You're no longer at this table.",
         "OFFLINE": "Your phone seems offline. Check your connection and try again; your order won't be sent twice.",
         "FAILED": "That didn't go through. Try again; your order won't be sent twice."
+      }
+    },
+    "bill": {
+      "tab": "Bill",
+      "description": "What each person had, with any service charge. Staff take the payment.",
+      "soloDescription": "Only you see your part of the bill, with any service charge. Staff take the payment.",
+      "loading": "Getting the bill…",
+      "retry": "Try again",
+      "stale": "We couldn't get the latest bill, so this one may have changed.",
+      "you": "{name} (you)",
+      "someone": "Someone who left",
+      "dish": "A dish",
+      "quantity": "{count} ×",
+      "nothingYet": "Nothing on the bill yet",
+      "discount": "Discount",
+      "subtotal": "Subtotal",
+      "service": "Service ({percent})",
+      "taxAdded": "VAT ({percent})",
+      "taxIncluded": "incl. VAT",
+      "had": "Own dishes in all",
+      "total": "Total",
+      "part": "Part of the bill",
+      "tableTotal": "Whole table",
+      "paidAndLeft": "{paid} paid, {left} left",
+      "addedSincePaid": "New items added since your payment",
+      "waiting": "{count, plural, one {# dish is} other {# dishes are}} waiting for staff to accept, so not on the bill yet.",
+      "asked": {
+        "title": "The bill has been asked for",
+        "body": "Staff know. No more dishes can be added from phones; a staff member can open the table again.",
+        "bodyAlone": "Staff know. You can't add dishes from this phone; a staff member can let you order again.",
+        "rate": "LBP amounts use {rate} to the dollar, fixed when the bill was asked for."
+      },
+      "status": {
+        "unpaid": "Unpaid",
+        "partial": "Partly paid",
+        "paid": "Paid",
+        "covered_by": "Covered",
+        "coveredBy": "Covered by {names}"
+      },
+      "split": {
+        "title": "How the bill is split",
+        "by_person": "By person",
+        "equal": "Split equally",
+        "custom": "Set by staff",
+        "everyone": "Also people who had nothing",
+        "hostHint": "Everyone at the table sees the same split.",
+        "guestHint": "The table's host or a staff member can change it.",
+        "locked": "Someone has paid, so the split stays as it is.",
+        "customNote": "Staff set each person's part. Choosing another split replaces it.",
+        "customLapsed": "The bill changed after staff set the parts, so it goes by person until they set them again."
+      },
+      "payFor": {
+        "button": "I'll pay for…",
+        "change": "Change who I'll pay for",
+        "takeBack": "Take it back",
+        "mine": "You'll pay for {people}",
+        "theirs": "{name} will pay for {people}",
+        "title": "I'll pay for…",
+        "description": "This tells your table and staff. Nothing is paid until staff take the payment.",
+        "people": "People at the table",
+        "total": "To pay",
+        "how": "How will you pay?",
+        "unsure": "Not sure yet",
+        "method": {
+          "cash_usd": "Cash in dollars",
+          "cash_lbp": "Cash in LBP",
+          "card": "Card",
+          "whish": "Whish",
+          "omt": "OMT",
+          "bank_transfer": "Bank transfer",
+          "other": "Another way"
+        },
+        "save": "Tell staff"
+      },
+      "ask": {
+        "button": "Ask for the bill",
+        "title": "Ask for the bill?",
+        "body": "Nobody at the table can add dishes after this. A staff member can open the table again.",
+        "bodyAlone": "You can't add dishes after this; the others at the table still can. A staff member can let you order again.",
+        "drafts": "{count, plural, one {# dish wasn't} other {# dishes weren't}} sent yet and won't be on the bill.",
+        "confirm": "Yes, ask for it",
+        "cancel": "Not yet",
+        "nothingYet": "You can ask once a dish has been sent."
+      },
+      "problem": {
+        "NOTHING_TO_BILL": "Nothing was sent at this table yet, so there is no bill to ask for.",
+        "ORDERING_DISABLED": "This restaurant isn't taking orders from phones. Ask a staff member for the bill.",
+        "HOST_ONLY": "Only the table's host can change the split.",
+        "SPLIT_LOCKED": "Someone has already paid, so the split stays as it is.",
+        "BILL_PERSON_INVALID": "Someone you chose is no longer on the bill. Check who you pay for and try again.",
+        "RATE_LIMITED": "Too many tries. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+        "NOT_AT_TABLE": "You're no longer at this table.",
+        "OFFLINE": "Your phone seems offline. Check your connection and try again.",
+        "FAILED": "That didn't go through. Try again, or ask a staff member."
       }
     },
     "closed": {
@@ -419,6 +518,51 @@
       "confirm": "Remove",
       "cancel": "Keep",
       "failed": "This did not work. Someone may have sent a dish for them; ask a waiter."
+    },
+    "receipt": {
+      "view": "View receipt",
+      "failed": "We couldn't get your receipt.",
+      "retry": "Try again"
+    }
+  },
+  "receipt": {
+    "title": "Receipt",
+    "pageTitle": "Receipt · {restaurant}",
+    "description": "One person's part of the bill.",
+    "table": "Table {label}",
+    "stillOpen": "The table is still open, so this receipt can still change.",
+    "quantity": "{count} ×",
+    "discount": "Discount",
+    "subtotal": "Subtotal",
+    "service": "Service",
+    "taxAdded": "VAT",
+    "taxIncluded": "incl. VAT",
+    "had": "Own dishes in all",
+    "total": "Total",
+    "part": "Part of the bill",
+    "paidAndLeft": "{paid} paid, {left} left",
+    "rate": "LBP amounts use {rate} to the dollar.",
+    "status": {
+      "unpaid": "Unpaid",
+      "partial": "Partly paid",
+      "paid": "Paid",
+      "covered_by": "Covered",
+      "coveredBy": "Covered by {names}"
+    },
+    "share": {
+      "button": "Share on WhatsApp",
+      "note": "Anyone with the link can open this receipt.",
+      "summary": "Receipt from {restaurant}, {when}",
+      "person": "{name}: {total}. {status}."
+    },
+    "gone": {
+      "title": "This receipt can't be opened",
+      "body": "A receipt opens for 30 days after the table closes. Check that you have the whole link, or ask the restaurant."
+    },
+    "retry": {
+      "title": "We couldn't load this receipt",
+      "body": "Check your connection and try again.",
+      "action": "Try again"
     }
   },
   "calls": {
@@ -446,7 +590,7 @@
     "sentSaid": "{kind}: staff have been called.",
     "limited": "You asked for this a moment ago. You can ask again in {seconds, plural, one {# second} other {# seconds}}.",
     "failed": "We couldn’t reach the restaurant. Try again, or wave to a member of staff.",
-    "billNote": "Asking for the bill tells staff; they bring it to your table.",
+    "billNote": "Asking for the bill tells staff. If you ordered from your phone, it opens your table’s bill first.",
     "allergyButton": "Call staff"
   }
 }

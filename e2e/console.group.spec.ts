@@ -2,21 +2,32 @@ import { randomUUID } from 'node:crypto';
 
 import { type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
 
-import {
-  API_URL,
-  field,
-  format,
-  latestCode,
-  latestMail,
-  localeOf,
-  PASSWORD,
-  signUpOwner,
-  submitPastRateLimit,
-  text,
-  uniqueEmail,
-} from './console-helpers';
+import { API_URL, format, localeOf, signUpOwner, text } from './console-helpers';
 import { closeTableSheet, dinerText, openTableSheet } from './diner-helpers';
 import { expect, test } from './fixtures';
+import {
+  addDish,
+  closeTable,
+  confirmSend,
+  type Cookies,
+  demoShot,
+  draftLine,
+  getReady,
+  LIVE_WITHIN_MS,
+  newMember,
+  openFloor,
+  openTableDetail,
+  ownerWrites,
+  PEOPLE,
+  type Phone,
+  phone,
+  phones,
+  pick,
+  roundFrom,
+  sendMine,
+  shareWith,
+} from './group-helpers';
+import { sessionOf } from './phone-helpers';
 
 /**
  * The group ordering suite (P4-T14, TESTING §4 "Group ordering"), in English (tablet-console)
@@ -24,7 +35,7 @@ import { expect, test } from './fixtures';
  * restaurant of its own that one new owner builds through the API (hummus, falafel, ayran and
  * fries; diners order with staff approval; group ordering on; tables open to join). The owner
  * invites a waiter and a cook, who sign up in their own browsers: the test's page is the waiter's
- * floor, and a browser of the cook's shows the kitchen display (owners have neither screen).
+ * floor, and a browser of the cook's shows the kitchen display (owners have no kitchen display).
  *
  * - 1. Three diners, two rounds (`@smoke`): Rami, Nour and Lina join; Rami is host. Nour shares a
  *   hummus with both and sends her own; Rami and Lina say they are ready and Rami sends everyone's
@@ -46,33 +57,25 @@ import { expect, test } from './fixtures';
  * - 8. Idempotency (`@smoke`): the phone's add and its send each reach the API twice with the same
  *   `Idempotency-Key`; the second answer is the first one replayed, and there is one line and one
  *   order.
+ * - 9. Session closed (`@smoke`): a phone that lost its connection misses the close. Back online it
+ *   reads `410 SESSION_CLOSED` and shows the thank-you screen the other phone already has, and from
+ *   there joins the table's next session (E13, E15).
  *
  * Scenarios 4 (a price changed between add and send) and 10 (a guest created by staff, items
  * moved between people) are in `diner.table.spec.ts` ("sending: …") and
- * `console.floor-table.spec.ts`, tagged `@group` too; 6 (the bill) and 9 (a closed session's old
- * tab) need the bill (Phase 5). The tests marked `@smoke` run in CI's `e2e-smoke` job on every
+ * `console.floor-table.spec.ts`, tagged `@group` too; 6 (the bill) is in
+ * `console.group-bill.spec.ts`, on a restaurant of its own for the daily report. The tests marked `@smoke` run in CI's `e2e-smoke` job on every
  * push; the others in its `e2e-group` job (`--grep @group --grep-invert @smoke`).
  */
 
-const DINER_URL = process.env.E2E_DINER_URL ?? 'http://localhost:3000';
 const CONSOLE_URL = process.env.E2E_CONSOLE_URL ?? 'http://localhost:3001';
+/** The demo checkpoint scenario 1's pictures are for. */
+const DEMO_PHASE = 'phase-04';
 const NAME = { en: 'Group House', ar: 'بيت المجموعة' } as const;
 const HUMMUS = { en: 'Hummus', ar: 'حمص' } as const;
 const FALAFEL = { en: 'Falafel', ar: 'فلافل' } as const;
 const AYRAN = { en: 'Ayran', ar: 'عيران' } as const;
 const FRIES = { en: 'Fries', ar: 'بطاطا' } as const;
-const PEOPLE = {
-  rami: { en: 'Rami', ar: 'رامي' },
-  nour: { en: 'Nour', ar: 'نور' },
-  lina: { en: 'Lina', ar: 'لينا' },
-  karim: { en: 'Karim', ar: 'كريم' },
-} as const;
-/** How long a phone may take to hear another phone's or staff's change. */
-const LIVE_WITHIN_MS = 10_000;
-
-const pick = (value: { en: string; ar: string }) => value[localeOf()];
-
-type Cookies = Awaited<ReturnType<BrowserContext['storageState']>>['cookies'];
 
 interface World {
   owner: BrowserContext;
@@ -85,14 +88,8 @@ interface World {
 
 let world: World;
 
-async function write<T>(method: 'post' | 'patch', path: string, data?: unknown): Promise<T> {
-  const response = await world.owner.request[method](`${API_URL}${path}`, {
-    headers: { origin: new URL(CONSOLE_URL).origin, 'idempotency-key': randomUUID() },
-    ...(data === undefined ? {} : { data }),
-  });
-  expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBe(true);
-  return (await response.json()) as T;
-}
+const write = <T>(method: 'post' | 'patch', path: string, data?: unknown): Promise<T> =>
+  ownerWrites<T>(world.owner, method, path, data);
 
 /** A new table of the test's restaurant, so no two tests or runs share one. */
 async function newTable(prefix: string): Promise<{ label: string; qrToken: string }> {
@@ -115,44 +112,6 @@ async function floorRead(): Promise<FloorRead> {
   const response = await world.owner.request.get(`${API_URL}/v1/restaurants/${world.rid}/live`);
   expect(response.ok()).toBe(true);
   return (await response.json()) as FloorRead;
-}
-
-/**
- * A member of the owner's organisation: the owner invites them with `role`, and they sign up in a
- * browser of their own from the invitation's link. Returns their sign-in. The new browser takes
- * the project's settings, its language cookie included, so the pages are in the test's language.
- */
-async function newMember(
-  browser: Browser,
-  role: 'staff' | 'kitchen',
-  name: string,
-): Promise<Cookies> {
-  const email = uniqueEmail(`${localeOf()}-${role}`);
-  await write('post', '/v1/invitations', { email, role });
-  const context = await browser.newContext({ baseURL: CONSOLE_URL, locale: 'en-US' });
-  try {
-    const page = await context.newPage();
-    const mail = await latestMail(page, email, (body) => body.includes('/accept-invitation/'));
-    const link = /\/accept-invitation\/[0-9a-f-]{36}/.exec(mail)?.[0] ?? '';
-    expect(link).not.toBe('');
-    await page.goto(link);
-    await page.getByRole('link', { name: text('auth.invitation.signUp') }).click();
-    await expect(page).toHaveURL(/\/sign-up\?/);
-    await field(page, text('auth.common.name')).fill(name);
-    await field(page, text('auth.common.email')).fill(email);
-    await field(page, text('auth.common.password')).fill(PASSWORD);
-    await submitPastRateLimit(page, text('auth.signUp.submit'));
-    await expect(page).toHaveURL(/\/verify-email\?/);
-    await field(page, text('auth.common.code')).fill(await latestCode(page, email));
-    await submitPastRateLimit(page, text('auth.verifyEmail.submit'));
-    await expect(page).toHaveURL(/\/accept-invitation\//);
-    await page.getByRole('button', { name: text('auth.invitation.accept') }).click();
-    await expect(page).toHaveURL(role === 'staff' ? /\/floor$/ : /\/kitchen$/);
-    const { cookies } = await context.storageState();
-    return cookies.filter((cookie) => cookie.name !== 'NEXT_LOCALE');
-  } finally {
-    await context.close();
-  }
 }
 
 /** The cook's kitchen display, in a browser of its own, in the test's language. */
@@ -183,65 +142,6 @@ async function openKitchen(browser: Browser) {
   return { page, context, errors };
 }
 
-interface Phone {
-  page: Page;
-  context: BrowserContext;
-  errors: string[];
-}
-
-/**
- * A phone: its own browser context at 360 px in the test's language. Its console errors fail the
- * test, except the statuses it provokes on purpose and, once `offline` is set, the requests the
- * browser could not send while offline.
- */
-async function phone(
-  browser: Browser,
-  options: { allowed?: number[]; offline?: boolean } = {},
-): Promise<Phone> {
-  const context = await browser.newContext({
-    baseURL: DINER_URL,
-    locale: localeOf() === 'ar' ? 'ar-LB' : 'en-US',
-    viewport: { width: 360, height: 780 },
-    isMobile: true,
-    hasTouch: true,
-    serviceWorkers: 'block',
-    storageState: {
-      cookies: [
-        {
-          name: 'NEXT_LOCALE',
-          value: localeOf(),
-          domain: new URL(DINER_URL).hostname,
-          path: '/',
-          expires: -1,
-          httpOnly: false,
-          secure: false,
-          sameSite: 'Lax',
-        },
-      ],
-      origins: [],
-    },
-  });
-  const page = await context.newPage();
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() !== 'error') return;
-    const status = /Failed to load resource: .*status of (\d{3})/.exec(message.text())?.[1];
-    if (status && options.allowed?.includes(Number(status))) return;
-    if (options.offline && /ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED/.test(message.text())) {
-      return;
-    }
-    errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
-  return { page, context, errors };
-}
-
-async function phones(browser: Browser, count: number): Promise<Phone[]> {
-  const made: Phone[] = [];
-  for (let index = 0; index < count; index += 1) made.push(await phone(browser));
-  return made;
-}
-
 /** Opens the table's page and waits for its live connection. */
 async function openTable(page: Page, qrToken: string): Promise<void> {
   await page.goto(`/t/${qrToken}`);
@@ -263,73 +163,6 @@ async function joinTable(page: Page, table: { label: string; qrToken: string }, 
   await askToJoin(page, table.label, name);
   await expect(page.getByTestId('join-sheet')).toBeHidden();
   await expect(page.getByTestId('joined-table')).toHaveAttribute('data-live', 'live');
-}
-
-/** Adds one of a dish from the menu, with the table sheet closed. */
-async function addDish(page: Page, dish: { en: string; ar: string }) {
-  await closeTableSheet(page);
-  await page.getByRole('link', { name: pick(dish), exact: true }).click();
-  const sheet = page.getByRole('dialog', { name: pick(dish) });
-  await expect(sheet).toBeVisible();
-  await sheet.getByTestId('dish-add').click();
-  await expect(sheet).toBeHidden();
-  await expect(page.getByTestId('draft-notice')).toHaveText(
-    dinerText('table.drafts.added', { name: pick(dish) }),
-  );
-}
-
-/** The phone's draft line for a dish, in **Mine**. */
-function draftLine(page: Page, dish: { en: string; ar: string }) {
-  return page
-    .getByTestId('table-sheet')
-    .getByTestId('my-drafts')
-    .getByTestId('draft-line')
-    .filter({ hasText: pick(dish) });
-}
-
-/** Shares the phone's draft of a dish with the people named, in equal parts. */
-async function shareWith(page: Page, dish: { en: string; ar: string }, names: string[]) {
-  await openTableSheet(page, 'mine');
-  await draftLine(page, dish)
-    .getByRole('button', { name: dinerText('table.drafts.shareLabel', { name: pick(dish) }) })
-    .click();
-  const sheet = page.getByTestId('share-sheet');
-  await expect(sheet).toBeVisible();
-  for (const name of names) {
-    await sheet.getByTestId('share-person').filter({ hasText: name }).getByRole('checkbox').check();
-  }
-  await sheet.getByTestId('share-save').click();
-  await expect(sheet).toBeHidden();
-  await expect(page.getByTestId('draft-notice')).toHaveText(
-    dinerText('table.drafts.shared', { name: pick(dish) }),
-  );
-}
-
-/** Turns the phone's "I'm ready" on. */
-async function getReady(page: Page) {
-  const sheet = await openTableSheet(page, 'mine');
-  const ready = sheet.getByTestId('ready-switch');
-  await ready.click();
-  await expect(ready).toHaveAttribute('aria-checked', 'true');
-}
-
-/** Confirms the open send sheet and waits for the API's 201. */
-async function confirmSend(page: Page) {
-  const confirm = page.getByTestId('send-sheet');
-  await expect(confirm).toBeVisible();
-  const answered = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'POST' && /\/rounds$/.test(new URL(response.url()).pathname),
-  );
-  await confirm.getByTestId('send-confirm').click();
-  expect((await answered).status()).toBe(201);
-  await expect(confirm).toBeHidden();
-}
-
-async function sendMine(page: Page) {
-  const sheet = await openTableSheet(page, 'mine');
-  await sheet.getByTestId('send-mine').click();
-  await confirmSend(page);
 }
 
 /**
@@ -372,43 +205,6 @@ async function expectTables([first, ...others]: Phone[], expected: string[]) {
 }
 
 const line = (dish: { en: string; ar: string }, status: string) => `${pick(dish)}:${status}`;
-
-/**
- * Review pictures for the Phase 4 demo checkpoint (CLAUDE §2.5), not a check of behaviour:
- * scenario 1 saves the phones, the floor and the kitchen at each step under
- * `demo-screens/phase-04/<project>/` (outside `test-results/`, which the next Playwright run in the
- * same CI job empties). CI uploads that folder with the `demo-screens` artifact on pull requests.
- * A picture that cannot be taken is noted on the test and skipped, never a failure.
- */
-let demoShots = 0;
-async function demoShot(page: Page, name: string): Promise<void> {
-  try {
-    await page.evaluate(() => document.fonts.ready);
-    // Let a sheet's slide finish so the picture shows where it stops.
-    await page.waitForTimeout(400);
-    demoShots += 1;
-    const folder = `demo-screens/phase-04/${test.info().project.name}`;
-    await page.screenshot({ path: `${folder}/${String(demoShots).padStart(2, '0')}-${name}.png` });
-  } catch (error) {
-    test
-      .info()
-      .annotations.push({ type: 'demo picture skipped', description: `${name}: ${String(error)}` });
-  }
-}
-
-/** The waiter's floor in the test's page, live. */
-async function openFloor(page: Page) {
-  await page.goto(`/floor?r=${world.rid}`);
-  const live = page.getByTestId('live-floor');
-  await expect(live).toHaveAttribute('data-live', 'live');
-}
-
-/** The waiting order a person sent, on the floor. */
-function roundFrom(page: Page, label: string, name: string) {
-  return page
-    .locator(`[data-testid="floor-round"][data-table="${label}"]`)
-    .filter({ hasText: format('floor.round.from', { name }) });
-}
 
 /** Lets a request through twice with the same headers (the same key) and answers the second. */
 function sendTwice(answers: { status: number; replayed: string | undefined; body: string }[]) {
@@ -467,8 +263,8 @@ test.describe.serial('group ordering @group', () => {
     await dish(AYRAN, 200);
     world.friesId = (await dish(FRIES, 350)).id;
     await write('post', `/v1/restaurants/${rid}/menu/publish`, {});
-    world.waiter = await newMember(browser, 'staff', 'Rita Waiter');
-    world.cook = await newMember(browser, 'kitchen', 'Hassan Cook');
+    world.waiter = await newMember(browser, world.owner, 'staff', 'Rita Waiter');
+    world.cook = await newMember(browser, world.owner, 'kitchen', 'Hassan Cook');
   });
 
   test.beforeEach(async ({ page }) => {
@@ -496,7 +292,7 @@ test.describe.serial('group ordering @group', () => {
     let cook: Awaited<ReturnType<typeof openKitchen>> | undefined;
     try {
       await test.step('Rami, Nour and Lina join; Rami is host', async () => {
-        await openFloor(page);
+        await openFloor(page, world.rid);
         await joinTable(a.page, table, rami);
         await joinTable(b.page, table, nour);
         await joinTable(c.page, table, lina);
@@ -506,7 +302,7 @@ test.describe.serial('group ordering @group', () => {
             timeout: LIVE_WITHIN_MS,
           });
         }
-        await demoShot(a.page, 'phone-rami-joined-as-host');
+        await demoShot(a.page, DEMO_PHASE, 'phone-rami-joined-as-host');
       });
 
       await test.step('Nour shares a hummus with Rami and Lina and sends her own order', async () => {
@@ -521,7 +317,7 @@ test.describe.serial('group ordering @group', () => {
         }
         await sendMine(b.page);
         await expectTables(all, [line(HUMMUS, 'pending_approval')]);
-        await demoShot(b.page, 'phone-nour-table-tab-waiting');
+        await demoShot(b.page, DEMO_PHASE, 'phone-nour-table-tab-waiting');
       });
 
       await test.step('Rami and Lina get ready; Rami sends everyone’s ready orders', async () => {
@@ -539,7 +335,7 @@ test.describe.serial('group ordering @group', () => {
         const confirm = a.page.getByTestId('send-sheet');
         await expect(confirm).toHaveAttribute('data-mode', 'all_ready');
         await expect(confirm.getByTestId('send-group')).toHaveCount(2);
-        await demoShot(a.page, 'phone-rami-sends-everyones-ready-orders');
+        await demoShot(a.page, DEMO_PHASE, 'phone-rami-sends-everyones-ready-orders');
         await confirmSend(a.page);
         await expectTables(all, [
           line(HUMMUS, 'pending_approval'),
@@ -553,7 +349,7 @@ test.describe.serial('group ordering @group', () => {
         const first = roundFrom(page, table.label, nour);
         await expect(first).toBeVisible({ timeout: LIVE_WITHIN_MS });
         await expect(roundFrom(page, table.label, rami)).toBeVisible({ timeout: LIVE_WITHIN_MS });
-        await demoShot(page, 'floor-two-orders-waiting');
+        await demoShot(page, DEMO_PHASE, 'floor-two-orders-waiting');
         await first
           .getByRole('button', { name: text('floor.round.acceptAll'), exact: true })
           .click();
@@ -567,7 +363,7 @@ test.describe.serial('group ordering @group', () => {
         const ayran = dialog.getByTestId('decide-line').filter({ hasText: pick(AYRAN) });
         await ayran.getByRole('radio', { name: text('floor.decide.decline') }).click();
         await ayran.getByRole('textbox').fill(reason);
-        await demoShot(page, 'floor-review-decline-ayran');
+        await demoShot(page, DEMO_PHASE, 'floor-review-decline-ayran');
         await dialog
           .getByRole('button', {
             name: format('floor.decide.submit.some', { accepted: 2, total: 3 }),
@@ -596,7 +392,7 @@ test.describe.serial('group ordering @group', () => {
             dinerText('table.order.reason', { reason }),
           );
         }
-        await demoShot(c.page, 'phone-lina-ayran-declined-with-reason');
+        await demoShot(c.page, DEMO_PHASE, 'phone-lina-ayran-declined-with-reason');
       });
 
       await test.step('the kitchen makes both orders ready', async () => {
@@ -606,7 +402,7 @@ test.describe.serial('group ordering @group', () => {
           `[data-testid="kitchen-ticket"][data-table="${table.label}"]`,
         );
         await expect(tickets).toHaveCount(2);
-        await demoShot(kitchen, 'kitchen-two-orders');
+        await demoShot(kitchen, DEMO_PHASE, 'kitchen-two-orders');
         for (let index = 0; index < 2; index += 1) {
           const ticket = tickets.filter({ has: kitchen.getByTestId('kitchen-bump') }).first();
           await ticket.getByTestId('kitchen-bump').click();
@@ -615,7 +411,7 @@ test.describe.serial('group ordering @group', () => {
           );
         }
         await expect(kitchen.getByTestId('kitchen-line')).toHaveCount(3);
-        await demoShot(kitchen, 'kitchen-all-ready');
+        await demoShot(kitchen, DEMO_PHASE, 'kitchen-all-ready');
         await expectTables(all, [
           line(HUMMUS, 'ready'),
           line(FALAFEL, 'ready'),
@@ -627,7 +423,7 @@ test.describe.serial('group ordering @group', () => {
       await test.step('staff serve the three dishes from the floor', async () => {
         const ready = page.locator(`[data-testid="floor-ready-line"][data-table="${table.label}"]`);
         await expect(ready).toHaveCount(3, { timeout: LIVE_WITHIN_MS });
-        await demoShot(page, 'floor-ready-to-serve');
+        await demoShot(page, DEMO_PHASE, 'floor-ready-to-serve');
         for (let left = 3; left > 0; left -= 1) {
           await ready.first().getByRole('button').click();
           await expect(ready).toHaveCount(left - 1);
@@ -643,7 +439,7 @@ test.describe.serial('group ordering @group', () => {
         await expect(
           kitchen.locator(`[data-testid="kitchen-ticket"][data-table="${table.label}"]`),
         ).toHaveCount(0, { timeout: LIVE_WITHIN_MS });
-        await demoShot(a.page, 'phone-rami-table-tab-served');
+        await demoShot(a.page, DEMO_PHASE, 'phone-rami-table-tab-served');
       });
 
       await test.step('the table’s tile opens its detail', async () => {
@@ -654,7 +450,7 @@ test.describe.serial('group ordering @group', () => {
         await expect(page).toHaveURL(/\/floor\/sessions\/[0-9a-f-]{36}\?r=/);
         await expect(page.getByTestId('table-detail')).toHaveAttribute('data-live', 'live');
         await expect(page.getByTestId('detail-person')).toHaveCount(3);
-        await demoShot(page, 'table-detail');
+        await demoShot(page, DEMO_PHASE, 'table-detail');
       });
       for (const each of all) expect(each.errors).toEqual([]);
       expect(cook?.errors).toEqual([]);
@@ -717,7 +513,7 @@ test.describe.serial('group ordering @group', () => {
       // Staff see one table with three people.
       const seated = (await floorRead()).tables.find((each) => each.label === table.label);
       expect(seated?.session?.participantCount).toBe(3);
-      await openFloor(page);
+      await openFloor(page, world.rid);
       await expect(
         page.locator(`[data-testid="floor-table"][data-table="${table.label}"]`),
       ).toHaveAttribute('data-state', 'seated');
@@ -738,7 +534,7 @@ test.describe.serial('group ordering @group', () => {
     const [a, b] = all as [Phone, Phone];
     const soldOut = text('floor.decide.soldOutReason');
     try {
-      await openFloor(page);
+      await openFloor(page, world.rid);
       await joinTable(a.page, table, rami);
       await joinTable(b.page, table, pick(PEOPLE.nour));
       await addDish(a.page, FRIES);
@@ -887,7 +683,7 @@ test.describe.serial('group ordering @group', () => {
       await openTable(waiting.page, table.qrToken);
       await askToJoin(waiting.page, table.label, pick(PEOPLE.nour));
       await expect(waiting.page.getByTestId('join-sheet')).toHaveAttribute('data-phase', 'waiting');
-      await openFloor(page);
+      await openFloor(page, world.rid);
       await page
         .getByTestId('floor-table-link')
         .filter({ has: page.locator(`[data-testid="floor-table"][data-table="${table.label}"]`) })
@@ -1019,6 +815,70 @@ test.describe.serial('group ordering @group', () => {
         (each) => each.tableLabel === table.label,
       );
       expect(waiting).toHaveLength(1);
+      for (const each of all) expect(each.errors).toEqual([]);
+    } finally {
+      for (const each of all) await each.context.close();
+    }
+  });
+
+  test('9. an old tab of a closed table reads 410 and shows the thank-you screen @smoke', async ({
+    page,
+    browser,
+    allowFailedRequests,
+  }) => {
+    test.setTimeout(240_000);
+    // The table can end while the waiter's screen is reading it once more.
+    allowFailedRequests(410);
+    const table = await newTable('O');
+    // Every phone of a table that closed reads 410 for where it stands.
+    const old = await phone(browser, { allowed: [410], offline: true });
+    const other = await phone(browser, { allowed: [410] });
+    const all = [old, other];
+    const gone: string[] = [];
+    old.page.on('response', (response) => {
+      if (response.status() === 410) gone.push(new URL(response.url()).pathname);
+    });
+    try {
+      await joinTable(old.page, table, pick(PEOPLE.rami));
+      await joinTable(other.page, table, pick(PEOPLE.nour));
+      const sid = await sessionOf(old.page, table.qrToken);
+
+      // Rami's phone goes to sleep in a pocket: its connection drops, its tab stays as it was.
+      await old.context.setOffline(true);
+      await expect(old.page.getByTestId('joined-table')).not.toHaveAttribute('data-live', 'live', {
+        timeout: 60_000,
+      });
+
+      await openFloor(page, world.rid);
+      await openTableDetail(page, table.label);
+      await closeTable(page);
+      await expect(other.page.getByTestId('thank-you')).toBeVisible({ timeout: LIVE_WITHIN_MS });
+      await expect(old.page.getByTestId('joined-table')).toBeVisible();
+      await expect(old.page.getByTestId('thank-you')).toHaveCount(0);
+      expect(gone).toEqual([]);
+
+      // Awake again: the table is gone, and the tab says so by itself.
+      await old.context.setOffline(false);
+      const thanks = old.page.getByTestId('thank-you');
+      await expect(thanks).toBeVisible({ timeout: 60_000 });
+      await expect(thanks).toContainText(dinerText('table.closed.title'));
+      await expect(old.page.getByTestId('joined-table')).toHaveCount(0);
+      expect(gone).toContain(`/v1/public/sessions/${sid}/participants/me`);
+
+      // Whatever the old tab still asks of that table gets the same answer.
+      for (const path of ['state', 'bill']) {
+        const answer = await old.context.request.get(
+          `${API_URL}/v1/public/sessions/${sid}/${path}`,
+        );
+        expect(answer.status(), path).toBe(410);
+        expect(((await answer.json()) as { code: string }).code, path).toBe('SESSION_CLOSED');
+      }
+
+      // From the thank-you screen the phone joins the table's next session, not the old one.
+      await thanks.getByRole('button', { name: dinerText('table.closed.done') }).click();
+      await askToJoin(old.page, table.label, pick(PEOPLE.rami));
+      await expect(old.page.getByTestId('joined-table')).toHaveAttribute('data-live', 'live');
+      expect(await sessionOf(old.page, table.qrToken)).not.toBe(sid);
       for (const each of all) expect(each.errors).toEqual([]);
     } finally {
       for (const each of all) await each.context.close();

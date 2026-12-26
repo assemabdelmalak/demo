@@ -169,6 +169,13 @@ export async function createTenantFixture(db: DbExecutor): Promise<TenantFixture
     recordedByUserId: user.id,
     recordedAt: new Date(),
   });
+  await db.insert(schema.paymentNotes).values({
+    ...scope,
+    sessionId: session.id,
+    payerParticipantId: participant.id,
+    forParticipantIds: [participant.id],
+    methodHint: 'whish',
+  });
   await db.insert(schema.billSnapshots).values({
     ...scope,
     sessionId: session.id,

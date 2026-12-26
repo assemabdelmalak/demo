@@ -24,7 +24,9 @@ import {
   lockDiningTable,
   openTableSession,
   type ParticipantChanges,
+  readSessionBill,
   readSessionStateRest,
+  sessionSeenBy,
   type ParticipantRow,
   type SessionChanges,
   type SessionRow,
@@ -32,10 +34,14 @@ import {
   toSessionView,
   touchDinerDevice,
   updateSessionParticipant,
+  withdrawPaymentNote,
   withTenant,
 } from '@radd/db';
 import {
+  billSummaryOf,
+  type BillUpdatedPayload,
   DomainError,
+  isBillableLine,
   JOIN_APPROVAL_TIMEOUT_SECONDS,
   type JoinTableResult,
   MAX_SESSION_PARTICIPANTS,
@@ -53,6 +59,7 @@ import {
   type SessionState,
   type SessionView,
   type SessionWaiterCallView,
+  type StaffPayment,
   type UiLocale,
   hostCanRemove,
   isEndedSession,
@@ -92,6 +99,13 @@ export interface TableSessionSummary {
 export type PendingEvent =
   | { kind: 'opened' }
   | { kind: 'session' }
+  /**
+   * Where each phone orders on its own, one person asked for their bill or orders again (ADR-070):
+   * `session.updated` to their phone alone, with the status it has for them.
+   */
+  | { kind: 'person_session'; row: ParticipantRow }
+  /** What only the floor shows of the session changed: `session.updated` to staff alone. */
+  | { kind: 'staff_session' }
   /** Staff moved the party to another table (P4-T09.b, E14): `session.tableId` is the new one. */
   | { kind: 'transferred'; fromTableId: string; tableLabel: string }
   | { kind: 'participant'; type: 'joined' | 'updated' | 'join_requested'; row: ParticipantRow }
@@ -99,9 +113,10 @@ export type PendingEvent =
   /**
    * A line was added or changed. `kitchen`: the kitchen display shows it, or showed it until now
    * (a dish moved on the display, served, voided or given to someone else; P4-T10), so the kitchen
-   * room hears it too.
+   * room hears it too. `billUnchanged`: only its place in the kitchen changed, so the bill did not
+   * (P5-T02.a).
    */
-  | { kind: 'item'; item: SessionItemView; kitchen?: boolean }
+  | { kind: 'item'; item: SessionItemView; kitchen?: boolean; billUnchanged?: boolean }
   /** `participantId` is the line's owner: at a table of phones on their own, only they hear it. */
   | { kind: 'item_removed'; itemId: string; participantId: string }
   /** A round was sent (P4-T08.a): to the table and staff, and the kitchen when it is accepted. */
@@ -118,9 +133,22 @@ export type PendingEvent =
   | { kind: 'call'; call: SessionWaiterCallView }
   /**
    * The session ended (P4-T12, ADR-065): staff closed it or the worker let it go. To the table,
-   * staff and the kitchen, whose tickets for the table go with it.
+   * staff and the kitchen, whose tickets for the table go with it. `receiptUrls` holds each
+   * person's own receipt link by participant ID (ADR-073).
    */
-  | { kind: 'closed' };
+  | { kind: 'closed'; receiptUrls: ReadonlyMap<string, string> }
+  /** The bill was asked for (P5-T02.a, ADR-070): to staff. `participantId` null: staff asked. */
+  | { kind: 'bill_requested'; participantId: string | null }
+  /**
+   * Staff recorded a payment or a manager voided one (P5-T03.a, ADR-072): to the table and staff,
+   * to staff alone where each phone orders on its own.
+   */
+  | { kind: 'payment'; type: 'recorded' | 'voided'; payment: StaffPayment }
+  /**
+   * Something on the bill changed that no other event here says (its split, a discount, a note,
+   * the rate). What a dish, a round or a person changes is found from their own events (`changesBill`).
+   */
+  | { kind: 'bill' };
 
 /** What `inSession` hands its callback: the locked session and the caller's person in it. */
 export interface SessionScope {
@@ -135,6 +163,45 @@ export interface SessionScope {
  */
 export function requireGroupOrdering(session: Pick<SessionRow, 'groupOrdering'>): void {
   if (!session.groupOrdering) throw new DomainError('GROUP_ORDERING_OFF');
+}
+
+/** `403 HOST_ONLY` unless this person leads the table now. */
+export function requireHost(session: SessionRow, me: ParticipantRow): void {
+  if (session.hostParticipantId !== me.id || me.role !== 'host') {
+    throw new DomainError('HOST_ONLY');
+  }
+}
+
+/**
+ * Whether a change's events mean the bill is not what it was (P5-T02.a, ADR-070): a dish the
+ * restaurant took on was added, moved, shared or voided, a round was accepted, someone came or went
+ * where they count in an equal split, staff took or voided a payment, or the change says so itself.
+ */
+export function changesBill(
+  session: Pick<SessionRow, 'splitMode'>,
+  events: readonly PendingEvent[],
+): boolean {
+  return events.some((event) => {
+    switch (event.kind) {
+      case 'bill':
+      case 'payment':
+        return true;
+      case 'item':
+        return (
+          !event.billUnchanged &&
+          (isBillableLine(event.item.status) || event.item.status === 'voided')
+        );
+      case 'round':
+      case 'decided':
+        return event.items.some((item) => isBillableLine(item.status));
+      case 'participant':
+        return event.type === 'joined' && session.splitMode !== 'by_person';
+      case 'left':
+        return session.splitMode !== 'by_person';
+      default:
+        return false;
+    }
+  });
 }
 
 export function isActive(row: ParticipantRow): boolean {
@@ -384,7 +451,7 @@ export class SessionsService {
     return {
       status: outcome.status,
       result: {
-        session: toSessionView(outcome.session),
+        session: toSessionView(sessionSeenBy(outcome.session, outcome.participant)),
         participant: toParticipantView(outcome.participant),
         token,
         pendingUntil: pendingUntil(outcome.participant),
@@ -432,11 +499,15 @@ export class SessionsService {
           session.id,
           session.groupOrdering ? {} : { onlyParticipantId: me.id },
         ),
+        billSummary: billSummaryOf(
+          (await readSessionBill(tx, session)).bill,
+          session.groupOrdering ? undefined : me.id,
+        ),
       }),
     );
     // Presence lives in Valkey, outside the transaction: a hint, read after it.
     const online = new Set(await this.presence.online(read.session.id));
-    const { splitMode, lbpRateSnapshot, ...rest } = read.rest;
+    const { splitMode, lbpRateSnapshot } = read.session;
     return {
       session: { ...toSessionView(read.session), splitMode, lbpRateSnapshot },
       me: { participantId: read.me.id },
@@ -444,7 +515,8 @@ export class SessionsService {
         ...toParticipantView(row),
         online: online.has(row.id),
       })),
-      ...rest,
+      ...read.rest,
+      billSummary: read.billSummary,
     };
   }
 
@@ -485,7 +557,7 @@ export class SessionsService {
         { actor: { type: 'diner', id: me.id }, restaurantId: session.restaurantId },
       );
       return {
-        session: toSessionView(bumped),
+        session: toSessionView(sessionSeenBy(bumped, updated)),
         participant: toParticipantView(updated),
         pendingUntil: null,
       };
@@ -509,7 +581,7 @@ export class SessionsService {
   async setLocked(claims: ParticipantClaims, isLocked: boolean): Promise<SessionView> {
     return this.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
       requireGroupOrdering(session);
-      this.requireHost(session, me);
+      requireHost(session, me);
       if (session.isLocked === isLocked) return toSessionView(session);
       const bumped = await bumpTableSession(tx, session.id, { isLocked });
       await this.publish(tx, bumped, [{ kind: 'session' }]);
@@ -534,7 +606,7 @@ export class SessionsService {
   ): Promise<SessionParticipantResult> {
     return this.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
       requireGroupOrdering(session);
-      this.requireHost(session, me);
+      requireHost(session, me);
       const target = await findSessionParticipant(tx, session.id, participantId);
       if (!target)
         throw new DomainError('NOT_FOUND', { detail: 'Nobody by that ID at this table' });
@@ -605,7 +677,7 @@ export class SessionsService {
   ): Promise<SessionParticipantResult> {
     return this.inSession(claims, { requireActive: true }, async ({ tx, session, me }) => {
       requireGroupOrdering(session);
-      this.requireHost(session, me);
+      requireHost(session, me);
       if (participantId === me.id) {
         throw new DomainError('FORBIDDEN', { detail: 'Leave the table instead' });
       }
@@ -669,8 +741,8 @@ export class SessionsService {
   /**
    * A person leaves the table (`left`) or is taken off it (`removed`), by themselves, the host or
    * staff (P4-T12, GROUP_ORDERING §3.4): their drafts come off the order, they come out of the
-   * splits of others' drafts, and a host hands the table on (E2). Sent lines stay as they are
-   * (E3). Bumps the version once and publishes every change. The caller locked the session's row,
+   * splits of others' drafts, their "I'll pay for…" note is taken back, and a host hands the
+   * table on (E2). Sent lines stay as they are (E3). Bumps the version once and publishes every change. The caller locked the session's row,
    * checked who may do it, and audits it.
    */
   async exitPerson(
@@ -707,6 +779,9 @@ export class SessionsService {
       }
     }
 
+    // Whoever left pays for nobody any more (P5-T02.a, ADR-071).
+    if (await withdrawPaymentNote(tx, session.id, person.id)) events.push({ kind: 'bill' });
+
     const changes: SessionChanges = {};
     if (session.hostParticipantId === person.id) {
       const people = (await listSessionParticipants(tx, session.id)).map(toParticipantView);
@@ -723,18 +798,16 @@ export class SessionsService {
     return { session: bumped, participant: exited };
   }
 
-  private requireHost(session: SessionRow, me: ParticipantRow): void {
-    if (session.hostParticipantId !== me.id || me.role !== 'host') {
-      throw new DomainError('HOST_ONLY');
-    }
-  }
-
   /**
    * Runs `fn` in the token's organisation with the session's row locked (for a change, or `share`
    * for a read that must see one version): `410 SESSION_CLOSED`
    * once the session ended, `403 PARTICIPANT_NOT_ACTIVE` for a person no longer (or not yet) at
    * the table when the route needs them there. The token's signature and device were checked
    * before (`ParticipantTokenGuard`). The draft items' routes run in it too (P4-T05.a).
+   *
+   * `session` is the table as this person has it (`sessionSeenBy`): where each phone orders on its
+   * own and they asked for their bill, its status says so, and every rule that stops a table that
+   * asked for its bill stops them (ADR-070).
    */
   async inSession<T>(
     claims: ParticipantClaims,
@@ -754,11 +827,15 @@ export class SessionsService {
       const me = await findSessionParticipant(tx, session.id, claims.pid);
       if (!me || me.deviceId !== claims.dev) throw new DomainError('PARTICIPANT_NOT_ACTIVE');
       if (requireActive && !isActive(me)) throw new DomainError('PARTICIPANT_NOT_ACTIVE');
-      return fn({ tx, session, me });
+      return fn({ tx, session: sessionSeenBy(session, me), me });
     });
   }
 
-  /** The events of one transaction, all carrying the session's version after it. */
+  /**
+   * The events of one transaction, all carrying the session's version after it. A change to the
+   * bill ends with `bill.updated` (P5-T02.a), so every caller that changes a dish or a round gets
+   * it without asking.
+   */
   async publish(
     tx: DbTransaction,
     session: SessionRow,
@@ -779,6 +856,17 @@ export class SessionsService {
         ? sessionRoom
         : realtimeRooms.participant(participantId);
     const aggregate = { type: 'table_session', id: session.id };
+    const sessionUpdated = (rooms: string[], status = session.status): OutboxEventInput => ({
+      type: 'session.updated',
+      aggregate,
+      rooms,
+      payload: {
+        ...base,
+        status,
+        isLocked: session.isLocked,
+        hostParticipantId: session.hostParticipantId,
+      },
+    });
     for (const event of events) {
       let input: OutboxEventInput;
       switch (event.kind) {
@@ -791,17 +879,16 @@ export class SessionsService {
           };
           break;
         case 'session':
-          input = {
-            type: 'session.updated',
-            aggregate,
-            rooms: [sessionRoom, staffRoom],
-            payload: {
-              ...base,
-              status: session.status,
-              isLocked: session.isLocked,
-              hostParticipantId: session.hostParticipantId,
-            },
-          };
+          input = sessionUpdated([sessionRoom, staffRoom]);
+          break;
+        case 'person_session':
+          input = sessionUpdated(
+            [realtimeRooms.participant(event.row.id)],
+            sessionSeenBy(session, event.row).status,
+          );
+          break;
+        case 'staff_session':
+          input = sessionUpdated([staffRoom]);
           break;
         case 'transferred':
           input = {
@@ -873,18 +960,26 @@ export class SessionsService {
             payload: { ...base, call: event.call },
           };
           break;
-        case 'closed':
-          input = {
+        case 'closed': {
+          const closed = (rooms: string[], receiptUrls: string[]): OutboxEventInput => ({
             type: 'session.closed',
             aggregate,
-            rooms: [sessionRoom, staffRoom, realtimeRooms.restaurantKitchen(session.restaurantId)],
-            payload: {
-              ...base,
-              status: session.status,
-              receiptUrls: [],
-            },
-          };
+            rooms,
+            payload: { ...base, status: session.status, receiptUrls },
+          });
+          // A receipt's link opens for whoever holds it, so each phone hears its own alone
+          // (ADR-073).
+          for (const person of await listSessionParticipants(tx, session.id)) {
+            if (!isActive(person) || person.deviceId === null) continue;
+            const url = event.receiptUrls.get(person.id);
+            await this.outbox.add(
+              tx,
+              closed([realtimeRooms.participant(person.id)], url === undefined ? [] : [url]),
+            );
+          }
+          input = closed([staffRoom, realtimeRooms.restaurantKitchen(session.restaurantId)], []);
           break;
+        }
         case 'decided':
           input = {
             type: 'round.decided',
@@ -897,9 +992,76 @@ export class SessionsService {
             payload: { ...base, round: event.round, items: event.items },
           };
           break;
+        case 'bill_requested':
+          input = {
+            type: 'bill.requested',
+            aggregate,
+            rooms: [staffRoom],
+            payload: { ...base, tableId: session.tableId, participantId: event.participantId },
+          };
+          break;
+        case 'payment': {
+          // What stays with staff (the tip, the cash, the reference, the reason) is left out.
+          const { id, method, amountMinor, allocations, payerParticipantId, recordedAt } =
+            event.payment;
+          input = {
+            type: `payment.${event.type}`,
+            aggregate,
+            rooms: session.groupOrdering ? [sessionRoom, staffRoom] : [staffRoom],
+            payload: {
+              ...base,
+              payment: { id, method, amountMinor, allocations, payerParticipantId, recordedAt },
+            },
+          };
+          break;
+        }
+        case 'bill':
+          // Sent once below, whatever else changed the bill.
+          continue;
       }
       await this.outbox.add(tx, input);
     }
+    if (isLiveSession(session) && changesBill(session, events)) {
+      await this.publishBill(tx, session, base);
+    }
+  }
+
+  /**
+   * `bill.updated` with the bill's totals now (P5-T02.a, ADR-070): to the table and staff. At a
+   * table where each phone orders on its own (ADR-067) each person's phone gets their own totals,
+   * never the table's, which go to staff alone.
+   */
+  private async publishBill(
+    tx: DbTransaction,
+    session: SessionRow,
+    base: Pick<BillUpdatedPayload, 'sessionId' | 'sessionVersion' | 'at'>,
+  ): Promise<void> {
+    const { bill } = await readSessionBill(tx, session);
+    const send = async (rooms: string[], onlyParticipantId?: string): Promise<void> => {
+      const payload: BillUpdatedPayload = {
+        ...base,
+        summary: billSummaryOf(bill, onlyParticipantId),
+        splitMode: session.splitMode,
+        lbpRateSnapshot: session.lbpRateSnapshot,
+      };
+      await this.outbox.add(tx, {
+        type: 'bill.updated',
+        aggregate: { type: 'table_session', id: session.id },
+        rooms,
+        payload: { ...payload },
+      });
+    };
+    const staffRoom = realtimeRooms.restaurantStaff(session.restaurantId);
+    if (session.groupOrdering) {
+      await send([realtimeRooms.session(session.id), staffRoom]);
+      return;
+    }
+    const people = (await listSessionParticipants(tx, session.id)).filter(isActive);
+    for (const person of people) {
+      // A guest without a phone (E16) has no room to hear it in.
+      if (person.deviceId !== null) await send([realtimeRooms.participant(person.id)], person.id);
+    }
+    await send([staffRoom]);
   }
 
   /**

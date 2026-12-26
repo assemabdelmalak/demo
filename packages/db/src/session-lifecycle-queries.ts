@@ -137,7 +137,13 @@ export async function dropPersonFromDraftShares(
 export async function endTableSession(
   tx: DbExecutor,
   sessionId: string,
-  end: { status: EndedSessionStatus; closedByUserId?: string | null; closeReason?: string | null },
+  end: {
+    status: EndedSessionStatus;
+    closedByUserId?: string | null;
+    closeReason?: string | null;
+    /** A manager closed it with money still to pay (GO §8). */
+    forceClosed?: boolean;
+  },
 ): Promise<SessionRow> {
   await tx
     .update(tableSessions)
@@ -146,6 +152,7 @@ export async function endTableSession(
       closedAt: sql`now()`,
       closedByUserId: end.closedByUserId ?? null,
       closeReason: end.closeReason ?? null,
+      forceClosed: end.forceClosed ?? false,
       version: sql`${tableSessions.version} + 1`,
     })
     .where(eq(tableSessions.id, sessionId));
@@ -171,8 +178,15 @@ export async function cancelOpenSessionCalls(
     .returning(waiterCallColumns);
 }
 
-/** Whether the session has a line that was sent and is still on the order (GO §3.1). */
-export async function hasOrderedSessionLines(tx: DbExecutor, sessionId: string): Promise<boolean> {
+/**
+ * Whether the session has a line that was sent and is still on the order (GO §3.1), `participantId`'s
+ * own when it is given.
+ */
+export async function hasOrderedSessionLines(
+  tx: DbExecutor,
+  sessionId: string,
+  participantId?: string,
+): Promise<boolean> {
   const [row] = await tx
     .select({ id: sessionItems.id })
     .from(sessionItems)
@@ -180,6 +194,7 @@ export async function hasOrderedSessionLines(tx: DbExecutor, sessionId: string):
       and(
         eq(sessionItems.sessionId, sessionId),
         inArray(sessionItems.status, ORDERED_LINE_STATUSES),
+        participantId === undefined ? undefined : eq(sessionItems.participantId, participantId),
       ),
     )
     .limit(1);

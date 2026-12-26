@@ -121,6 +121,25 @@ export interface SessionWaiterCallView {
   acknowledgedAt: string | null;
 }
 
+/** A payment as `payment.recorded` says it (P5-T03.a): who it paid for, never the reference. */
+export interface PaymentEventView {
+  id: string;
+  method: 'cash_usd' | 'cash_lbp' | 'card' | 'whish' | 'omt' | 'bank_transfer' | 'other';
+  /** What it paid of the bill, in the restaurant's currency, without any tip. */
+  amountMinor: number;
+  allocations: { participantId: string; amountMinor: number }[];
+  payerParticipantId: string | null;
+  recordedAt: string;
+}
+
+/** The bill's totals as `sessionBillSummarySchema` in `@radd/shared` describes them (P5-T02.a). */
+export interface SessionBillSummary {
+  totalMinor: number;
+  paidMinor: number;
+  dueMinor: number;
+  currency: string;
+}
+
 type ParticipantEvent<T extends string> = (
   event: EventEnvelope<T, SessionEventBase & { participant: ParticipantView }>,
 ) => void;
@@ -185,6 +204,29 @@ interface SessionEvents {
       SessionEventBase & { status: 'closed' | 'abandoned'; receiptUrls: string[] }
     >,
   ) => void;
+  /**
+   * Something on the bill changed (P5-T02.a, ADR-070): its totals now, null while nothing is on
+   * it. An open bill reads itself again. A phone at a table where each orders on its own hears
+   * only its own totals.
+   */
+  'bill.updated': (
+    event: EventEnvelope<
+      'bill.updated',
+      SessionEventBase & {
+        summary: SessionBillSummary | null;
+        splitMode: 'by_person' | 'equal' | 'custom';
+        lbpRateSnapshot: number | null;
+      }
+    >,
+  ) => void;
+  /** Staff took a payment (P5-T03.a); its `bill.updated` follows. Never a reference or a tip. */
+  'payment.recorded': (
+    event: EventEnvelope<'payment.recorded', SessionEventBase & { payment: PaymentEventView }>,
+  ) => void;
+  /** A manager voided a payment (P5-T03.a). */
+  'payment.voided': (
+    event: EventEnvelope<'payment.voided', SessionEventBase & { payment: PaymentEventView }>,
+  ) => void;
 }
 
 /**
@@ -203,6 +245,13 @@ export interface DinerClientEvents {
 export type StaffServerEvents = SessionEvents & {
   'session.opened': (
     event: EventEnvelope<'session.opened', SessionEventBase & { tableId: string }>,
+  ) => void;
+  /** A table asked for its bill (P5-T02.a); `participantId` is null when staff asked. */
+  'bill.requested': (
+    event: EventEnvelope<
+      'bill.requested',
+      SessionEventBase & { tableId: string; participantId: string | null }
+    >,
   ) => void;
   'restaurant.settings_changed': PublicEvents['restaurant.settings_changed'];
   /** A dish or option switched off or back on: the floor flags waiting lines again (P4-T09.a). */

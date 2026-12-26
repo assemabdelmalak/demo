@@ -20,7 +20,7 @@ const ROLES = [
     email: 'owner@beit-tayta.test',
     password: 'DemoOwner!2026',
     home: RESTAURANT_HOME,
-    nav: ['menu', 'allergens', 'tables', 'team', 'insights', 'settings'],
+    nav: ['menu', 'allergens', 'tables', 'floor', 'reports', 'team', 'insights', 'settings'],
     elsewhere: '/floor',
   },
   {
@@ -28,7 +28,7 @@ const ROLES = [
     email: 'manager@beit-tayta.test',
     password: 'DemoManager!2026',
     home: RESTAURANT_HOME,
-    nav: ['menu', 'allergens', 'tables', 'team', 'insights', 'settings'],
+    nav: ['menu', 'allergens', 'tables', 'floor', 'reports', 'team', 'insights', 'settings'],
     elsewhere: '/kitchen',
   },
   {
@@ -53,6 +53,7 @@ const ALL_LINKS = [
   'menu',
   'allergens',
   'tables',
+  'reports',
   'team',
   'insights',
   'settings',

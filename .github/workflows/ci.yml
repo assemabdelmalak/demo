@@ -175,7 +175,7 @@ jobs:
 
   # The group ordering suite (P4-T14, TESTING §4) beyond its smoke subset: the scenarios too
   # slow for every push's smoke run (a join request's 120 s timeout, a phone that loses its
-  # connection), in a job of their own so e2e-smoke keeps its time.
+  # connection, a whole bill), in a job of their own so e2e-smoke keeps its time.
   e2e-group:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -206,6 +206,15 @@ jobs:
         env:
           E2E_API_URL: http://localhost:4000
         run: pnpm exec playwright test --grep @group --grep-invert @smoke --project tablet-console --project tablet-console-ar
+      # The bill's scenario (6) saves its phones, the staff bill, a receipt and the daily report
+      # for the owner's review (demo-screens/phase-05/), beside the smoke run's pictures.
+      - name: Upload the demo screens
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-screens-bill
+          path: demo-screens/
+          retention-days: 14
       - name: Upload report and logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -3,10 +3,11 @@ import { notFound } from 'next/navigation';
 import { loadPublicEnv } from '@radd/config/env';
 
 import { TableDetailScreen } from '@/components/table-detail/table-detail-screen';
+import { billPowers } from '@/lib/bill-changes';
 import { floorRestaurant, loadTableDetail } from '@/lib/floor.server';
 import { pageMetadata } from '@/lib/metadata';
 import { requireRestaurant } from '@/lib/restaurant.server';
-import { loadMe } from '@/lib/session.server';
+import { currentMember } from '@/lib/session.server';
 
 export const generateMetadata = () => pageMetadata('nav.floor');
 
@@ -22,9 +23,9 @@ export default async function TableDetailPage({
   searchParams: Promise<{ r?: string | string[] }>;
 }) {
   const [{ sid }, asked] = await Promise.all([params, searchParams.then((search) => search.r)]);
-  const [scope, me] = await Promise.all([
+  const [scope, member] = await Promise.all([
     floorRestaurant(typeof asked === 'string' ? asked : undefined),
-    loadMe(),
+    currentMember(),
   ]);
   if (!scope) notFound();
   const { restaurant } = scope;
@@ -36,9 +37,11 @@ export default async function TableDetailPage({
     <TableDetailScreen
       restaurantId={restaurant.id}
       currency={settings.baseCurrency}
+      timeZone={settings.timezone}
       initial={detail}
       apiUrl={loadPublicEnv('console').NEXT_PUBLIC_API_URL}
-      pinSession={me?.session.pinSession ?? false}
+      pinSession={member?.pinSession ?? false}
+      billPowers={billPowers(member)}
     />
   );
 }

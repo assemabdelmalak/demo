@@ -26,6 +26,7 @@ const SECURITY_HEADERS = [
  * A menu preview's token is its only credential (ADR-041): never sent on as a referrer, never
  * indexed. (Next sets its own Cache-Control on dynamic pages: `no-store` for this one.) A table's
  * printed code gets the same: it names one table, and P4 lets whoever holds it join that table.
+ * A receipt's link opens it for whoever holds it (ADR-073).
  */
 export const PREVIEW_HEADERS = [
   { key: 'Referrer-Policy', value: 'no-referrer' },
@@ -44,6 +45,7 @@ const config: NextConfig = {
       { source: '/:path*', headers: SECURITY_HEADERS },
       { source: '/preview/:path*', headers: PREVIEW_HEADERS },
       { source: '/t/:path*', headers: PREVIEW_HEADERS },
+      { source: '/receipt/:path*', headers: PREVIEW_HEADERS },
       // The service worker (P3-T06): checked for a new version on every visit, never kept stale.
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
     ]),

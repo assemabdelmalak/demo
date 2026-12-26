@@ -90,26 +90,23 @@ export async function readStaffTableDetail(
     .from(diningTables)
     .where(eq(diningTables.id, session.tableId));
   if (!table) throw new Error("the session's table is missing");
-  const [extra] = await tx
-    .select({ billRequestedAt: tableSessions.billRequestedAt })
-    .from(tableSessions)
-    .where(eq(tableSessions.id, session.id));
   const rest = await readSessionStateRest(tx, session.id);
   const owners = new Set(rest.items.map((item) => item.participantId));
   for (const item of rest.items) for (const share of item.shares) owners.add(share.participantId);
-  const participants = (await listSessionParticipants(tx, session.id))
-    .filter((row) => row.status !== 'removed' || owners.has(row.id))
-    .map(toParticipantView);
+  const people = (await listSessionParticipants(tx, session.id)).filter(
+    (row) => row.status !== 'removed' || owners.has(row.id),
+  );
   return {
     at: at.toISOString(),
     table,
     session: {
       ...toSessionView(session),
-      splitMode: rest.splitMode,
-      lbpRateSnapshot: rest.lbpRateSnapshot,
-      billRequestedAt: extra?.billRequestedAt?.toISOString() ?? null,
+      splitMode: session.splitMode,
+      lbpRateSnapshot: session.lbpRateSnapshot,
+      billRequestedAt: session.billRequestedAt?.toISOString() ?? null,
     },
-    participants,
+    participants: people.map(toParticipantView),
+    billAskedIds: people.filter((row) => row.billRequestedAt !== null).map((row) => row.id),
     items: rest.items,
     rounds: rest.rounds,
     freeTables: await listFreeTables(tx, session.restaurantId),

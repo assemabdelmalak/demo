@@ -198,7 +198,8 @@ export class KitchenService {
     await this.sessions.publish(
       tx,
       bumped,
-      items.map((item) => ({ kind: 'item' as const, item, kitchen: true })),
+      // The dish was already on the bill, so the bill stays as it was.
+      items.map((item) => ({ kind: 'item' as const, item, kitchen: true, billUnchanged: true })),
     );
     return { session: toSessionView(bumped), items };
   }

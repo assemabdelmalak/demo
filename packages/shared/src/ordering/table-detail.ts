@@ -32,6 +32,11 @@ export const staffTableDetailSchema = z.object({
   }),
   /** Everyone who is or was at the table, in join order; people turned away are left out. */
   participants: z.array(participantViewSchema),
+  /**
+   * Where each phone orders on its own (ADR-067), who asked for their own bill: they order no more
+   * until staff let them, while the table stays open for the others (ADR-070). Empty for a group.
+   */
+  billAskedIds: z.array(z.uuid()),
   /** Every line but drafts taken off the order, in the order they were added. */
   items: z.array(sessionItemViewSchema),
   rounds: z.array(sessionRoundViewSchema),

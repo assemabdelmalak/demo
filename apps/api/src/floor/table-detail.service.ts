@@ -6,6 +6,7 @@ import {
   cancelOpenSessionCalls,
   endTableSession,
   hasPendingRounds,
+  insertBillSnapshot,
   listLifecycleLines,
   currentTenantScope,
   type DbTransaction,
@@ -30,10 +31,12 @@ import {
   lockDiningTable,
   moveDraftLine,
   moveSessionToTable,
+  readBillDocument,
   readStaffTableDetail,
   replaceItemShares,
   type SessionItemRow,
   type SessionRow,
+  sessionSeenBy,
   toRoundView,
   toSessionItemView,
   toParticipantView,
@@ -44,8 +47,10 @@ import {
 import {
   assertCan,
   can,
+  type CloseSessionBody,
   type CloseSessionResult,
   DomainError,
+  hasReceipt,
   isKitchenStatus,
   type ItemShareInput,
   MAX_SESSION_PARTICIPANTS,
@@ -71,6 +76,7 @@ import {
 } from '@radd/shared';
 
 import { AuditService } from '../audit/audit.service';
+import { ReceiptLinks } from '../billing/receipt-token';
 import { SessionItemsService } from '../sessions/session-items.service';
 import { requireGroupOrdering, SessionsService } from '../sessions/sessions.service';
 
@@ -103,6 +109,7 @@ export class TableDetailService {
     private readonly sessions: SessionsService,
     private readonly items: SessionItemsService,
     private readonly audit: AuditService,
+    private readonly receipts: ReceiptLinks,
   ) {}
 
   /** `GET …/sessions/{sid}`: everyone at the table with their lines and rounds. */
@@ -200,9 +207,11 @@ export class TableDetailService {
     const earlier = await findSessionItemByMutation(tx, person.id, clientMutationId);
     if (earlier) return this.addResult(tx, session, earlier);
 
+    // Someone who asked for their own bill (each phone on its own) orders no more until staff let
+    // them, as a table that asked does (ADR-070).
     const line = await this.items.check(
       tx,
-      session,
+      sessionSeenBy(session, person),
       {
         menuItemId: body.menuItemId,
         variantId: body.variantId ?? null,
@@ -569,31 +578,91 @@ export class TableDetailService {
   }
 
   /**
-   * `POST …/sessions/{sid}/close` (GROUP_ORDERING §3.1, open question 2): staff close the table
-   * from its detail. An order still waiting for staff is decided first (`409 ROUNDS_PENDING`);
-   * calls not yet done are cancelled; the table's dishes leave the kitchen display. Every phone at
-   * the table hears `session.closed` and shows the thank-you screen; its token answers
-   * `410 SESSION_CLOSED` from now on (E15), and the next scan opens a new session (E13). Phase 5
-   * adds "everyone's balance is 0" and the manager's force close.
+   * `POST …/sessions/{sid}/close` (GROUP_ORDERING §8, ADR-065, ADR-073): staff close the table once
+   * everybody's part is paid (`409 BALANCE_DUE`), or a manager closes it with money still to pay
+   * and says why. Money somebody is owed back is given back first (`409 MONEY_TO_RETURN`). An
+   * order still waiting for staff is decided first, even then (`409 ROUNDS_PENDING`); calls not yet
+   * done are cancelled; the table's dishes leave the kitchen display.
+   *
+   * The bill is kept as it stood, in the same transaction, and nothing changes it any more. Every
+   * phone hears `session.closed` with its own receipt's link and shows the thank-you screen; its
+   * token answers `410 SESSION_CLOSED` from now on (E15), and the next scan opens a new session
+   * (E13).
    */
-  async close(actor: MemberActor, restaurantId: string, sid: string): Promise<CloseSessionResult> {
+  async close(
+    actor: MemberActor,
+    restaurantId: string,
+    sid: string,
+    body: CloseSessionBody,
+  ): Promise<CloseSessionResult> {
     assertCan(actor, 'session.close');
+    if (body.force) assertCan(actor, 'session.force_close');
     const tx = scopeTx();
     const session = await this.lockSession(tx, restaurantId, sid);
     if (await hasPendingRounds(tx, session.id)) throw new DomainError('ROUNDS_PENDING');
+
+    const live = await readBillDocument(tx, session);
+    const { currency, dueMinor, overpaidMinor, people } = live.bill;
+    if (dueMinor > 0 && !body.force) {
+      throw new DomainError('BALANCE_DUE', {
+        extensions: {
+          dueMinor,
+          currency,
+          people: people
+            .filter((card) => card.dueMinor > 0)
+            .map((card) => ({ participantId: card.participantId, dueMinor: card.dueMinor })),
+        },
+      });
+    }
+    if (overpaidMinor > 0 && !body.overpaidReturned) {
+      throw new DomainError('MONEY_TO_RETURN', {
+        extensions: {
+          overpaidMinor,
+          currency,
+          people: people
+            .filter((card) => card.overpaidMinor > 0)
+            .map(({ participantId, overpaidMinor: extra }) => ({
+              participantId,
+              overpaidMinor: extra,
+            })),
+        },
+      });
+    }
+
+    // Forced only when there was something to force: the report counts what stayed unpaid.
+    const forced = dueMinor > 0;
     const cancelled = await cancelOpenSessionCalls(tx, session.id);
     const closed = await endTableSession(tx, session.id, {
       status: 'closed',
       closedByUserId: actor.userId,
+      forceClosed: forced,
+      closeReason: forced ? (body.reason ?? null) : null,
     });
-    await this.sessions.publish(tx, closed, [{ kind: 'closed' }]);
+    const document = { ...live, closedAt: closed.closedAt?.toISOString() ?? null };
+    await insertBillSnapshot(tx, actor.organizationId, closed, document);
+    const receiptUrls = new Map(
+      people
+        .filter(hasReceipt)
+        .map(({ participantId }) => [
+          participantId,
+          this.receipts.url({ oid: actor.organizationId, sid: session.id, pid: participantId }),
+        ]),
+    );
+    await this.sessions.publish(tx, closed, [{ kind: 'closed', receiptUrls }]);
     await this.audit.record(
       {
-        action: 'session.close',
+        action: forced ? 'session.force_close' : 'session.close',
         entityType: 'table_session',
         entityId: session.id,
         before: { status: session.status },
-        after: { status: closed.status, callsCancelled: cancelled.length },
+        after: {
+          status: closed.status,
+          callsCancelled: cancelled.length,
+          totalMinor: live.bill.totalMinor,
+          currency,
+          ...(forced ? { dueMinor, reason: body.reason } : {}),
+          ...(overpaidMinor > 0 ? { overpaidReturnedMinor: overpaidMinor } : {}),
+        },
       },
       { restaurantId },
     );

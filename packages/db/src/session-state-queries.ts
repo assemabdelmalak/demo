@@ -1,37 +1,25 @@
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 
 import {
-  type SessionBillSummary,
   type SessionItemView,
   type SessionRoundView,
   type SessionWaiterCallView,
-  type SplitMode,
 } from '@radd/shared';
 
 import { type DbExecutor } from './client.js';
-import {
-  orderRounds,
-  sessionItems,
-  sessionItemShares,
-  tableSessions,
-  waiterCalls,
-} from './schema/sessions.js';
+import { orderRounds, sessionItems, sessionItemShares, waiterCalls } from './schema/sessions.js';
 import { sessionItemColumns, toSessionItemView } from './session-item-queries.js';
 import { toWaiterCallView, waiterCallColumns } from './waiter-call-queries.js';
 
 /**
- * What `GET /public/sessions/{sid}/state` reads besides the session and its people (P4-T04,
- * ADR-061; API §6). Runs in the caller's tenant transaction, at the same snapshot as the session
- * row it was given, so every part belongs to one version.
+ * What `GET /public/sessions/{sid}/state` reads besides the session, its people and its bill
+ * (P4-T04, ADR-061; API §6). Runs in the caller's tenant transaction, at the same snapshot as the
+ * session row it was given, so every part belongs to one version.
  */
 export interface SessionStateRest {
-  splitMode: SplitMode;
-  lbpRateSnapshot: number | null;
   items: SessionItemView[];
   rounds: SessionRoundView[];
   waiterCalls: SessionWaiterCallView[];
-  /** Bills come with Phase 5. */
-  billSummary: SessionBillSummary | null;
 }
 
 export async function readSessionStateRest(
@@ -47,15 +35,6 @@ export async function readSessionStateRest(
     onlyParticipantId?: string;
   } = {},
 ): Promise<SessionStateRest> {
-  const [session] = await tx
-    .select({
-      splitMode: tableSessions.splitMode,
-      lbpRateSnapshot: tableSessions.lbpRateSnapshot,
-    })
-    .from(tableSessions)
-    .where(eq(tableSessions.id, sessionId));
-  if (!session) throw new Error('session to read not found');
-
   // Drafts taken off the order are gone for everyone; everything else stays on the table's tab.
   // UUIDv7 IDs sort by creation, so `id` is the order lines were added in.
   const items = await tx
@@ -130,8 +109,6 @@ export async function readSessionStateRest(
     .orderBy(asc(waiterCalls.createdAt), asc(waiterCalls.id));
 
   return {
-    splitMode: session.splitMode,
-    lbpRateSnapshot: session.lbpRateSnapshot,
     // `flags` are checked against the live menu when ordering lands (P4-T05.b, P4-T08.a).
     items: items.map((item) => toSessionItemView(item, sharesByItem.get(item.id))),
     rounds: rounds.map((round) => ({
@@ -140,6 +117,5 @@ export async function readSessionStateRest(
       decidedAt: round.decidedAt?.toISOString() ?? null,
     })),
     waiterCalls: calls.map(toWaiterCallView),
-    billSummary: null,
   };
 }

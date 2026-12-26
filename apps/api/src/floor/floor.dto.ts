@@ -1,6 +1,7 @@
 import { createZodDto } from 'nestjs-zod';
 
 import {
+  closeSessionBodySchema,
   closeSessionResultSchema,
   decideRoundBodySchema,
   decideRoundResultSchema,
@@ -52,4 +53,5 @@ export class StaffWaiterCallResultDto extends createZodDto(staffWaiterCallResult
 export class StaffSessionParticipantParamsDto extends createZodDto(
   staffSessionParticipantParamsSchema,
 ) {}
+export class CloseSessionBodyDto extends createZodDto(closeSessionBodySchema) {}
 export class CloseSessionResultDto extends createZodDto(closeSessionResultSchema) {}

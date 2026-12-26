@@ -27,6 +27,8 @@ const REQUEST_HEADERS = ['origin', 'content-type', 'idempotency-key', 'accept-la
 /** Response headers handed back. `set-cookie` is handled on its own (it may repeat). */
 const RESPONSE_HEADERS = [
   'content-type',
+  // A bill's PDF: shown in the browser, and the name it is saved under.
+  'content-disposition',
   'retry-after',
   'idempotent-replayed',
   REQUEST_ID_HEADER,
@@ -53,16 +55,29 @@ export type DeviceRoute =
       kind: 'session';
       restaurantId: string;
       sessionId: string;
-      // `close` is the session's life (P4-T12).
-      action?: 'guests' | 'items' | 'transfer' | 'close';
+      // `close` is the session's life (P4-T12). The rest are the bill's (P5-T03.b): its read,
+      // asking for it, opening the table again, how it is split, and recording a payment.
+      action?:
+        | 'guests'
+        | 'items'
+        | 'transfer'
+        | 'close'
+        | 'bill'
+        | 'bill-request'
+        | 'reopen'
+        | 'split-mode'
+        | 'payments'
+        // The whole bill as a PDF (P5-T04.b, ADR-073), which the tablet opens in a tab of its own.
+        | 'receipt.pdf';
     }
-  // Staff remove a person from a table's detail (P4-T12), or let someone waiting in (ADR-059).
+  // Staff remove a person from a table's detail (P4-T12), let someone waiting in (ADR-059), or let
+  // one person who asked for their own bill order again (ADR-070).
   | {
       kind: 'person';
       restaurantId: string;
       sessionId: string;
       participantId: string;
-      action: 'remove' | 'approve';
+      action: 'remove' | 'approve' | 'reopen';
     }
   | {
       kind: 'line-action';

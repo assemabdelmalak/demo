@@ -11,7 +11,8 @@ export const PATH_HEADER = 'x-radd-path';
 export type LocaleSource =
   | { kind: 'restaurant'; slug: string }
   | { kind: 'table'; qrToken: string }
-  | { kind: 'preview'; token: string };
+  | { kind: 'preview'; token: string }
+  | { kind: 'receipt'; token: string };
 
 function segment(value: string | undefined): string | null {
   if (!value) return null;
@@ -22,7 +23,10 @@ function segment(value: string | undefined): string | null {
   }
 }
 
-/** `/r/{slug}…`, `/t/{qrToken}…` and `/preview/{token}`; any other path has no restaurant. */
+/**
+ * `/r/{slug}…`, `/t/{qrToken}…`, `/preview/{token}` and `/receipt/{token}`; any other path has no
+ * restaurant.
+ */
 export function localeSourceOf(path: string | null | undefined): LocaleSource | null {
   if (!path) return null;
   const [, first, second] = path.split('/');
@@ -31,5 +35,6 @@ export function localeSourceOf(path: string | null | undefined): LocaleSource | 
   if (first === 'r') return { kind: 'restaurant', slug: value };
   if (first === 't') return { kind: 'table', qrToken: value };
   if (first === 'preview') return { kind: 'preview', token: value };
+  if (first === 'receipt') return { kind: 'receipt', token: value };
   return null;
 }
