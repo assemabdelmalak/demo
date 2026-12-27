@@ -52,8 +52,8 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P2 | Restaurant setup and menu management (console) | ✅ merged to `master` ([PR #3](https://github.com/assemabdelmalak/demo/pull/3)), owner sign-off 2026-12-12; the owner's Phase 3 layout addition merged too ([PR #4](https://github.com/assemabdelmalak/demo/pull/4)) |
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
-| **P5** | **Bill and per-person tab** | **🟨 every task done on `phase/05-bill`, waiting for the owner's review; plan approved 2026-12-23 (`docs/plans/phase-05-plan.md`, 14 sessions; defaults kept except the tax wording on receipts, which now have the VAT line, the owner, 2026-12-24); P5-T01 done (the whole billing engine), P5-T02 (asking for the bill and reading it: the API and the phone's Bill tab), P5-T03 (payments, voids and discounts, the staff bill screen, the split), P5-T04 (closing, the kept bill, receipts, their page, sharing and printing), P5-T05 (the daily report: the API and its screen), P5-T06 (the bill in the group suite), the security review (`docs/SECURITY_REVIEW_P5.md`), the docs pass and the acceptance audit (`docs/ACCEPTANCE_P5.md`); [PR #16](https://github.com/assemabdelmalak/demo/pull/16) waits for the owner** |
-| P6 | AI menu import and translation | ⬜ |
+| P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
+| **P6** | **AI menu import and translation** | **🟨 the owner said go on 2026-12-27; the plan `docs/plans/phase-06-plan.md` (14 sessions, nine questions with defaults) waits for the owner's approval in [PR #17](https://github.com/assemabdelmalak/demo/pull/17). Nothing is built** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
@@ -81,7 +81,7 @@ written into `docs/DECISIONS.md` by the task that builds it. One sub-task per se
 | P5-T05.b The daily report's screen | ✅ CI green ([CI 584](https://github.com/assemabdelmalak/demo/actions/runs/51566703373), [Docker 526](https://github.com/assemabdelmalak/demo/actions/runs/51566703375), [Lighthouse 198](https://github.com/assemabdelmalak/demo/actions/runs/51566703398)) | Done 2026-12-24, see §12; ADR-074 (the screen); no migration, no new dependency, no API change |
 | P5-T06 The bill in the group suite | ✅ CI green ([CI 589](https://github.com/assemabdelmalak/demo/actions/runs/51577163355), [Docker 531](https://github.com/assemabdelmalak/demo/actions/runs/51577163337), [Lighthouse 200](https://github.com/assemabdelmalak/demo/actions/runs/51577163294)) | Done 2026-12-24, see §12; ADR-068 (P5-T06 section), ADR-061 (P5-T06 fix); no migration, no new dependency, no API change |
 | Security review of Phase 5 | ✅ CI green ([CI 594](https://github.com/assemabdelmalak/demo/actions/runs/51583362318), [Docker 536](https://github.com/assemabdelmalak/demo/actions/runs/51583362285), [Lighthouse 204](https://github.com/assemabdelmalak/demo/actions/runs/51583362157)) | Done 2026-12-24, see §12; report `docs/SECURITY_REVIEW_P5.md`; no High; one Medium (older than Phase 5, also on `master`) and five Low fixed; migration `0025` (column rights); no new dependency |
-| Docs pass, acceptance audit, Phase 5 PR | ✅ CI green ([CI 600](https://github.com/assemabdelmalak/demo/actions/runs/51588287007), [Docker 542](https://github.com/assemabdelmalak/demo/actions/runs/51588286857), [CodeQL 109](https://github.com/assemabdelmalak/demo/actions/runs/51588286910)) | Done 2026-12-24, see §12; audit `docs/ACCEPTANCE_P5.md`; [PR #16](https://github.com/assemabdelmalak/demo/pull/16) waits for the owner; no app change |
+| Docs pass, acceptance audit, Phase 5 PR | ✅ CI green ([CI 600](https://github.com/assemabdelmalak/demo/actions/runs/51588287007), [Docker 542](https://github.com/assemabdelmalak/demo/actions/runs/51588286857), [CodeQL 109](https://github.com/assemabdelmalak/demo/actions/runs/51588286910)) | Done 2026-12-24, see §12; audit `docs/ACCEPTANCE_P5.md`; [PR #16](https://github.com/assemabdelmalak/demo/pull/16) merged 2026-12-26; no app change |
 
 ### Phase 4 tasks
 
@@ -204,14 +204,17 @@ and the demo screens on pull requests. No new dependency in Phase 5. Latest migr
 
 ## 3. Next up (in this order, one per session)
 
-Use the universal prompt in §0; Phase 5 tasks have no per-task prompt file. Details for each task
-are in `docs/plans/phase-05-plan.md` (approved 2026-12-23; defaults kept except question 4:
-receipts have the VAT line, the owner, 2026-12-24).
+Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
+are in `docs/plans/phase-06-plan.md`, once the owner approves it.
 
-1. **Owner: review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16)** (Phase 5, Demo checkpoint P5: the script is `OWNER_CHECKLIST.md`
-   §8, P5). **No session starts Phase 6 before the owner merges it and says go;** the first Phase 6
-   session then writes its plan (`docs/plans/phase-06-plan.md`), as for every phase. A change the owner
-   asks for in the review goes on `phase/05-bill`, in the same PR.
+1. **Owner: approve the Phase 6 plan** (`docs/plans/phase-06-plan.md`, [PR #17](https://github.com/assemabdelmalak/demo/pull/17)): nine
+   questions with defaults. **No building starts before it is merged.** Then, one per session:
+   **P6-T01.a** (first create `phase/06-ai-import` from `origin/master`; split `e2e-smoke` in two;
+   the AI client in `packages/ai`) → P6-T01.b → P6-T02.a → P6-T02.b → P6-T06 (accuracy tests, needs
+   the owner's `ANTHROPIC_API_KEY`) → P6-T02.c → P6-T04.a → P6-T05 → P6-T03.a → P6-T03.b → P6-T03.c →
+   P6-T04.b → security review of Phase 6 → docs pass, acceptance audit and the Phase 6 PR.
+   ~~Owner: review and merge PR #16~~ (Phase 5): merged into `master` on 2026-12-26 (`94b6cff`); the
+   owner said "Start Phase 6 plan" on 2026-12-27.
    ~~The docs pass of Phase 5, its acceptance audit and the phase's PR to `master`~~: done 2026-12-24
    (`docs/ACCEPTANCE_P5.md`). ~~The security
    review of Phase 5~~: done 2026-12-24 (`docs/SECURITY_REVIEW_P5.md`). ~~P5-T06~~ (the bill in
@@ -1050,10 +1053,11 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/05-bill` for Phase 5, created from `origin/master`
-  (`4e0df94`) on 2026-12-24 by P5-T01.a. Its PR goes to `master` at the end of Phase 5.
-  `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu`, `phase/03-diner-menu` and
-  `phase/04-table-sessions` are finished and merged: do not push to them.
+- **Phase branch (the shared truth):** `phase/06-ai-import` for Phase 6. It does not exist yet:
+  P6-T01.a creates it from `origin/master` once the owner has approved the plan. Its PR goes to
+  `master` at the end of Phase 6. `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu`,
+  `phase/03-diner-menu`, `phase/04-table-sessions` and `phase/05-bill` are finished and merged: do not
+  push to them.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
   may only push there unless the owner's prompt allows the phase branch too (§0).
 - **At the start of a session,** find the newest work. The session log (§12) names the branch
@@ -1069,11 +1073,14 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
+- **Right now:** Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+  2026-12-26, `94b6cff`). The Phase 6 plan is on `claude/p6-plan` ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), docs only, and waits
+  for the owner; until it is merged there is no Phase 6 branch and nothing to build.
+- **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
   which holds P5-T01 to P5-T06, the security review and the docs pass; its one PR to `master` is [PR #16](https://github.com/assemabdelmalak/demo/pull/16).
-  Until the owner merges it, only changes they ask for go on that branch. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
+  It is merged. [PR #14](https://github.com/assemabdelmalak/demo/pull/14)
   (the flaky table fuzz test) is merged into `master` and brought in here.
   [PR #15](https://github.com/assemabdelmalak/demo/pull/15) (Arabic letters on the text-size
   button) is merged into `master` too and brought in by P5-T01.b.
@@ -1319,14 +1326,16 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in the Phase 6 plan:**
+  - **The API image has 7 MB left (243 of 250).** Phase 6 keeps the AI library (about 23 MB unpacked) in
+    the worker. Phase 7's chat runs in the API, so its plan must make room first.
 - **New in the Phase 5 docs pass** (from `docs/ACCEPTANCE_P5.md`):
   - **A closed table stays closed.** Nobody can correct a payment recorded wrongly once its table is closed:
     the bill, the receipts and the day's report keep it. Opening a closed table again is not built.
   - **Not tried by hand yet:** a real receipt printer, WhatsApp on a real phone, four real phones.
     Whish is recorded in tests through the API; the browser tests tap Card, the same form.
 - **New in the security review of Phase 5** (details in `docs/SECURITY_REVIEW_P5.md`):
-  - **M1 is still on `master`** until the phase's PR merges: a failed statement's values (notes, names,
-    references) go into logs and Sentry there. Nothing is deployed.
+  - ~~**M1 is still on `master`** until the phase's PR merges~~: merged with Phase 5 on 2026-12-26.
   - **L6:** anyone holding a table's code can join and ask for its bill, which stops a table that orders
     together until staff open it again, and as host change the split. Today: remove the person or print a new
     code. P10, with L2 of the Phase 4 review.
@@ -2270,8 +2279,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16)** (Phase 5, Demo checkpoint P5). The script is `OWNER_CHECKLIST.md` §8, P5;
-  the pictures are the `demo-screens-bill` file of its CI run. Phase 6 waits for your go.
+- **Approve the Phase 6 plan** ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), `docs/plans/phase-06-plan.md`): nine questions with
+  defaults; merging it is the approval.
+- **Before the fifth Phase 6 session (P6-T06):** an Anthropic Console account with a card, its monthly
+  spend limit, and an API key saved as the GitHub secret `ANTHROPIC_API_KEY`. Never paste the key in a
+  chat or a file of the repository.
+- **Helpful for Phase 6:** photos of real menus, with the restaurant's permission, two of them
+  handwritten or on a chalkboard.
+- ~~**Review and merge PR #16**~~ (Phase 5): merged 2026-12-26. Its script, `OWNER_CHECKLIST.md` §8, P5,
+  is still worth running with real phones and a receipt printer.
 - ~~**May owners and managers open the live floor?**~~ (P5-T03.c): yes, you said on 2026-12-24.
 - ~~**Restaurants that add VAT on top of their prices**~~: you chose the VAT line on receipts on
   2026-12-24, so they add up and need no "Other charges" line. Built the same day.
@@ -2354,6 +2370,22 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-27 — Phase 6 plan · branch `claude/p6-plan`
+- **Result:** `docs/plans/phase-06-plan.md` written from the specs, the code on `master` (`94b6cff`) and
+  official pages read the same day, in the Phase 5 plan's format: 14 sessions (12 build tasks, the
+  security review, the docs pass), seven design decisions (ADR-075 to ADR-081, written into DECISIONS by
+  the tasks that build them), costs, what happens to the photos, how mistakes are caught, Arabic and
+  handwriting, risks, nine open questions with defaults. [PR #17](https://github.com/assemabdelmalak/demo/pull/17) to `master`, not merged.
+- **Stricter than the October spec, on purpose:** AI never suggests that an allergen is absent; prices
+  come back as printed and code turns them into money; menu photos never get public copies; diet labels
+  are taken only when printed; accuracy tests never run by themselves.
+- **Different from the spec:** Sonnet 5.6 and Opus 5.6 (out since 2026-12-21, same prices as 5.5); PDFs
+  become pictures in the owner's browser; Excel left out by default; no Langfuse before Phase 7. The
+  tasks correct the specs when they build it.
+- **Also recorded:** PR #16 merged on 2026-12-26 and the owner's go for this plan, 2026-12-27 (§2, §3,
+  §4, §10, §11, PROGRESS).
+- **Tests:** none run (docs only); no AI call made, nothing installed; CI on the pull request.
 
 ### 2026-12-24 — Phase 5 docs pass, acceptance audit, PR #16 · branch `claude/p5-docs-pr`
 - **Result:** [PR #16](https://github.com/assemabdelmalak/demo/pull/16) from `phase/05-bill` to `master` is open for the owner; not merged.
