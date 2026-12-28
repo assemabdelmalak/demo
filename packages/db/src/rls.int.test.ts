@@ -34,6 +34,8 @@ const runtime = await detectIntegrationRuntime(['postgres']);
  */
 const GLOBAL_TABLES = [
   'account',
+  // The platform's AI budget: one row a month for all organisations, worker only (ADR-075).
+  'ai_spend',
   'diner_devices',
   'invitation',
   'member',
@@ -146,7 +148,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
     // The allowlist itself must not go stale.
     const names = tables.map((table) => table.name);
     expect(GLOBAL_TABLES.filter((name) => !names.includes(name))).toEqual([]);
-    expect(tenantTables).toHaveLength(44);
+    expect(tenantTables).toHaveLength(45);
   });
 
   it('keys every reference between tenant tables on the organisation as well', async () => {
@@ -760,6 +762,8 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       subscriptions: { app_runtime: 'SELECT', app_worker: 'SELECT' },
       subscription_payments: { app_runtime: 'SELECT', app_worker: 'SELECT' },
       feature_flags: { app_runtime: 'SELECT', app_worker: 'SELECT' },
+      ai_spend: { app_runtime: '', app_worker: 'INSERT,SELECT,UPDATE' },
+      ai_spend_holds: { app_runtime: 'SELECT', app_worker: 'DELETE,INSERT,SELECT' },
       usage_counters: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'INSERT,SELECT,UPDATE' },
     };
 
@@ -880,9 +884,27 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         'restaurant_slug_available',
         'staff_device_by_token_hash',
         'worker_ensure_menu_events_partitions',
+        'worker_expired_ai_spend_holds',
         'worker_idle_table_sessions',
       ]);
       expect(rows.filter((row) => !row.pinned || row.public)).toEqual([]);
+    });
+
+    it('lets only the worker look for AI calls that never ended, by ID (ADR-075)', async () => {
+      const { rows } = await catalog.query<{ role: string; allowed: boolean }>(`
+        select r.rolname::text as role,
+               has_function_privilege(r.oid, 'worker_expired_ai_spend_holds(integer)', 'EXECUTE') as allowed
+          from pg_roles r
+         where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+         order by 1`);
+      expect(rows).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: false },
+        { role: 'app_worker', allowed: true },
+      ]);
+      // The fixture's hold still runs, so there is nothing to name, and only IDs would be.
+      const found = await worker.db.execute(sql`select * from worker_expired_ai_spend_holds(10)`);
+      expect(found.fields.map((field) => field.name)).toEqual(['organization_id', 'hold_id']);
     });
 
     it('lets only the worker keep the analytics partitions ahead (ADR-056)', async () => {

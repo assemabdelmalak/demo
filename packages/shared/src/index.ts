@@ -12,6 +12,7 @@ export * from './billing/index.js';
 export * from './allergens.js';
 export * from './analytics.js';
 export * from './enums.js';
+export * from './feature-flags.js';
 export * from './dto/index.js';
 export * from './permissions.js';
 export * from './realtime.js';

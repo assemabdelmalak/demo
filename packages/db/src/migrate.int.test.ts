@@ -59,7 +59,7 @@ describe.skipIf(!runtime.ready)('runMigrations', () => {
       );
       await again.end();
       // 53 tables plus three monthly partitions of menu_events.
-      expect(Number(rows[0]?.n)).toBe(56);
+      expect(Number(rows[0]?.n)).toBe(58);
     } finally {
       await second.drop();
     }
