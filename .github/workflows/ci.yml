@@ -99,9 +99,23 @@ jobs:
         if: failure()
         run: docker compose -f infra/docker-compose.dev.yml logs --no-color
 
+  # The tests tagged @smoke in two halves side by side, each on a stack of its own (P6-T01.a): one
+  # job took 22 of its 30 minutes. A half is the spec files whose name starts with one of its
+  # words; scripts/check-ci-guards.mjs fails when a spec file is in no half or in both.
   e2e-smoke:
+    name: e2e-smoke (${{ matrix.half }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - half: diner
+            specs: e2e/(diner|stack)\.
+            demo-projects: --project mobile-en --project mobile-ar
+          - half: console
+            specs: e2e/(console)\.
+            demo-projects: --project phone-console --project phone-console-ar
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -137,7 +151,7 @@ jobs:
       - name: Smoke tests (@smoke)
         env:
           E2E_API_URL: http://localhost:4000
-        run: pnpm test:e2e:smoke
+        run: pnpm test:e2e:smoke '${{ matrix.specs }}'
       # Visual tests whose reference picture is missing keep the new picture; print it here so
       # it can be saved from this job's log (scripts/visual-references.mjs, HANDOFF §6).
       - name: Print new visual references
@@ -146,17 +160,17 @@ jobs:
       # Pictures of every console page and of the diner's menu for the owner's review of a phase's
       # pull request (e2e/console.demo.spec.ts, e2e/diner.demo.spec.ts); pull requests only, so a
       # plain push does not pay for them. The group suite's scenario 1 already saved the phones,
-      # the floor and the kitchen of Phase 4 in the smoke run (demo-screens/phase-04/).
+      # the floor and the kitchen of Phase 4 in the console half (demo-screens/phase-04/).
       - name: Demo screens (pull requests)
         if: github.event_name == 'pull_request'
         env:
           E2E_API_URL: http://localhost:4000
-        run: pnpm exec playwright test --grep @demo-screens --project phone-console --project phone-console-ar --project mobile-en --project mobile-ar
+        run: pnpm exec playwright test --grep @demo-screens ${{ matrix.demo-projects }}
       - name: Upload the demo screens
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: demo-screens
+          name: demo-screens-${{ matrix.half }}
           path: |
             test-results/demo-screens/
             demo-screens/
@@ -165,7 +179,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-smoke
+          name: e2e-smoke-${{ matrix.half }}
           path: |
             playwright-report/
             test-results/
