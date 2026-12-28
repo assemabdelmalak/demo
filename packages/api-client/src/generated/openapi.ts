@@ -1828,6 +1828,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}/pages/{pageId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_pageLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/staff-devices": {
         parameters: {
             query?: never;
@@ -5920,7 +5984,7 @@ export interface components {
         };
         PresignAssetDto: {
             /** @enum {string} */
-            kind: "image" | "pdf" | "spreadsheet";
+            kind: "image" | "pdf" | "spreadsheet" | "menu_page";
             mime: string;
             bytes: number;
             filename: string;
@@ -5942,7 +6006,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "image" | "pdf" | "spreadsheet" | "export" | "other";
+            kind: "image" | "pdf" | "spreadsheet" | "export" | "other" | "menu_page";
             /** @enum {string} */
             status: "pending" | "ready" | "failed";
             mime: string;
@@ -5957,10 +6021,80 @@ export interface components {
                 /** Format: uri */
                 url: string;
             }[];
-            failureReason: ("missing" | "size_mismatch" | "type_mismatch" | "too_large" | "unreadable" | "processing_failed") | null;
+            failureReason: ("missing" | "size_mismatch" | "type_mismatch" | "too_large" | "unreadable" | "processing_failed" | "too_small") | null;
             originalFilename: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        CreateImportDto: {
+            assetIds: string[];
+            /**
+             * @default {
+             *       "targetLocales": [
+             *         "ar",
+             *         "en"
+             *       ]
+             *     }
+             */
+            options: {
+                sourceLocales?: ("en" | "ar" | "fr")[];
+                /**
+                 * @default [
+                 *       "ar",
+                 *       "en"
+                 *     ]
+                 */
+                targetLocales: ("en" | "ar" | "fr")[];
+                /** @enum {string} */
+                currencyHint?: "USD" | "LBP";
+            };
+        };
+        ImportDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "processing" | "needs_review" | "applying" | "applied" | "failed" | "cancelled";
+            options: {
+                sourceLocales?: ("en" | "ar" | "fr")[];
+                /**
+                 * @default [
+                 *       "ar",
+                 *       "en"
+                 *     ]
+                 */
+                targetLocales: ("en" | "ar" | "fr")[];
+                /** @enum {string} */
+                currencyHint?: "USD" | "LBP";
+            };
+            progress: {
+                pagesTotal: number;
+                pagesDone: number;
+            };
+            pages: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** @enum {string} */
+                status: "queued" | "processing" | "done" | "failed";
+                /** @enum {string} */
+                source: "photo" | "table";
+                filename: string | null;
+                width: number | null;
+                height: number | null;
+            }[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            deleteFilesAt: string;
+            filesDeleted: boolean;
+        };
+        ImportPageLinkDto: {
+            /** Format: uri */
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         CreateStaffDeviceDto: {
             name: string;
@@ -6082,7 +6216,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED" | "PARTICIPANT_HAS_ITEMS" | "ROUNDS_PENDING" | "SESSION_NOT_ENDED" | "NOTHING_TO_BILL" | "SPLIT_LOCKED" | "CUSTOM_SPLIT_TOTAL" | "BILL_PERSON_INVALID" | "PAYMENT_OVER_DUE" | "CASH_MISMATCH" | "DISCOUNT_TARGET_INVALID" | "BALANCE_DUE" | "MONEY_TO_RETURN";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED" | "PARTICIPANT_HAS_ITEMS" | "ROUNDS_PENDING" | "SESSION_NOT_ENDED" | "NOTHING_TO_BILL" | "SPLIT_LOCKED" | "CUSTOM_SPLIT_TOTAL" | "BILL_PERSON_INVALID" | "PAYMENT_OVER_DUE" | "CASH_MISMATCH" | "DISCOUNT_TARGET_INVALID" | "BALANCE_DUE" | "MONEY_TO_RETURN" | "AI_DISABLED" | "IMPORT_IN_PROGRESS" | "IMPORT_TOO_MANY_PAGES" | "IMPORT_DAILY_LIMIT" | "IMPORT_ENDED";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -11923,6 +12057,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateImportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_pageLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPageLinkDto"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */

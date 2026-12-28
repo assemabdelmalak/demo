@@ -33,6 +33,7 @@ import { FloorModule } from './floor/floor.module';
 import { HealthModule } from './health/health.module';
 import { IdempotencyModule } from './idempotency/idempotency.module';
 import { type IdempotencyOptions } from './idempotency/idempotency.store';
+import { ImportsModule } from './imports/imports.module';
 import { KitchenModule } from './kitchen/kitchen.module';
 import { MailModule } from './mail/mail.module';
 import { type AllergenSuggester } from './menu/allergen-suggestions';
@@ -147,6 +148,7 @@ export class AppModule {
         KitchenModule,
         BillingModule,
         AssetsModule,
+        ImportsModule,
         StaffModule.register(options.staff),
         AdminModule,
         HealthModule,

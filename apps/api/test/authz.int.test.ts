@@ -467,6 +467,26 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         doomedInvitations.push(invite.json<{ id: string }>().id);
       }
 
+      // Imports (P6-T02.a): one import with one page, still open.
+      const importId = uuidv7();
+      const importPageId = uuidv7();
+      const pageAssetId = uuidv7();
+      await query(
+        `insert into assets (id, organization_id, kind, bucket, storage_key, mime, bytes, status)
+         values ($1, $2, 'menu_page', 'radd-private', $3, 'image/jpeg', 4, 'ready')`,
+        [pageAssetId, t.org.id, `menu-pages/${t.org.id}/${pageAssetId}.jpg`],
+      );
+      await query(
+        `insert into import_jobs (id, organization_id, restaurant_id, source_asset_ids, options, progress)
+         values ($1, $2, $3, $4, '{"targetLocales":["ar"]}', '{"pagesTotal":1,"pagesDone":0}')`,
+        [importId, t.org.id, restaurantA.id, [pageAssetId]],
+      );
+      await query(
+        `insert into import_job_pages (id, organization_id, restaurant_id, import_job_id, asset_id, page_index)
+         values ($1, $2, $3, $4, $5, 0)`,
+        [importPageId, t.org.id, restaurantA.id, importId, pageAssetId],
+      );
+
       // prettier-ignore
       const ROWS: readonly Row[] = [
         { name: 'GET /v1/me', method: 'GET', url: () => '/v1/me',
@@ -537,6 +557,17 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [200, 200, 403, 403, 403, 404, 401] },
         { name: 'GET /v1/assets/:id', method: 'GET', url: () => `/v1/assets/${assetId}`,
           expected: [200, 200, 403, 403, 403, 404, 401] },
+        // Menu imports (P6-T02.a): owners and managers only (`import.run`). Whoever may start one is
+        // told that this restaurant's import is still open.
+        { name: 'POST /v1/restaurants/:rid/imports', method: 'POST', url: () => `${menuBase}/imports`,
+          body: () => ({ assetIds: [uuidv7()] }),
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/imports/:id', method: 'GET', url: () => `${menuBase}/imports/${importId}`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/imports/:id/pages/:pageId/link', method: 'GET', url: () => `${menuBase}/imports/${importId}/pages/${importPageId}/link`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/imports/:id/cancel', method: 'POST', url: () => `${menuBase}/imports/${importId}/cancel`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/menu', method: 'GET', url: () => `${menuBase}/menu`,
           expected: [200, 200, 200, 403, 404, 404, 401] },
         { name: 'PUT /v1/restaurants/:rid/categories/order', method: 'PUT', url: () => `${menuBase}/categories/order`,
