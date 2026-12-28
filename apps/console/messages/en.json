@@ -2174,5 +2174,53 @@
       "nothingToBump": "Everything on this order is already ready.",
       "sessionClosed": "This table’s visit has ended."
     }
+  },
+  "imports": {
+    "flags": {
+      "dish": {
+        "price_missing": "No price was found.",
+        "price_unclear": "The price can't be read for sure.",
+        "price_zero": "The price is zero.",
+        "price_too_high": "The price is $1,000 or more.",
+        "price_too_low": "The price is under 1,000 LBP.",
+        "price_unusual": "The price is far from the others in this category.",
+        "several_prices": "There is more than one price, and it isn't clear what each is for.",
+        "mixed_currency": "Prices are printed in both currencies.",
+        "readers_disagree": "A second check read another price.",
+        "seen_once": "A second check didn't find this dish.",
+        "not_double_checked": "The price couldn't be checked a second time.",
+        "handwritten": "This is handwritten.",
+        "hard_to_read": "The photo is hard to read here.",
+        "unsure": "Part of this dish wasn't clear.",
+        "option_price_high": "An option costs more than the dish.",
+        "option_price_unclear": "The price of an option can't be read for sure.",
+        "allergen_claim": "The menu says something is safe or free of an allergen. Keep it only as your own note.",
+        "diet_label": "The menu gives this dish a diet label.",
+        "text_cut": "The text was too long and was shortened."
+      },
+      "page": {
+        "no_dishes": "No dishes were found on this page.",
+        "handwritten": "This page is handwritten. Check every dish.",
+        "hard_to_read": "This photo is hard to read. A sharper photo may help.",
+        "currency_unknown": "No currency is printed beside some prices.",
+        "mixed_currency": "This page has prices in both currencies.",
+        "maybe_thousands": "These prices may be in thousands of pounds.",
+        "dish_missed": "A second check found dishes that are not in this list.",
+        "not_double_checked": "The prices on this page couldn't be checked a second time."
+      }
+    },
+    "pageFailure": {
+      "unreadable": "This page couldn't be read. Take the photo again, straight and in good light.",
+      "ai_unavailable": "The AI service didn't answer. Try this page again later.",
+      "file_missing": "The photo of this page is gone. Upload it again.",
+      "internal": "Something went wrong with this page. Try it again."
+    },
+    "failure": {
+      "ai_off": "Reading menus with AI is switched off. You can still add dishes by hand.",
+      "ai_not_set_up": "Reading menus with AI isn't set up yet. You can still add dishes by hand.",
+      "ai_limit_reached": "This month's limit for AI is reached. Try again next month, or add dishes by hand.",
+      "ai_unavailable": "The AI service can't be used right now. Try again later.",
+      "no_page_read": "None of the pages could be read. Take the photos again, straight and in good light."
+    }
   }
 }
