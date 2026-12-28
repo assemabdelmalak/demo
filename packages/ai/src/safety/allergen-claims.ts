@@ -13,7 +13,7 @@ const alternatives = (words: readonly string[]) =>
   [...new Set(words)].sort((a, b) => b.length - a.length).join('|');
 
 // Arabic glues و ف ب ل ك and the article to the word; Latin words take a plural.
-const oneOf = (words: readonly string[]) =>
+export const oneOf = (words: readonly string[]) =>
   String.raw`(?<!\p{L})(?:[وف]?[بلك]?(?:ال|ل)?)(?:${alternatives(words)})(?:s|es|x)?(?!\p{L})`;
 const ALLERGY = oneOf(ALLERGY_WORDS);
 const TERM = oneOf([...Object.values(ALLERGEN_WORDS).flat(), ...ALLERGY_WORDS]);

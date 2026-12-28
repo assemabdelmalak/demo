@@ -10,3 +10,6 @@ export * from './cost/prices.js';
 export * from './import/page-answer.js';
 export * from './import/read-menu-page.js';
 export * from './safety/allergen-claims.js';
+export { questionsIn } from './translate/stand-in.js';
+export * from './translate/translate-texts.js';
+export * from './translate/translation-answer.js';
