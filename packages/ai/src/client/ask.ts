@@ -91,6 +91,34 @@ export class Asker {
   }
 }
 
+const PARALLEL_REQUESTS = 3;
+
+/** Whether every other request would end the same way. */
+const isFinal = (failure: AiFailure) =>
+  failure.outcome === 'off' || failure.failure === 'account' || failure.failure === 'unavailable';
+
+/**
+ * Sends each batch, a few at a time; `send` keeps what came back, or says why nothing did. Returns the
+ * first failure: what the other batches brought counts all the same.
+ */
+export async function eachBatch<Batch>(
+  batches: readonly Batch[],
+  send: (batch: Batch) => Promise<AiFailure | null>,
+): Promise<AiFailure | null> {
+  const waiting = [...batches];
+  let first: AiFailure | null = null;
+  const work = async () => {
+    for (let batch = waiting.shift(); batch !== undefined; batch = waiting.shift()) {
+      const failure = await send(batch);
+      if (!failure) continue;
+      first ??= failure;
+      if (isFinal(failure)) waiting.length = 0;
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, work));
+  return first;
+}
+
 export function failed(error: AiDisabledError | LlmError): AiFailure {
   return error instanceof AiDisabledError
     ? { outcome: 'off', reason: error.reason, temporary: error.temporary }

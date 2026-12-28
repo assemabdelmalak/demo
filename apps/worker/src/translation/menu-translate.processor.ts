@@ -16,11 +16,11 @@ import {
   menuTexts,
   type QueuePayload,
   QUEUES,
-  type TranslationFailure,
+  type AiRunFailure,
   type TranslationResult,
 } from '@radd/shared';
 
-import { logAiCalls, translationFailure } from '../ai/ai-calls';
+import { logAiCalls, runFailure } from '../ai/ai-calls';
 import { LLM_CLIENT } from '../ai/ai.module';
 import { WORKER_ENV, type WorkerEnv } from '../config/env.module';
 import { WORKER_DB } from '../db/db.module';
@@ -98,7 +98,7 @@ export class MenuTranslateProcessor extends ReportingWorkerHost {
       translated: total,
       left: asked - written,
       confirmedDishes,
-      failure: failure && (translationFailure(failure) satisfies TranslationFailure),
+      failure: failure && (runFailure(failure) satisfies AiRunFailure),
     };
     this.logger.log({ restaurantId: at.restaurantId, ...result }, 'a menu was translated');
     return result;

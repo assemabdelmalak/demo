@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { TRANSLATION_FAILURES } from '../enums.js';
+import { AI_RUN_FAILURES, AI_RUN_STATUSES } from '../enums.js';
 import { LOCALES } from '../i18n.js';
 import { localeListSchema, localizedTextSchema } from '../localized-text.js';
 import { ITEM_NAME_MAX, MAX_ORDERED_IDS } from './menu.js';
@@ -33,8 +33,6 @@ export const translateMenuSchema = z.strictObject({
 });
 export type TranslateMenuInput = z.infer<typeof translateMenuSchema>;
 
-export const TRANSLATION_STATUSES = ['queued', 'running', 'done', 'failed'] as const;
-
 export const translationResultSchema = z.object({
   /** Texts filled in; a text in two languages counts twice. */
   translated: z.int(),
@@ -43,14 +41,14 @@ export const translationResultSchema = z.object({
   /** Dishes with a description or ingredients that wait because their allergens are confirmed. */
   confirmedDishes: z.int(),
   /** Why it stopped early or left something out; null when all went well. */
-  failure: z.enum(TRANSLATION_FAILURES).nullable(),
+  failure: z.enum(AI_RUN_FAILURES).nullable(),
 });
 export type TranslationResult = z.infer<typeof translationResultSchema>;
 
 /** `GET /v1/restaurants/{rid}/translate/{id}`; kept for a day. */
 export const translationRunSchema = z.object({
   id: z.uuid(),
-  status: z.enum(TRANSLATION_STATUSES),
+  status: z.enum(AI_RUN_STATUSES),
   /** Null until it is done. */
   result: translationResultSchema.nullable(),
 });

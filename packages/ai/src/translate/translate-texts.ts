@@ -8,7 +8,14 @@ import {
 } from '@radd/shared';
 import { nameLetters, normalizeSearchText } from '@radd/shared/search';
 
-import { type AiCall, type AiFailure, Asker, type AskerOptions, failed } from '../client/ask.js';
+import {
+  type AiCall,
+  type AiFailure,
+  Asker,
+  type AskerOptions,
+  eachBatch,
+  failed,
+} from '../client/ask.js';
 import { TRANSLATE_SYSTEM, translateRequest, type TextQuestion } from '../prompts/translate.v1.js';
 import { holdsAllergenClaim } from '../safety/allergen-claims.js';
 import { checkTranslation } from './check-translation.js';
@@ -35,7 +42,6 @@ const BATCH_CHARACTERS = 8_000;
 const BATCH_ANSWERS = 120;
 /** What an entry costs beside its words. */
 const ENTRY_CHARACTERS = 40;
-const PARALLEL_REQUESTS = 3;
 
 /** The same words of the same kind are asked for once: "Lemon", "Small". */
 const keyOf = ({ kind, source, max }: TextToTranslate) =>
@@ -92,10 +98,6 @@ function inBatches(questions: readonly TextQuestion[]): TextQuestion[][] {
   return batches;
 }
 
-/** Whether every other request would end the same way. */
-const isFinal = (failure: AiFailure) =>
-  failure.outcome === 'off' || failure.failure === 'account' || failure.failure === 'unavailable';
-
 /**
  * Translates texts of a menu (ADR-079): the owner's glossary first, then the model in a few requests,
  * each answer checked by code. What the owner wrote about an allergen ("nut-free") is never sent: AI
@@ -142,29 +144,21 @@ export async function translateTexts<Place>(
 
   const byId = new Map([...open].map(([key, { text, question }]) => [question.id, { key, text }]));
   const batches = inBatches([...open.values()].map(({ question }) => question));
-  let failure: AiFailure | null = null;
-  const work = async () => {
-    for (let batch = batches.shift(); batch; batch = batches.shift()) {
-      const asked = await asker.ask(
-        'translate',
-        TRANSLATE_SYSTEM,
-        [{ type: 'text', text: translateRequest(batch, relevantTerms(batch, glossary)) }],
-        translationAnswer,
-      );
-      if ('error' in asked) {
-        const problem = failed(asked.error);
-        failure ??= problem;
-        if (isFinal(problem)) batches.length = 0;
-        continue;
-      }
-      const wanted = new Map(batch.map(({ id, into }) => [id, into]));
-      for (const { id, lang, text } of asked.data.translations) {
-        const one = byId.get(id);
-        if (one && wanted.get(id)?.includes(lang)) keep(one.key, one.text, lang, text);
-      }
+  const failure = await eachBatch(batches, async (batch) => {
+    const asked = await asker.ask(
+      'translate',
+      TRANSLATE_SYSTEM,
+      [{ type: 'text', text: translateRequest(batch, relevantTerms(batch, glossary)) }],
+      translationAnswer,
+    );
+    if ('error' in asked) return failed(asked.error);
+    const wanted = new Map(batch.map(({ id, into }) => [id, into]));
+    for (const { id, lang, text } of asked.data.translations) {
+      const one = byId.get(id);
+      if (one && wanted.get(id)?.includes(lang)) keep(one.key, one.text, lang, text);
     }
-  };
-  await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, work));
+    return null;
+  });
 
   const translated = texts.flatMap((entry): TranslatedText<Place>[] => {
     const answer = answers.get(keyOf(entry)) ?? {};

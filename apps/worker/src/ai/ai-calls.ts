@@ -2,10 +2,10 @@ import { type Logger } from '@nestjs/common';
 
 import { type AiCall, type AiFailure, type AiOffReason } from '@radd/ai';
 import { type ImportUsage } from '@radd/db';
-import { type ImportFailure, type ImportPageFailure, type TranslationFailure } from '@radd/shared';
+import { type ImportFailure, type ImportPageFailure, type AiRunFailure } from '@radd/shared';
 
 /** What the owner is told when AI may not be used; the exact reason is in the log. */
-export const OFF: Record<AiOffReason, ImportFailure & ImportPageFailure & TranslationFailure> = {
+export const OFF: Record<AiOffReason, ImportFailure & ImportPageFailure & AiRunFailure> = {
   switched_off: 'ai_off',
   organization_off: 'ai_off',
   no_key: 'ai_not_set_up',
@@ -14,8 +14,8 @@ export const OFF: Record<AiOffReason, ImportFailure & ImportPageFailure & Transl
   spend_unknown: 'ai_unavailable',
 };
 
-/** Why a translation is not complete, in the owner's terms. */
-export function translationFailure(failure: AiFailure): TranslationFailure {
+/** Why AI left something out, in the owner's terms. */
+export function runFailure(failure: AiFailure): AiRunFailure {
   if (failure.outcome === 'off') return OFF[failure.reason];
   if (failure.failure === 'account') return 'ai_not_set_up';
   return failure.temporary ? 'ai_unavailable' : 'unusable_answer';

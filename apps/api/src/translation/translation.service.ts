@@ -14,23 +14,17 @@ import {
   type Glossary,
   type GlossaryInput,
   type MemberActor,
-  parseQueuePayload,
   type TranslateMenuInput,
   translationResultSchema,
   type TranslationRun,
   uuidv7,
 } from '@radd/shared';
 
+import { AI_RUN_RETRIES, readAiRun } from '../ai/ai-run';
 import { assertAiOn } from '../ai/ai-switch';
 import { AuditService } from '../audit/audit.service';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { QueueProducer } from '../queues/queue-producer';
-
-/** An AI service that is busy or down needs more than the usual second: 10, 20 and 40 of them. */
-const TRANSLATE_RETRIES = {
-  attempts: 4,
-  backoff: { type: 'exponential', delay: 10_000 },
-} as const;
 
 const restaurantNotFound = () => new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
 
@@ -120,7 +114,7 @@ export class TranslationService {
         clearConfirmations,
       },
       // While one waits or runs, the queue answers with that one and adds none.
-      { jobId: id, deduplication: { id: restaurantId }, ...TRANSLATE_RETRIES },
+      { jobId: id, deduplication: { id: restaurantId }, ...AI_RUN_RETRIES },
     );
     if (running !== id) {
       throw new DomainError('TRANSLATION_IN_PROGRESS', { extensions: { translationId: running } });
@@ -168,19 +162,12 @@ export class TranslationService {
   ): Promise<TranslationRun> {
     assertCan(actor, 'menu.edit');
     await this.restaurant(restaurantId);
-    const job = await this.queues.queue('ai.translate').getJob(id);
-    // The queue knows no tenants: a job of another restaurant is no job at all.
-    const own = job && parseQueuePayload('ai.translate', job.data);
-    if (own?.organizationId !== actor.organizationId || own.restaurantId !== restaurantId || !job) {
-      throw new DomainError('NOT_FOUND', { detail: 'Translation not found' });
-    }
-    const state = await job.getState();
-    if (state === 'completed') {
-      return { id, status: 'done', result: translationResultSchema.parse(job.returnvalue) };
-    }
-    if (state === 'failed') return { id, status: 'failed', result: null };
-    // Between two attempts it waits, and is still on its way.
-    const running = state === 'active' || job.attemptsMade > 0;
-    return { id, status: running ? 'running' : 'queued', result: null };
+    const run = await readAiRun(this.queues, 'ai.translate', id, {
+      organizationId: actor.organizationId,
+      restaurantId,
+    });
+    if (!run) throw new DomainError('NOT_FOUND', { detail: 'Translation not found' });
+    const result = run.status === 'done' ? translationResultSchema.parse(run.result) : null;
+    return { id, status: run.status, result };
   }
 }

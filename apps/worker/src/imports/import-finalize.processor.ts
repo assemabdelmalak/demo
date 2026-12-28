@@ -34,7 +34,7 @@ import {
   withTranslations,
 } from '@radd/shared';
 
-import { logAiCalls, totalOf, translationFailure } from '../ai/ai-calls';
+import { logAiCalls, totalOf, runFailure } from '../ai/ai-calls';
 import { LLM_CLIENT } from '../ai/ai.module';
 import { WORKER_ENV, type WorkerEnv } from '../config/env.module';
 import { WORKER_DB } from '../db/db.module';
@@ -190,7 +190,7 @@ export class ImportFinalizeProcessor extends ReportingWorkerHost {
       }
       const next: ImportDraft = {
         ...withTranslations(draft, translated),
-        translationFailure: failure && translationFailure(failure),
+        translationFailure: failure && runFailure(failure),
       };
       if (again) {
         await this.imports.keepDraft(at.importId, next);

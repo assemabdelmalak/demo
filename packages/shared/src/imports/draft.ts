@@ -7,7 +7,7 @@ import {
   DIET_TAGS,
   IMPORT_DISH_DECISIONS,
   ITEM_TAGS,
-  TRANSLATION_FAILURES,
+  AI_RUN_FAILURES,
 } from '../enums.js';
 import { type Locale } from '../i18n.js';
 import { type LocalizedText } from '../localized-text.js';
@@ -139,7 +139,7 @@ export const importDraftSchema = z.object({
   /** The menu itself says that its prices are in thousands. */
   thousandsPrinted: z.boolean(),
   /** Why the last translation stopped early or left something out (ADR-079). */
-  translationFailure: z.enum(TRANSLATION_FAILURES).nullable().default(null),
+  translationFailure: z.enum(AI_RUN_FAILURES).nullable().default(null),
   /** For each page in the draft, which of its readings is in it (`import_job_pages.attempts`). */
   readings: z.record(
     z.string(),

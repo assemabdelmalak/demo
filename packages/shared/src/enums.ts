@@ -143,8 +143,8 @@ export const IMPORT_FAILURES = [
 ] as const;
 export type ImportFailure = (typeof IMPORT_FAILURES)[number];
 
-/** Why some of a translation is missing (ADR-079). */
-export const TRANSLATION_FAILURES = [
+/** Why AI left out some of what it was asked for: a translation, suggestions (ADR-079). */
+export const AI_RUN_FAILURES = [
   'ai_off',
   'ai_not_set_up',
   'ai_limit_reached',
@@ -154,7 +154,11 @@ export const TRANSLATION_FAILURES = [
   /** A fault of ours. */
   'internal',
 ] as const;
-export type TranslationFailure = (typeof TRANSLATION_FAILURES)[number];
+export type AiRunFailure = (typeof AI_RUN_FAILURES)[number];
+
+/** How far a piece of work is that an owner gave to AI. */
+export const AI_RUN_STATUSES = ['queued', 'running', 'done', 'failed'] as const;
+export type AiRunStatus = (typeof AI_RUN_STATUSES)[number];
 
 /** What the owner decided about a dish of an import's draft (ADR-078). */
 export const IMPORT_DISH_DECISIONS = ['pending', 'accepted', 'left_out'] as const;

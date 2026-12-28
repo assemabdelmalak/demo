@@ -5,7 +5,7 @@ import {
   IMPORT_FAILURES,
   IMPORT_PAGE_FAILURES,
   IMPORT_PAGE_FLAGS,
-  TRANSLATION_FAILURES,
+  AI_RUN_FAILURES,
 } from '@radd/shared';
 
 import ar from '../../messages/ar.json';
@@ -21,8 +21,6 @@ describe('words for what a menu import says (ADR-077)', () => {
     expect(Object.keys(words.flags.page).sort()).toEqual([...IMPORT_PAGE_FLAGS].sort());
     expect(Object.keys(words.pageFailure).sort()).toEqual([...IMPORT_PAGE_FAILURES].sort());
     expect(Object.keys(words.failure).sort()).toEqual([...IMPORT_FAILURES].sort());
-    expect(Object.keys(messages.translationFailure).sort()).toEqual(
-      [...TRANSLATION_FAILURES].sort(),
-    );
+    expect(Object.keys(messages.translationFailure).sort()).toEqual([...AI_RUN_FAILURES].sort());
   });
 });

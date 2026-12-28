@@ -11,7 +11,7 @@ import {
   IMPORT_STATUSES,
   type ImportStatus,
   ITEM_TAGS,
-  TRANSLATION_FAILURES,
+  AI_RUN_FAILURES,
 } from '../enums.js';
 import { type Locale, LOCALES } from '../i18n.js';
 import { importDraftCategorySchema } from '../imports/draft.js';
@@ -201,7 +201,7 @@ export const importDraftViewSchema = z.object({
     /** Texts that still miss one of the import's languages, dishes left out not counted. */
     missing: z.int(),
     /** Why the last translation stopped early or left something out. */
-    failure: z.enum(TRANSLATION_FAILURES).nullable(),
+    failure: z.enum(AI_RUN_FAILURES).nullable(),
   }),
   pages: z.array(draftPageSchema),
   /** In the menu's order. */
