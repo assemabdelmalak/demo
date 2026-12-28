@@ -96,6 +96,7 @@ describe('the sample menus (ADR-081)', () => {
       expect(counts).toMatchObject({
         found: counts.dishes,
         pricesRight: counts.dishes,
+        inCategory: counts.dishes,
         optionsRight: counts.options,
         namesRight: counts.names,
         warningsKept: counts.warnings,

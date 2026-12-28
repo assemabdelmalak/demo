@@ -46,6 +46,7 @@ describe('scorePage (ADR-081)', () => {
       pricesRight: 5,
       silent: 0,
       flaggedForNothing: 0,
+      inCategory: 5,
       names: 6,
       namesRight: 6,
       options: 1,
@@ -179,6 +180,18 @@ describe('scorePage (ADR-081)', () => {
     expect(scorePage(page, read, { ignoreFlags: ['not_double_checked'] }).counts).toMatchObject({
       silent: 1,
       flaggedForNothing: 0,
+    });
+  });
+
+  it('counts a dish read under another heading as found, in the wrong place', () => {
+    const answer = perfectAnswer(page);
+    const [first] = answer.categories;
+    const last = first!.dishes.pop()!;
+    answer.categories.push({ names: [{ lang: 'en', text: 'Drinks' }], dishes: [last] });
+    expect(scorePage(page, toImportedPage(answer, null)).counts).toMatchObject({
+      found: 5,
+      inCategory: 4,
+      pricesRight: 5,
     });
   });
 

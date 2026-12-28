@@ -1,4 +1,4 @@
-import { comparableAmount, type ImportedDish, type ImportedPage } from '@radd/shared';
+import { comparableAmount, type ImportedDish, type ImportedPage, type Locale } from '@radd/shared';
 
 import { letters, likeness, pairByName } from '../import/compare-readings.js';
 import { dishesOf, type RightDish, type RightPage, type RightPrice } from './sample-menu.js';
@@ -14,6 +14,8 @@ export interface Counts {
   silent: number;
   /** Everything right, and a person is still asked to look. */
   flaggedForNothing: number;
+  /** Found under the heading it is printed under. */
+  inCategory: number;
   /** Names as printed, small differences in spelling marks aside. */
   names: number;
   namesRight: number;
@@ -46,6 +48,7 @@ export const NO_COUNTS: Counts = {
   pricesRight: 0,
   silent: 0,
   flaggedForNothing: 0,
+  inCategory: 0,
   names: 0,
   namesRight: 0,
   options: 0,
@@ -88,6 +91,14 @@ function pricesRight(right: readonly RightPrice[], read: readonly ReadPrice[]): 
   });
 }
 
+/** The heading of each dish, dishes in the order of the page. */
+const headings = (
+  categories: readonly { names: Partial<Record<Locale, string>>; dishes: readonly unknown[] }[],
+): string[][] =>
+  categories.flatMap(({ names, dishes }) => dishes.map(() => Object.values(names).map(letters)));
+const sameHeading = (right: readonly string[], read: readonly string[]) =>
+  right.some((one) => read.some((other) => likeness(one, other) >= 0.7));
+
 const words = (names: Partial<Record<string, string>>) => Object.values(names).join(' / ');
 const printed = (prices: readonly RightPrice[]) =>
   prices.map(({ label, text }) => (label ? `${label} ${text}` : text)).join(' / ') || 'no price';
@@ -118,6 +129,8 @@ export function scorePage(
   const findings: Finding[] = [];
   const flagsOf = (dish: ImportedDish) => dish.flags.filter((flag) => !ignoreFlags.includes(flag));
 
+  const printedUnder = headings(right.categories);
+  const readUnder = headings(page?.categories ?? []);
   const nameLists = (dishes: readonly (RightDish | ImportedDish)[]) =>
     dishes.map(({ names }) => Object.values(names).map(letters));
   const matched = pairByName(nameLists(expected), nameLists(read), (i, j) =>
@@ -128,7 +141,8 @@ export function scorePage(
     counts.names += Object.keys(dish.names).length;
     counts.options += dish.options.length;
     counts.warnings += dish.allergens.length;
-    const own = read[matched.get(i) ?? -1];
+    const at = matched.get(i) ?? -1;
+    const own = read[at];
     if (!own) {
       const seen = page?.missed.some(({ name }) =>
         Object.values(dish.names).some((one) => likeness(letters(one), letters(name)) >= 0.7),
@@ -145,6 +159,7 @@ export function scorePage(
     }
     const flags = flagsOf(own);
     counts.found += 1;
+    if (sameHeading(printedUnder[i] ?? [], readUnder[at] ?? [])) counts.inCategory += 1;
     for (const [lang, name] of Object.entries(dish.names)) {
       const same = letters(own.names[lang as keyof typeof own.names] ?? '') === letters(name);
       if (same) counts.namesRight += 1;
@@ -165,9 +180,9 @@ export function scorePage(
     const optionPrice = (at: number) => own.options[at]?.price ?? null;
     const pairs = pairByName(optionNames(dish.options), optionNames(own.options), () => false);
     dish.options.forEach((option, k) => {
-      const at = pairs.get(k);
-      if (at === undefined) return;
-      const price = optionPrice(at);
+      const paired = pairs.get(k);
+      if (paired === undefined) return;
+      const price = optionPrice(paired);
       const same =
         option.price === null ? price === null : price !== null && samePrice(option.price, price);
       if (same) counts.optionsRight += 1;
