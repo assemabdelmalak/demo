@@ -3,22 +3,17 @@ import { Inject, Logger } from '@nestjs/common';
 import { type Job, type Queue, UnrecoverableError } from 'bullmq';
 
 import {
-  type AiOffReason,
   type LlmClient,
   type LlmFailure,
   type MenuPageInput,
-  type PageCall,
   type PageReading,
   readMenuPage,
 } from '@radd/ai';
 import {
-  appendOutboxEvent,
   type DbHandle,
   type DbTransaction,
   type ImportPageStart,
-  type ImportProgress,
   ImportsRepository,
-  type ImportUsage,
   withTenant,
 } from '@radd/db';
 import {
@@ -27,18 +22,18 @@ import {
   type ImportFailure,
   importOptionsSchema,
   type ImportPageFailure,
-  importProgressPayloadSchema,
   parseQueuePayload,
   QUEUES,
 } from '@radd/shared';
 import { type ObjectStorage } from '@radd/storage';
 
+import { logAiCalls, OFF, totalOf } from '../ai/ai-calls';
 import { LLM_CLIENT } from '../ai/ai.module';
 import { WORKER_ENV, type WorkerEnv } from '../config/env.module';
 import { WORKER_DB } from '../db/db.module';
 import { ReportingWorkerHost } from '../processors/reporting-worker-host';
 import { OBJECT_STORAGE } from '../storage/storage.module';
-import { importEvent, tellImportFailed } from './import-news';
+import { tellImportFailed, tellImportProgress } from './import-news';
 
 export type ImportExtractOutcome =
   | { outcome: 'read'; dishes: number; flagged: number }
@@ -50,16 +45,6 @@ export type ImportExtractOutcome =
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 type StartedPage = Extract<ImportPageStart, { outcome: 'started' }>;
-
-/** What the owner is told when AI may not be used; the exact reason is in the log. */
-const OFF: Record<AiOffReason, ImportFailure & ImportPageFailure> = {
-  switched_off: 'ai_off',
-  organization_off: 'ai_off',
-  no_key: 'ai_not_set_up',
-  no_price: 'ai_not_set_up',
-  limit_reached: 'ai_limit_reached',
-  spend_unknown: 'ai_unavailable',
-};
 
 /**
  * `import.finalize` is queued inside the transaction that ends the last page, so that no crash can
@@ -78,19 +63,6 @@ const isLastAttempt = (job: Job) => job.attemptsMade + 1 >= (job.opts.attempts ?
 /** Tells the queue to try again; it holds no word of the menu. */
 class PageNotReadYet extends Error {
   override readonly name = 'PageNotReadYet';
-}
-
-function totalOf(calls: readonly PageCall[]): ImportUsage {
-  const sum = (pick: (call: PageCall) => number | null | undefined) =>
-    calls.reduce((total, call) => total + (pick(call) ?? 0), 0);
-  return {
-    inputTokens: sum(({ usage }) => usage?.inputTokens),
-    outputTokens: sum(({ usage }) => usage?.outputTokens),
-    cacheReadTokens: sum(({ usage }) => usage?.cacheReadTokens),
-    cacheWriteTokens: sum(({ usage }) => usage?.cacheWriteTokens),
-    costMicros: sum(({ costMicros }) => costMicros),
-    costUnknown: calls.some(({ costMicros }) => costMicros === null),
-  };
 }
 
 /**
@@ -134,7 +106,7 @@ export class ImportExtractProcessor extends ReportingWorkerHost {
     const start = await withTenant(this.handle.db, page.organizationId, async (tx) => {
       const started = await this.imports.startPage(page.importId, page.pageId);
       if (started.outcome === 'started' && started.opened) {
-        await this.publishProgress(tx, page, { ...started.opened, ...started });
+        await tellImportProgress(tx, page, { ...started.opened, ...started });
       }
       return started;
     });
@@ -160,7 +132,7 @@ export class ImportExtractProcessor extends ReportingWorkerHost {
         reading.calls.map((call) => ({ ...call })),
       ),
     );
-    this.logCalls(page, reading.calls);
+    logAiCalls(this.logger, { importId: page.importId, pageId: page.pageId }, reading.calls);
     return this.conclude(page, reading);
   }
 
@@ -215,7 +187,7 @@ export class ImportExtractProcessor extends ReportingWorkerHost {
     return withTenant(this.handle.db, page.organizationId, async (tx) => {
       const progress = await this.imports.finishPage(page.importId, page.pageId, end);
       if (!progress) return false;
-      await this.publishProgress(tx, page, progress);
+      await tellImportProgress(tx, page, progress);
       if (progress.pagesDone === progress.pagesTotal) {
         if (progress.pagesRead === 0 && !progress.hasDraft) {
           await this.endImport(tx, page, 'no_page_read');
@@ -240,7 +212,7 @@ export class ImportExtractProcessor extends ReportingWorkerHost {
       // A page of a draft was being read again: the draft stays, with what it had of the page.
       const progress = await this.imports.giveUpPages(page.importId, reason, detail);
       if (!progress) return 'skipped';
-      await this.publishProgress(tx, page, progress);
+      await tellImportProgress(tx, page, progress);
       await this.queueFinalize(page);
       return 'given_up';
     });
@@ -264,33 +236,6 @@ export class ImportExtractProcessor extends ReportingWorkerHost {
       reason,
     );
     return true;
-  }
-
-  private async publishProgress(
-    tx: DbTransaction,
-    page: PageJob,
-    { restaurantId, stage, pagesDone, pagesTotal }: ImportProgress & { restaurantId: string },
-  ): Promise<void> {
-    await appendOutboxEvent(tx, {
-      ...importEvent(page),
-      type: 'import.progress',
-      payload: importProgressPayloadSchema.parse({
-        importId: page.importId,
-        restaurantId,
-        stage,
-        pagesDone,
-        pagesTotal,
-      }),
-    });
-  }
-
-  private logCalls(page: PageJob, calls: readonly PageCall[]): void {
-    const { importId, pageId } = page;
-    for (const { feature, model, ms, costMicros, failure, reason, requestId } of calls) {
-      const line = { importId, pageId, feature, model, ms, costMicros, failure, reason, requestId };
-      if (failure) this.logger.warn(line, 'an AI call about a menu page failed');
-      else this.logger.log(line, 'an AI call about a menu page');
-    }
   }
 }
 

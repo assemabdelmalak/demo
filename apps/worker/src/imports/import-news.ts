@@ -1,5 +1,15 @@
-import { appendOutboxEvent, type DbTransaction, insertAuditLog } from '@radd/db';
-import { type ImportFailure, importFailedPayloadSchema, realtimeRooms } from '@radd/shared';
+import {
+  appendOutboxEvent,
+  type DbTransaction,
+  type ImportProgress,
+  insertAuditLog,
+} from '@radd/db';
+import {
+  type ImportFailure,
+  importFailedPayloadSchema,
+  importProgressPayloadSchema,
+  realtimeRooms,
+} from '@radd/shared';
 
 interface ImportOf {
   organizationId: string;
@@ -33,6 +43,25 @@ export async function auditImport(
     after,
     ipHash: null,
     requestId: null,
+  });
+}
+
+/** Tells the console how far an import is. */
+export async function tellImportProgress(
+  tx: DbTransaction,
+  at: ImportOf,
+  { restaurantId, stage, pagesDone, pagesTotal }: ImportProgress & { restaurantId: string },
+): Promise<void> {
+  await appendOutboxEvent(tx, {
+    ...importEvent(at),
+    type: 'import.progress',
+    payload: importProgressPayloadSchema.parse({
+      importId: at.importId,
+      restaurantId,
+      stage,
+      pagesDone,
+      pagesTotal,
+    }),
   });
 }
 

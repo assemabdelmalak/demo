@@ -30,6 +30,7 @@ import { SessionJoinTimeoutProcessor } from './processors/session-join-timeout.p
 import { type SessionsHousekeepingOptions } from './sessions/sessions-housekeeper';
 import { SessionsHousekeepingModule } from './sessions/sessions-housekeeping.module';
 import { StorageModule } from './storage/storage.module';
+import { MenuTranslateProcessor } from './translation/menu-translate.processor';
 import { createWorkerConnection, WORKER_VALKEY } from './valkey';
 
 /**
@@ -45,6 +46,7 @@ const PROCESSED_QUEUES = [
   'sessions.join_timeout',
   'import.extract',
   'import.finalize',
+  'ai.translate',
 ] as const;
 
 export interface WorkerModuleOptions {
@@ -124,6 +126,7 @@ export class WorkerModule implements OnApplicationShutdown {
         SessionJoinTimeoutProcessor,
         ImportExtractProcessor,
         ImportFinalizeProcessor,
+        MenuTranslateProcessor,
       ],
       exports: [HeartbeatService, ProbeServer],
     };

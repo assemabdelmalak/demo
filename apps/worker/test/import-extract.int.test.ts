@@ -11,6 +11,7 @@ import {
   type MockAnswers,
   MockTransport,
   type PriceCheckAnswer,
+  questionsIn,
   StructuredLlmClient,
 } from '@radd/ai';
 import { detectIntegrationRuntime, startPostgres, type StartedService } from '@radd/config/testing';
@@ -582,9 +583,15 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
   });
 
   describe('import.finalize: one draft from the pages (P6-T02.c, ADR-078)', () => {
-    const merge = (at: Import, made = 0) =>
-      new ImportFinalizeProcessor(worker).process({
-        data: { organizationId: at.orgId, importId: at.importId },
+    /** Without AI, unless a test is about the translation. */
+    const merge = (
+      at: Import,
+      made = 0,
+      llm: LlmClient = new DisabledLlmClient('switched_off'),
+      translateAll?: boolean,
+    ) =>
+      new ImportFinalizeProcessor(worker, llm, env).process({
+        data: { organizationId: at.orgId, importId: at.importId, translateAll },
         attemptsMade: made,
         opts: { attempts: 5 },
       } as Job);
@@ -716,7 +723,16 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
         at.importId,
       ]);
       expect(audits).toEqual([
-        { action: 'import.ready', after: { version: 1, dishes: 5, flagged: 0 } },
+        {
+          action: 'import.ready',
+          after: {
+            version: 1,
+            dishes: 5,
+            flagged: 0,
+            // Salads, Moutabal, "With tahini" and Ayran: without AI they open as they are printed.
+            translation: { asked: 4, found: 0, failure: 'ai_off' },
+          },
+        },
       ]);
       // Nothing of it is on the menu.
       expect(
@@ -860,6 +876,208 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
       await query(`update import_jobs set status = 'cancelled' where id = $1`, [at.importId]);
       await expect(merge(at)).resolves.toEqual({ outcome: 'skipped' });
       expect(await draftRow(at)).toMatchObject({ status: 'cancelled', draft: null });
+    });
+
+    describe('the missing language (P6-T04.a, ADR-079)', () => {
+      const WORDS: Record<string, string> = {
+        Mezza: 'مازة',
+        Hummus: 'حمص',
+        Fattoush: 'فتوش',
+        Labneh: 'لبنة',
+        Brownie: 'براوني خالٍ من المكسرات',
+      };
+      /** Translates into Arabic with these words, and notes what it was asked. */
+      function translator(before?: () => Promise<unknown>, words = WORDS) {
+        const asked: string[] = [];
+        const transport = new MockTransport({
+          translate: async (request) => {
+            await before?.();
+            const questions = questionsIn(request);
+            asked.push(...questions.map(({ text }) => text.en ?? ''));
+            return {
+              data: {
+                translations: questions.flatMap(({ id, text }) => {
+                  const word = words[text.en ?? ''];
+                  return word ? [{ id, lang: 'ar', text: word }] : [];
+                }),
+              },
+            };
+          },
+        });
+        return { asked, llm: new StructuredLlmClient(transport) };
+      }
+      const names = async (at: Import) =>
+        draftDishes(await draftOf(at)).map(({ name }) => [name.en, name.ar]);
+
+      it('is filled in before the draft opens, marked, paid for and told', async () => {
+        const at = await imported();
+        await run(at, 0);
+        const { llm, asked } = translator();
+        await expect(merge(at, 0, llm)).resolves.toMatchObject({ outcome: 'ready', version: 1 });
+        expect(asked.sort()).toEqual(['Fattoush', 'Hummus', 'Mezza']);
+        const draft = await draftOf(at);
+        expect(draft).toMatchObject({
+          translationFailure: null,
+          categories: [{ name: { en: 'Mezza', ar: 'مازة' } }],
+        });
+        expect(draftDishes(draft)[0]).toMatchObject({
+          name: { en: 'Hummus', ar: 'حمص' },
+          translationMeta: { name: { ar: 'machine' } },
+        });
+        expect(await draftRow(at)).toMatchObject({ status: 'needs_review', version: 1 });
+        expect((await importRow(at))?.usage.costMicros).toBe(3_150 + 3_000);
+        expect((await events(at)).slice(-2)).toEqual([
+          ['import.progress', 'translating', 1],
+          ['import.ready', undefined, undefined],
+        ]);
+      });
+
+      it('takes the restaurant’s first language too, and its glossary', async () => {
+        const at = await imported(['photo'], { targetLocales: ['en'] });
+        await query(`update restaurants set default_locale = 'ar' where id = $1`, [at.rid]);
+        await query(
+          `insert into glossary_terms (id, organization_id, restaurant_id, term)
+           values (gen_random_uuid(), $1, $2, '{"en":"Hummus","ar":"حمّص بيروتي"}')`,
+          [at.orgId, at.rid],
+        );
+        await run(at, 0);
+        const { llm, asked } = translator();
+        await merge(at, 0, llm);
+        expect(await names(at)).toEqual([
+          ['Hummus', 'حمّص بيروتي'],
+          ['Fattoush', 'فتوش'],
+        ]);
+        expect(asked).not.toContain('Hummus');
+      });
+
+      it('never says "nut-free" where the menu does not', async () => {
+        const at = await imported();
+        await readAs(at, 0, answer([dish('Brownie', '$4'), dish('Hummus', '$3')]));
+        await merge(at, 0, translator().llm);
+        expect(await names(at)).toEqual([
+          ['Brownie', undefined],
+          ['Hummus', 'حمص'],
+        ]);
+      });
+
+      it.each([
+        ['switched_off', 'ai_off'],
+        ['no_key', 'ai_not_set_up'],
+        ['limit_reached', 'ai_limit_reached'],
+      ] as const)('opens for review all the same when AI is off: %s', async (reason, shown) => {
+        const at = await imported();
+        await run(at, 0);
+        await expect(merge(at, 0, new DisabledLlmClient(reason))).resolves.toMatchObject({
+          outcome: 'ready',
+        });
+        expect(await draftOf(at)).toMatchObject({ translationFailure: shown });
+        expect(await draftRow(at)).toMatchObject({ status: 'needs_review' });
+      });
+
+      it('asks a busy service again, then opens without it; an answer it cannot use is no reason to wait', async () => {
+        const at = await imported();
+        await run(at, 0);
+        const busy = new StructuredLlmClient(
+          new MockTransport({ translate: always({ fail: 'timeout' }) }),
+        );
+        await expect(merge(at, 0, busy)).rejects.toThrow('did not answer');
+        // Nobody can change it yet, and what there is can be looked at.
+        expect(await draftRow(at)).toMatchObject({ status: 'processing', version: 0 });
+        expect(draftDishes(await draftOf(at))).toHaveLength(2);
+        await expect(merge(at, 4, busy)).resolves.toMatchObject({ outcome: 'ready', version: 1 });
+        expect(await draftOf(at)).toMatchObject({ translationFailure: 'ai_unavailable' });
+
+        const next = await imported();
+        await run(next, 0);
+        const useless = new StructuredLlmClient(
+          new MockTransport({ translate: always({ fail: 'refusal' }) }),
+        );
+        await expect(merge(next, 0, useless)).resolves.toMatchObject({ outcome: 'ready' });
+        expect(await draftOf(next)).toMatchObject({ translationFailure: 'unusable_answer' });
+      });
+
+      it('opens after a fault of ours while it was being translated', async () => {
+        const at = await imported();
+        await run(at, 0);
+        const broken: LlmClient = {
+          createStructured: () => Promise.reject(new Error('a bug')),
+        };
+        await expect(merge(at, 0, broken)).rejects.toThrow('a bug');
+        await expect(merge(at, 4, broken)).rejects.toThrow('a bug');
+        expect(await draftRow(at)).toMatchObject({ status: 'needs_review' });
+        expect(await draftOf(at)).toMatchObject({ translationFailure: 'internal' });
+      });
+
+      it('keeps nothing of an import cancelled meanwhile, but its cost', async () => {
+        const at = await imported();
+        await run(at, 0);
+        const { llm } = translator(() =>
+          query(`update import_jobs set status = 'cancelled' where id = $1`, [at.importId]),
+        );
+        await expect(merge(at, 0, llm)).resolves.toEqual({ outcome: 'skipped' });
+        expect(await draftRow(at)).toMatchObject({ status: 'cancelled' });
+        expect(await names(at)).toEqual([
+          ['Hummus', undefined],
+          ['Fattoush', undefined],
+        ]);
+        expect((await importRow(at))?.usage.costMicros).toBe(3_150 + 3_000);
+      });
+
+      it('puts nothing into a draft that opened and changed while it was slow', async () => {
+        const at = await imported();
+        await run(at, 0);
+        const { llm } = translator(() =>
+          query('update import_jobs set draft_version = 2 where id = $1', [at.importId]),
+        );
+        await expect(merge(at, 0, llm)).resolves.toEqual({ outcome: 'skipped' });
+        expect(await draftRow(at)).toMatchObject({ status: 'processing', version: 2 });
+        expect((await names(at))[0]).toEqual(['Hummus', undefined]);
+      });
+
+      it('opens once when two jobs translate the same draft', async () => {
+        const at = await imported();
+        await run(at, 0);
+        const outcomes = await Promise.all([
+          merge(at, 0, translator().llm),
+          merge(at, 0, translator().llm),
+        ]);
+        expect(outcomes.map(({ outcome }) => outcome).sort()).toEqual(['ready', 'skipped']);
+        expect(await draftRow(at)).toMatchObject({ status: 'needs_review', version: 1 });
+      });
+
+      it('translates only the page that was read again, and the owner’s dishes when asked', async () => {
+        const at = await imported(['photo', 'photo']);
+        await readAs(at, 0, answer([dish('Hummus', '$4.50')]));
+        await readAs(at, 1, answer([dish('Fattoush', '$6')]));
+        await merge(at, 0, translator().llm);
+        // The owner takes the Arabic name away.
+        const before = await draftOf(at);
+        const own = {
+          ...before,
+          categories: before.categories.map((category) => ({
+            ...category,
+            dishes: category.dishes.map((one) =>
+              one.name.en === 'Hummus' ? { ...one, name: { en: 'Hummus' }, edited: true } : one,
+            ),
+          })),
+        };
+        await query('update import_jobs set draft = $2 where id = $1', [at.importId, own]);
+        await askAgain(at, 1);
+        await readAs(at, 1, answer([dish('Labneh', '$4')]));
+        const second = translator();
+        await merge(at, 0, second.llm);
+        expect(second.asked).toEqual(['Labneh']);
+        expect(await names(at)).toEqual([
+          ['Hummus', undefined],
+          ['Labneh', 'لبنة'],
+        ]);
+
+        await query(`update import_jobs set status = 'processing' where id = $1`, [at.importId]);
+        const third = translator();
+        await merge(at, 0, third.llm, true);
+        expect(third.asked).toEqual(['Hummus']);
+        expect((await names(at))[0]).toEqual(['Hummus', 'حمص']);
+      });
     });
   });
 });

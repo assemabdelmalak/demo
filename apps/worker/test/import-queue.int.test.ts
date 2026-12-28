@@ -132,8 +132,14 @@ describe.skipIf(!runtime.ready)('import.extract through the queue, on the stand-
         interval: 200,
       },
     );
-    expect(draftDishes(importDraftSchema.parse((await importRow()).rows[0]?.draft))).toHaveLength(
-      8,
-    );
+    const draft = importDraftSchema.parse((await importRow()).rows[0]?.draft);
+    expect(draftDishes(draft)).toHaveLength(8);
+    // The stand-in translated what the page has in one language only.
+    expect(draft.translationFailure).toBeNull();
+    expect(draftDishes(draft)[0]).toMatchObject({
+      name: { en: 'Hummus', ar: 'حمّص' },
+      description: { en: 'Chickpeas, tahini and lemon', ar: 'حمّص، طحينة وليمون' },
+      translationMeta: { description: { ar: 'machine' } },
+    });
   });
 });
