@@ -8,6 +8,7 @@ import {
   optionalUrl,
   port,
   positiveInt,
+  refineAiProvider,
   refineSecrets,
   requiredString,
   sampleRate,
@@ -68,6 +69,8 @@ const storage = {
 
 const ai = {
   AI_ENABLED: bool.default(true),
+  /** `mock` answers in the model's place, for local work and browser tests (ADR-075). */
+  AI_PROVIDER: z.enum(['anthropic', 'mock']).default('anthropic'),
   ANTHROPIC_API_KEY: optionalString,
   AI_MODEL_CHAT: requiredString,
   AI_MODEL_CLASSIFY: requiredString,
@@ -79,7 +82,8 @@ const ai = {
   AI_MODEL_INSIGHTS_SUMMARY: requiredString,
   AI_CHAT_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
   AI_CACHE_TTL: z.enum(['5m', '1h']).default('5m'),
-  AI_MONTHLY_BUDGET_USD: positiveInt.default(100),
+  /** For every organisation together, each calendar month (UTC). The owner's limit, 2026-12-28. */
+  AI_MONTHLY_BUDGET_USD: positiveInt.default(20),
   LANGFUSE_PUBLIC_KEY: optionalString,
   LANGFUSE_SECRET_KEY: optionalString,
   LANGFUSE_HOST: optionalUrl,
@@ -173,27 +177,30 @@ export const apiEnvSchema = z
     CLOUDFLARE_API_TOKEN: optionalString,
     CLOUDFLARE_ZONE_ID: optionalString,
   })
-  .superRefine(refineSecrets(API_SECRET_KEYS));
+  .superRefine(refineSecrets(API_SECRET_KEYS))
+  .superRefine(refineAiProvider);
 
-export const workerEnvSchema = z.object({
-  ...common,
-  ...publicUrls,
-  /**
-   * The worker connects as `app_worker` (ADR-021), the only role that may claim outbox events
-   * across organisations (ADR-028). Its own variable, not `DATABASE_URL`: locally one `.env`
-   * serves every app, and the worker must never hold the API's credential, nor the API its.
-   */
-  DATABASE_URL_WORKER: url,
-  DATABASE_POOL_MAX: database.DATABASE_POOL_MAX,
-  ...valkey,
-  ...storage,
-  ...ai,
-  ...aiJobs,
-  ...mail,
-  ...whatsapp,
-  WORKER_HEALTH_PORT: port.default(4100),
-  SENTRY_DSN_WORKER: optionalUrl,
-});
+export const workerEnvSchema = z
+  .object({
+    ...common,
+    ...publicUrls,
+    /**
+     * The worker connects as `app_worker` (ADR-021), the only role that may claim outbox events
+     * across organisations (ADR-028). Its own variable, not `DATABASE_URL`: locally one `.env`
+     * serves every app, and the worker must never hold the API's credential, nor the API its.
+     */
+    DATABASE_URL_WORKER: url,
+    DATABASE_POOL_MAX: database.DATABASE_POOL_MAX,
+    ...valkey,
+    ...storage,
+    ...ai,
+    ...aiJobs,
+    ...mail,
+    ...whatsapp,
+    WORKER_HEALTH_PORT: port.default(4100),
+    SENTRY_DSN_WORKER: optionalUrl,
+  })
+  .superRefine(refineAiProvider);
 
 /**
  * Browser-safe values. Read on the server at request time and handed to the client,
