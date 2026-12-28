@@ -305,7 +305,7 @@ test.describe('allergens @smoke', () => {
     const slug = `e2e-sug-${stamp}`;
     await signUpOwner(page, `E2E Suggestions ${stamp}`);
     const { id: rid } = await ownerWrites<{ id: string }>(context, 'post', '/v1/restaurants', {
-      name: `Suggestions ${stamp}`,
+      name: { en: `Suggestions ${stamp}` },
       slug,
     });
     const base = `/v1/restaurants/${rid}`;
