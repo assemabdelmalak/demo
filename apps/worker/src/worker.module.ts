@@ -16,7 +16,9 @@ import { EnvModule, type WorkerEnv } from './config/env.module';
 import { WorkerDbModule } from './db/db.module';
 import { HeartbeatService } from './health/heartbeat.service';
 import { ProbeServer } from './health/probe.server';
+import { type MenuFilesCleanupOptions } from './imports/menu-files-cleaner';
 import { MailModule } from './mail/mail.module';
+import { MaintenanceModule } from './maintenance/maintenance.module';
 import { OutboxModule, type OutboxModuleOptions } from './outbox/outbox.module';
 import { ImageProcessProcessor } from './processors/image-process.processor';
 import { LogoPngProcessor } from './processors/logo-png.processor';
@@ -31,7 +33,7 @@ import { createWorkerConnection, WORKER_VALKEY } from './valkey';
 /**
  * Queues that have a processor in this phase; the rest gain one as their features land.
  * `outbox.dispatch` is registered by `OutboxModule`, `events.flush` by `EventsFlushModule`,
- * `sessions.housekeeping` by `SessionsHousekeepingModule`.
+ * `sessions.housekeeping` by `SessionsHousekeepingModule`, `db.maintenance` by `MaintenanceModule`.
  */
 const PROCESSED_QUEUES = [
   'noop',
@@ -63,6 +65,11 @@ export interface WorkerModuleOptions {
    * that run without a database. Production always runs it.
    */
   housekeeping?: Partial<SessionsHousekeepingOptions> | false;
+  /**
+   * The daily cleanup's settings (ADR-076), or `false` to leave it out: only for tests that run
+   * without a database. Production always runs it.
+   */
+  maintenance?: Partial<MenuFilesCleanupOptions> | false;
 }
 
 @Module({})
@@ -97,6 +104,7 @@ export class WorkerModule implements OnApplicationShutdown {
         ...(options.housekeeping === false
           ? []
           : [SessionsHousekeepingModule.register(options.housekeeping)]),
+        ...(options.maintenance === false ? [] : [MaintenanceModule.register(options.maintenance)]),
       ],
       providers: [
         {

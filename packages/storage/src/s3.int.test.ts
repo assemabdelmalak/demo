@@ -132,6 +132,28 @@ describe.skipIf(!runtime.ready)('S3ObjectStorage against SeaweedFS', () => {
     await expect(storage.head(bucket, 'variant/640.webp')).resolves.toBeNull();
   });
 
+  it('shows a private object through a link, for as long as it lasts (ADR-076)', async () => {
+    const key = `page-${randomUUID()}.jpg`;
+    await storage.put({ bucket, key, body: bytes(12), contentType: 'application/octet-stream' });
+    // Nobody reads the object without a link.
+    expect((await fetch(`${s3.url}/${bucket}/${key}`)).status).toBe(403);
+
+    const link = (expiresInSeconds: number) =>
+      storage.presignGet({ bucket, key, expiresInSeconds, contentType: 'image/jpeg' });
+    const response = await fetch((await link(60)).url);
+    expect(response.status).toBe(200);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes(12));
+    expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+
+    const short = await link(1);
+    await new Promise((resolve) => setTimeout(resolve, 2_100));
+    expect((await fetch(short.url)).status).toBe(403);
+    // A link is for its own object alone.
+    const other = (await link(60)).url.replace(key, 'exact');
+    expect((await fetch(other)).status).toBe(403);
+  });
+
   it('answers null for an object that does not exist', async () => {
     await expect(storage.head(bucket, 'missing')).resolves.toBeNull();
     await expect(storage.get(bucket, 'missing', 10)).resolves.toBeNull();

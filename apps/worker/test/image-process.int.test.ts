@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { CreateBucketCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { CreateBucketCommand, HeadObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { type INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { type JobsOptions, Queue, QueueEvents } from 'bullmq';
@@ -17,16 +17,26 @@ import {
 } from '@radd/config/testing';
 import { AssetsRepository, createDb, type DbHandle, withTenant } from '@radd/db';
 import { createOrganization, createTestDatabase, type TestDatabase } from '@radd/db/testing';
-import { type AssetKind, logoPngKey, QUEUE_PREFIX, uuidv7 } from '@radd/shared';
+import {
+  type AssetKind,
+  logoPngKey,
+  menuPageKey,
+  QUEUE_PREFIX,
+  uploadKey,
+  uuidv7,
+} from '@radd/shared';
 import {
   type ObjectInfo,
   type ObjectStorage,
+  type PresignedGet,
   type PresignedPut,
+  type PresignGetInput,
   type PresignPutInput,
   type PutObjectInput,
   S3ObjectStorage,
 } from '@radd/storage';
 
+import { MAINTENANCE_SCHEDULER } from '../src/maintenance/maintenance.processor';
 import { type ImageProcessOutcome, variantKey } from '../src/processors/image-process.processor';
 import { type LogoPngOutcome } from '../src/processors/logo-png.processor';
 import { WorkerModule } from '../src/worker.module';
@@ -41,6 +51,7 @@ const MB = 1024 * 1024;
 /** The real bucket, with a switch that makes every call fail as during a storage outage. */
 class SwitchableStorage implements ObjectStorage {
   failing = false;
+  failingDeletes = false;
 
   constructor(private readonly real: ObjectStorage) {}
 
@@ -50,6 +61,10 @@ class SwitchableStorage implements ObjectStorage {
   presignPut(input: PresignPutInput): Promise<PresignedPut> {
     this.check();
     return this.real.presignPut(input);
+  }
+  presignGet(input: PresignGetInput): Promise<PresignedGet> {
+    this.check();
+    return this.real.presignGet(input);
   }
   head(bucket: string, key: string): Promise<ObjectInfo | null> {
     this.check();
@@ -65,6 +80,7 @@ class SwitchableStorage implements ObjectStorage {
   }
   delete(bucket: string, key: string): Promise<void> {
     this.check();
+    if (this.failingDeletes) throw new Error('delete refused (test)');
     return this.real.delete(bucket, key);
   }
 }
@@ -406,6 +422,149 @@ describe.skipIf(!runtime.ready)('image.process (P2-T02.b, ADR-040)', () => {
       variants: [],
     });
     expect(await variantsStored(asset.id)).toBe(0);
+  });
+
+  describe('menu pages (P6-T02.a, ADR-076)', () => {
+    const menuPage = (body: Uint8Array, mime = 'image/jpeg') =>
+      uploaded({ kind: 'menu_page', mime, body });
+
+    /** Every object of the asset, wherever it is, by listing the buckets themselves. */
+    async function objectsOf(assetId: string) {
+      const list = async (bucket: string) =>
+        (await direct.client.send(new ListObjectsV2Command({ Bucket: bucket }))).Contents ?? [];
+      const [open, closed] = await Promise.all([list(publicBucket), list(privateBucket)]);
+      const keys = (objects: { Key?: string | undefined }[]) =>
+        objects.map((object) => object.Key ?? '').filter((name) => name.includes(assetId));
+      return { public: keys(open), private: keys(closed) };
+    }
+
+    const storedAs = async (assetId: string) => {
+      const { rows } = await admin.pool.query<Record<string, unknown>>(
+        'select status, storage_key, mime, bytes, page_count, width, height from assets where id = $1',
+        [assetId],
+      );
+      return rows[0];
+    };
+
+    it('keeps one clean private copy of a photo: nothing public, no original, no location', async () => {
+      const photo = await phonePhoto();
+      const asset = await menuPage(photo);
+      await expect(processAsset(asset.id)).resolves.toEqual({ outcome: 'ready', variants: 0 });
+
+      const key = menuPageKey(orgId, asset.id);
+      await expect(objectsOf(asset.id)).resolves.toEqual({ public: [], private: [key] });
+      const body = await direct.get(privateBucket, key, 10 * MB);
+      if (!body) throw new Error('no copy');
+      expect(await storedAs(asset.id)).toEqual({
+        status: 'ready',
+        storage_key: key,
+        mime: 'image/jpeg',
+        bytes: body.byteLength,
+        page_count: 1,
+        width: 1932,
+        height: 2576,
+      });
+      expect((await rowOf(asset.id)).variants).toEqual([]);
+      const metadata = await sharp(body).metadata();
+      expect(metadata).toMatchObject({ width: 1932, height: 2576 });
+      expect(metadata.exif).toBeUndefined();
+      expect(Buffer.from(body).includes('RaddCam')).toBe(false);
+    });
+
+    it('refuses a page too small to read, and one that is no picture, and keeps neither', async () => {
+      const small = await sharp({
+        create: { width: 599, height: 900, channels: 3, background: '#fff' },
+      })
+        .jpeg()
+        .toBuffer();
+      for (const [body, reason] of [
+        [small, 'too_small'],
+        [Buffer.from('<script>alert(1)</script>'), 'type_mismatch'],
+      ] as const) {
+        const asset = await menuPage(body);
+        await expect(processAsset(asset.id)).resolves.toEqual({ outcome: 'failed', reason });
+        await expect(objectsOf(asset.id)).resolves.toEqual({ public: [], private: [] });
+      }
+    });
+
+    it('comes back for the original when storage would not delete it', async () => {
+      const page = await sharp({
+        create: { width: 700, height: 900, channels: 3, background: '#fff' },
+      })
+        .jpeg()
+        .toBuffer();
+      const asset = await menuPage(page);
+      storage.failingDeletes = true;
+      const job = processAsset(asset.id, orgId, {
+        attempts: 5,
+        backoff: { type: 'fixed', delay: 300 },
+      });
+      try {
+        await vi.waitFor(async () => {
+          expect(await storedAs(asset.id)).toMatchObject({ status: 'ready' });
+        }, 10_000);
+        expect((await objectsOf(asset.id)).private).toContain(uploadKey(orgId, asset.id));
+      } finally {
+        storage.failingDeletes = false;
+      }
+      await expect(job).resolves.toEqual({ outcome: 'skipped' });
+      await expect(objectsOf(asset.id)).resolves.toEqual({
+        public: [],
+        private: [menuPageKey(orgId, asset.id)],
+      });
+    });
+
+    it('deletes a page nobody imported with the daily job, scheduled by the clock', async () => {
+      const connection = { connection: { url: valkey.url }, prefix: QUEUE_PREFIX };
+      const daily = new Queue('db.maintenance', connection);
+      const done = new QueueEvents('db.maintenance', connection);
+      try {
+        await done.waitUntilReady();
+        await expect(daily.getJobScheduler(MAINTENANCE_SCHEDULER)).resolves.toMatchObject({
+          pattern: '0 3 * * *',
+          tz: 'UTC',
+        });
+        const page = await sharp({
+          create: { width: 700, height: 900, channels: 3, background: '#fff' },
+        })
+          .jpeg()
+          .toBuffer();
+        const asset = await menuPage(page);
+        await processAsset(asset.id);
+        await admin.pool.query(
+          `update assets set created_at = now() - interval '8 days' where id = $1`,
+          [asset.id],
+        );
+        const job = await daily.add('db.maintenance', {});
+        await expect(job.waitUntilFinished(done, 30_000)).resolves.toEqual({
+          imports: 0,
+          unusedFiles: 1,
+          failed: 0,
+        });
+        await expect(objectsOf(asset.id)).resolves.toEqual({ public: [], private: [] });
+      } finally {
+        await daily.removeJobScheduler(MAINTENANCE_SCHEDULER);
+        await done.close();
+        await daily.close();
+      }
+    });
+
+    it('counts the parts of a CSV menu, and refuses one with nothing to read', async () => {
+      const csv = (text: string) =>
+        uploaded({ kind: 'spreadsheet', mime: 'text/csv', body: Buffer.from(text) });
+      const long = await csv(`Name;Price\n${'حمص;4,50\n'.repeat(201)}`);
+      await expect(processAsset(long.id)).resolves.toEqual({ outcome: 'ready', variants: 0 });
+      expect(await storedAs(long.id)).toMatchObject({
+        page_count: 3,
+        storage_key: long.storageKey,
+      });
+
+      const empty = await csv('Name,Price\n');
+      await expect(processAsset(empty.id)).resolves.toEqual({
+        outcome: 'failed',
+        reason: 'unreadable',
+      });
+    });
   });
 
   it('never processes another organisation’s asset', async () => {

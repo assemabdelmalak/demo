@@ -12,6 +12,9 @@ import {
 import {
   ASSET_UPLOAD_RULES,
   type AssetFailureReason,
+  csvParts,
+  decodeCsv,
+  menuPageKey,
   QUEUES,
   UPLOADABLE_ASSET_KINDS,
   type UploadableAssetKind,
@@ -21,7 +24,9 @@ import { type ObjectStorage, ObjectTooLargeError } from '@radd/storage';
 import { WORKER_ENV, type WorkerEnv } from '../config/env.module';
 import { WORKER_DB } from '../db/db.module';
 import { matchesDeclaredType } from '../images/file-signature';
+import { processMenuPage } from '../images/menu-page';
 import { AssetRejection, processImage } from '../images/process-image';
+import { deleteMenuFile } from '../imports/menu-files';
 import { OBJECT_STORAGE } from '../storage/storage.module';
 import { ReportingWorkerHost } from './reporting-worker-host';
 
@@ -56,6 +61,9 @@ const isLastAttempt = (job: Job) => job.attemptsMade + 1 >= (job.opts.attempts ?
  * spreadsheets only get the byte check. The asset ends `ready`, or `failed` with a reason the
  * console shows. The original stays in the private bucket.
  *
+ * A `menu_page` never gets a public copy (ADR-076): a clean private JPEG takes the original's place
+ * and the original is deleted, also when the page is refused. A CSV file is counted in parts.
+ *
  * Safe to run twice: only a `pending` asset is processed and variant keys are fixed. A storage or
  * database error is retried with the queue's backoff; after the last attempt the asset is failed
  * as `processing_failed` so the console stops waiting.
@@ -82,6 +90,7 @@ export class ImageProcessProcessor extends ReportingWorkerHost {
     } catch (error) {
       if (isLastAttempt(job)) {
         await this.fail(organizationId, assetId, 'processing_failed').catch(() => undefined);
+        await this.discardOriginal(organizationId, assetId).catch(() => undefined);
       }
       throw error;
     }
@@ -92,7 +101,31 @@ export class ImageProcessProcessor extends ReportingWorkerHost {
     const asset = await withTenant(this.handle.db, organizationId, () =>
       this.assets.findById(assetId),
     );
-    if (!asset || asset.status !== 'pending') return { outcome: 'skipped' };
+    if (!asset) return { outcome: 'skipped' };
+    if (asset.status !== 'pending') {
+      // An attempt that ended before the original of a menu page was gone finishes that here.
+      await this.discardOriginal(organizationId, assetId);
+      return { outcome: 'skipped' };
+    }
+    const outcome = await this.runPending(asset);
+    await this.discardOriginal(organizationId, assetId);
+    return outcome;
+  }
+
+  /**
+   * Once a menu page is `ready` or `failed`, its original goes: a phone photo can carry the place
+   * it was taken and more than the menu (ADR-076). Does nothing for other kinds.
+   */
+  private async discardOriginal(organizationId: string, assetId: string): Promise<void> {
+    const asset = await withTenant(this.handle.db, organizationId, () =>
+      this.assets.findById(assetId),
+    );
+    if (asset?.kind !== 'menu_page' || asset.status === 'pending') return;
+    await deleteMenuFile(this.storage, asset, asset.status === 'ready' ? [asset.storageKey] : []);
+  }
+
+  private async runPending(asset: AssetRow): Promise<ImageProcessOutcome> {
+    const { id: assetId, organizationId } = asset;
     if (!isUploadable(asset.kind)) return this.fail(organizationId, assetId, 'type_mismatch');
 
     let bytes: Uint8Array | null;
@@ -114,13 +147,17 @@ export class ImageProcessProcessor extends ReportingWorkerHost {
       return this.fail(organizationId, assetId, 'type_mismatch');
     }
 
+    if (asset.kind === 'menu_page') return this.keepMenuPage(asset, bytes);
     if (asset.kind !== 'image') {
+      const pageCount = asset.mime === 'text/csv' ? csvParts(decodeCsv(bytes))?.length : null;
+      if (pageCount === undefined) return this.fail(organizationId, assetId, 'unreadable');
       await withTenant(this.handle.db, organizationId, () =>
         this.assets.markReady(assetId, {
           width: null,
           height: null,
           thumbhash: null,
           variants: [],
+          pageCount,
         }),
       );
       return { outcome: 'ready', variants: 0 };
@@ -164,6 +201,41 @@ export class ImageProcessProcessor extends ReportingWorkerHost {
     );
     this.logger.debug({ assetId, variants: variants.length }, 'image processed');
     return { outcome: 'ready', variants: variants.length };
+  }
+
+  /** The clean copy first, then the row: a crash in between only writes the same copy again. */
+  private async keepMenuPage(asset: AssetRow, bytes: Uint8Array): Promise<ImageProcessOutcome> {
+    let page;
+    try {
+      page = await processMenuPage(bytes, asset.mime);
+    } catch (error) {
+      if (error instanceof AssetRejection) {
+        return this.fail(asset.organizationId, asset.id, error.reason);
+      }
+      throw error;
+    }
+    const copy = {
+      storageKey: menuPageKey(asset.organizationId, asset.id),
+      mime: 'image/jpeg',
+      bytes: page.body.byteLength,
+    };
+    await this.storage.put({
+      bucket: asset.bucket,
+      key: copy.storageKey,
+      body: page.body,
+      contentType: copy.mime,
+    });
+    await withTenant(this.handle.db, asset.organizationId, () =>
+      this.assets.markReady(asset.id, {
+        width: page.width,
+        height: page.height,
+        thumbhash: null,
+        variants: [],
+        pageCount: 1,
+        copy,
+      }),
+    );
+    return { outcome: 'ready', variants: 0 };
   }
 
   private async fail(

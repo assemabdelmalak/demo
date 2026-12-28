@@ -222,6 +222,7 @@ describe.skipIf(!runtime.ready)('events.flush (ADR-056)', () => {
           outbox: false,
           eventsFlush: { everyMs: 200 },
           housekeeping: false,
+          maintenance: false,
         }),
         { logger: false },
       );
