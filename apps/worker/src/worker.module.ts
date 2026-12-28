@@ -3,11 +3,13 @@ import { type DynamicModule, Inject, Module, type OnApplicationShutdown } from '
 import { type Redis } from 'ioredis';
 import { LoggerModule } from 'nestjs-pino';
 
+import { type LlmClient } from '@radd/ai';
 import { loggerOptions } from '@radd/config/logging';
 import { type Mailer } from '@radd/mail';
 import { DEFAULT_JOB_OPTIONS, QUEUE_PREFIX } from '@radd/shared';
 import { type ObjectStorage } from '@radd/storage';
 
+import { AiModule } from './ai/ai.module';
 import { EventsFlushModule } from './analytics/events-flush.module';
 import { type EventsFlushOptions } from './analytics/menu-events-flusher';
 import { EnvModule, type WorkerEnv } from './config/env.module';
@@ -44,6 +46,8 @@ export interface WorkerModuleOptions {
   mailer?: Mailer;
   /** Replaces the S3 adapter, e.g. with a `MemoryObjectStorage` in tests. */
   storage?: ObjectStorage;
+  /** Replaces the configured AI client, e.g. with one on a `MockTransport` in tests. */
+  llm?: LlmClient;
   /**
    * Outbox dispatch settings, or `false` to leave it out: only for tests that run without a
    * database. Production always dispatches.
@@ -86,6 +90,7 @@ export class WorkerModule implements OnApplicationShutdown {
         ...PROCESSED_QUEUES.map((name) => BullModule.registerQueue({ name })),
         MailModule.register(options.mailer),
         StorageModule.register(options.storage),
+        AiModule.register(options.llm),
         WorkerDbModule,
         ...(options.outbox === false ? [] : [OutboxModule.register(options.outbox)]),
         ...(options.eventsFlush === false ? [] : [EventsFlushModule.register(options.eventsFlush)]),

@@ -85,6 +85,21 @@ const ai = {
   LANGFUSE_HOST: optionalUrl,
 };
 
+const aiEffort = z.enum(['low', 'medium', 'high']);
+
+/** The worker's AI jobs (ADR-075, `aiRoute` in `@radd/ai`); the API only queues them. */
+const aiJobs = {
+  /** Reads the names and prices of a menu page a second time. */
+  AI_MODEL_IMPORT_CHECK: requiredString,
+  AI_EFFORT_IMPORT: aiEffort.default('medium'),
+  AI_EFFORT_IMPORT_CHECK: aiEffort.default('low'),
+  AI_EFFORT_TRANSLATE: aiEffort.default('low'),
+  AI_EFFORT_ALLERGEN_SUGGEST: aiEffort.default('medium'),
+  AI_JOB_MAX_OUTPUT_TOKENS: positiveInt.default(16_000),
+  /** For one attempt of one job. */
+  AI_JOB_TIMEOUT_MS: positiveInt.default(120_000),
+};
+
 const mail = {
   MAIL_PROVIDER: z.enum(['smtp', 'resend']).default('smtp'),
   SMTP_URL: optionalUrl,
@@ -170,6 +185,7 @@ export const workerEnvSchema = z.object({
   ...valkey,
   ...storage,
   ...ai,
+  ...aiJobs,
   ...mail,
   ...whatsapp,
   WORKER_HEALTH_PORT: port.default(4100),
