@@ -1,25 +1,41 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
   currentTenantScope,
+  type ImportDraftRow,
   type ImportJobRow,
   type ImportPageRow,
   ImportsRepository,
   isFeatureEnabled,
   type MenuFileRow,
+  MenuItemsRepository,
+  type RestaurantDetailRow,
+  RestaurantsRepository,
 } from '@radd/db';
 import {
   assertCan,
   CANCELLABLE_IMPORT_STATUSES,
   type CreateImportInput,
   DomainError,
+  type DraftEditResult,
+  draftDishes,
+  editDraft,
+  type EditImportDraftInput,
   IMPORT_DAILY_PAGES,
   IMPORT_MAX_PAGES,
   IMPORT_PAGE_LINK_TTL_SECONDS,
+  type ImportDraft,
+  type ImportDraftChange,
+  importDraftSchema,
+  type ImportDraftView,
   type ImportPageLink,
   importSchema,
   type ImportView,
   type MemberActor,
+  menuLookup,
+  settleDraft,
 } from '@radd/shared';
 import { type ObjectStorage } from '@radd/storage';
 
@@ -27,6 +43,7 @@ import { AuditService } from '../audit/audit.service';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { QueueProducer } from '../queues/queue-producer';
 import { OBJECT_STORAGE } from '../storage/storage.module';
+import { toDraftView } from './draft-view';
 
 /**
  * Page jobs are queued inside the transaction that makes their pages, so that a queue that is down
@@ -40,6 +57,9 @@ const PAGE_JOB_RETRIES = {
   backoff: { type: 'exponential', delay: 10_000 },
 } as const;
 
+const pageJob = (organizationId: string, importId: string, pageId: string) =>
+  ['import.extract', { organizationId, importId, pageId }] as const;
+
 const importNotFound = () => new DomainError('NOT_FOUND', { detail: 'Import not found' });
 const pageNotFound = () => new DomainError('NOT_FOUND', { detail: 'Page not found' });
 
@@ -52,6 +72,55 @@ function invalidFile(index: number, message: string): DomainError {
 /** A photo of a page, or a CSV file: PDFs and Excel files are turned into those before (ADR-076). */
 const importable = (file: MenuFileRow) =>
   file.kind === 'menu_page' || (file.kind === 'spreadsheet' && file.mime === 'text/csv');
+
+/** A change that cannot be made, at the place in the request that is wrong. */
+function refusal(result: Exclude<DraftEditResult, { ok: true }>): DomainError {
+  if ('missing' in result) {
+    return new DomainError('VALIDATION_FAILED', {
+      errors: [
+        {
+          path: `change.${result.missing}Id`,
+          message: `This ${result.missing} is not in the draft`,
+        },
+      ],
+    });
+  }
+  return new DomainError('VALIDATION_FAILED', {
+    errors: result.issues.map(({ path, message }) => ({
+      path: ['change', ...(path[0] === 'checked' ? [] : ['set']), ...path].join('.'),
+      message,
+    })),
+  });
+}
+
+/**
+ * What the audit log keeps of a change: which dish, which fields, and its prices and decision. Never
+ * a word of the menu, which is deleted at the import's date (ADR-076) while the log stays.
+ */
+function auditedChange(draft: ImportDraft, change: ImportDraftChange): Record<string, unknown> {
+  switch (change.kind) {
+    case 'dish': {
+      const dish = draftDishes(draft).find(({ id }) => id === change.dishId);
+      return {
+        dishId: change.dishId,
+        fields: Object.keys(change.set ?? {}),
+        decision: dish?.decision,
+        prices: dish?.prices.map(({ minor }) => minor),
+      };
+    }
+    case 'answers':
+      return { answers: draft.answers, rate: draft.rate };
+    case 'accept_page':
+      return {
+        pageId: change.pageId,
+        accepted: draftDishes(draft).filter(({ decision }) => decision === 'accepted').length,
+      };
+    case 'category':
+      return { categoryId: change.categoryId };
+    case 'add_dish':
+      return { pageId: change.pageId, prices: change.prices.map(({ minor }) => minor) };
+  }
+}
 
 export function toImportView(job: ImportJobRow, pages: readonly ImportPageRow[]): ImportView {
   return importSchema.parse({
@@ -87,6 +156,8 @@ export function toImportView(job: ImportJobRow, pages: readonly ImportPageRow[])
 export class ImportsService {
   constructor(
     private readonly imports: ImportsRepository,
+    private readonly restaurants: RestaurantsRepository,
+    private readonly items: MenuItemsRepository,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     @Inject(API_ENV) private readonly env: ApiEnv,
     private readonly audit: AuditService,
@@ -127,12 +198,7 @@ export class ImportsService {
         extensions: { pages, limit: IMPORT_MAX_PAGES },
       });
     }
-    const usedPages = await this.imports.countPages(pages);
-    if (usedPages + pages > IMPORT_DAILY_PAGES) {
-      throw new DomainError('IMPORT_DAILY_LIMIT', {
-        extensions: { usedPages, limit: IMPORT_DAILY_PAGES },
-      });
-    }
+    await this.takePages(pages);
 
     const { id, pageIds } = await this.imports.create({
       restaurantId,
@@ -141,11 +207,11 @@ export class ImportsService {
       createdByUserId: actor.userId,
     });
     for (const pageId of pageIds) {
-      await this.queues.enqueue(
-        'import.extract',
-        { organizationId: actor.organizationId, importId: id, pageId },
-        { jobId: `import-page-${pageId}`, delay: PAGE_JOB_DELAY_MS, ...PAGE_JOB_RETRIES },
-      );
+      await this.queues.enqueue(...pageJob(actor.organizationId, id, pageId), {
+        jobId: `import-page-${pageId}`,
+        delay: PAGE_JOB_DELAY_MS,
+        ...PAGE_JOB_RETRIES,
+      });
     }
     await this.audit.record(
       {
@@ -157,6 +223,16 @@ export class ImportsService {
       { restaurantId },
     );
     return this.read(actor, restaurantId, id);
+  }
+
+  /** Counts pages to read towards the day's limit, or refuses. */
+  private async takePages(pages: number): Promise<void> {
+    const usedPages = await this.imports.countPages(pages);
+    if (usedPages + pages > IMPORT_DAILY_PAGES) {
+      throw new DomainError('IMPORT_DAILY_LIMIT', {
+        extensions: { usedPages, limit: IMPORT_DAILY_PAGES },
+      });
+    }
   }
 
   /** The files in the order named, each ready, a menu file of this organisation and unused. */
@@ -243,5 +319,127 @@ export class ImportsService {
       contentType: 'image/jpeg',
     });
     return { url: link.url, expiresAt: link.expiresAt.toISOString() };
+  }
+
+  // ── The draft (P6-T02.c, ADR-078) ─────────────────────────────────────────────────────────
+
+  private async restaurant(restaurantId: string): Promise<RestaurantDetailRow> {
+    const restaurant = await this.restaurants.findDetail(restaurantId);
+    if (!restaurant) throw new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
+    return restaurant;
+  }
+
+  private async draftRow(
+    restaurantId: string,
+    importId: string,
+    options: { forUpdate?: boolean } = {},
+  ): Promise<ImportDraftRow & { draft: ImportDraft }> {
+    const row = await this.imports.findDraft(restaurantId, importId, options);
+    if (!row) throw importNotFound();
+    if (row.filesDeletedAt) {
+      throw new DomainError('GONE', { detail: 'The draft of this import was deleted' });
+    }
+    if (row.draft === null) throw this.notOpen(row.status);
+    return { ...row, draft: importDraftSchema.parse(row.draft) };
+  }
+
+  /** Why a draft cannot be changed, or is not there. */
+  private notOpen(status: ImportDraftRow['status']): DomainError {
+    const reading = status === 'queued' || status === 'processing';
+    return new DomainError(reading ? 'IMPORT_NOT_READY' : 'IMPORT_ENDED', {
+      extensions: { importStatus: status },
+    });
+  }
+
+  /** Before the import is applied its draft shows also while a page is read again. */
+  async draft(
+    actor: MemberActor,
+    restaurantId: string,
+    importId: string,
+  ): Promise<ImportDraftView> {
+    assertCan(actor, 'import.run');
+    const row = await this.draftRow(restaurantId, importId);
+    const { baseCurrency: currency, defaultLocale, lbpRate } = await this.restaurant(restaurantId);
+    const draft = settleDraft(row.draft, { currency, defaultLocale });
+    return toDraftView(importId, row, draft, await this.imports.readings(importId), lbpRate);
+  }
+
+  async editDraft(
+    actor: MemberActor,
+    restaurantId: string,
+    importId: string,
+    { version, change }: EditImportDraftInput,
+  ): Promise<ImportDraftView> {
+    assertCan(actor, 'import.run');
+    const row = await this.draftRow(restaurantId, importId, { forUpdate: true });
+    if (row.status !== 'needs_review') throw this.notOpen(row.status);
+    if (row.version !== version) {
+      throw new DomainError('DRAFT_OUT_OF_DATE', { extensions: { version: row.version } });
+    }
+    const restaurant = await this.restaurant(restaurantId);
+    const result = editDraft(row.draft, change, {
+      restaurant: { currency: restaurant.baseCurrency, defaultLocale: restaurant.defaultLocale },
+      rate: {
+        lbpPerUsd: restaurant.lbpRate,
+        step: restaurant.lbpRoundingStep,
+        mode: restaurant.lbpRoundingMode === 'up' ? 'up' : 'nearest',
+      },
+      onMenu: menuLookup(await this.items.names(restaurantId)),
+    });
+    if (!result.ok) throw refusal(result);
+    // A save that changes nothing writes and audits nothing.
+    if (!isDeepStrictEqual(result.draft, row.draft)) {
+      await this.imports.saveDraft(importId, result.draft, version + 1);
+      await this.audit.record(
+        {
+          action: `import.draft_${change.kind}`,
+          entityType: 'import_job',
+          entityId: importId,
+          before: auditedChange(row.draft, change),
+          after: { version: version + 1, ...auditedChange(result.draft, change) },
+        },
+        { restaurantId },
+      );
+    }
+    return this.draft(actor, restaurantId, importId);
+  }
+
+  /**
+   * Has a page read again. What the draft has of it stays until the new reading is there, also
+   * when that fails.
+   */
+  async retryPage(
+    actor: MemberActor,
+    restaurantId: string,
+    importId: string,
+    pageId: string,
+  ): Promise<ImportView> {
+    assertCan(actor, 'import.run');
+    const row = await this.draftRow(restaurantId, importId, { forUpdate: true });
+    if (row.status !== 'needs_review' && row.status !== 'processing') {
+      throw this.notOpen(row.status);
+    }
+    await this.assertAiOn();
+    const page = (await this.imports.pages(importId)).find(({ id }) => id === pageId);
+    if (!page) throw pageNotFound();
+    if (page.status !== 'done' && page.status !== 'failed') throw this.notOpen('processing');
+    await this.takePages(1);
+    const retries = await this.imports.retryPage(importId, pageId);
+    await this.queues.enqueue(...pageJob(actor.organizationId, importId, pageId), {
+      // The earlier job's ID is taken.
+      jobId: `import-page-${pageId}-${String(retries)}`,
+      delay: PAGE_JOB_DELAY_MS,
+      ...PAGE_JOB_RETRIES,
+    });
+    await this.audit.record(
+      {
+        action: 'import.page_retry',
+        entityType: 'import_job',
+        entityId: importId,
+        after: { pageId, retries },
+      },
+      { restaurantId },
+    );
+    return this.read(actor, restaurantId, importId);
   }
 }

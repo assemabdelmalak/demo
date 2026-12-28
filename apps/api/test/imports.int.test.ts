@@ -13,13 +13,21 @@ import { MemoryMailer } from '@radd/mail';
 import {
   type AssetFailureReason,
   type AssetKind,
+  type Currency,
   IMPORT_DAILY_PAGES,
   IMPORT_KEEP_DAYS,
   IMPORT_MAX_PAGES,
+  type ImportDraftChange,
+  type ImportDraftView,
+  type ImportedDish,
+  type ImportedPage,
   type ImportPageLink,
   type ImportStatus,
   type ImportView,
+  menuLookup,
   menuPageKey,
+  mergePages,
+  printedPriceMinor,
   uuidv7,
 } from '@radd/shared';
 import { MemoryObjectStorage } from '@radd/storage';
@@ -518,5 +526,363 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
     } finally {
       await off.close();
     }
+  });
+
+  describe('the draft (P6-T02.c, ADR-078)', () => {
+    const dish = (
+      en: string,
+      amount: string,
+      currency: Currency | null,
+      flags: ImportedDish['flags'] = [],
+    ): ImportedDish => ({
+      names: { en },
+      descriptions: {},
+      prices: [
+        {
+          label: null,
+          text: amount,
+          amount,
+          currency,
+          minor: currency && printedPriceMinor(amount, currency),
+        },
+      ],
+      options: [],
+      ingredients: [],
+      diets: [],
+      tags: [],
+      spicy: false,
+      allergens: [],
+      claims: [],
+      flags,
+      unsure: [],
+      secondReading: null,
+    });
+    const page = (dishes: ImportedDish[], more: Partial<ImportedPage> = {}): ImportedPage => ({
+      format: 1,
+      handwritten: false,
+      legibility: 'clear',
+      currency: null,
+      priceNotes: [],
+      categories: [{ names: { en: 'Mezza' }, dishes }],
+      missed: [],
+      unreadLines: [],
+      flags: [],
+      ...more,
+    });
+
+    /** An import as the worker leaves it: every page read and put into the draft. */
+    async function reviewed(a: Owner, pages: ImportedPage[]): Promise<ImportView> {
+      const view = await started(a, await photos(a, pages.length));
+      const ids = view.pages.map(({ id }) => id);
+      for (const [index, result] of pages.entries()) {
+        await query(
+          `update import_job_pages set status = 'done', attempts = 1, result = $2 where id = $1`,
+          [ids[index], result],
+        );
+      }
+      const draft = mergePages(
+        null,
+        pages.map((one, index) => ({ id: ids[index] ?? '', attempt: 1, page: one })),
+        {
+          restaurant: { currency: 'USD', defaultLocale: 'en' },
+          pageOrder: ids,
+          onMenu: menuLookup([]),
+        },
+      );
+      await query(
+        `update import_jobs set status = 'needs_review', draft = $2, draft_version = 1,
+                progress = $3, delete_files_at = now() + interval '1 day' where id = $1`,
+        [view.id, draft, { stage: 'merging', pagesDone: pages.length, pagesTotal: pages.length }],
+      );
+      return view;
+    }
+    const read = async (a: Owner, id: string) => {
+      const res = await a.client.get(`${base(a, id)}/draft`);
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json<ImportDraftView>();
+    };
+    const patch = (a: Owner, id: string, version: number, change: ImportDraftChange) =>
+      a.client.patch(`${base(a, id)}/draft`, { version, change }, key());
+    const retry = (a: Owner, id: string, pageId: string) =>
+      a.client.post(`${base(a, id)}/pages/${pageId}/retry`, undefined, key());
+    const dishesOf = (view: ImportDraftView) => view.categories.flatMap(({ dishes }) => dishes);
+
+    it('shows the draft with its questions, and what a page still holds', async () => {
+      const a = await owner('draft');
+      const { id } = await reviewed(a, [
+        page([dish('Hummus', '4.50', null), dish('Labneh', '4', 'USD')], {
+          flags: ['currency_unknown', 'dish_missed'],
+          missed: [
+            { name: 'Labneh', price: '$4' },
+            { name: 'Shanklish', price: '$5' },
+          ],
+          unreadLines: ['Open daily'],
+        }),
+        page([dish('Taouk', '450000', 'LBP', ['handwritten'])]),
+      ]);
+      const res = await a.client.get(`${base(a, id)}/draft`);
+      expect(res.headers['cache-control']).toBe('no-store');
+      const view = res.json<ImportDraftView>();
+      expect(view).toMatchObject({
+        importId: id,
+        status: 'needs_review',
+        version: 1,
+        currency: 'USD',
+        questions: {
+          currency: { prices: 1, answer: null },
+          thousands: null,
+          convert: { prices: 1, from: 'LBP', answer: null, lbpPerUsd: 89_500 },
+        },
+        summary: { dishes: 3, accepted: 0, leftOut: 0, pending: 3, flagged: 1 },
+        pages: [
+          {
+            number: 1,
+            // The currency is asked once for the menu; labneh is in the draft by now.
+            flags: ['dish_missed'],
+            missed: [{ name: 'Shanklish', price: '$5' }],
+            unreadLines: ['Open daily'],
+          },
+          { number: 2, flags: [], missed: [] },
+        ],
+      });
+      expect(dishesOf(view).map(({ prices }) => prices[0]?.minor)).toEqual([null, 400, null]);
+    });
+
+    it('saves a dish, an answer and a page, writes no word of the menu into the log', async () => {
+      const a = await owner('edit');
+      const { id, pages } = await reviewed(a, [
+        page([dish('Hummus', '4.50', null), dish('Labneh', '4', 'USD', ['readers_disagree'])]),
+      ]);
+      const [hummus, labneh] = dishesOf(await read(a, id));
+      const answered = await patch(a, id, 1, { kind: 'answers', currency: 'USD' });
+      expect(answered.statusCode, answered.body).toBe(200);
+      expect(answered.json()).toMatchObject({ version: 2 });
+
+      // A flagged dish needs a person's look; without it the answer says where.
+      const accept = { kind: 'dish', dishId: labneh?.id ?? '', decision: 'accepted' } as const;
+      const refused = await patch(a, id, 2, accept);
+      expect(refused.statusCode).toBe(400);
+      expect(refused.json()).toMatchObject({
+        code: 'VALIDATION_FAILED',
+        errors: [{ path: 'change.checked' }],
+      });
+      const typed = await patch(a, id, 2, {
+        ...accept,
+        set: { name: { en: 'Labneh with zaatar' }, prices: [{ label: null, minor: 425 }] },
+      });
+      expect(typed.statusCode, typed.body).toBe(200);
+      const all = await patch(a, id, 3, { kind: 'accept_page', pageId: pages[0]?.id ?? '' });
+      const view = all.json<ImportDraftView>();
+      expect(view).toMatchObject({ version: 4, summary: { accepted: 2, pending: 0 } });
+      expect(dishesOf(view).map((one) => [one.id, one.prices[0]?.minor, one.edited])).toEqual([
+        [hummus?.id, 450, false],
+        [labneh?.id, 425, true],
+      ]);
+      // Touched: its files stay for another 30 days. The menu itself knows nothing of it.
+      const [row] = await query<{ days: number; items: number }>(
+        `select round(extract(epoch from delete_files_at - now()) / 86400)::int as days,
+                (select count(*)::int from menu_items where restaurant_id = $2) as items
+           from import_jobs where id = $1`,
+        [id, a.rid],
+      );
+      expect(row).toEqual({ days: IMPORT_KEEP_DAYS, items: 0 });
+
+      // The same again changes nothing, and is not a new version.
+      const same = await patch(a, id, 4, { kind: 'answers', currency: 'USD' });
+      expect(same.json()).toMatchObject({ version: 4 });
+
+      const audits = await query<{ action: string; before: unknown; after: unknown }>(
+        `select action, before, after from audit_logs
+          where entity_id = $1 and action like 'import.draft%' order by id`,
+        [id],
+      );
+      expect(audits.map(({ action }) => action)).toEqual([
+        'import.draft_answers',
+        'import.draft_dish',
+        'import.draft_accept_page',
+      ]);
+      expect(audits[1]).toMatchObject({
+        before: { prices: [400], decision: 'pending' },
+        after: { version: 3, fields: ['name', 'prices'], prices: [425], decision: 'accepted' },
+      });
+      expect(JSON.stringify(audits)).not.toMatch(/hummus|labneh|zaatar/i);
+    });
+
+    it('never lets two people overwrite each other', async () => {
+      const a = await owner('two');
+      const { id } = await reviewed(a, [
+        page([dish('Hummus', '4.50', 'USD'), dish('Labneh', '4', 'USD')]),
+      ]);
+      const [hummus, labneh] = dishesOf(await read(a, id));
+      const price = (dishId = '', minor = 0): ImportDraftChange => ({
+        kind: 'dish',
+        dishId,
+        set: { prices: [{ label: null, minor }] },
+      });
+      const answers = await Promise.all([
+        patch(a, id, 1, price(hummus?.id, 500)),
+        patch(a, id, 1, price(labneh?.id, 600)),
+      ]);
+      expect(answers.map((res) => res.statusCode).sort()).toEqual([200, 409]);
+      const late = answers.find((res) => res.statusCode === 409);
+      expect(late?.json()).toMatchObject({ code: 'DRAFT_OUT_OF_DATE', version: 2 });
+      const minors = dishesOf(await read(a, id)).map(({ prices }) => prices[0]?.minor);
+      expect([
+        [500, 400],
+        [450, 600],
+      ]).toContainEqual(minors);
+    });
+
+    it('takes the restaurant’s own rate, and follows its currency', async () => {
+      const a = await owner('rate');
+      const { id } = await reviewed(a, [page([dish('Taouk', '895000', 'LBP')])]);
+      const yes = await patch(a, id, 1, { kind: 'answers', convert: true });
+      expect(dishesOf(yes.json())[0]?.prices[0]?.minor).toBe(1_000);
+      // A later rate does not move prices the owner has seen.
+      await query('update restaurants set lbp_rate = 100000 where id = $1', [a.rid]);
+      const view = await read(a, id);
+      expect(view.questions.convert).toMatchObject({ answer: true, lbpPerUsd: 89_500 });
+      expect(dishesOf(view)[0]?.prices[0]?.minor).toBe(1_000);
+      await query(`update restaurants set base_currency = 'LBP' where id = $1`, [a.rid]);
+      const pounds = await read(a, id);
+      expect(pounds).toMatchObject({ currency: 'LBP', questions: { convert: null } });
+      expect(dishesOf(pounds)[0]?.prices[0]?.minor).toBe(895_000);
+    });
+
+    it('marks a renamed dish that the menu has already', async () => {
+      const a = await owner('known');
+      const category = await a.client.post(
+        `/v1/restaurants/${a.rid}/categories`,
+        { name: { en: 'Mezza' } },
+        key(),
+      );
+      const item = await a.client.post(
+        `/v1/restaurants/${a.rid}/items`,
+        {
+          categoryId: category.json<{ id: string }>().id,
+          name: { en: 'Hommos' },
+          basePriceMinor: 450,
+        },
+        key(),
+      );
+      const { id } = await reviewed(a, [page([dish('Chickpeas', '4.50', 'USD')])]);
+      const [one] = dishesOf(await read(a, id));
+      const res = await patch(a, id, 1, {
+        kind: 'dish',
+        dishId: one?.id ?? '',
+        set: { name: { en: 'Hummus' } },
+      });
+      expect(dishesOf(res.json())[0]?.menuItemId).toBe(item.json<{ id: string }>().id);
+    });
+
+    it('has a page read again: a new job, a page of the day, nothing lost meanwhile', async () => {
+      const a = await owner('again');
+      const { id, pages } = await reviewed(a, [
+        page([dish('Hummus', '4.50', 'USD')]),
+        page([dish('Labneh', '4', 'USD')]),
+      ]);
+      const before = await read(a, id);
+      const pageId = pages[0]?.id ?? '';
+      const res = await retry(a, id, pageId);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toMatchObject({
+        status: 'processing',
+        stage: 'reading',
+        progress: { pagesDone: 1, pagesTotal: 2 },
+        pages: [{ status: 'queued' }, { status: 'done' }],
+      });
+      const job = await app
+        .get(QueueProducer)
+        .queue('import.extract')
+        .getJob(`import-page-${pageId}-1`);
+      expect(job?.data).toEqual({ organizationId: a.orgId, importId: id, pageId });
+      // The draft still shows, but nobody changes it under the worker.
+      expect(await read(a, id)).toEqual({ ...before, status: 'processing' });
+      const edit = await patch(a, id, 1, { kind: 'accept_page', pageId });
+      expect(edit.statusCode).toBe(409);
+      expect(edit.json()).toMatchObject({ code: 'IMPORT_NOT_READY' });
+      expect((await retry(a, id, pageId)).json()).toMatchObject({ code: 'IMPORT_NOT_READY' });
+      // Another page may join.
+      expect((await retry(a, id, pages[1]?.id ?? '')).statusCode).toBe(200);
+      expect((await retry(a, id, uuidv7())).statusCode).toBe(404);
+      expect(
+        await query('select import_pages from usage_counters where organization_id = $1', [
+          a.orgId,
+        ]),
+      ).toEqual([{ import_pages: 4 }]);
+    });
+
+    it('counts pages read again towards the day', async () => {
+      const a = await owner('again-day');
+      const { id, pages } = await reviewed(a, [page([dish('Hummus', '4.50', 'USD')])]);
+      await query('update import_job_pages set retries = $2 where import_job_id = $1', [
+        id,
+        IMPORT_DAILY_PAGES - 1,
+      ]);
+      const res = await retry(a, id, pages[0]?.id ?? '');
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toMatchObject({
+        code: 'IMPORT_DAILY_LIMIT',
+        usedPages: IMPORT_DAILY_PAGES,
+      });
+      expect((await read(a, id)).status).toBe('needs_review');
+    });
+
+    it('has no draft before the pages are read, after the import ended, or once it is deleted', async () => {
+      const a = await owner('states');
+      const { id, pages } = await reviewed(a, [page([dish('Hummus', '4.50', 'USD')])]);
+      const change = { kind: 'accept_page', pageId: pages[0]?.id ?? '' } as const;
+      await setStatus(id, 'applied');
+      expect((await patch(a, id, 1, change)).json()).toMatchObject({ code: 'IMPORT_ENDED' });
+      expect((await retry(a, id, change.pageId)).json()).toMatchObject({ code: 'IMPORT_ENDED' });
+      // It can still be looked at.
+      expect((await read(a, id)).status).toBe('applied');
+      await query('update import_jobs set files_deleted_at = now(), draft = null where id = $1', [
+        id,
+      ]);
+      expect((await a.client.get(`${base(a, id)}/draft`)).statusCode).toBe(410);
+
+      const waiting = await started(a, [await file(a)]);
+      const early = await a.client.get(`${base(a, waiting.id)}/draft`);
+      expect(early.statusCode).toBe(409);
+      expect(early.json()).toMatchObject({ code: 'IMPORT_NOT_READY', importStatus: 'queued' });
+      await query(
+        `insert into feature_flags (id, key, organization_id, enabled)
+         values (gen_random_uuid(), 'ai', $1, false)`,
+        [a.orgId],
+      );
+      await setStatus(waiting.id, 'cancelled');
+      expect((await a.client.get(`${base(a, waiting.id)}/draft`)).json()).toMatchObject({
+        code: 'IMPORT_ENDED',
+      });
+      const off = await reviewedWhileOff(a);
+      expect((await retry(a, off.id, off.pages[0]?.id ?? '')).json()).toMatchObject({
+        code: 'AI_DISABLED',
+      });
+      expect((await patch(a, off.id, 1, { kind: 'answers', convert: true })).statusCode).toBe(200);
+    });
+
+    /** A draft made before AI was switched off for the organisation. */
+    async function reviewedWhileOff(a: Owner): Promise<ImportView> {
+      const flag = 'update feature_flags set enabled = $2 where organization_id = $1';
+      await query(flag, [a.orgId, true]);
+      const view = await reviewed(a, [page([dish('Hummus', '450000', 'LBP')])]);
+      await query(flag, [a.orgId, false]);
+      return view;
+    }
+
+    it('is another restaurant’s to nobody', async () => {
+      const a = await owner('own');
+      const b = await owner('stranger');
+      const { id, pages } = await reviewed(a, [page([dish('Hummus', '4.50', 'USD')])]);
+      const path = `/v1/restaurants/${b.rid}/imports/${id}`;
+      const pageId = pages[0]?.id ?? '';
+      expect((await b.client.get(`${path}/draft`)).statusCode).toBe(404);
+      const body = { version: 1, change: { kind: 'accept_page', pageId } };
+      expect((await b.client.patch(`${path}/draft`, body, key())).statusCode).toBe(404);
+      const again = await b.client.post(`${path}/pages/${pageId}/retry`, undefined, key());
+      expect(again.statusCode).toBe(404);
+      expect((await read(a, id)).version).toBe(1);
+    });
   });
 });

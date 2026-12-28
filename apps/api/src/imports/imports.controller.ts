@@ -1,13 +1,20 @@
-import { Body, Controller, Get, Header, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
-import { type ImportPageLink, type ImportView, type MemberActor } from '@radd/shared';
+import {
+  type ImportDraftView,
+  type ImportPageLink,
+  type ImportView,
+  type MemberActor,
+} from '@radd/shared';
 
 import { CurrentActor, RequirePermission } from '../authz/access.decorators';
 import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
 import { RestaurantParamsDto } from '../restaurants/restaurants.dto';
 import {
   CreateImportDto,
+  EditImportDraftDto,
+  ImportDraftDto,
   ImportDto,
   ImportPageLinkDto,
   ImportPageParamsDto,
@@ -74,5 +81,56 @@ export class ImportsController {
     @Param() params: ImportPageParamsDto,
   ): Promise<ImportPageLink> {
     return this.service.pageLink(actor, params.rid, params.id, params.pageId);
+  }
+
+  /**
+   * The draft menu made from the pages, with what to ask once for the whole menu (owner or manager,
+   * ADR-078). `409 IMPORT_NOT_READY` until the pages are read, `410 GONE` once it is deleted.
+   */
+  @Get(':id/draft')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermission('import.run')
+  @ApiOkResponse({ type: ImportDraftDto })
+  draft(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: ImportParamsDto,
+  ): Promise<ImportDraftView> {
+    return this.service.draft(actor, params.rid, params.id);
+  }
+
+  /**
+   * One change of the draft: a dish, an answer, a category's name, a missed dish, or accepting the
+   * clear dishes of a page. Nothing of it reaches the menu. `409 DRAFT_OUT_OF_DATE` (`version`)
+   * when somebody changed it since, `409 IMPORT_NOT_READY` while a page is read again.
+   */
+  @Patch(':id/draft')
+  @RequirePermission('import.run')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: ImportDraftDto })
+  editDraft(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: ImportParamsDto,
+    @Body() body: EditImportDraftDto,
+  ): Promise<ImportDraftView> {
+    return this.service.editDraft(actor, params.rid, params.id, body);
+  }
+
+  /**
+   * Reads one page of the draft again, with the stronger model: its dishes are replaced, and
+   * everything on other pages stays as the owner left it. Counts as a page of the day
+   * (`409 IMPORT_DAILY_LIMIT`). `409 AI_DISABLED`, `409 IMPORT_NOT_READY`, `409 IMPORT_ENDED`.
+   */
+  @Post(':id/pages/:pageId/retry')
+  @HttpCode(200)
+  @RequirePermission('import.run')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: ImportDto })
+  retryPage(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: ImportPageParamsDto,
+  ): Promise<ImportView> {
+    return this.service.retryPage(actor, params.rid, params.id, params.pageId);
   }
 }
