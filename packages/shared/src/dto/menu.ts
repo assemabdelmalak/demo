@@ -131,14 +131,14 @@ export const categoryItemsParamsSchema = restaurantChildParamsSchema;
  * a value inside the database column; the currency's own limit and the "above 0 unless free"
  * rule are `dishPriceIssues`, which the API applies with the restaurant's currency.
  */
-const priceMinorSchema = z
+export const priceMinorSchema = z
   .int()
   .min(0)
   .max(MAX_PRICE_MINOR.LBP)
   .meta({ description: "Minor units of the restaurant's base currency: USD cents or whole LBP" });
 
 /** Each value once, kept in the enum's order so equal sets compare equal. */
-function tagSet<T extends string>(values: readonly [T, ...T[]]) {
+export function tagSet<T extends string>(values: readonly [T, ...T[]]) {
   const order = new Map<string, number>(values.map((value, index) => [value, index]));
   return z
     .array(z.enum(values))

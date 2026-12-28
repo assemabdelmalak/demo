@@ -5,6 +5,8 @@ import {
   arabicKey,
   arabicSkeleton,
   latinKey,
+  nameLetters,
+  nameSpelling,
   normalizeArabic,
   normalizeChar,
   normalizeLatin,
@@ -207,5 +209,31 @@ describe('tokenize and originalEnd: words with their place in the text', () => {
   it('treats a word of marks alone as no word', () => {
     expect(tokenize('َّ')).toEqual([]);
     expect(tokenize('   ')).toEqual([]);
+  });
+});
+
+describe('whole names (ADR-078)', () => {
+  it('compares letters and digits only', () => {
+    expect(nameLetters(' Café-Crème (L) ')).toBe('cafecremel');
+    expect(nameLetters('حُمّص بالطّحينة')).toBe(nameLetters('حمص بالطحينه'));
+    expect(nameLetters('★ – ★')).toBe('');
+  });
+
+  it.each([
+    ['Fattoush', 'Fatouch'],
+    ['Kibbeh nayyeh', 'Kebbe Nayeh'],
+    ['Hummus', 'Hommos'],
+    ['7ummus', 'Hummus'],
+    ['تبولة', 'التبّولة'],
+  ])('hears %s in %s', (one, other) => {
+    expect(nameSpelling(one)).toBe(nameSpelling(other));
+  });
+
+  it.each([
+    ['Pepsi 250ml', 'Pepsi 350ml'],
+    ['Cheese', 'Cheese and zaatar'],
+    ['Kafta', 'Kibbeh'],
+  ])('keeps %s apart from %s', (one, other) => {
+    expect(nameSpelling(one)).not.toBe(nameSpelling(other));
   });
 });

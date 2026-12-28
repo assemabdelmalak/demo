@@ -2,14 +2,31 @@ import { z } from 'zod';
 
 import {
   CURRENCIES,
+  DIET_TAGS,
+  IMPORT_DISH_DECISIONS,
   IMPORT_FAILURES,
   IMPORT_PAGE_FAILURES,
   IMPORT_PAGE_STATUSES,
   IMPORT_STAGES,
   IMPORT_STATUSES,
   type ImportStatus,
+  ITEM_TAGS,
   LOCALE_VALUES,
 } from '../enums.js';
+import { importDraftCategorySchema } from '../imports/draft.js';
+import { IMPORT_PAGE_FLAGS } from '../imports/page.js';
+import { localizedTextSchema } from '../localized-text.js';
+import { MAX_INGREDIENTS, MAX_MODIFIER_OPTIONS, MAX_VARIANTS } from '../menu/rules.js';
+import {
+  CATEGORY_NAME_MAX,
+  INGREDIENT_NAME_MAX,
+  ITEM_DESCRIPTION_MAX,
+  ITEM_NAME_MAX,
+  MODIFIER_OPTION_NAME_MAX,
+  priceMinorSchema,
+  tagSet,
+  VARIANT_NAME_MAX,
+} from './menu.js';
 import { nullableInt, nullableText } from './view.js';
 
 /**
@@ -122,3 +139,140 @@ export const importPageParamsSchema = z.strictObject({
 /** `GET …/imports/{id}/pages/{pageId}/link`: whoever has the link sees the page until it expires. */
 export const importPageLinkSchema = z.object({ url: z.url(), expiresAt: z.iso.datetime() });
 export type ImportPageLink = z.infer<typeof importPageLinkSchema>;
+
+// ── The draft (P6-T02.c, ADR-078) ───────────────────────────────────────────────────────────
+
+const question = { prices: z.int().meta({ description: 'How many prices it is about' }) };
+const yesOrNo = z.boolean().meta({ description: 'Null until it is answered' }).nullable();
+const currencySchema = z.enum(CURRENCIES);
+
+/** What to ask once for the whole menu; each null when there is nothing to ask. */
+const questionsSchema = z.object({
+  /** Prices without a currency anywhere near them. */
+  currency: z
+    .object({
+      ...question,
+      answer: currencySchema.meta({ description: 'Null until it is answered' }).nullable(),
+    })
+    .nullable(),
+  /** Whether low prices in pounds leave three zeros out. */
+  thousands: z.object({ ...question, answer: yesOrNo }).nullable(),
+  /** Whether to convert the prices in the other currency, and at which rate (pounds per $1). */
+  convert: z
+    .object({ ...question, from: currencySchema, answer: yesOrNo, lbpPerUsd: z.int() })
+    .nullable(),
+});
+
+/** A page as the draft was made from it. */
+const draftPageSchema = z.object({
+  id: z.uuid(),
+  number: z.int(),
+  flags: z.array(z.enum(IMPORT_PAGE_FLAGS)),
+  /** Printed lines about prices. */
+  priceNotes: z.array(z.string()),
+  /** Dishes only the second reader saw, and that are not in the draft. */
+  missed: z.array(z.object({ name: z.string(), price: z.string() })),
+  /** Lines that could not be placed. */
+  unreadLines: z.array(z.string()),
+});
+
+/** `GET …/imports/{id}/draft`, and the answer to every change of it. */
+export const importDraftViewSchema = z.object({
+  importId: z.uuid(),
+  status: z.enum(IMPORT_STATUSES),
+  /** Name it with the next change. */
+  version: z.int(),
+  /** What every `minor` is in: the restaurant's currency. */
+  currency: currencySchema,
+  questions: questionsSchema,
+  summary: z.object({
+    dishes: z.int(),
+    accepted: z.int(),
+    leftOut: z.int(),
+    pending: z.int(),
+    /** Pending ones a person must look at one by one. */
+    flagged: z.int(),
+  }),
+  pages: z.array(draftPageSchema),
+  /** In the menu's order. */
+  categories: z.array(importDraftCategorySchema),
+});
+export type ImportDraftView = z.infer<typeof importDraftViewSchema>;
+
+const typedPricesSchema = z
+  .array(
+    z.strictObject({
+      label: localizedTextSchema(VARIANT_NAME_MAX).nullable(),
+      minor: priceMinorSchema,
+    }),
+  )
+  .max(MAX_VARIANTS);
+
+/** Any of the fields; each replaces the whole field. */
+export const importDraftDishChangesSchema = z
+  .strictObject({
+    categoryId: z.uuid(),
+    name: localizedTextSchema(ITEM_NAME_MAX),
+    description: localizedTextSchema(ITEM_DESCRIPTION_MAX).nullable(),
+    prices: typedPricesSchema,
+    options: z
+      .array(
+        z.strictObject({
+          name: localizedTextSchema(MODIFIER_OPTION_NAME_MAX),
+          minor: priceMinorSchema,
+        }),
+      )
+      .max(MAX_MODIFIER_OPTIONS),
+    ingredients: z.array(localizedTextSchema(INGREDIENT_NAME_MAX)).max(MAX_INGREDIENTS),
+    dietTags: tagSet(DIET_TAGS),
+    tags: tagSet(ITEM_TAGS),
+    spicy: z.boolean(),
+  })
+  .partial()
+  .refine((set) => Object.keys(set).length > 0, { error: 'Change at least one field' });
+export type ImportDraftDishChanges = z.infer<typeof importDraftDishChangesSchema>;
+
+export const importDraftChangeSchema = z.discriminatedUnion('kind', [
+  /** Changes a dish, decides about it, or both. Accepting a flagged one needs `checked`. */
+  z
+    .strictObject({
+      kind: z.literal('dish'),
+      dishId: z.uuid(),
+      set: importDraftDishChangesSchema.optional(),
+      decision: z.enum(IMPORT_DISH_DECISIONS).optional(),
+      checked: z.boolean().optional(),
+    })
+    .refine(({ set, decision }) => set !== undefined || decision !== undefined, {
+      error: 'Change something or decide',
+    }),
+  /** Accepts the dishes of a page that wait, have no flag and lack nothing. */
+  z.strictObject({ kind: z.literal('accept_page'), pageId: z.uuid() }),
+  z.strictObject({
+    kind: z.literal('category'),
+    categoryId: z.uuid(),
+    name: localizedTextSchema(CATEGORY_NAME_MAX),
+  }),
+  /** Answers questions about the whole menu; null takes an answer back. */
+  z.strictObject({
+    kind: z.literal('answers'),
+    currency: currencySchema.nullable().optional(),
+    thousands: yesOrNo.optional(),
+    convert: yesOrNo.optional(),
+  }),
+  /** A dish the reading missed. */
+  z.strictObject({
+    kind: z.literal('add_dish'),
+    pageId: z.uuid(),
+    categoryId: z.uuid(),
+    name: localizedTextSchema(ITEM_NAME_MAX),
+    prices: typedPricesSchema,
+  }),
+]);
+export type ImportDraftChange = z.infer<typeof importDraftChangeSchema>;
+
+/** `PATCH …/imports/{id}/draft`: one change, made to the version the owner saw. */
+export const editImportDraftSchema = z.strictObject({
+  version: z.int().min(1),
+  change: importDraftChangeSchema,
+});
+export type EditImportDraftInput = z.infer<typeof editImportDraftSchema>;

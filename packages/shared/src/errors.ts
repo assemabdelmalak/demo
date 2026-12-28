@@ -243,6 +243,10 @@ export const ERROR_CATALOGUE = {
   IMPORT_DAILY_LIMIT: { status: 409, title: 'The daily limit of imported pages is reached' },
   /** Only an import that is still open can be cancelled; carries `importStatus`. */
   IMPORT_ENDED: { status: 409, title: 'This import has already ended' },
+  /** The pages are still being read, or read again; carries `importStatus`. */
+  IMPORT_NOT_READY: { status: 409, title: 'This import is still being read' },
+  /** Somebody changed the draft since it was read; carries `version`. */
+  DRAFT_OUT_OF_DATE: { status: 409, title: 'This draft changed; reload it and try again' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

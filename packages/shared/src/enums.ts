@@ -117,6 +117,10 @@ export const IMPORT_PAGE_FAILURES = [
   'file_missing',
   /** A fault of ours. */
   'internal',
+  // Only when a page of a draft is read again: otherwise these end the import (ADR-078).
+  'ai_off',
+  'ai_not_set_up',
+  'ai_limit_reached',
 ] as const;
 export type ImportPageFailure = (typeof IMPORT_PAGE_FAILURES)[number];
 
@@ -132,8 +136,16 @@ export const IMPORT_FAILURES = [
   'ai_unavailable',
   /** Every page was given up. */
   'no_page_read',
+  /** The pages were read and hold no dish. */
+  'no_dishes',
+  /** A fault of ours while the pages were put together. */
+  'internal',
 ] as const;
 export type ImportFailure = (typeof IMPORT_FAILURES)[number];
+
+/** What the owner decided about a dish of an import's draft (ADR-078). */
+export const IMPORT_DISH_DECISIONS = ['pending', 'accepted', 'left_out'] as const;
+export type ImportDishDecision = (typeof IMPORT_DISH_DECISIONS)[number];
 
 export const SESSION_STATUSES = ['open', 'bill_requested', 'closed', 'abandoned'] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];

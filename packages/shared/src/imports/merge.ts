@@ -1,0 +1,311 @@
+import { INGREDIENT_NAME_MAX, MODIFIER_OPTION_NAME_MAX, VARIANT_NAME_MAX } from '../dto/menu.js';
+import { type Currency } from '../enums.js';
+import { type Locale } from '../i18n.js';
+import { uuidv7 } from '../ids.js';
+import { type LocalizedText } from '../localized-text.js';
+import { comparableAmount } from '../money/menu-price.js';
+import { nameLetters, nameSpelling } from '../search/normalize.js';
+import {
+  type ImportDraft,
+  type ImportDraftCategory,
+  type ImportDraftDish,
+  printedText,
+  settleDraft,
+} from './draft.js';
+import { type ImportedDish, type ImportedPage, type ImportedPrice } from './page.js';
+
+/**
+ * The pages of an import put together (P6-T02.c, ADR-078). Code only: no model is asked. The rule
+ * is that no dish is ever lost: only two entries that say the same become one, and what merely looks
+ * alike stays twice and is flagged.
+ */
+
+export interface PageToMerge {
+  id: string;
+  /** Which reading of the page it is (`import_job_pages.attempts`). */
+  attempt: number;
+  page: ImportedPage;
+}
+
+export interface MergeContext {
+  restaurant: { currency: Currency; defaultLocale: Locale };
+  /** Every page of the import in the menu's order, read or not. */
+  pageOrder: readonly string[];
+  /** The menu as it is, to point out what is on it already. */
+  onMenu: OnMenu;
+}
+
+/** The dish of the menu with this name in some language, however it is spelled. */
+export type OnMenu = (name: LocalizedText) => string | null;
+
+const spellings = (name: LocalizedText): string[] =>
+  Object.values(name)
+    .map(nameSpelling)
+    .filter((spelling) => spelling !== '');
+
+export function menuLookup(items: readonly { id: string; name: LocalizedText }[]): OnMenu {
+  const bySpelling = new Map(
+    items.flatMap(({ id, name }) => spellings(name).map((spelling) => [spelling, id] as const)),
+  );
+  return (name) => {
+    for (const spelling of spellings(name)) {
+      const id = bySpelling.get(spelling);
+      if (id !== undefined) return id;
+    }
+    return null;
+  };
+}
+
+/** A printed line about prices that speaks of thousands. It makes us ask, never multiply. */
+const THOUSANDS = /thousand|milliers|(?<!\p{L})ب?(?:ال)?(?:[آا]لاف|[أا]لف)(?!\p{L})|000/iu;
+
+const NO_DRAFT = (currency: Currency): ImportDraft => ({
+  format: 1,
+  currency,
+  answers: { currency: null, thousands: null, convert: null },
+  rate: null,
+  thousandsPrinted: false,
+  readings: {},
+  categories: [],
+});
+
+// ── From a page to the draft ────────────────────────────────────────────────────────────────
+
+function newDish(read: ImportedDish, pageId: string, onMenu: OnMenu): ImportDraftDish {
+  let cut = false as boolean;
+  const short = (text: string, max: number) => {
+    if (text.length <= max) return text;
+    cut = true;
+    return text
+      .slice(0, max)
+      .replace(/[\ud800-\udbff]$/, '')
+      .trimEnd();
+  };
+  const seen = new Set<string>();
+  const ingredients = read.ingredients.flatMap((text) => {
+    const own = short(text, INGREDIENT_NAME_MAX);
+    if (seen.has(own.toLowerCase())) return [];
+    seen.add(own.toLowerCase());
+    return printedText(own, read.names);
+  });
+  const menuItemId = onMenu(read.names);
+  const dish: ImportDraftDish = {
+    id: uuidv7(),
+    pageId,
+    alsoOn: [],
+    name: read.names,
+    description: read.descriptions,
+    printed: read.prices.map((price) => ({
+      ...price,
+      label: price.label && short(price.label, VARIANT_NAME_MAX),
+    })),
+    prices: [],
+    pricesFrom: 'menu',
+    options: read.options.map(({ name, price }) => ({
+      name: printedText(short(name, MODIFIER_OPTION_NAME_MAX), read.names),
+      printed: price,
+      minor: null,
+    })),
+    optionsFrom: 'menu',
+    ingredients,
+    diets: read.diets,
+    tags: read.tags,
+    spicy: read.spicy,
+    allergens: read.allergens,
+    claims: read.claims,
+    flags: read.flags,
+    unsure: read.unsure,
+    secondReading: read.secondReading,
+    menuItemId,
+    // An import never changes a dish of the menu (the owner's answer 8 of 2026-12-28).
+    decision: menuItemId === null ? 'pending' : 'left_out',
+    edited: false,
+  };
+  return cut && !dish.flags.includes('text_cut')
+    ? { ...dish, flags: [...dish.flags, 'text_cut'] }
+    : dish;
+}
+
+// ── One dish printed twice ──────────────────────────────────────────────────────────────────
+
+const shared = (a: LocalizedText, b: LocalizedText) =>
+  Object.entries(a).flatMap(([locale, text]) => {
+    const other = b[locale as Locale];
+    return other === undefined ? [] : [nameLetters(text) === nameLetters(other)];
+  });
+
+/** The same in every language both have, and at least in one. */
+const sameName = (a: LocalizedText, b: LocalizedText) => {
+  const found = shared(a, b);
+  return found.length > 0 && found.every(Boolean) && Object.values(a).some(nameLetters);
+};
+
+function samePrices(a: readonly ImportedPrice[], b: readonly ImportedPrice[]): boolean {
+  const key = (prices: readonly ImportedPrice[]) =>
+    prices
+      .map(({ label, amount, currency }) =>
+        amount === null
+          ? null
+          : `${nameLetters(label ?? '')}|${String(comparableAmount(amount))}|${currency ?? ''}`,
+      )
+      .sort();
+  const [own, other] = [key(a), key(b)];
+  return (
+    own.length > 0 &&
+    own.length === other.length &&
+    own.every((price, index) => price !== null && price === other[index])
+  );
+}
+
+const optionKey = ({ options }: ImportDraftDish) =>
+  options
+    .map(({ name, printed }) => `${Object.values(name).join()}|${printed?.amount ?? ''}`)
+    .sort()
+    .join('\n');
+
+/** Whether two entries say the same dish: name, prices, and nothing else that tells them apart. */
+const isSameDish = (a: ImportDraftDish, b: ImportDraftDish): boolean =>
+  sameName(a.name, b.name) &&
+  samePrices(a.printed, b.printed) &&
+  shared(a.description, b.description).every(Boolean) &&
+  (a.options.length === 0 || b.options.length === 0 || optionKey(a) === optionKey(b));
+
+const union = <T>(a: readonly T[], b: readonly T[]): T[] => {
+  const known = new Set(a.map((entry) => JSON.stringify(entry)));
+  return [...a, ...b.filter((entry) => !known.has(JSON.stringify(entry)))];
+};
+
+/** `more` says the same dish on another page: what the first one lacks is taken from it. */
+function joined(dish: ImportDraftDish, more: ImportDraftDish): ImportDraftDish {
+  const alsoOn = union(
+    dish.alsoOn,
+    [more.pageId].filter((page) => page !== dish.pageId),
+  );
+  // What the owner has seen and decided stays as it was.
+  if (dish.edited || dish.decision === 'accepted') return { ...dish, alsoOn };
+  return {
+    ...dish,
+    alsoOn,
+    name: { ...more.name, ...dish.name },
+    description: { ...more.description, ...dish.description },
+    options: dish.options.length > 0 ? dish.options : more.options,
+    ingredients: dish.ingredients.length > 0 ? dish.ingredients : more.ingredients,
+    diets: union(dish.diets, more.diets),
+    tags: union(dish.tags, more.tags),
+    spicy: dish.spicy || more.spicy,
+    allergens: union(dish.allergens, more.allergens),
+    claims: union(dish.claims, more.claims),
+    flags: union(dish.flags, more.flags),
+    unsure: union(dish.unsure, more.unsure),
+    secondReading: dish.secondReading ?? more.secondReading,
+    menuItemId: dish.menuItemId ?? more.menuItemId,
+    decision: dish.decision === 'pending' ? more.decision : dish.decision,
+  };
+}
+
+// ── Pages ───────────────────────────────────────────────────────────────────────────────────
+
+/** The draft without what was read from a page. A dish that another page prints too stays. */
+function withoutPage(draft: ImportDraft, pageId: string): ImportDraft {
+  const { [pageId]: _gone, ...readings } = draft.readings;
+  return {
+    ...draft,
+    readings,
+    categories: draft.categories.map((category) => ({
+      ...category,
+      dishes: category.dishes.flatMap((dish) => {
+        const others = dish.alsoOn.filter((page) => page !== pageId);
+        if (dish.pageId !== pageId) return [{ ...dish, alsoOn: others }];
+        const [next, ...rest] = others;
+        return next === undefined ? [] : [{ ...dish, pageId: next, alsoOn: rest }];
+      }),
+    })),
+  };
+}
+
+function addPage(
+  draft: ImportDraft,
+  { id: pageId, attempt, page }: PageToMerge,
+  { pageOrder, onMenu }: MergeContext,
+): ImportDraft {
+  const placeOf = (id: string) => pageOrder.indexOf(id);
+  const place = placeOf(pageId);
+  /** Where something of this page goes in a list: after everything from this page or before it. */
+  const placeIn = (pages: readonly (readonly string[])[]) =>
+    pages.findLastIndex((ids) => ids.some((id) => placeOf(id) <= place)) + 1;
+  const categories: ImportDraftCategory[] = draft.categories.map((category) => ({
+    ...category,
+    dishes: [...category.dishes],
+  }));
+  let lastCategory: string | null = null;
+
+  page.categories.forEach(({ names, dishes }, position) => {
+    const headings = Object.values(names)
+      .map(nameLetters)
+      .filter((heading) => heading !== '');
+    let category: ImportDraftCategory | undefined;
+    if (headings.length > 0) {
+      category = categories.find((one) => one.headings.some((own) => headings.includes(own)));
+    } else if (position === 0) {
+      // A page that begins without a heading goes on with the last category of the page before.
+      const before = draft.readings[pageOrder[place - 1] ?? ''];
+      category = categories.find((one) => one.id === before?.lastCategory);
+    }
+    if (!category) {
+      category = { id: uuidv7(), name: {}, headings: [], dishes: [] };
+      categories.splice(
+        placeIn(categories.map((one) => one.dishes.map((dish) => dish.pageId))),
+        0,
+        category,
+      );
+    }
+    lastCategory = category.id;
+    const known = category.headings;
+    // A name the owner gave it stays the only one.
+    if (Object.values(category.name).every((text) => known.includes(nameLetters(text)))) {
+      category.name = { ...names, ...category.name };
+    }
+    category.headings = union(known, headings);
+    for (const read of dishes) {
+      const dish = newDish(read, pageId, onMenu);
+      const same = category.dishes.findIndex((one) => isSameDish(one, dish));
+      const first = category.dishes[same];
+      if (first) category.dishes[same] = joined(first, dish);
+      else category.dishes.splice(placeIn(category.dishes.map((one) => [one.pageId])), 0, dish);
+    }
+  });
+  return {
+    ...draft,
+    categories,
+    readings: { ...draft.readings, [pageId]: { attempt, lastCategory } },
+  };
+}
+
+/**
+ * The draft with these readings in it: all pages the first time, and later a page that was read
+ * again, whose earlier dishes go. What the owner changed on other pages stays. A reading that is in
+ * the draft already is left alone, so merging twice changes nothing.
+ */
+export function mergePages(
+  before: ImportDraft | null,
+  pages: readonly PageToMerge[],
+  context: MergeContext,
+): ImportDraft {
+  const { pageOrder, restaurant } = context;
+  const start = before ?? NO_DRAFT(restaurant.currency);
+  const news = pages
+    .filter(({ id, attempt }) => start.readings[id]?.attempt !== attempt)
+    .sort((a, b) => pageOrder.indexOf(a.id) - pageOrder.indexOf(b.id));
+  const cleared = news.reduce((draft, { id }) => withoutPage(draft, id), start);
+  const merged = news.reduce((draft, page) => addPage(draft, page, context), cleared);
+  return settleDraft(
+    {
+      ...merged,
+      thousandsPrinted:
+        merged.thousandsPrinted ||
+        news.some(({ page }) => page.priceNotes.some((note) => THOUSANDS.test(note))),
+      categories: merged.categories.filter(({ dishes }) => dishes.length > 0),
+    },
+    restaurant,
+  );
+}

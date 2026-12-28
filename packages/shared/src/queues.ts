@@ -106,6 +106,15 @@ export const importExtractPayloadSchema = z.strictObject({
 });
 
 /**
+ * `import.finalize` (ADR-078): puts the pages of an import that are read into its draft. Queued just
+ * before the last page's transaction commits; running it twice changes nothing.
+ */
+export const importFinalizePayloadSchema = z.strictObject({
+  organizationId: z.uuid(),
+  importId: z.uuid(),
+});
+
+/**
  * `db.maintenance` (ADR-076): a scheduler tick once a day; the job carries nothing, the tables say
  * what is past its date.
  */
@@ -154,8 +163,8 @@ export const QUEUES = {
   }),
   'import.finalize': queue({
     concurrency: 2,
-    payload: notYetDefined,
-    description: 'merge, translate, suggest allergens, validate',
+    payload: importFinalizePayloadSchema,
+    description: 'the pages read become one draft menu',
   }),
   'ai.translate': queue({
     concurrency: 2,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { nullableText } from '../dto/view.js';
 import { ALLERGEN_CODES, CURRENCIES, DIET_TAGS, ITEM_TAGS } from '../enums.js';
 import { LOCALES } from '../i18n.js';
 
@@ -49,6 +50,8 @@ export const IMPORT_DISH_FLAGS = [
   'diet_label',
   /** The text was longer than a menu can hold. */
   'text_cut',
+  /** Another dish of its category has this name, with another price or description (ADR-078). */
+  'same_name',
 ] as const;
 export type ImportDishFlag = (typeof IMPORT_DISH_FLAGS)[number];
 
@@ -73,15 +76,15 @@ export const IMPORT_UNSURE_FIELDS = ['name', 'price', 'description', 'options'] 
 /** A photo's legibility as the model saw it. */
 export const IMPORT_LEGIBILITY = ['clear', 'partly', 'poor'] as const;
 
-const textsSchema = z.partialRecord(z.enum(LOCALES), z.string());
+/** Text in the languages it is printed in. */
+export const importTextsSchema = z.partialRecord(z.enum(LOCALES), z.string());
 
 export const importedPriceSchema = z.object({
-  /** The size or portion, as printed. */
-  label: z.string().nullable(),
+  label: nullableText('The size or portion, as printed'),
   /** As printed; kept so that a person can compare. */
   text: z.string(),
-  /** Plain digits (`parseMenuPrice`); null when the text is unclear. */
-  amount: z.string().nullable(),
+  /** From `parseMenuPrice`. */
+  amount: nullableText('The number in plain digits; null when the text is unclear'),
   /** From the menu, never guessed: null when no currency is printed. */
   currency: z.enum(CURRENCIES).nullable(),
   /** In minor units of `currency`; null while either is unknown. */
@@ -90,8 +93,8 @@ export const importedPriceSchema = z.object({
 export type ImportedPrice = z.infer<typeof importedPriceSchema>;
 
 export const importedDishSchema = z.object({
-  names: textsSchema,
-  descriptions: textsSchema,
+  names: importTextsSchema,
+  descriptions: importTextsSchema,
   prices: z.array(importedPriceSchema),
   options: z.array(z.object({ name: z.string(), price: importedPriceSchema.nullable() })),
   /** Only the ones printed. */
@@ -126,7 +129,7 @@ export const importedPageSchema = z.object({
   currency: z.enum(CURRENCIES).nullable(),
   /** Printed lines about prices ("in thousands of pounds", "VAT not included"). */
   priceNotes: z.array(z.string()),
-  categories: z.array(z.object({ names: textsSchema, dishes: z.array(importedDishSchema) })),
+  categories: z.array(z.object({ names: importTextsSchema, dishes: z.array(importedDishSchema) })),
   /** Dishes only the second reader saw. */
   missed: z.array(z.object({ name: z.string(), price: z.string() })),
   /** Lines the model saw and could not place. */

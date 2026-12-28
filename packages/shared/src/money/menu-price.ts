@@ -119,6 +119,12 @@ export function comparableAmount(amount: string): number {
   return Number(whole + fraction.padEnd(2, '0'));
 }
 
+/** What a printed amount says when the menu leaves three zeros out: "450" is "450000". */
+export function thousandsAmount(amount: string): string {
+  const [whole = '0', fraction = ''] = amount.split('.');
+  return (whole + fraction.padEnd(3, '0')).replace(/^0+(?=\d)/, '');
+}
+
 /** `amount` of a printed price in minor units; null when the currency has no such amount. */
 export function printedPriceMinor(amount: string, currency: Currency): number | null {
   const result = parseMoney(amount, currency);

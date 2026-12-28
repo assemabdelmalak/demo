@@ -2,7 +2,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { type Currency } from '../enums.js';
-import { comparableAmount, parseMenuPrice, printedPriceMinor } from './menu-price.js';
+import {
+  comparableAmount,
+  parseMenuPrice,
+  printedPriceMinor,
+  thousandsAmount,
+} from './menu-price.js';
 import { MAX_PRICE_MINOR } from './money.js';
 
 const one = (amount: string, currency: Currency | null = null, label: string | null = null) => ({
@@ -265,6 +270,29 @@ describe('parseMenuPrice: properties', () => {
         }
       }),
       runs,
+    );
+  });
+});
+
+describe('thousandsAmount: three zeros the menu leaves out (ADR-078)', () => {
+  it.each([
+    ['450', '450000'],
+    ['12.50', '12500'],
+    ['0.50', '500'],
+    ['1', '1000'],
+    ['0', '0'],
+  ])('%s is %s', (printed, meant) => {
+    expect(thousandsAmount(printed)).toBe(meant);
+  });
+
+  it('is a thousand times the amount, exactly', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 99_999 }), (hundredths) => {
+        const whole = String(Math.trunc(hundredths / 100));
+        const amount = `${whole}.${String(hundredths % 100).padStart(2, '0')}`;
+        expect(printedPriceMinor(thousandsAmount(amount), 'LBP')).toBe(hundredths * 10);
+      }),
+      { numRuns: 1_000 },
     );
   });
 });

@@ -263,8 +263,22 @@ interface ImportEvents {
       {
         importId: string;
         restaurantId: string;
-        reason: 'ai_off' | 'ai_not_set_up' | 'ai_limit_reached' | 'ai_unavailable' | 'no_page_read';
+        reason:
+          | 'ai_off'
+          | 'ai_not_set_up'
+          | 'ai_limit_reached'
+          | 'ai_unavailable'
+          | 'no_page_read'
+          | 'no_dishes'
+          | 'internal';
       }
+    >,
+  ) => void;
+  /** There is a draft to review, or a page of it was read again: read the draft. */
+  'import.ready': (
+    event: EventEnvelope<
+      'import.ready',
+      { importId: string; restaurantId: string; version: number }
     >,
   ) => void;
 }

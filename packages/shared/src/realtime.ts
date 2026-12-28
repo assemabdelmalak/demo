@@ -395,6 +395,14 @@ export const importFailedPayloadSchema = z.strictObject({
 });
 export type ImportFailedPayload = z.infer<typeof importFailedPayloadSchema>;
 
+/** `import.ready` (imports room, P6-T02.c, ADR-078): there is a draft to review. */
+export const importReadyPayloadSchema = z.strictObject({
+  importId: z.uuid(),
+  restaurantId: z.uuid(),
+  version: z.int().min(1),
+});
+export type ImportReadyPayload = z.infer<typeof importReadyPayloadSchema>;
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
@@ -419,6 +427,7 @@ export const REALTIME_EVENT_PAYLOADS = {
   'payment.voided': paymentPayloadSchema,
   'import.progress': importProgressPayloadSchema,
   'import.failed': importFailedPayloadSchema,
+  'import.ready': importReadyPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 

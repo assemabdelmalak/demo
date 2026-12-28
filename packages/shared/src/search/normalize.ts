@@ -217,3 +217,19 @@ export function arabicSkeleton(norm: string): string {
     .replace(/ه$/, '')
     .replace(/(.)\1+/g, '$1');
 }
+
+/** "330ml", "7up": a size or a brand, where the digits are digits and not Arabizi. */
+const COUNTED = /^\d+[a-z]{0,3}$/;
+
+/**
+ * A whole name by how it sounds, so that "Fattoush" and "Fatouch", or تبولة and التبولة, are one.
+ * For pointing two dishes out to a person; never for deciding alone that they are the same.
+ */
+export function nameSpelling(name: string): string {
+  return tokenize(name)
+    .map(({ norm }) => {
+      if (isArabicWord(norm)) return arabicKey(norm);
+      return COUNTED.test(norm) ? norm : latinKey(norm);
+    })
+    .join('');
+}

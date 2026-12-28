@@ -2196,7 +2196,8 @@
         "option_price_unclear": "The price of an option can't be read for sure.",
         "allergen_claim": "The menu says something is safe or free of an allergen. Keep it only as your own note.",
         "diet_label": "The menu gives this dish a diet label.",
-        "text_cut": "The text was too long and was shortened."
+        "text_cut": "The text was too long and was shortened.",
+        "same_name": "Another dish in this category has the same name."
       },
       "page": {
         "no_dishes": "No dishes were found on this page.",
@@ -2213,14 +2214,19 @@
       "unreadable": "This page couldn't be read. Take the photo again, straight and in good light.",
       "ai_unavailable": "The AI service didn't answer. Try this page again later.",
       "file_missing": "The photo of this page is gone. Upload it again.",
-      "internal": "Something went wrong with this page. Try it again."
+      "internal": "Something went wrong with this page. Try it again.",
+      "ai_off": "Reading menus with AI is switched off, so this page wasn't read again.",
+      "ai_not_set_up": "Reading menus with AI isn't set up yet, so this page wasn't read again.",
+      "ai_limit_reached": "This month's limit for AI is reached, so this page wasn't read again."
     },
     "failure": {
       "ai_off": "Reading menus with AI is switched off. You can still add dishes by hand.",
       "ai_not_set_up": "Reading menus with AI isn't set up yet. You can still add dishes by hand.",
       "ai_limit_reached": "This month's limit for AI is reached. Try again next month, or add dishes by hand.",
       "ai_unavailable": "The AI service can't be used right now. Try again later.",
-      "no_page_read": "None of the pages could be read. Take the photos again, straight and in good light."
+      "no_page_read": "None of the pages could be read. Take the photos again, straight and in good light.",
+      "no_dishes": "No dishes were found on these pages.",
+      "internal": "Something went wrong with this import. Start it again."
     }
   }
 }
