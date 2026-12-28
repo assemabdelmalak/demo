@@ -89,8 +89,11 @@ const aiEffort = z.enum(['low', 'medium', 'high']);
 
 /** The worker's AI jobs (ADR-075, `aiRoute` in `@radd/ai`); the API only queues them. */
 const aiJobs = {
-  /** Reads the names and prices of a menu page a second time. */
-  AI_MODEL_IMPORT_CHECK: requiredString,
+  /**
+   * Reads the names and prices of a menu page a second time. It has a default, unlike the older
+   * model names, so that a worker with a `.env` from before Phase 6 still starts.
+   */
+  AI_MODEL_IMPORT_CHECK: requiredString.default('claude-haiku-5-5'),
   AI_EFFORT_IMPORT: aiEffort.default('medium'),
   AI_EFFORT_IMPORT_CHECK: aiEffort.default('low'),
   AI_EFFORT_TRANSLATE: aiEffort.default('low'),

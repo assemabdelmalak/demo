@@ -116,12 +116,18 @@ describe('parseEnv', () => {
       DATABASE_POOL_MAX: '',
       WORKER_HEALTH_PORT: '',
       AI_ENABLED: '',
+      AI_MODEL_IMPORT_CHECK: '',
+      AI_EFFORT_TRANSLATE: '',
+      AI_JOB_TIMEOUT_MS: '',
       APP_ENV: '',
     });
     if (!result.ok) throw new Error(`expected valid env: ${JSON.stringify(result.issues)}`);
     expect(result.env.DATABASE_POOL_MAX).toBe(20);
     expect(result.env.WORKER_HEALTH_PORT).toBe(4100);
     expect(result.env.AI_ENABLED).toBe(true);
+    expect(result.env.AI_MODEL_IMPORT_CHECK).toBe('claude-haiku-5-5');
+    expect(result.env.AI_EFFORT_TRANSLATE).toBe('low');
+    expect(result.env.AI_JOB_TIMEOUT_MS).toBe(120_000);
     expect(result.env.APP_ENV).toBe('local');
   });
 
