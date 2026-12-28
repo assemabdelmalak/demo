@@ -11,8 +11,8 @@ import { type AuthSession } from '../auth/auth-session';
 /** Connections one member may open in a minute: a few screens reconnecting, not 30. */
 export const STAFF_SOCKET_LIMIT = { ttlMs: 60_000, limit: 30 } as const;
 
-/** The staff rooms a member may hear. */
-export type StaffRoomKind = 'staff' | 'kitchen';
+/** The staff rooms a member may hear; `imports` is the organisation's, the others the restaurant's. */
+export type StaffRoomKind = 'staff' | 'kitchen' | 'imports';
 
 export interface StaffHandshakeRequest {
   origin: string | undefined;
@@ -47,12 +47,14 @@ export type StaffHandshakeResult =
 
 /**
  * The rooms a role hears: the floor's staff room with `session.read`, the kitchen room with
- * `kitchen.read`. A PIN session keeps its role's floor and kitchen actions (ADR-026).
+ * `kitchen.read`, menu imports with `import.run` (P6-T02.b). A PIN session keeps its role's floor
+ * and kitchen actions (ADR-026).
  */
 export function staffRoomsFor(actor: MemberActor): StaffRoomKind[] {
   const rooms: StaffRoomKind[] = [];
   if (holdsPermission(actor, 'session.read')) rooms.push('staff');
   if (holdsPermission(actor, 'kitchen.read')) rooms.push('kitchen');
+  if (holdsPermission(actor, 'import.run')) rooms.push('imports');
   return rooms;
 }
 

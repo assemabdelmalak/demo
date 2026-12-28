@@ -47,9 +47,9 @@ describe('staffRoomsFor (ADR-060)', () => {
     pinSession,
   });
 
-  it('gives the floor roles both rooms and the kitchen its own', () => {
-    expect(staffRoomsFor(actor('owner'))).toEqual(['staff', 'kitchen']);
-    expect(staffRoomsFor(actor('manager'))).toEqual(['staff', 'kitchen']);
+  it('gives the floor roles both rooms, the kitchen its own, and imports to who may run one', () => {
+    expect(staffRoomsFor(actor('owner'))).toEqual(['staff', 'kitchen', 'imports']);
+    expect(staffRoomsFor(actor('manager'))).toEqual(['staff', 'kitchen', 'imports']);
     expect(staffRoomsFor(actor('staff'))).toEqual(['staff', 'kitchen']);
     expect(staffRoomsFor(actor('kitchen'))).toEqual(['kitchen']);
     expect(staffRoomsFor(actor('staff', true))).toEqual(['staff', 'kitchen']);

@@ -169,6 +169,8 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
       status: 'queued',
       options: { targetLocales: ['ar', 'en'], currencyHint: 'LBP' },
       progress: { pagesTotal: 5, pagesDone: 0 },
+      stage: null,
+      failure: null,
       filesDeleted: false,
     });
     expect(view.pages.map((page) => [page.number, page.source, page.filename])).toEqual([
@@ -178,7 +180,12 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
       [4, 'table', `${table.slice(-4)}.jpg`],
       [5, 'photo', `${second.slice(-4)}.jpg`],
     ]);
-    expect(view.pages[0]).toMatchObject({ status: 'queued', width: 1932, height: 2576 });
+    expect(view.pages[0]).toMatchObject({
+      status: 'queued',
+      failure: null,
+      width: 1932,
+      height: 2576,
+    });
     const kept = Date.parse(view.deleteFilesAt) - Date.now();
     expect(kept).toBeGreaterThan((IMPORT_KEEP_DAYS - 1) * DAY);
     expect(kept).toBeLessThan((IMPORT_KEEP_DAYS + 1) * DAY);
@@ -189,6 +196,8 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
     for (const page of view.pages) {
       const job = await queue.getJob(`import-page-${page.id}`);
       expect(job?.data).toEqual({ organizationId: a.orgId, importId: view.id, pageId: page.id });
+      // Long enough for a busy AI service to come back.
+      expect(job?.opts).toMatchObject({ attempts: 4, backoff: { delay: 10_000 } });
     }
     const audits = await query<{ action: string; restaurant_id: string; after: unknown }>(
       'select action, restaurant_id, after from audit_logs where entity_id = $1',
@@ -210,6 +219,43 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
       [a.orgId],
     );
     expect(usage).toEqual([{ import_pages: 5 }]);
+  });
+
+  it('says how far the reading is, and why a page or the import failed', async () => {
+    const a = await owner('reading');
+    const view = (await start(a, await photos(a, 2))).json<ImportView>();
+    const read = async () => (await a.client.get(base(a, view.id))).json<ImportView>();
+    await query(
+      `update import_jobs set status = 'processing',
+              progress = '{"stage":"reading","pagesDone":1,"pagesTotal":2}' where id = $1`,
+      [view.id],
+    );
+    await query(
+      `update import_job_pages set status = 'failed', error = '{"reason":"unreadable","detail":"refusal"}'
+        where id = $1`,
+      [view.pages[0]?.id],
+    );
+    const running = await read();
+    expect(running).toMatchObject({
+      status: 'processing',
+      stage: 'reading',
+      failure: null,
+      progress: { pagesDone: 1, pagesTotal: 2 },
+      pages: [{ failure: 'unreadable' }, { failure: null }],
+    });
+    // The technical detail stays in the database.
+    expect(JSON.stringify(running)).not.toContain('refusal');
+    await query(
+      `update import_jobs set status = 'failed', error = '{"reason":"ai_limit_reached"}' where id = $1`,
+      [view.id],
+    );
+    expect(await read()).toMatchObject({
+      status: 'failed',
+      stage: null,
+      failure: 'ai_limit_reached',
+    });
+    // It is over: the restaurant can start another.
+    expect((await start(a, await photos(a, 1))).statusCode).toBe(201);
   });
 
   it('makes one import of a request sent twice', async () => {

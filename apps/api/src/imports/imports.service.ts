@@ -34,6 +34,12 @@ import { OBJECT_STORAGE } from '../storage/storage.module';
  */
 const PAGE_JOB_DELAY_MS = 1_000;
 
+/** An AI service that is busy or down needs more than the usual second: 10, 20 and 40 of them. */
+const PAGE_JOB_RETRIES = {
+  attempts: 4,
+  backoff: { type: 'exponential', delay: 10_000 },
+} as const;
+
 const importNotFound = () => new DomainError('NOT_FOUND', { detail: 'Import not found' });
 const pageNotFound = () => new DomainError('NOT_FOUND', { detail: 'Page not found' });
 
@@ -53,10 +59,13 @@ export function toImportView(job: ImportJobRow, pages: readonly ImportPageRow[])
     status: job.status,
     options: job.options,
     progress: job.progress,
+    stage: job.status === 'processing' ? (job.progress.stage ?? 'reading') : null,
+    failure: job.status === 'failed' ? (job.error?.reason ?? null) : null,
     pages: pages.map((page, index) => ({
       id: page.id,
       number: index + 1,
       status: page.status,
+      failure: page.status === 'failed' ? (page.error?.reason ?? null) : null,
       source: page.kind === 'menu_page' ? 'photo' : 'table',
       filename: page.filename,
       width: page.width,
@@ -135,7 +144,7 @@ export class ImportsService {
       await this.queues.enqueue(
         'import.extract',
         { organizationId: actor.organizationId, importId: id, pageId },
-        { jobId: `import-page-${pageId}`, delay: PAGE_JOB_DELAY_MS },
+        { jobId: `import-page-${pageId}`, delay: PAGE_JOB_DELAY_MS, ...PAGE_JOB_RETRIES },
       );
     }
     await this.audit.record(
