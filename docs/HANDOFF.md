@@ -53,11 +53,21 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
 | P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
-| **P6** | **AI menu import and translation** | **🟨 plan approved 2026-12-28 (`docs/plans/phase-06-plan.md`, [PR #17](https://github.com/assemabdelmalak/demo/pull/17), 14 sessions, all nine defaults kept); P6-T01.a is next. Nothing is built yet** |
+| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 1 of 14 sessions done (P6-T01.a); P6-T01.b is next. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
 | P10 | Hardening and launch | ⬜ |
+
+### Phase 6 tasks
+
+The owner approved the plan in `docs/plans/phase-06-plan.md` on 2026-12-28 (all nine defaults); its
+design decisions (ADR-075 to ADR-081) are binding. Each ADR is written into `docs/DECISIONS.md` by the
+task that builds it. One sub-task per session.
+
+| Task | State | Notes |
+|---|---|---|
+| P6-T01.a The AI client | ✅ CI green ([CI 619](https://github.com/assemabdelmalak/demo/actions/runs/52359228433), [Docker 557](https://github.com/assemabdelmalak/demo/actions/runs/52359228405)) | Done 2026-12-28, see §12; ADR-075; no migration; new dependency `@anthropic-ai/sdk` 1.25.0 (worker only); no real AI call yet |
 
 ### Phase 5 tasks
 
@@ -195,10 +205,11 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-24, the security review of Phase 5, all in CI):** lint, typecheck, format and build pass. Unit
-tests: 2610. Integration: 573 (the two PostgreSQL-17 checks in config fail in a local container by
-design). Playwright, in CI only: e2e-smoke 235 and e2e-group 6 (scenarios 5, 6 and 7, en and ar),
-and the demo screens on pull requests. No new dependency in Phase 5. Latest migration `0025`.
+**Last verified numbers (2026-12-28, P6-T01.a, all in CI):** lint, typecheck, format and build pass. Unit
+tests: 2667. Integration: 573 (the two PostgreSQL-17 checks in config fail in a local container by
+design). Playwright, in CI only: e2e-smoke 235 (diner 142, console 93) and e2e-group 6 (scenarios 5, 6
+and 7, en and ar), and the demo screens on pull requests. Images: worker 226 MB, API 247 MB of 250.
+Latest migration `0025`.
 
 ---
 
@@ -207,14 +218,16 @@ and the demo screens on pull requests. No new dependency in Phase 5. Latest migr
 Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kept).
 
-1. **P6-T01.a The AI client** (plan, "P6-T01 The AI layer"). First create `phase/06-ai-import` from
-   `origin/master` and push it: every Phase 6 task is built on that branch. Then split `e2e-smoke` into two
-   parallel CI jobs with the same tests, and create `packages/ai` (`LlmClient`, `AnthropicClient`,
-   `MockLlmClient`, ADR-075), used by the worker only. No key is needed.
-   After it, one per session: P6-T01.b → P6-T02.a → P6-T02.b → P6-T06 (accuracy tests, needs the owner's
+1. **P6-T01.b Costs and switches** (plan, "P6-T01 The AI layer"; ADR-075, to be extended). Migration
+   `0026` (`ai_spend`), the price table, a reservation before each attempt and its settling after, usage per
+   organisation (`usage_counters`), `AI_ENABLED`, the switch per organisation, `AI_PROVIDER=mock` and its
+   refusal on staging and production, and the owner's limit: `AI_MONTHLY_BUDGET_USD=20` (`.env.example`
+   still says 100). Read "Notes from P6-T01.a" below first. No key is needed.
+   After it, one per session: P6-T02.a → P6-T02.b → P6-T06 (accuracy tests, needs the owner's
    `ANTHROPIC_API_KEY`) → P6-T02.c → P6-T04.a → P6-T05 → P6-T03.a → P6-T03.b → P6-T03.c → P6-T04.b →
    security review of Phase 6 → docs pass, acceptance audit and the Phase 6 PR.
-   ~~Owner: approve the Phase 6 plan~~: approved 2026-12-28 ("Yes to all nine"), [PR #17](https://github.com/assemabdelmalak/demo/pull/17).
+   ~~P6-T01.a~~ (the AI client and its stand-in, `e2e-smoke` in two halves): done 2026-12-28 (ADR-075); it
+   created `phase/06-ai-import`. ~~Owner: approve the Phase 6 plan~~: approved 2026-12-28 ("Yes to all nine"), [PR #17](https://github.com/assemabdelmalak/demo/pull/17).
    ~~Owner: review and merge PR #16~~ (Phase 5): merged into `master` on 2026-12-26 (`94b6cff`); the
    owner said "Start Phase 6 plan" on 2026-12-27.
    ~~The docs pass of Phase 5, its acceptance audit and the phase's PR to `master`~~: done 2026-12-24
@@ -280,8 +293,29 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P6-T01.a (the AI client, ADR-075) for the next tasks:**
+   - **How a job asks:** inject `LLM_CLIENT` (`LlmClient | null`, `apps/worker/src/ai/ai.module.ts`), then
+     `llm.createStructured({ ...aiRoute(env, 'import.read'), system, content }, zodSchema)`. A new kind of
+     job is a new entry in `AI_FEATURES` and `aiRoute()`.
+   - **An answer's schema:** no records, no optional fields (use `.nullable()`), nothing that contains
+     itself; `answerSchema()` throws otherwise, in tests too. Put lengths, ranges and counts in the zod
+     schema: they are checked when the answer arrives, not by the provider.
+   - **In a test:** `new StructuredLlmClient(new MockTransport({ 'import.read': () => ({ data }) }))`,
+     passed as `llm` to `WorkerModule.register`; `{ fail: 'refusal' }` and the like for the bad days.
+     `transport.calls` has every attempt.
+   - **P6-T01.b, the money guard:** make it an `LlmTransport` that wraps another, so that it reserves and
+     settles each attempt (a second one after `max_tokens` asks for twice the room, so it costs more).
+     `LlmError.usage` `null` means "may have been billed, nobody knows how much": keep the whole
+     reservation. Turn `AI_ENABLED=false`, a missing key and a reached limit into one answer for the jobs.
+   - **P6-T02.b:** log an `LlmError`'s `failure`, `reason` and `requestId`, never the answer. `temporary`
+     says whether to let the queue try again; every other failure marks the page "could not be read".
+   - **P6-T06, the first real call:** check that the live service takes the request as `anthropic.test.ts`
+     pins it, before anything else.
+   - **A new browser test** is named `e2e/console.*` or `e2e/diner.*`; CI refuses a spec file that is in
+     neither half of `e2e-smoke`.
+
 0. **Notes from the Phase 5 docs pass for the Phase 6 plan:**
-   - **Split `e2e-smoke` first** (§10): it takes about 20 to 22 of its 30 minutes.
+   - ~~**Split `e2e-smoke` first** (§10): it takes about 20 to 22 of its 30 minutes~~: done in P6-T01.a.
    - **Left out of Phase 5 on purpose, for a later manager's tool:** opening a closed table again with an
      adjustment (GROUP_ORDERING E10) and putting two tables' sessions together (E14).
    - **French:** both `fr.json` catalogues are empty; no phase has a task for the words yet.
@@ -1055,9 +1089,8 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/06-ai-import` for Phase 6. It does not exist until
-  P6-T01.a creates it from `origin/master` (the plan is approved and merged). Its PR goes to
-  `master` at the end of Phase 6. `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu`,
+- **Phase branch (the shared truth):** `phase/06-ai-import` for Phase 6, created by P6-T01.a from
+  `origin/master` (`0e672b1`). Its PR goes to `master` at the end of Phase 6. `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu`,
   `phase/03-diner-menu`, `phase/04-table-sessions` and `phase/05-bill` are finished and merged: do not
   push to them.
 - **Session branches:** every cloud session is given its own branch named `claude/<words>` and
@@ -1075,10 +1108,9 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+- **Right now:** `phase/06-ai-import` holds P6-T01.a; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
   2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
-  ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28). P6-T01.a starts from
-  `origin/master` and creates `phase/06-ai-import`.
+  ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28).
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
@@ -1140,7 +1172,8 @@ E2E_NO_WEBSERVER=1 E2E_API_URL=http://localhost:4000 pnpm exec playwright test -
 **Visual references** (P3-T02.c): `e2e/diner.rows.spec.ts` compares full-page pictures of the
 menu with references in `e2e/diner.rows.spec.ts-snapshots/`, made on CI's Linux machine only
 (fonts differ elsewhere). Where a reference is missing, the test keeps its picture and skips the
-comparison, and CI's step "Print new visual references" prints it into the e2e-smoke job's log.
+comparison, and CI's step "Print new visual references" prints it into the log of
+the `e2e-smoke (diner)` job.
 To save them: `gh api repos/assemabdelmalak/demo/actions/jobs/{job_id}/logs > /tmp/job.log`, then
 `node scripts/visual-references.mjs save /tmp/job.log`, look at the pictures, commit them. CI's
 artifacts cannot be downloaded from the agent's container; job logs can.
@@ -1250,6 +1283,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Project rules | `CLAUDE.md` |
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Phase 3 plan and design decisions (approved 2026-12-12) | `docs/plans/phase-03-plan.md` |
+| The AI client (ADR-075, P6-T01.a) | `packages/ai/src/client/`: `llm-client.ts` (the interface, the failures), `structured-client.ts` (what counts as an answer, the second try), `anthropic.ts`, `mock.ts`, `answer-schema.ts`, `routes.ts` (models, effort, limits from the environment), `configured.ts`; the worker's `apps/worker/src/ai/ai.module.ts`; variables `aiJobs` in `packages/config/src/env/schemas.ts`; tests beside them and `apps/worker/test/ai-module.test.ts` |
+| Live timers ("seated for 12 min") | `useNow(renderedAt)` in `apps/console/src/lib/use-now.ts`, `renderClock()` in `lib/floor.server.ts` |
 | The bill's arithmetic (ADR-069, P5-T01) | `packages/shared/src/billing/` (`compute-bill.ts`: `computeBill` with splits and payments, `isBillableLine`; `change.ts`: `suggestChange`; `allocate.ts`: the largest remainder split, percentages, tax inside an amount, kept inside the package), exported as `@radd/shared/billing`; tests `compute-bill.test.ts`, `change.test.ts`, `allocate.test.ts` beside them |
 | The bill: asking, reading, splitting, notes (ADR-070, ADR-071, P5-T02.a) | rules and the answer `packages/shared/src/ordering/bill.ts`; queries `packages/db/src/bill-queries.ts` (`readSessionBill`), migration `0022_bill_requests.sql`; API `apps/api/src/billing/*`; the live updates in `publishBill` and `changesBill` (`apps/api/src/sessions/sessions.service.ts`); tests `packages/shared/src/ordering/bill.test.ts`, `apps/api/test/bill.int.test.ts` |
 | Payments, voids and discounts (ADR-072, P5-T03.a) | `apps/api/src/billing/payments.service.ts`, `staff-payments.controller.ts`; requests and what staff read `packages/shared/src/ordering/bill.ts`; the cash check `cashDifference` in `packages/shared/src/billing/change.ts`; queries `packages/db/src/payment-queries.ts`; tests in `apps/api/test/bill.int.test.ts`, `change.test.ts`, `bill.test.ts` |
@@ -1267,7 +1302,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-074 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-075 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -1315,9 +1350,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Phase 1 security review (findings, requests, real outputs) | `docs/SECURITY_REVIEW_P1.md` |
 | Phase 1 demo screens (en, ar) | `docs/demo/phase-01/` |
 | Phase 2 acceptance audit (every plan line checked) | `docs/ACCEPTANCE_P2.md` |
-| Phase 2 demo screens | made by CI on every pull request: `e2e/console.demo.spec.ts` (`@demo-screens`), artifact `demo-screens` on the PR's CI run, 14 days |
+| Phase 2 demo screens | made by CI on every pull request: `e2e/console.demo.spec.ts` (`@demo-screens`), artifact `demo-screens-console` on the PR's CI run, 14 days |
 | Phase 3 acceptance audit (every plan line checked) | `docs/ACCEPTANCE_P3.md` |
-| Phase 3 demo screens (the diner, en and ar) | made by CI on every pull request: `e2e/diner.demo.spec.ts` (`@demo-screens`, projects `mobile-en` and `mobile-ar`), in the same `demo-screens` artifact as the console's |
+| Phase 3 demo screens (the diner, en and ar) | made by CI on every pull request: `e2e/diner.demo.spec.ts` (`@demo-screens`, projects `mobile-en` and `mobile-ar`), artifact `demo-screens-diner`, 14 days |
 | Per-session prompts | `docs/sessions/` (01–06, done; from P2-T01 on the universal prompt in §0 is enough) |
 | Agent setup without Docker | `infra/scripts/agent-env.sh`, `infra/scripts/agent-services.sh` (PostgreSQL, Redis, SeaweedFS), `infra/scripts/mail-catcher.mjs` |
 
@@ -1332,8 +1367,17 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P6-T01.a:**
+  - **No real AI call has been made.** Requests, stops and errors follow Anthropic's documentation and its
+    library, tested against a faked API. The first real call is P6-T06, with the owner's key.
+  - **Nothing limits the spending yet** (P6-T01.b). No job uses the client before that; do not put a key on a
+    server until then.
+  - **A request sent again after a broken connection may be billed twice** and is counted once: the library
+    resends it by itself. The spend limit in the Anthropic Console is the backstop.
+  - **`e2e-smoke (console)` is the longer half** (15 of its 30 minutes, the diner's 9), and Phase 6's
+    tests join it. When it nears 25, give it a third half in `ci.yml` (`specs`).
 - **New in the Phase 6 plan:**
-  - **The API image has 7 MB left (243 of 250).** Phase 6 keeps the AI library (about 23 MB unpacked) in
+  - **The API image has 3 MB left (247 of 250).** Phase 6 keeps the AI library (about 23 MB unpacked) in
     the worker. Phase 7's chat runs in the API, so its plan must make room first.
 - **New in the Phase 5 docs pass** (from `docs/ACCEPTANCE_P5.md`):
   - **A closed table stays closed.** Nobody can correct a payment recorded wrongly once its table is closed:
@@ -1354,8 +1398,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **A card number is looked for only in a card payment's reference,** and one 16-digit number in ten
     that is no card is refused there.
 - **New in P5-T06:**
-  - **`e2e-smoke` takes about 20 to 22 of its 30 minutes** (235 tests). Splitting it in two jobs, or
-    moving slow journeys to `e2e-group`, should come before Phase 6 adds many more.
+  - ~~**`e2e-smoke` takes about 20 to 22 of its 30 minutes**~~ (235 tests): split in two halves in P6-T01.a.
   - **A phone whose live connection is refused for another reason stays as it is:** when the check could
     not be made (`UNAVAILABLE`) or it connected too often (`RATE_LIMITED`), the phone does not try again
     by itself until its page is loaded again. Read in the code, not seen happen; it is older than this
@@ -1390,8 +1433,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **A browser test failed once and passed on its retry in CI 569:** the table's detail in Arabic
     (`console.floor-table.spec.ts`) with React's "the server's text differs" (#418). Probably the
     "seated for N min" line, worked out from the clock on the server and again in the browser, when a
-    minute turns between them (inferred, not reproduced; that line is older than this task). Worth a
-    short fix the next time a task touches `table-detail-screen.tsx`.
+    minute turns between them (inferred, not reproduced; that line is older than this task).
+    ~~Open~~: fixed in P6-T01.a on the table's detail, the floor and the kitchen (CI 613 failed the same
+    way once): the browser's first pass uses the page's own clock.
   - **A signed-out browser sees the API's bare error** when it taps **Print bill**, since the PDF opens
     as a page of its own.
 - **New in P5-T04.a:**
@@ -2375,6 +2419,33 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-28 — P6-T01.a the AI client · branch `claude/p6-t01a-ai-client`
+- **Result:** `phase/06-ai-import` created from `origin/master` and fast-forwarded to this work.
+  `packages/ai` can ask Claude for an answer in a fixed format and hands back checked data or a typed
+  failure (ADR-075): declined, cut off, wrong format, too late, service busy, account problem. One more try
+  when an answer cannot be used; 120 s an attempt; the tokens of every attempt counted. A stand-in answers
+  in tests, with no key and no cost. Only the worker has it; nothing uses it yet, and without a key it is off.
+- **CI:** `e2e-smoke` runs as two halves side by side, the same 235 tests (diner 142, console 93): 9 and
+  15 minutes instead of 22 in one. A guard in `lint` fails when a browser spec is in no half.
+- **Fixed on the way:** the "seated for N min" text that differed between server and browser when a minute
+  turned (React #418), on the table's detail, the floor and the kitchen (`useNow`). It had failed a browser
+  test twice.
+- **Different from the plan:** `AnthropicClient` and `MockLlmClient` are two `LlmTransport`s under one
+  `StructuredLlmClient`, so the money guard of P6-T01.b can wrap each attempt. One output ceiling (16,000)
+  for the worker's five jobs.
+- **Dependency:** `@anthropic-ai/sdk` 1.25.0 (published 2026-12-22), installed on the owner's yes of
+  2026-12-28. Worker image 226 MB (224 before), helped by dropping third-party TypeScript sources; API
+  image 247 MB, unchanged by this task.
+- **New variables,** all with defaults: `AI_MODEL_IMPORT_CHECK`, `AI_EFFORT_IMPORT`,
+  `AI_EFFORT_IMPORT_CHECK`, `AI_EFFORT_TRANSLATE`, `AI_EFFORT_ALLERGEN_SUGGEST`, `AI_JOB_MAX_OUTPUT_TOKENS`,
+  `AI_JOB_TIMEOUT_MS`; `.env.example` now names the 5.6 models for
+  import, translation and allergens; an older `.env` keeps 5.5 until it is changed.
+- **How it was checked:** lint, types, unit tests, build, `pnpm openapi` and the i18n check in the container;
+  integration and browser tests in CI.
+- **Tests:** unit 2667 (+57: ai 52, console 3, worker 2), integration 573, e2e-smoke 235, e2e-group 6.
+- **CI:** [CI 619](https://github.com/assemabdelmalak/demo/actions/runs/52359228433), [Docker 557](https://github.com/assemabdelmalak/demo/actions/runs/52359228405) on `731d2c0`, the last code commit; every job green, no test needed a second try.
+- **Open for the owner:** nothing for P6-T01.b. The Anthropic key before P6-T06 (§11).
 
 ### 2026-12-28 — Phase 6 plan approved · branch `claude/p6-plan`
 - **Owner:** "Yes to all nine" (2026-12-28): Claude reads the menus; $20 a month and 30 pages an import;

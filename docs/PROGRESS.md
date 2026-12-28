@@ -7,7 +7,7 @@ Claude Code keeps this file up to date after **every** task.
 
 ## Current phase
 
-**Phase 6 — AI menu import and translation: 🟨 plan approved 2026-12-28, P6-T01.a is next** ([`docs/plans/phase-06-plan.md`](plans/phase-06-plan.md), [PR #17](https://github.com/assemabdelmalak/demo/pull/17)): 14 sessions, seven design decisions (ADR-075 to ADR-081), all nine defaults kept (the owner: "Yes to all nine"). Nothing is built yet.
+**Phase 6 — AI menu import and translation: 🟨 in progress on `phase/06-ai-import`, 1 of 14 sessions done, P6-T01.b is next** ([`docs/plans/phase-06-plan.md`](plans/phase-06-plan.md), approved 2026-12-28, [PR #17](https://github.com/assemabdelmalak/demo/pull/17)): seven design decisions (ADR-075 to ADR-081), all nine defaults kept (the owner: "Yes to all nine"). The AI client is in (P6-T01.a); no screen uses it yet.
 
 Phase 5 — Bill and per-person tab: **merged into `master`** ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), 2026-12-26, `94b6cff`; every check green). Every Phase 5 task, its security review and the docs pass with its acceptance audit (`docs/ACCEPTANCE_P5.md`) are in; plan [`docs/plans/phase-05-plan.md`](plans/phase-05-plan.md).
 
@@ -246,9 +246,10 @@ The owner approved the plan in `docs/plans/phase-03-plan.md` on 2026-12-12; its 
 
 ### Phase 6
 
-| Task | Status | Date | Notes |
-|---|---|---|---|
-| Phase 6 plan | ✅ | 2026-12-28 | `docs/plans/phase-06-plan.md` written 2026-12-27 on the owner's ask ("Start Phase 6 plan"), approved 2026-12-28 ("Yes to all nine"): ADR-075 to ADR-081 proposed, 14 sessions, costs and data handling from official pages. [PR #17](https://github.com/assemabdelmalak/demo/pull/17). Docs only. |
+| Task | Status | Date | Notes / follow-ups | PR |
+|---|---|---|---|---|
+| Phase 6 plan | ✅ | 2026-12-28 | `docs/plans/phase-06-plan.md` written 2026-12-27 on the owner's ask ("Start Phase 6 plan"), approved 2026-12-28 ("Yes to all nine"): ADR-075 to ADR-081 proposed, 14 sessions, costs and data handling from official pages. Docs only. | [PR #17](https://github.com/assemabdelmalak/demo/pull/17) |
+| P6-T01.a The AI client | ✅ | 2026-12-28 | **ADR-075.** `packages/ai`, used by the worker only: one way to ask a model, which returns data checked against a zod schema or a typed failure; one more try when an answer cannot be used (declined, cut off, wrong format), the library's own two when the service is busy, 120 s an attempt, the tokens of every attempt counted, no menu text in errors, logs or traces. A stand-in with scripted answers for tests. Without a key AI is off and the worker runs as before. **CI:** `e2e-smoke` in two halves side by side with the same 235 tests, and a guard that no browser spec is left out. **Fixed:** the live timers' first text (React #418) on the table's detail, the floor and the kitchen. New dependency `@anthropic-ai/sdk` 1.25.0; no migration, no API change; no real AI call yet. **Tests:** unit 2667 (+57), integration 573, e2e-smoke 235, e2e-group 6. | [CI 619](https://github.com/assemabdelmalak/demo/actions/runs/52359228433), [Docker 557](https://github.com/assemabdelmalak/demo/actions/runs/52359228405) |
 
 ## Carried into later phases
 
