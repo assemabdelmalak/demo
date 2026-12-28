@@ -564,6 +564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/allergens/suggest/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MenuAllergensController_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/menu/publish": {
         parameters: {
             query?: never;
@@ -3300,9 +3316,11 @@ export interface components {
                 confirmedAt: string | null;
                 suggestion: {
                     /** @enum {string} */
-                    status: "contains" | "may_contain" | "free" | "unknown";
+                    status: "contains" | "may_contain";
                     source: ("ai" | "import_text" | "owner") | null;
-                    reason: string | null;
+                    reason: {
+                        [key: string]: string;
+                    } | null;
                     confidence: number | null;
                 } | null;
             }[];
@@ -3446,9 +3464,11 @@ export interface components {
                     confirmedAt: string | null;
                     suggestion: {
                         /** @enum {string} */
-                        status: "contains" | "may_contain" | "free" | "unknown";
+                        status: "contains" | "may_contain";
                         source: ("ai" | "import_text" | "owner") | null;
-                        reason: string | null;
+                        reason: {
+                            [key: string]: string;
+                        } | null;
                         confidence: number | null;
                     } | null;
                 }[];
@@ -3496,9 +3516,11 @@ export interface components {
                     confirmedAt: string | null;
                     suggestion: {
                         /** @enum {string} */
-                        status: "contains" | "may_contain" | "free" | "unknown";
+                        status: "contains" | "may_contain";
                         source: ("ai" | "import_text" | "owner") | null;
-                        reason: string | null;
+                        reason: {
+                            [key: string]: string;
+                        } | null;
                         confidence: number | null;
                     } | null;
                 }[];
@@ -3514,6 +3536,18 @@ export interface components {
         };
         SuggestAllergensDto: {
             itemIds: string[];
+        };
+        AllergenSuggestionRunDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "done" | "failed";
+            result: {
+                dishes: number;
+                suggestions: number;
+                left: number;
+                failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "unusable_answer" | "internal") | null;
+            } | null;
         };
         PublishMenuResultDto: {
             version: {
@@ -6319,7 +6353,7 @@ export interface components {
                 pagesTotal: number;
                 pagesDone: number;
             };
-            stage: ("reading" | "merging" | "translating") | null;
+            stage: ("reading" | "merging" | "translating" | "suggesting") | null;
             failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "no_page_read" | "no_dishes" | "internal") | null;
             pages: {
                 /** Format: uuid */
@@ -6384,6 +6418,10 @@ export interface components {
                 flagged: number;
             };
             translation: {
+                missing: number;
+                failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "unusable_answer" | "internal") | null;
+            };
+            suggestions: {
                 missing: number;
                 failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "unusable_answer" | "internal") | null;
             };
@@ -6483,6 +6521,16 @@ export interface components {
                         status: "contains" | "may_contain";
                         words: string;
                     }[];
+                    /** @default null */
+                    suggestions: {
+                        /** @enum {string} */
+                        allergen: "gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs";
+                        /** @enum {string} */
+                        status: "contains" | "may_contain";
+                        reason: {
+                            [key: string]: string;
+                        } | null;
+                    }[] | null;
                     claims: string[];
                     flags: ("price_missing" | "price_unclear" | "price_zero" | "price_too_high" | "price_too_low" | "price_unusual" | "several_prices" | "mixed_currency" | "readers_disagree" | "seen_once" | "not_double_checked" | "handwritten" | "hard_to_read" | "unsure" | "option_price_high" | "option_price_unclear" | "allergen_claim" | "diet_label" | "text_cut" | "same_name")[];
                     unsure: ("name" | "price" | "description" | "options")[];
@@ -6766,7 +6814,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED" | "PARTICIPANT_HAS_ITEMS" | "ROUNDS_PENDING" | "SESSION_NOT_ENDED" | "NOTHING_TO_BILL" | "SPLIT_LOCKED" | "CUSTOM_SPLIT_TOTAL" | "BILL_PERSON_INVALID" | "PAYMENT_OVER_DUE" | "CASH_MISMATCH" | "DISCOUNT_TARGET_INVALID" | "BALANCE_DUE" | "MONEY_TO_RETURN" | "AI_DISABLED" | "IMPORT_IN_PROGRESS" | "IMPORT_TOO_MANY_PAGES" | "IMPORT_DAILY_LIMIT" | "IMPORT_ENDED" | "IMPORT_NOT_READY" | "DRAFT_OUT_OF_DATE" | "TRANSLATION_IN_PROGRESS";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED" | "PARTICIPANT_HAS_ITEMS" | "ROUNDS_PENDING" | "SESSION_NOT_ENDED" | "NOTHING_TO_BILL" | "SPLIT_LOCKED" | "CUSTOM_SPLIT_TOTAL" | "BILL_PERSON_INVALID" | "PAYMENT_OVER_DUE" | "CASH_MISMATCH" | "DISCOUNT_TARGET_INVALID" | "BALANCE_DUE" | "MONEY_TO_RETURN" | "AI_DISABLED" | "IMPORT_IN_PROGRESS" | "IMPORT_TOO_MANY_PAGES" | "IMPORT_DAILY_LIMIT" | "IMPORT_ENDED" | "IMPORT_NOT_READY" | "DRAFT_OUT_OF_DATE" | "TRANSLATION_IN_PROGRESS" | "SUGGESTIONS_IN_PROGRESS";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -8385,12 +8433,43 @@ export interface operations {
             };
         };
         responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllergenSuggestionRunDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuAllergensController_suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DishAllergensListDto"];
+                    "application/json": components["schemas"]["AllergenSuggestionRunDto"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */

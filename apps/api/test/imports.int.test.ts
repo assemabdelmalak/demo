@@ -636,6 +636,8 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
         summary: { dishes: 3, accepted: 0, leftOut: 0, pending: 3, flagged: 1 },
         // Arabic is missing for three dishes and two headings.
         translation: { missing: 4, failure: null },
+        // Nor did AI look at the allergens of the three dishes.
+        suggestions: { missing: 3, failure: null },
         pages: [
           {
             number: 1,
@@ -843,6 +845,12 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
           expect(refused.json()).toMatchObject({ code: 'IMPORT_NOT_READY' });
         }
         expect(await read(a, id)).toMatchObject({ version: 1, translation: { missing: 2 } });
+        // The same while AI suggests allergens for a draft that needs no translation (ADR-080).
+        await query(
+          `update import_jobs set progress = progress || '{"stage":"suggesting"}' where id = $1`,
+          [id],
+        );
+        expect((await retry(a, id, pageId)).json()).toMatchObject({ code: 'IMPORT_NOT_READY' });
       });
 
       it('is the owner’s once they type it, and then nothing is missing', async () => {

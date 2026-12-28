@@ -31,6 +31,7 @@ import {
   type ImportDraftView,
   importLocales,
   importOptionsSchema,
+  isImportAiStage,
   type ImportPageLink,
   importSchema,
   type ImportView,
@@ -415,7 +416,8 @@ export class ImportsService {
   /**
    * Has AI fill what the draft still misses in the import's languages, also on dishes the owner
    * changed or accepted (ADR-079). The import does it by itself once; this is for when AI was off or
-   * at its limit then, and for dishes the owner added. With nothing to fill it changes nothing.
+   * at its limit then, and for dishes the owner added. Dishes without allergen suggestions get those in
+   * the same go. With nothing to translate it changes nothing.
    */
   async translateDraft(
     actor: MemberActor,
@@ -433,7 +435,7 @@ export class ImportsService {
     const { defaultLocale } = await this.restaurant(restaurantId);
     const locales = importLocales(importOptionsSchema.parse(row.options), defaultLocale);
     if (draftTexts(row.draft, locales, { asked: true }).length > 0) {
-      await this.imports.keepDraft(importId, row.draft);
+      await this.imports.keepDraft(importId, row.draft, 'translating');
       await this.queues.enqueue(
         'import.finalize',
         { organizationId: actor.organizationId, importId, translateAll: true },
@@ -464,8 +466,8 @@ export class ImportsService {
   ): Promise<ImportView> {
     assertCan(actor, 'import.run');
     const row = await this.draftRow(restaurantId, importId, { forUpdate: true });
-    // Several pages can be read again at once, but none while their dishes are being translated.
-    const reading = row.status === 'processing' && row.stage !== 'translating';
+    // Several pages can be read again at once, but none while AI adds to the draft.
+    const reading = row.status === 'processing' && !isImportAiStage(row.stage);
     if (row.status !== 'needs_review' && !reading) throw this.notOpen(row.status);
     await this.assertAiOn();
     const page = (await this.imports.pages(importId)).find(({ id }) => id === pageId);

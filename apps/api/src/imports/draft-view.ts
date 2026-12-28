@@ -1,6 +1,7 @@
 import { type ImportDraftRow, type ImportReadingRow } from '@radd/db';
 import {
   draftDishes,
+  draftDishesToCheck,
   type ImportDraft,
   type ImportDraftView,
   importDraftViewSchema,
@@ -49,6 +50,7 @@ export function toDraftView(
         .length,
     },
     translation: { missing: missingTexts, failure: draft.translationFailure },
+    suggestions: { missing: draftDishesToCheck(draft).length, failure: draft.suggestionFailure },
     pages: readings.flatMap(({ id, result }, index) => {
       if (!(id in draft.readings) || result === null) return [];
       const page = importedPageSchema.parse(result);

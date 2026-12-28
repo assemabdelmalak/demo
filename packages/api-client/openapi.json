@@ -2634,12 +2634,64 @@
           }
         },
         "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllergenSuggestionRunDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "menu"
+        ]
+      }
+    },
+    "/v1/restaurants/{rid}/allergens/suggest/{id}": {
+      "get": {
+        "operationId": "MenuAllergensController_suggestions",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DishAllergensListDto"
+                  "$ref": "#/components/schemas/AllergenSuggestionRunDto"
                 }
               }
             }
@@ -15737,9 +15789,7 @@
                           "type": "string",
                           "enum": [
                             "contains",
-                            "may_contain",
-                            "free",
-                            "unknown"
+                            "may_contain"
                           ]
                         },
                         "source": {
@@ -15760,8 +15810,18 @@
                         "reason": {
                           "anyOf": [
                             {
-                              "type": "string",
-                              "description": "Short evidence, e.g. \"tahini (sesame) in description\""
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "enum": [
+                                  "en",
+                                  "ar",
+                                  "fr"
+                                ]
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
                             },
                             {
                               "type": "null"
@@ -16535,9 +16595,7 @@
                                 "type": "string",
                                 "enum": [
                                   "contains",
-                                  "may_contain",
-                                  "free",
-                                  "unknown"
+                                  "may_contain"
                                 ]
                               },
                               "source": {
@@ -16558,8 +16616,18 @@
                               "reason": {
                                 "anyOf": [
                                   {
-                                    "type": "string",
-                                    "description": "Short evidence, e.g. \"tahini (sesame) in description\""
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "enum": [
+                                        "en",
+                                        "ar",
+                                        "fr"
+                                      ]
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
                                   },
                                   {
                                     "type": "null"
@@ -16865,9 +16933,7 @@
                                 "type": "string",
                                 "enum": [
                                   "contains",
-                                  "may_contain",
-                                  "free",
-                                  "unknown"
+                                  "may_contain"
                                 ]
                               },
                               "source": {
@@ -16888,8 +16954,18 @@
                               "reason": {
                                 "anyOf": [
                                   {
-                                    "type": "string",
-                                    "description": "Short evidence, e.g. \"tahini (sesame) in description\""
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "enum": [
+                                        "en",
+                                        "ar",
+                                        "fr"
+                                      ]
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string"
+                                    }
                                   },
                                   {
                                     "type": "null"
@@ -17013,6 +17089,81 @@
           "itemIds"
         ],
         "additionalProperties": false
+      },
+      "AllergenSuggestionRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dishes": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "suggestions": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "left": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "failure": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "ai_off",
+                          "ai_not_set_up",
+                          "ai_limit_reached",
+                          "ai_unavailable",
+                          "unusable_answer",
+                          "internal"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "dishes",
+                  "suggestions",
+                  "left",
+                  "failure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "result"
+        ]
       },
       "PublishMenuResultDto": {
         "type": "object",
@@ -32000,7 +32151,8 @@
                 "enum": [
                   "reading",
                   "merging",
-                  "translating"
+                  "translating",
+                  "suggesting"
                 ]
               },
               {
@@ -32375,6 +32527,38 @@
             ]
           },
           "translation": {
+            "type": "object",
+            "properties": {
+              "missing": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "failure": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "ai_off",
+                      "ai_not_set_up",
+                      "ai_limit_reached",
+                      "ai_unavailable",
+                      "unusable_answer",
+                      "internal"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "missing",
+              "failure"
+            ]
+          },
+          "suggestions": {
             "type": "object",
             "properties": {
               "missing": {
@@ -32991,6 +33175,74 @@
                           ]
                         }
                       },
+                      "suggestions": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "allergen": {
+                                  "type": "string",
+                                  "enum": [
+                                    "gluten",
+                                    "crustaceans",
+                                    "eggs",
+                                    "fish",
+                                    "peanuts",
+                                    "soybeans",
+                                    "milk",
+                                    "tree_nuts",
+                                    "celery",
+                                    "mustard",
+                                    "sesame",
+                                    "sulphites",
+                                    "lupin",
+                                    "molluscs"
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contains",
+                                    "may_contain"
+                                  ]
+                                },
+                                "reason": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                          "en",
+                                          "ar",
+                                          "fr"
+                                        ]
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "allergen",
+                                "status",
+                                "reason"
+                              ]
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "claims": {
                         "type": "array",
                         "items": {
@@ -33213,6 +33465,7 @@
           "questions",
           "summary",
           "translation",
+          "suggestions",
           "pages",
           "categories"
         ]
@@ -34515,7 +34768,8 @@
               "IMPORT_ENDED",
               "IMPORT_NOT_READY",
               "DRAFT_OUT_OF_DATE",
-              "TRANSLATION_IN_PROGRESS"
+              "TRANSLATION_IN_PROGRESS",
+              "SUGGESTIONS_IN_PROGRESS"
             ]
           },
           "detail": {

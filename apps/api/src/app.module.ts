@@ -36,7 +36,6 @@ import { type IdempotencyOptions } from './idempotency/idempotency.store';
 import { ImportsModule } from './imports/imports.module';
 import { KitchenModule } from './kitchen/kitchen.module';
 import { MailModule } from './mail/mail.module';
-import { type AllergenSuggester } from './menu/allergen-suggestions';
 import { type DinerRevalidator } from './menu/diner-revalidator';
 import { MenuModule } from './menu/menu.module';
 import { OrganizationsModule } from './organizations/organizations.module';
@@ -88,8 +87,6 @@ export interface AppModuleOptions {
   realtime?: RealtimePublisher;
   /** Replaces the S3 adapter, e.g. with a `MemoryObjectStorage` in tests. */
   storage?: ObjectStorage;
-  /** Replaces the allergen suggestion stub, e.g. with a fixed source in tests. */
-  allergenSuggester?: AllergenSuggester;
   /** Replaces the diner revalidation call after a publish, e.g. to record it in tests. */
   dinerRevalidator?: DinerRevalidator;
 }
@@ -138,10 +135,7 @@ export class AppModule {
         AuthModule.register(options.auth),
         OrganizationsModule,
         RestaurantsModule,
-        MenuModule.register({
-          allergenSuggester: options.allergenSuggester,
-          dinerRevalidator: options.dinerRevalidator,
-        }),
+        MenuModule.register({ dinerRevalidator: options.dinerRevalidator }),
         PublicModule,
         AnalyticsModule,
         TablesModule,

@@ -15,7 +15,7 @@ export const AI_RUN_RETRIES = {
  */
 export async function readAiRun(
   queues: QueueProducer,
-  queue: 'ai.translate',
+  queue: 'ai.translate' | 'ai.allergen_suggest',
   id: string,
   of: { organizationId: string; restaurantId: string },
 ): Promise<{ status: AiRunStatus; result: unknown } | null> {

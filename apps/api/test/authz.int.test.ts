@@ -696,8 +696,11 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           body: () => ({ itemIds: [dishId], allergen: 'sesame', status: 'contains' }),
           expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/allergens/suggest', method: 'POST', url: () => `${menuBase}/allergens/suggest`,
+          // One run at a time: the manager is told that the owner's is still on its way.
           body: () => ({ itemIds: [dishId] }),
-          expected: [200, 200, 403, 403, 404, 404, 401] },
+          expected: [202, 409, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/allergens/suggest/:id', method: 'GET', url: () => `${menuBase}/allergens/suggest/${uuidv7()}`,
+          expected: [404, 404, 403, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/modifier-options/:id/confirm-allergens', method: 'POST', url: () => `${menuBase}/modifier-options/${halloumi.id}/confirm-allergens`,
           body: () => ({ addsAllergens: ['milk'] }),
           expected: [200, 200, 403, 403, 404, 404, 401] },

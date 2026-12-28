@@ -13,7 +13,6 @@ import { AssetsModule } from '../assets/assets.module';
 import { AvailabilityModule } from '../availability/availability.module';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { RestaurantsModule } from '../restaurants/restaurants.module';
-import { AllergenSuggester, NoAllergenSuggestions } from './allergen-suggestions';
 import { DinerRevalidator, HttpDinerRevalidator } from './diner-revalidator';
 import { KitchenStationsService } from './kitchen-stations.service';
 import { MenuAllergensController } from './menu-allergens.controller';
@@ -28,8 +27,6 @@ import { PublishController } from './publish.controller';
 import { PublishService } from './publish.service';
 
 export interface MenuModuleOptions {
-  /** Replaces the stub that suggests nothing, e.g. in tests (P6-T05: AI). */
-  allergenSuggester?: AllergenSuggester | undefined;
   /** Replaces the HTTP call to the diner after a publish, e.g. to record it in tests. */
   dinerRevalidator?: DinerRevalidator | undefined;
 }
@@ -56,10 +53,6 @@ export class MenuModule {
         MenuAllergensService,
         PublishService,
         MenuPreviewStore,
-        {
-          provide: AllergenSuggester,
-          useValue: options.allergenSuggester ?? new NoAllergenSuggestions(),
-        },
         {
           provide: DinerRevalidator,
           inject: [API_ENV],

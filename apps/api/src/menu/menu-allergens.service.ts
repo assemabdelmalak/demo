@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import {
   type AllergenRowChange,
@@ -12,6 +12,8 @@ import {
   allAllergensSet,
   type AllergenMatrix,
   type AllergenMatrixQuery,
+  allergenSuggestionResultSchema,
+  type AllergenSuggestionRun,
   assertCan,
   type BulkSetAllergenInput,
   type ConfirmDishAllergensInput,
@@ -21,10 +23,14 @@ import {
   type MemberActor,
   type SetDishAllergensInput,
   type SuggestAllergensInput,
+  uuidv7,
 } from '@radd/shared';
 
+import { AI_RUN_RETRIES, readAiRun } from '../ai/ai-run';
+import { assertAiOn } from '../ai/ai-switch';
 import { AuditService } from '../audit/audit.service';
-import { AllergenSuggester } from './allergen-suggestions';
+import { API_ENV, type ApiEnv } from '../config/env.module';
+import { QueueProducer } from '../queues/queue-producer';
 import { canonical, toDishAllergensView } from './menu-views';
 
 const restaurantNotFound = () => new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
@@ -68,8 +74,9 @@ export class MenuAllergensService {
     private readonly allergens: MenuAllergensRepository,
     private readonly items: MenuItemsRepository,
     private readonly categories: MenuCategoriesRepository,
-    private readonly suggester: AllergenSuggester,
+    @Inject(API_ENV) private readonly env: ApiEnv,
     private readonly audit: AuditService,
+    private readonly queues: QueueProducer,
   ) {}
 
   private async lockFor(restaurantId: string): Promise<void> {
@@ -303,24 +310,56 @@ export class MenuAllergensService {
   }
 
   /**
-   * Asks the suggestion source about these dishes and stores what it suggests beside the
-   * owner's statuses; nothing else changes. Until P6-T05 the source is a stub that suggests
-   * nothing.
+   * Has AI suggest allergens for these dishes (P6-T05, ADR-080). The worker asks and keeps what comes
+   * back beside the owner's statuses; nothing else of a dish changes. One run at a time for a
+   * restaurant.
    */
   async suggest(
     actor: MemberActor,
     restaurantId: string,
-    input: SuggestAllergensInput,
-  ): Promise<DishAllergensList> {
+    { itemIds }: SuggestAllergensInput,
+  ): Promise<AllergenSuggestionRun> {
     assertCan(actor, 'allergens.edit');
-    await this.rowsFor(restaurantId, input.itemIds);
-    const suggestions = await this.suggester.suggest(restaurantId, input.itemIds);
-    for (const itemId of input.itemIds) {
-      const forDish = suggestions.get(itemId) ?? [];
-      if (forDish.length > 0) await this.allergens.storeSuggestions(itemId, forDish);
+    await this.rowsFor(restaurantId, itemIds);
+    await assertAiOn(
+      this.env,
+      'Suggestions by AI are switched off; you can still choose every status yourself',
+    );
+    const id = uuidv7();
+    const running = await this.queues.enqueue(
+      'ai.allergen_suggest',
+      { organizationId: actor.organizationId, restaurantId, itemIds },
+      // While one waits or runs, the queue answers with that one and adds none.
+      { jobId: id, deduplication: { id: restaurantId }, ...AI_RUN_RETRIES },
+    );
+    if (running !== id) {
+      throw new DomainError('SUGGESTIONS_IN_PROGRESS', { extensions: { suggestionId: running } });
     }
-    return {
-      items: (await this.allergens.dishes(restaurantId, input.itemIds)).map(toDishAllergensView),
-    };
+    await this.audit.record(
+      {
+        action: 'allergens.suggest',
+        entityType: 'restaurant',
+        entityId: restaurantId,
+        after: { suggestionId: id, items: itemIds.length },
+      },
+      { restaurantId },
+    );
+    return { id, status: 'queued', result: null };
+  }
+
+  /** How a run of suggestions is going, and what came of it. */
+  async readSuggestions(
+    actor: MemberActor,
+    restaurantId: string,
+    id: string,
+  ): Promise<AllergenSuggestionRun> {
+    assertCan(actor, 'allergens.edit');
+    const run = await readAiRun(this.queues, 'ai.allergen_suggest', id, {
+      organizationId: actor.organizationId,
+      restaurantId,
+    });
+    if (!run) throw new DomainError('NOT_FOUND', { detail: 'Suggestions not found' });
+    const result = run.status === 'done' ? allergenSuggestionResultSchema.parse(run.result) : null;
+    return { id, status: run.status, result };
   }
 }
