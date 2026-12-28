@@ -163,7 +163,7 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 7. Switch to Arabic and repeat one of these: the layout turns right-to-left and every label is Arabic.
 8. On the pull request, check that every CI job is green.
 
-**P3** — Staging does not exist yet, so run it locally (the commands are in the pull request) or look at the menu pictures on the pull request (CI's `demo-screens` file, English and Arabic). Your phone must be on the same network as the computer running it.
+**P3** — Staging does not exist yet, so run it locally (the commands are in the pull request) or look at the menu pictures on the pull request (CI's `demo-screens-console` and `demo-screens-diner` files, English and Arabic). Your phone must be on the same network as the computer running it.
 1. **Scan:** in the console (Tables), print a Beit Tayta table code and scan it with your S24. Time it: is the menu visible in under 2 seconds? It opens in English.
 2. **Move around:** tap the category tabs; switch to Arabic and back. Try the text size button (A, A+, A++) for bigger text.
 3. **Search:** search "fatoush" (also try "فتوش"). Open Fattoush, choose Halloumi and see the price change; read the allergens and the "Confirmed by Beit Tayta on …" line.
@@ -174,7 +174,7 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 8. **Offline:** after the menu has loaded once, turn on airplane mode and reload: the menu and its dishes still open, with the offline banner and the "may be out of date" line under allergens.
 9. On the pull request, check that every CI job is green, Lighthouse included.
 
-**P4** — Staging does not exist yet, so run it locally (the commands are in the pull request; seed with `pnpm db:seed` without `--with-session`, so Table 5 is free) or look at the pictures on the pull request (CI's `demo-screens` file: the phones, the floor, the kitchen and a table's detail, English and Arabic). Use 3–4 phones on the same network as the computer, plus a tablet or laptop for staff and another for the kitchen. Beit Tayta takes orders with staff approval and group ordering on.
+**P4** — Staging does not exist yet, so run it locally (the commands are in the pull request; seed with `pnpm db:seed` without `--with-session`, so Table 5 is free) or look at the pictures on the pull request (CI's `demo-screens-console` and `demo-screens-diner` files: the phones, the floor, the kitchen and a table's detail, English and Arabic). Use 3–4 phones on the same network as the computer, plus a tablet or laptop for staff and another for the kitchen. Beit Tayta takes orders with staff approval and group ordering on.
 1. **Join:** everyone scans Table 5 (print it from Tables). Tap "Table 5" under the menu's header, type a name and join. The first person is the host. A new restaurant you make yourself starts as a menu only until you turn ordering on in Settings → Ordering.
 2. **Order:** each person opens dishes and taps **Add to my order**. One person shares a hummus with two others (Table sheet → **Share**): each phone shows "your part ⅓".
 3. **Send:** one person taps **Send my order**. Two others tap **I'm ready to order**, and the host sends everyone's ready orders from the **Table** tab.

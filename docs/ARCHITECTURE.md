@@ -55,7 +55,7 @@
 | Diner identity | Signed device cookie + participant JWT | Anonymous, no PII, no login friction | Accounts (friction kills adoption) |
 | Storage | S3 API → Cloudflare R2 (prod), SeaweedFS (local; ADR-013) | Zero egress fees on R2, CDN-friendly, portable | AWS S3 (egress cost) |
 | Images | sharp in worker → AVIF/WebP variants + thumbhash | Fast, cheap, no third-party dependency | Cloudflare Images (paid; possible later) |
-| AI | Anthropic Claude (Haiku 5.5 / Sonnet 5.5 / Opus 5.5) via `@anthropic-ai/sdk` behind `packages/ai` | Strong Arabic, tool use with strict schemas, structured outputs, prompt caching, vision + native PDF, batch discounts. See AI_ARCHITECTURE.md | Multi-vendor gateway (added complexity now; the interface allows it later) |
+| AI | Anthropic Claude (Haiku 5.5 / Sonnet 5.6 / Opus 5.6; models are settings, AI_ARCHITECTURE §B3) via `@anthropic-ai/sdk` behind `packages/ai` | Strong Arabic, tool use with strict schemas, structured outputs, prompt caching, vision + native PDF, batch discounts. See AI_ARCHITECTURE.md | Multi-vendor gateway (added complexity now; the interface allows it later) |
 | LLM observability | Langfuse (Cloud Hobby first, self-host later; MIT core) | Traces, cost, prompt versions, eval datasets | LangSmith (closed), Phoenix |
 | Email | Resend + React Email | Simple API, good deliverability, templates in React | Postmark, SES |
 | WhatsApp | Meta WhatsApp Cloud API (direct) | No BSP margin; same platform as Radd receptionist | BSPs (Twilio, 360dialog) |

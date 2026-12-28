@@ -89,7 +89,8 @@ Note: the newest Claude models use a tokenizer that produces somewhat more token
 ```
 packages/ai/
 ├─ src/
-│  ├─ client/            LlmClient interface, AnthropicClient, retry, timeouts, cost table, budget guard
+│  ├─ client/            built: LlmClient, StructuredLlmClient, AnthropicTransport, MockTransport, routes, answer formats;
+│  │                     next (P6-T01.b): cost table, budget guard
 │  ├─ tracing/           Langfuse wrapper (trace/span/generation), redaction
 │  ├─ prompts/           versioned prompt modules: chat.system.v1.ts, import.extract.v1.ts, …
 │  ├─ schemas/           zod + JSON Schema for structured outputs and tool inputs
@@ -106,32 +107,34 @@ packages/ai/
 
 ## B2. `LlmClient` interface
 
+**As built in P6-T01.a (ADR-075).** Phase 6 needs one method; Phase 7 adds streamed chat with tools and Phase 8 adds batches (their sketches are at the end of this section).
+
 ```ts
 export interface LlmClient {
-  streamMessage(req: LlmRequest, handlers: StreamHandlers): Promise<LlmResult>;   // chat with tools
-  createMessage(req: LlmRequest): Promise<LlmResult>;                              // non-streaming
-  createStructured<T>(req: LlmRequest, schema: JsonSchema, zod: ZodType<T>): Promise<{ data: T } & LlmResult>;
-  submitBatch(items: LlmBatchItem[]): Promise<{ batchId: string }>;
-  getBatchResults(batchId: string): Promise<LlmBatchResult[] | 'processing'>;
+  /** Checked data, or an `LlmError`. */
+  createStructured<T>(request: LlmRequest, schema: ZodType<T>): Promise<LlmAnswer<T>>;
 }
-export type LlmRequest = {
-  model: string; system: SystemBlock[]; messages: Msg[]; tools?: ToolDef[]; toolChoice?: ToolChoice;
-  maxTokens: number; temperature?: number; effort?: 'low'|'medium'|'high'; timeoutMs: number;
-  cache?: { ttl: '5m' | '1h' };  metadata: { orgId: string; restaurantId?: string; feature: AiFeature; traceId: string };
-};
+export interface LlmRequest {
+  feature: 'import.read' | 'import.reread' | 'import.check' | 'translate' | 'allergens.suggest';
+  model: string; effort: 'low' | 'medium' | 'high'; maxOutputTokens: number; timeoutMs: number;  // aiRoute(env, feature)
+  system: string; content: (LlmImage | LlmText)[];
+}
+export interface LlmAnswer<T> { data: T; model: string; usage: LlmUsage; attempts: number }
 ```
 
-**AnthropicClient** (official `@anthropic-ai/sdk`):
-- **Messages API.** Tools use `strict: true`. Structured outputs use the JSON-outputs format parameter (`output_config.format` with a JSON schema; confirm the exact field names in the current docs).
-- **Prompt caching.** Put `cache_control` on the last system block of each cacheable segment.
-- **Retries.** Exponential backoff with jitter on 429, 500, 529 (overloaded) and network errors. Max 2 retries for chat, 4 for jobs. Respect `retry-after`.
-- **Timeouts.** Chat: first token 6 s, total 20 s. Import page: 120 s.
-- **Usage.** Read input, output, cache-read and cache-write tokens from `usage`. Compute cost from a config price table:
-  ```
-  {model: {input, output, cacheWrite5m, cacheWrite1h, cacheRead, longContextThreshold?}}
-  ```
-- **Budget guard.** Check before each call. If the org quota is exceeded → `AI_QUOTA_EXCEEDED`. If the global budget is reached → `AI_DISABLED`.
-- **Kill switch.** If `AI_ENABLED=false`, or the org feature flag `ai.disabled` is set, every AI feature degrades gracefully.
+- **`StructuredLlmClient`** holds the rules: an answer counts only when it stopped with `end_turn` and zod accepts it. Anything else is thrown away and asked once more (after `max_tokens` with twice the room), then thrown as an `LlmError`.
+- **`AnthropicTransport`** (official `@anthropic-ai/sdk`) makes one attempt: the Messages API, streamed, with the JSON format in `output_config.format` and the effort in `output_config.effort`. No `temperature` and no `thinking` field: the 5.6 models refuse them.
+- **`MockTransport`** is the stand-in: scripted answers per feature, no key, no network, the same rules.
+- **Failures.** The answer cannot be used: `refusal`, `max_tokens`, `schema_enforcement_failed`, `invalid_answer`, `unexpected_stop`. There is no answer: `timeout`, `unavailable` (both `temporary`: the queue may try later), `account` (key, billing or a spending limit) and `rejected`.
+- **Retries.** The SDK's own two, with backoff and `retry-after`, on 408, 409, 429, 5xx, 529 and connection errors. Our one more try is for answers only.
+- **Timeouts.** `timeoutMs` covers one whole attempt, the SDK's waiting and the stream included; the SDK's own timeout ends with a stream's first byte. An import page has 120 s.
+- **Usage.** Input, output, cache-read and cache-write tokens of every attempt, also in the error; `null` when a call may have been billed and nothing says how much.
+- **Formats.** `answerSchema()` refuses, before any call, a schema the provider would refuse or quietly empty: a record, an optional field (use `null`), a shape inside itself. Limits the provider does not enforce (lengths, ranges, counts) are checked by zod on arrival.
+- **Budget guard, price table and kill switch** (`AI_DISABLED`, `AI_QUOTA_EXCEEDED`, `AI_ENABLED=false`): P6-T01.b.
+
+**Later phases** (October sketch, to be checked against the docs of the day):
+- `streamMessage(request, handlers)` with tools (`strict: true`) and prompt caching (`cache_control` on the last system block of each cacheable segment). Chat: first token 6 s, total 20 s, at most 2 retries.
+- `submitBatch(items)` and `getBatchResults(batchId)` for the nightly work.
 
 ## B3. Model routing (env-configured)
 
@@ -139,12 +142,15 @@ export type LlmRequest = {
 |---|---|---|---|---|
 | Diner chat | `AI_MODEL_CHAT` | `claude-haiku-5-5` | low (raise to medium only if evals require) | 400 |
 | Pre-route classifier (async logging) | `AI_MODEL_CLASSIFY` | `claude-haiku-5-5` | low | 150 |
-| Import extraction | `AI_MODEL_IMPORT` | `claude-sonnet-5-5` | medium | 16,000 |
-| Import fallback | `AI_MODEL_IMPORT_FALLBACK` | `claude-opus-5-5` | medium | 16,000 |
-| Translation | `AI_MODEL_TRANSLATE` | `claude-sonnet-5-5` | low | 8,000 |
-| Allergen suggestions | `AI_MODEL_ALLERGEN_SUGGEST` | `claude-sonnet-5-5` | medium | 4,000 |
+| Import: reading a page | `AI_MODEL_IMPORT` | `claude-sonnet-5-6` | medium (`AI_EFFORT_IMPORT`) | 16,000 |
+| Import: a difficult page again | `AI_MODEL_IMPORT_FALLBACK` | `claude-opus-5-6` | medium (`AI_EFFORT_IMPORT`) | 16,000 |
+| Import: second look at names and prices | `AI_MODEL_IMPORT_CHECK` | `claude-haiku-5-5` | low (`AI_EFFORT_IMPORT_CHECK`) | 16,000 |
+| Translation | `AI_MODEL_TRANSLATE` | `claude-sonnet-5-6` | low (`AI_EFFORT_TRANSLATE`) | 16,000 |
+| Allergen suggestions | `AI_MODEL_ALLERGEN_SUGGEST` | `claude-sonnet-5-6` | medium (`AI_EFFORT_ALLERGEN_SUGGEST`) | 16,000 |
 | Insight classification (batch) | `AI_MODEL_INSIGHTS_CLASSIFY` | `claude-haiku-5-5` | low | 200 |
 | Weekly summary | `AI_MODEL_INSIGHTS_SUMMARY` | `claude-sonnet-5-5` | medium | 1,500 |
+
+The worker's five jobs share `AI_JOB_MAX_OUTPUT_TOKENS` (a ceiling, thinking included; only what is written is billed) and `AI_JOB_TIMEOUT_MS` (120 s an attempt). `aiRoute()` in `packages/ai` turns these variables into a request (P6-T01.a, ADR-075).
 
 **Model upgrade procedure:**
 1. Run `pnpm eval:chat` and `pnpm eval:import` with the new model.
