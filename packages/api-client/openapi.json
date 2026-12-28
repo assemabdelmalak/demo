@@ -8489,6 +8489,77 @@
         ]
       }
     },
+    "/v1/restaurants/{rid}/imports/{id}/draft/translate": {
+      "post": {
+        "operationId": "ImportsController_translateDraft",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateImportDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "imports"
+        ]
+      }
+    },
     "/v1/restaurants/{rid}/imports/{id}/pages/{pageId}/retry": {
       "post": {
         "operationId": "ImportsController_retryPage",
@@ -8557,6 +8628,220 @@
         },
         "tags": [
           "imports"
+        ]
+      }
+    },
+    "/v1/restaurants/{rid}/glossary": {
+      "get": {
+        "operationId": "TranslationController_glossary",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlossaryDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "translation"
+        ]
+      },
+      "put": {
+        "operationId": "TranslationController_replaceGlossary",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlossaryInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlossaryDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "translation"
+        ]
+      }
+    },
+    "/v1/restaurants/{rid}/translate": {
+      "post": {
+        "operationId": "TranslationController_translate",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "UUID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateMenuDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationRunDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "translation"
+        ]
+      }
+    },
+    "/v1/restaurants/{rid}/translate/{id}": {
+      "get": {
+        "operationId": "TranslationController_translation",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationRunDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "translation"
         ]
       }
     },
@@ -10896,6 +11181,101 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "translationMeta": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "description": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "variants": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "ingredients": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "options": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    }
+                  }
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time",
@@ -10916,6 +11296,7 @@
                 "availabilitySchedule",
                 "kitchenStationId",
                 "itemCount",
+                "translationMeta",
                 "createdAt",
                 "updatedAt"
               ]
@@ -11323,6 +11704,101 @@
                     }
                   ]
                 },
+                "translationMeta": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "description": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "variants": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "ingredients": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "options": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    }
+                  }
+                },
                 "contentVersion": {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -11364,6 +11840,7 @@
                 "allergensConfirmedAt",
                 "allergensNeedReview",
                 "allergensLastConfirmedAt",
+                "translationMeta",
                 "contentVersion",
                 "createdAt",
                 "updatedAt"
@@ -11555,6 +12032,101 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "translationMeta": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "description": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "variants": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "ingredients": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "options": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    }
+                  }
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time",
@@ -11575,6 +12147,7 @@
                 "position",
                 "options",
                 "itemCount",
+                "translationMeta",
                 "createdAt",
                 "updatedAt"
               ]
@@ -11772,6 +12345,101 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "translationMeta": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "description": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "variants": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "ingredients": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "options": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              }
+            }
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -11792,6 +12460,7 @@
           "availabilitySchedule",
           "kitchenStationId",
           "itemCount",
+          "translationMeta",
           "createdAt",
           "updatedAt"
         ]
@@ -11914,6 +12583,101 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "translationMeta": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "description": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "variants": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "ingredients": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "options": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    }
+                  }
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time",
@@ -11934,6 +12698,7 @@
                 "availabilitySchedule",
                 "kitchenStationId",
                 "itemCount",
+                "translationMeta",
                 "createdAt",
                 "updatedAt"
               ]
@@ -12730,6 +13495,101 @@
               }
             ]
           },
+          "translationMeta": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "description": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "variants": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "ingredients": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "options": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              }
+            }
+          },
           "contentVersion": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -12771,6 +13631,7 @@
           "allergensConfirmedAt",
           "allergensNeedReview",
           "allergensLastConfirmedAt",
+          "translationMeta",
           "contentVersion",
           "createdAt",
           "updatedAt"
@@ -13216,6 +14077,101 @@
                     }
                   ]
                 },
+                "translationMeta": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "description": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "variants": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "ingredients": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "options": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    }
+                  }
+                },
                 "contentVersion": {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -13257,6 +14213,7 @@
                 "allergensConfirmedAt",
                 "allergensNeedReview",
                 "allergensLastConfirmedAt",
+                "translationMeta",
                 "contentVersion",
                 "createdAt",
                 "updatedAt"
@@ -13880,6 +14837,101 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "translationMeta": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "description": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "variants": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "ingredients": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "options": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    }
+                  }
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time",
@@ -13900,6 +14952,7 @@
                 "position",
                 "options",
                 "itemCount",
+                "translationMeta",
                 "createdAt",
                 "updatedAt"
               ]
@@ -14158,6 +15211,101 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "translationMeta": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "description": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "variants": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "ingredients": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              },
+              "options": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "ar",
+                    "fr"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "machine"
+                  ]
+                }
+              }
+            }
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -14178,6 +15326,7 @@
           "position",
           "options",
           "itemCount",
+          "translationMeta",
           "createdAt",
           "updatedAt"
         ]
@@ -30850,7 +31999,8 @@
                 "type": "string",
                 "enum": [
                   "reading",
-                  "merging"
+                  "merging",
+                  "translating"
                 ]
               },
               {
@@ -31224,6 +32374,38 @@
               "flagged"
             ]
           },
+          "translation": {
+            "type": "object",
+            "properties": {
+              "missing": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "failure": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "ai_off",
+                      "ai_not_set_up",
+                      "ai_limit_reached",
+                      "ai_unavailable",
+                      "unusable_answer",
+                      "internal"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "missing",
+              "failure"
+            ]
+          },
           "pages": {
             "type": "array",
             "items": {
@@ -31318,6 +32500,102 @@
                   },
                   "additionalProperties": {
                     "type": "string"
+                  }
+                },
+                "translationMeta": {
+                  "default": {},
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "description": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "variants": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "ingredients": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    },
+                    "options": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "ar",
+                          "fr"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "machine"
+                        ]
+                      }
+                    }
                   }
                 },
                 "dishes": {
@@ -31794,6 +33072,102 @@
                       },
                       "edited": {
                         "type": "boolean"
+                      },
+                      "translationMeta": {
+                        "default": {},
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "en",
+                                "ar",
+                                "fr"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "enum": [
+                                "owner",
+                                "machine"
+                              ]
+                            }
+                          },
+                          "description": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "en",
+                                "ar",
+                                "fr"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "enum": [
+                                "owner",
+                                "machine"
+                              ]
+                            }
+                          },
+                          "variants": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "en",
+                                "ar",
+                                "fr"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "enum": [
+                                "owner",
+                                "machine"
+                              ]
+                            }
+                          },
+                          "ingredients": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "en",
+                                "ar",
+                                "fr"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "enum": [
+                                "owner",
+                                "machine"
+                              ]
+                            }
+                          },
+                          "options": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "en",
+                                "ar",
+                                "fr"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "enum": [
+                                "owner",
+                                "machine"
+                              ]
+                            }
+                          }
+                        }
                       }
                     },
                     "required": [
@@ -31838,6 +33212,7 @@
           "currency",
           "questions",
           "summary",
+          "translation",
           "pages",
           "categories"
         ]
@@ -32302,6 +33677,241 @@
           "change"
         ],
         "additionalProperties": false
+      },
+      "TranslateImportDraftDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "GlossaryDto": {
+        "type": "object",
+        "properties": {
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "term": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "ar",
+                      "fr"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "notes": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "A hint for the translation"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "term",
+                "notes"
+              ]
+            }
+          }
+        },
+        "required": [
+          "terms"
+        ]
+      },
+      "GlossaryInputDto": {
+        "type": "object",
+        "properties": {
+          "terms": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "term": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "ar": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "fr": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "notes": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "term",
+                "notes"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "terms"
+        ],
+        "additionalProperties": false
+      },
+      "TranslateMenuDto": {
+        "type": "object",
+        "properties": {
+          "itemIds": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "categoryIds": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "targetLocales": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ar",
+                "fr"
+              ]
+            }
+          },
+          "clearConfirmations": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "targetLocales"
+        ],
+        "additionalProperties": false
+      },
+      "TranslationRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "translated": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "left": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "confirmedDishes": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "failure": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "ai_off",
+                          "ai_not_set_up",
+                          "ai_limit_reached",
+                          "ai_unavailable",
+                          "unusable_answer",
+                          "internal"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "translated",
+                  "left",
+                  "confirmedDishes",
+                  "failure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "result"
+        ]
       },
       "CreateStaffDeviceDto": {
         "type": "object",
@@ -32904,7 +34514,8 @@
               "IMPORT_DAILY_LIMIT",
               "IMPORT_ENDED",
               "IMPORT_NOT_READY",
-              "DRAFT_OUT_OF_DATE"
+              "DRAFT_OUT_OF_DATE",
+              "TRANSLATION_IN_PROGRESS"
             ]
           },
           "detail": {

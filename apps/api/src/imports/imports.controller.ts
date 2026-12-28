@@ -19,6 +19,7 @@ import {
   ImportPageLinkDto,
   ImportPageParamsDto,
   ImportParamsDto,
+  TranslateImportDraftDto,
 } from './imports.dto';
 import { ImportsService } from './imports.service';
 
@@ -114,6 +115,25 @@ export class ImportsController {
     @Body() body: EditImportDraftDto,
   ): Promise<ImportDraftView> {
     return this.service.editDraft(actor, params.rid, params.id, body);
+  }
+
+  /**
+   * Has AI fill the languages the draft still misses, on dishes the owner touched too (ADR-079); the
+   * import is `processing` until then. `409 DRAFT_OUT_OF_DATE`, `AI_DISABLED`, `IMPORT_NOT_READY`,
+   * `IMPORT_ENDED`.
+   */
+  @Post(':id/draft/translate')
+  @HttpCode(200)
+  @RequirePermission('import.run')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: ImportDto })
+  translateDraft(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: ImportParamsDto,
+    @Body() body: TranslateImportDraftDto,
+  ): Promise<ImportView> {
+    return this.service.translateDraft(actor, params.rid, params.id, body);
   }
 
   /**

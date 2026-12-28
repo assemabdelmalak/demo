@@ -8,6 +8,7 @@ import {
 import {
   allAllergensSet,
   allergenConfirmationStands,
+  cleanMeta,
   type DishAllergensView,
   dishAllergensSchema,
   type ImageView,
@@ -24,6 +25,7 @@ import {
 export function toMenuCategoryView(row: MenuCategoryRow): MenuCategoryView {
   return menuCategorySchema.parse({
     ...row,
+    translationMeta: cleanMeta(row.translationMeta),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
@@ -36,6 +38,7 @@ export function toMenuItemView(
 ): MenuItemView {
   return menuItemSchema.parse({
     ...row,
+    translationMeta: cleanMeta(row.translationMeta),
     variants: row.variants.map(({ id, name, priceMinor, position, isDefault }) => ({
       id,
       name,
@@ -55,6 +58,7 @@ export function toMenuItemView(
 export function toModifierGroupView(row: ModifierGroupRow): ModifierGroupView {
   return modifierGroupSchema.parse({
     ...row,
+    translationMeta: cleanMeta(row.translationMeta),
     options: row.options.map((option) => ({
       ...option,
       addsAllergensConfirmedAt: option.addsAllergensConfirmedAt?.toISOString() ?? null,

@@ -634,6 +634,8 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
           convert: { prices: 1, from: 'LBP', answer: null, lbpPerUsd: 89_500 },
         },
         summary: { dishes: 3, accepted: 0, leftOut: 0, pending: 3, flagged: 1 },
+        // Arabic is missing for three dishes and two headings.
+        translation: { missing: 4, failure: null },
         pages: [
           {
             number: 1,
@@ -810,6 +812,77 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
           a.orgId,
         ]),
       ).toEqual([{ import_pages: 4 }]);
+    });
+
+    describe('its missing language (P6-T04.a, ADR-079)', () => {
+      const translate = (a: Owner, id: string, version = 1) =>
+        a.client.post(`${base(a, id)}/draft/translate`, { version }, key());
+
+      it('is filled again when the owner asks, and nobody changes the draft meanwhile', async () => {
+        const a = await owner('fill');
+        const { id, pages } = await reviewed(a, [page([dish('Hummus', '4.50', 'USD')])]);
+        expect((await translate(a, id, 7)).json()).toMatchObject({
+          code: 'DRAFT_OUT_OF_DATE',
+          version: 1,
+        });
+        const res = await translate(a, id);
+        expect(res.statusCode, res.body).toBe(200);
+        expect(res.json()).toMatchObject({ status: 'processing', stage: 'translating' });
+        const job = await app
+          .get(QueueProducer)
+          .queue('import.finalize')
+          .getJob(`import-translate-${id}-1`);
+        expect(job?.data).toEqual({ organizationId: a.orgId, importId: id, translateAll: true });
+        const pageId = pages[0]?.id ?? '';
+        for (const refused of [
+          await translate(a, id),
+          await retry(a, id, pageId),
+          await patch(a, id, 1, { kind: 'accept_page', pageId }),
+        ]) {
+          expect(refused.statusCode).toBe(409);
+          expect(refused.json()).toMatchObject({ code: 'IMPORT_NOT_READY' });
+        }
+        expect(await read(a, id)).toMatchObject({ version: 1, translation: { missing: 2 } });
+      });
+
+      it('is the owner’s once they type it, and then nothing is missing', async () => {
+        const a = await owner('typed');
+        const { id } = await reviewed(a, [page([dish('Hummus', '4.50', 'USD')])]);
+        await query(
+          `update import_jobs set draft = jsonb_set(jsonb_set(jsonb_set(draft,
+              '{categories,0,name}', '{"en":"Mezza","ar":"مازة"}'),
+              '{categories,0,dishes,0,name}', '{"en":"Hummus","ar":"حمص"}'),
+              '{categories,0,dishes,0,translationMeta}', '{"name":{"ar":"machine"}}')
+            where id = $1`,
+          [id],
+        );
+        const [one] = dishesOf(await read(a, id));
+        expect(one?.translationMeta).toEqual({ name: { ar: 'machine' } });
+        const typed = await patch(a, id, 1, {
+          kind: 'dish',
+          dishId: one?.id ?? '',
+          set: { name: { en: 'Hummus', ar: 'حمّص' } },
+        });
+        expect(dishesOf(typed.json())[0]?.translationMeta).toEqual({});
+        const nothing = await translate(a, id, 2);
+        expect(nothing.statusCode, nothing.body).toBe(200);
+        expect(nothing.json()).toMatchObject({ status: 'needs_review' });
+        expect((await read(a, id)).translation).toEqual({ missing: 0, failure: null });
+      });
+
+      it('is refused while AI is off and once the import has ended', async () => {
+        const a = await owner('fill-off');
+        const { id } = await reviewed(a, [page([dish('Hummus', '4.50', 'USD')])]);
+        await query(
+          `insert into feature_flags (id, key, organization_id, enabled)
+           values (gen_random_uuid(), 'ai', $1, false)`,
+          [a.orgId],
+        );
+        expect((await translate(a, id)).json()).toMatchObject({ code: 'AI_DISABLED' });
+        expect((await read(a, id)).status).toBe('needs_review');
+        await setStatus(id, 'applied');
+        expect((await translate(a, id)).json()).toMatchObject({ code: 'IMPORT_ENDED' });
+      });
     });
 
     it('counts pages read again towards the day', async () => {

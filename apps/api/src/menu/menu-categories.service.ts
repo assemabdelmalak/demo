@@ -7,11 +7,13 @@ import {
 } from '@radd/db';
 import {
   assertCan,
+  cleanMeta,
   type CreateMenuCategoryInput,
   defaultLanguageNameIssues,
   type DeleteMenuCategoryQuery,
   DomainError,
   type LocalizedText,
+  marksAfterEdit,
   type MemberActor,
   type MenuCategoryList,
   type MenuCategoryView,
@@ -122,6 +124,11 @@ export class MenuCategoriesService {
     const row = await this.categories.update(restaurantId, categoryId, changes);
     if (!row) throw categoryNotFound();
     const after = toMenuCategoryView(row);
+    if (changes.name) {
+      const marks = marksAfterEdit(before.translationMeta, 'name', [before.name], [changes.name]);
+      await this.categories.mark(restaurantId, categoryId, marks);
+      after.translationMeta = cleanMeta({ ...before.translationMeta, ...marks });
+    }
     await this.audit.record(
       {
         action: 'menu.category.update',

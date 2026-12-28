@@ -18,8 +18,11 @@ export function toDraftView(
   importId: string,
   { status, version }: Pick<ImportDraftRow, 'status' | 'version'>,
   draft: ImportDraft,
-  readings: readonly ImportReadingRow[],
-  lbpPerUsd: number,
+  {
+    readings,
+    lbpPerUsd,
+    missingTexts,
+  }: { readings: readonly ImportReadingRow[]; lbpPerUsd: number; missingTexts: number },
 ): ImportDraftView {
   const questions = importQuestions(draft);
   const dishes = draftDishes(draft);
@@ -45,6 +48,7 @@ export function toDraftView(
       flagged: dishes.filter(({ decision, flags }) => decision === 'pending' && flags.length > 0)
         .length,
     },
+    translation: { missing: missingTexts, failure: draft.translationFailure },
     pages: readings.flatMap(({ id, result }, index) => {
       if (!(id in draft.readings) || result === null) return [];
       const page = importedPageSchema.parse(result);

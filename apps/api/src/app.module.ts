@@ -49,6 +49,7 @@ import { StaffModule, type StaffModuleOptions } from './staff/staff.module';
 import { StorageModule } from './storage/storage.module';
 import { TablesModule } from './tables/tables.module';
 import { ThrottlingModule } from './throttling/throttling.module';
+import { TranslationModule } from './translation/translation.module';
 import { ValkeyModule } from './valkey/valkey.module';
 
 /** Every body, query and param must be declared with a zod DTO (SEC §2). */
@@ -149,6 +150,7 @@ export class AppModule {
         BillingModule,
         AssetsModule,
         ImportsModule,
+        TranslationModule,
         StaffModule.register(options.staff),
         AdminModule,
         HealthModule,

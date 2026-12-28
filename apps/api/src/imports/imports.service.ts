@@ -3,12 +3,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
-  currentTenantScope,
   type ImportDraftRow,
   type ImportJobRow,
   type ImportPageRow,
   ImportsRepository,
-  isFeatureEnabled,
   type MenuFileRow,
   MenuItemsRepository,
   type RestaurantDetailRow,
@@ -21,6 +19,7 @@ import {
   DomainError,
   type DraftEditResult,
   draftDishes,
+  draftTexts,
   editDraft,
   type EditImportDraftInput,
   IMPORT_DAILY_PAGES,
@@ -30,15 +29,19 @@ import {
   type ImportDraftChange,
   importDraftSchema,
   type ImportDraftView,
+  importLocales,
+  importOptionsSchema,
   type ImportPageLink,
   importSchema,
   type ImportView,
   type MemberActor,
   menuLookup,
   settleDraft,
+  type TranslateImportDraftInput,
 } from '@radd/shared';
 import { type ObjectStorage } from '@radd/storage';
 
+import { assertAiOn } from '../ai/ai-switch';
 import { AuditService } from '../audit/audit.service';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { QueueProducer } from '../queues/queue-producer';
@@ -55,6 +58,13 @@ const PAGE_JOB_DELAY_MS = 1_000;
 const PAGE_JOB_RETRIES = {
   attempts: 4,
   backoff: { type: 'exponential', delay: 10_000 },
+} as const;
+
+/** After the transaction that makes the import wait for it has committed. */
+const TRANSLATE_JOB = {
+  delay: PAGE_JOB_DELAY_MS,
+  attempts: 5,
+  backoff: { type: 'exponential', delay: 1_000 },
 } as const;
 
 const pageJob = (organizationId: string, importId: string, pageId: string) =>
@@ -164,18 +174,11 @@ export class ImportsService {
     private readonly queues: QueueProducer,
   ) {}
 
-  /**
-   * Whether AI is switched off, for everyone or for this organisation. A missing key and the
-   * monthly limit are the worker's to know: it alone holds the key (ADR-075).
-   */
-  private async assertAiOn(): Promise<void> {
-    const scope = currentTenantScope();
-    if (!scope) throw new Error('imports need a tenant transaction');
-    if (!this.env.AI_ENABLED || !(await isFeatureEnabled(scope.tx, 'ai'))) {
-      throw new DomainError('AI_DISABLED', {
-        detail: 'Reading a menu with AI is switched off; dishes can still be added by hand',
-      });
-    }
+  private assertAiOn(): Promise<void> {
+    return assertAiOn(
+      this.env,
+      'Reading a menu with AI is switched off; dishes can still be added by hand',
+    );
   }
 
   async create(
@@ -361,7 +364,12 @@ export class ImportsService {
     const row = await this.draftRow(restaurantId, importId);
     const { baseCurrency: currency, defaultLocale, lbpRate } = await this.restaurant(restaurantId);
     const draft = settleDraft(row.draft, { currency, defaultLocale });
-    return toDraftView(importId, row, draft, await this.imports.readings(importId), lbpRate);
+    const locales = importLocales(importOptionsSchema.parse(row.options), defaultLocale);
+    return toDraftView(importId, row, draft, {
+      readings: await this.imports.readings(importId),
+      lbpPerUsd: lbpRate,
+      missingTexts: draftTexts(draft, locales, { asked: true }).length,
+    });
   }
 
   async editDraft(
@@ -405,6 +413,46 @@ export class ImportsService {
   }
 
   /**
+   * Has AI fill what the draft still misses in the import's languages, also on dishes the owner
+   * changed or accepted (ADR-079). The import does it by itself once; this is for when AI was off or
+   * at its limit then, and for dishes the owner added. With nothing to fill it changes nothing.
+   */
+  async translateDraft(
+    actor: MemberActor,
+    restaurantId: string,
+    importId: string,
+    { version }: TranslateImportDraftInput,
+  ): Promise<ImportView> {
+    assertCan(actor, 'import.run');
+    const row = await this.draftRow(restaurantId, importId, { forUpdate: true });
+    if (row.status !== 'needs_review') throw this.notOpen(row.status);
+    if (row.version !== version) {
+      throw new DomainError('DRAFT_OUT_OF_DATE', { extensions: { version: row.version } });
+    }
+    await this.assertAiOn();
+    const { defaultLocale } = await this.restaurant(restaurantId);
+    const locales = importLocales(importOptionsSchema.parse(row.options), defaultLocale);
+    if (draftTexts(row.draft, locales, { asked: true }).length > 0) {
+      await this.imports.keepDraft(importId, row.draft);
+      await this.queues.enqueue(
+        'import.finalize',
+        { organizationId: actor.organizationId, importId, translateAll: true },
+        { jobId: `import-translate-${importId}-${String(version)}`, ...TRANSLATE_JOB },
+      );
+      await this.audit.record(
+        {
+          action: 'import.translate',
+          entityType: 'import_job',
+          entityId: importId,
+          after: { version },
+        },
+        { restaurantId },
+      );
+    }
+    return this.read(actor, restaurantId, importId);
+  }
+
+  /**
    * Has a page read again. What the draft has of it stays until the new reading is there, also
    * when that fails.
    */
@@ -416,9 +464,9 @@ export class ImportsService {
   ): Promise<ImportView> {
     assertCan(actor, 'import.run');
     const row = await this.draftRow(restaurantId, importId, { forUpdate: true });
-    if (row.status !== 'needs_review' && row.status !== 'processing') {
-      throw this.notOpen(row.status);
-    }
+    // Several pages can be read again at once, but none while their dishes are being translated.
+    const reading = row.status === 'processing' && row.stage !== 'translating';
+    if (row.status !== 'needs_review' && !reading) throw this.notOpen(row.status);
     await this.assertAiOn();
     const page = (await this.imports.pages(importId)).find(({ id }) => id === pageId);
     if (!page) throw pageNotFound();
