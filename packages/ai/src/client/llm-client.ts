@@ -23,6 +23,8 @@ export interface LlmText {
 }
 
 export interface LlmRequest {
+  /** Who the call is for: it is charged to them and obeys their switch. Never sent to a provider. */
+  organizationId: string;
   feature: AiFeature;
   model: string;
   effort: AiEffort;
@@ -61,8 +63,9 @@ export interface LlmAnswer<T> {
 }
 
 /**
- * The one way features reach a model (ADR-075). It returns checked data or throws an `LlmError`;
- * callers never see a half answer.
+ * The one way features reach a model (ADR-075). It returns checked data, or throws an
+ * `AiDisabledError` when AI may not be used now and an `LlmError` for everything else; callers
+ * never see a half answer.
  */
 export interface LlmClient {
   createStructured<T>(request: LlmRequest, schema: z.ZodType<T>): Promise<LlmAnswer<T>>;
@@ -145,6 +148,44 @@ export class LlmError extends Error {
   }
 }
 
+/**
+ * Why nothing was sent:
+ * - `switched_off`: `AI_ENABLED=false`;
+ * - `no_key`: no key is set;
+ * - `organization_off`: this organisation's switch;
+ * - `limit_reached`: what is left of this month's budget does not cover the call;
+ * - `spend_unknown`: the month's spending could not be read or written;
+ * - `no_price`: the model has no entry in the price table.
+ */
+export const AI_OFF_REASONS = [
+  'switched_off',
+  'no_key',
+  'organization_off',
+  'limit_reached',
+  'spend_unknown',
+  'no_price',
+] as const;
+export type AiOffReason = (typeof AI_OFF_REASONS)[number];
+
+/** The one answer to "AI may not be used now", whatever the reason: the feature says it is off. */
+export class AiDisabledError extends Error {
+  override readonly name = 'AiDisabledError';
+  readonly code = 'AI_DISABLED';
+
+  constructor(
+    readonly reason: AiOffReason,
+    /** What an earlier attempt of the same call cost; null when nobody knows. */
+    readonly usage: LlmUsage | null = NO_USAGE,
+  ) {
+    super(`AI is off: ${reason}`);
+  }
+
+  /** Whether the same call may work later without anyone changing something. */
+  get temporary(): boolean {
+    return this.reason === 'spend_unknown';
+  }
+}
+
 export type JsonSchema = Record<string, unknown>;
 
 /** What a provider sent back for one attempt, before anything is trusted. */
@@ -159,10 +200,10 @@ export interface LlmReply {
 
 /**
  * One attempt at one provider. `StructuredLlmClient` decides what counts as an answer, so every
- * provider and the stand-in obey the same rules, and a wrapper (the spending limit, P6-T01.b)
- * sees each attempt that costs money.
+ * provider and the stand-in obey the same rules, and `BudgetedTransport` sees each attempt that
+ * costs money.
  */
 export interface LlmTransport {
-  /** Throws an `LlmError` with a `CallFailure` when there is no reply. */
+  /** Throws an `LlmError` with a `CallFailure` when there is no reply, or an `AiDisabledError`. */
   send(request: LlmRequest, schema: JsonSchema): Promise<LlmReply>;
 }

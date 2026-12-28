@@ -2,6 +2,7 @@ import { type z } from 'zod';
 
 import { answerSchema } from './answer-schema.js';
 import {
+  AiDisabledError,
   type AnswerFailure,
   type LlmAnswer,
   type LlmClient,
@@ -111,7 +112,9 @@ export class StructuredLlmClient implements LlmClient {
     try {
       return await this.transport.send(request, format);
     } catch (error) {
-      if (!(error instanceof LlmError) || attempt === 1) throw error;
+      if (attempt === 1) throw error;
+      if (error instanceof AiDisabledError) throw new AiDisabledError(error.reason, spent);
+      if (!(error instanceof LlmError)) throw error;
       throw new LlmError(error.failure, {
         feature: error.feature,
         model: error.model,

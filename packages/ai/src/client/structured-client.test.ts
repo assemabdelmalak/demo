@@ -8,6 +8,7 @@ import { StructuredLlmClient } from './structured-client.js';
 const Dish = z.object({ name: z.string().max(20), price_text: z.string().nullable() });
 const FATTOUSH = { name: 'فتوش', price_text: '٤٥٠٬٠٠٠ ل.ل' };
 const PAGE: LlmRequest = {
+  organizationId: '0193f0c0-0000-7000-8000-000000000001',
   feature: 'import.read',
   model: 'claude-sonnet-5-6',
   effort: 'medium',

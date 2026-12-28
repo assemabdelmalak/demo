@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { AnthropicTransport } from './anthropic.js';
-import { createConfiguredLlmClient } from './configured.js';
 import { LlmError, type LlmRequest } from './llm-client.js';
 import { StructuredLlmClient } from './structured-client.js';
 
 const Dish = z.object({ name: z.string(), price_text: z.string() });
 const FATTOUSH = { name: 'Fattoush', price_text: '450,000 LL' };
 const PAGE: LlmRequest = {
+  organizationId: '0193f0c0-0000-7000-8000-000000000001',
   feature: 'import.read',
   model: 'claude-sonnet-5-6',
   effort: 'medium',
@@ -324,16 +324,5 @@ describe('AnthropicTransport', () => {
     const error = await failureOf(client.createStructured(PAGE, Dish));
     expect(error.failure).toBe('timeout');
     expect(sent).toHaveLength(2);
-  });
-});
-
-describe('createConfiguredLlmClient', () => {
-  it('is off without a key, whatever the environment holds', () => {
-    vi.stubEnv('ANTHROPIC_API_KEY', KEY);
-    expect(createConfiguredLlmClient({})).toBeNull();
-    expect(createConfiguredLlmClient({ ANTHROPIC_API_KEY: '' })).toBeNull();
-    expect(createConfiguredLlmClient({ ANTHROPIC_API_KEY: KEY })).toBeInstanceOf(
-      StructuredLlmClient,
-    );
   });
 });
