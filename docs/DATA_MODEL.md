@@ -679,6 +679,25 @@ organization_id, period text ('YYYY-MM'), ai_conversations int, ai_messages int,
 import_pages int, whatsapp_messages int, PRIMARY KEY (organization_id, period)
 ```
 
+AI adds its cost here in the transaction that settles it in `ai_spend` (ADR-075).
+
+### `ai_spend`
+
+```
+month text PRIMARY KEY ('YYYY-MM', UTC), reserved_micros bigint, spent_micros bigint
+```
+
+What AI has cost all organisations together, in millionths of a dollar. Not a tenant table: the budget is the platform's. Only the worker reads and writes it.
+
+### `ai_spend_holds`
+
+```
+id, organization_id, month text → ai_spend, feature text, model text, max_cost_micros bigint,
+created_at, expires_at
+```
+
+One row for each AI call that is running: the most it can cost. `ai_spend.reserved_micros` is the sum of the month's rows. A row past `expires_at` belongs to a worker that died, and the next call counts it as spent.
+
 ### `feature_flags`
 
 ```
@@ -686,7 +705,7 @@ id, key text, organization_id uuid null (null = global default), enabled boolean
 UNIQUE NULLS NOT DISTINCT (key, organization_id)
 ```
 
-A primary key cannot contain a nullable column, so the pair is a unique constraint and the row has its own `id`.
+A primary key cannot contain a nullable column, so the pair is a unique constraint and the row has its own `id`. Keys and defaults: `FEATURE_FLAG_DEFAULTS` in `@radd/shared` (`ai`: every AI feature of the organisation, on by default). An organisation's own row wins over the global one.
 
 ### `audit_logs`
 

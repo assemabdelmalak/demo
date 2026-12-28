@@ -315,6 +315,8 @@ change.
   - Tests: unit (cost of each kind of token, a price missing for a model stops the call); integration
     (twenty calls at once never pass the limit; a crashed call's reservation is released; an unreadable
     table sends nothing).
+  - As built (2026-12-28, ADR-075): a crashed call's reservation stops being held and counts as spent, since
+    it may have been billed.
 
 ### P6‑T02 The import (split .a files and jobs · .b reading · .c merge and draft)
 

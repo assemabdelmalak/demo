@@ -951,7 +951,7 @@ Spec: AI §B1–B3, B7.
 
 **Test:** unit (cost calc, retry policy with fake timers, budget guard). Integration with the mock.
 
-*As built (ADR-075, P6-T01.a):* the client, its stand-in, the stop reasons, retries and time limits, with every unit test on a faked API; used by the worker only. Costs, budget, `usage_counters` and `AI_ENABLED` are P6-T01.b. No Langfuse before Phase 7. The live call waits for P6-T06 and the owner's key.
+*As built (ADR-075, P6-T01.a):* the client, its stand-in, the stop reasons, retries and time limits, with every unit test on a faked API; used by the worker only. *(P6-T01.b)* the price table, the monthly limit set aside before each call, `usage_counters`, `AI_ENABLED`, the switch per organisation and `AI_PROVIDER=mock`; quotas per plan are Phase 9. No Langfuse before Phase 7. The live call waits for P6-T06 and the owner's key.
 
 ### P6-T02 Import pipeline (worker)
 

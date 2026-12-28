@@ -89,8 +89,8 @@ Note: the newest Claude models use a tokenizer that produces somewhat more token
 ```
 packages/ai/
 ├─ src/
-│  ├─ client/            built: LlmClient, StructuredLlmClient, AnthropicTransport, MockTransport, routes, answer formats;
-│  │                     next (P6-T01.b): cost table, budget guard
+│  ├─ client/            built: LlmClient, StructuredLlmClient, AnthropicTransport, MockTransport, routes, answer formats
+│  ├─ cost/              built: price table, BudgetedTransport (the money guard)
 │  ├─ tracing/           Langfuse wrapper (trace/span/generation), redaction
 │  ├─ prompts/           versioned prompt modules: chat.system.v1.ts, import.extract.v1.ts, …
 │  ├─ schemas/           zod + JSON Schema for structured outputs and tool inputs
@@ -107,14 +107,15 @@ packages/ai/
 
 ## B2. `LlmClient` interface
 
-**As built in P6-T01.a (ADR-075).** Phase 6 needs one method; Phase 7 adds streamed chat with tools and Phase 8 adds batches (their sketches are at the end of this section).
+**As built in P6-T01.a and .b (ADR-075).** Phase 6 needs one method; Phase 7 adds streamed chat with tools and Phase 8 adds batches (their sketches are at the end of this section).
 
 ```ts
 export interface LlmClient {
-  /** Checked data, or an `LlmError`. */
+  /** Checked data, an `LlmError`, or an `AiDisabledError` when AI may not be used now. */
   createStructured<T>(request: LlmRequest, schema: ZodType<T>): Promise<LlmAnswer<T>>;
 }
 export interface LlmRequest {
+  organizationId: string;  // who pays and whose switch counts; never sent to the provider
   feature: 'import.read' | 'import.reread' | 'import.check' | 'translate' | 'allergens.suggest';
   model: string; effort: 'low' | 'medium' | 'high'; maxOutputTokens: number; timeoutMs: number;  // aiRoute(env, feature)
   system: string; content: (LlmImage | LlmText)[];
@@ -130,7 +131,9 @@ export interface LlmAnswer<T> { data: T; model: string; usage: LlmUsage; attempt
 - **Timeouts.** `timeoutMs` covers one whole attempt, the SDK's waiting and the stream included; the SDK's own timeout ends with a stream's first byte. An import page has 120 s.
 - **Usage.** Input, output, cache-read and cache-write tokens of every attempt, also in the error; `null` when a call may have been billed and nothing says how much.
 - **Formats.** `answerSchema()` refuses, before any call, a schema the provider would refuse or quietly empty: a record, an optional field (use `null`), a shape inside itself. Limits the provider does not enforce (lengths, ranges, counts) are checked by zod on arrival.
-- **Budget guard, price table and kill switch** (`AI_DISABLED`, `AI_QUOTA_EXCEEDED`, `AI_ENABLED=false`): P6-T01.b.
+- **Money guard.** `BudgetedTransport` sets aside the most an attempt can cost before it is sent, and settles the real cost after. The month's total (`ai_spend`) and each organisation's (`usage_counters.ai_cost_micros`) are in PostgreSQL. Over `AI_MONTHLY_BUDGET_USD` nothing is sent. Prices: `packages/ai/src/cost/prices.ts`; a model that is not there is never called.
+- **Off is one error:** `AiDisabledError`, code `AI_DISABLED`, with the reason `switched_off` (`AI_ENABLED=false`), `no_key`, `organization_off` (the flag `ai`), `limit_reached`, `spend_unknown` or `no_price`. The feature says that AI is off; nothing else stops. Quotas per plan (`AI_QUOTA_EXCEEDED`) come with Phase 9.
+- **`AI_PROVIDER=mock`** answers from the stand-in with no key, and is refused on staging and production.
 
 **Later phases** (October sketch, to be checked against the docs of the day):
 - `streamMessage(request, handlers)` with tools (`strict: true`) and prompt caching (`cache_control` on the last system block of each cacheable segment). Chat: first token 6 s, total 20 s, at most 2 retries.
@@ -153,7 +156,7 @@ export interface LlmAnswer<T> { data: T; model: string; usage: LlmUsage; attempt
 The worker's five jobs share `AI_JOB_MAX_OUTPUT_TOKENS` (a ceiling, thinking included; only what is written is billed) and `AI_JOB_TIMEOUT_MS` (120 s an attempt). `aiRoute()` in `packages/ai` turns these variables into a request (P6-T01.a, ADR-075).
 
 **Model upgrade procedure:**
-1. Run `pnpm eval:chat` and `pnpm eval:import` with the new model.
+1. Add its prices to `packages/ai/src/cost/prices.ts`. Run `pnpm eval:chat` and `pnpm eval:import` with the new model.
 2. Require all thresholds to pass (B9).
 3. Change the env var on staging and run for 48 h.
 4. Change it in production.

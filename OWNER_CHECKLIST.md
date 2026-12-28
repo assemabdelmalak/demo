@@ -121,8 +121,8 @@ This file lists all of it, in the order you'll need it. Tick items as you go.
 
 ## 7. Money and limits to set
 
-- [ ] Anthropic Console monthly spend limit (start at $50–100).
-- [ ] `AI_MONTHLY_BUDGET_USD` in Coolify (same or lower than the Console limit).
+- [ ] Anthropic Console monthly spend limit: $20 (your choice of 2026-12-28).
+- [ ] `AI_MONTHLY_BUDGET_USD=20` in Coolify and in the `.env` file on your computer (same or lower than the Console limit). A `.env` made before 2026-12-28 still says 100.
 - [ ] Sentry and Langfuse alerts to your email.
 - [ ] Estimated monthly running cost at pilot (10 restaurants):
 
