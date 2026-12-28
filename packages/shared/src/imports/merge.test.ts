@@ -258,6 +258,22 @@ describe('a page that is read again (ADR-078)', () => {
     expect(next.categories[0]?.id).toBe(mezza?.id);
   });
 
+  it('adds nothing to a dish the owner has worked on when another page prints it too', () => {
+    const draft = merge({ [P1]: page([['Mezza', [dish('Hummus', '$4.50')]]]) });
+    const result = editDraft(
+      draft,
+      { kind: 'dish', dishId: only(draft).id, set: { description: null }, decision: 'accepted' },
+      { restaurant: RESTAURANT, rate: RATE, onMenu: NOTHING },
+    );
+    if (!result.ok) throw new Error('refused');
+    const more = dish({ en: 'Hummus', ar: 'حمص' }, '$4.50', {
+      descriptions: { en: 'With tahini' },
+      flags: ['handwritten'],
+    });
+    const next = merge({ [P2]: page([['Mezza', [more]]]) }, result.draft);
+    expect(only(next)).toEqual({ ...only(result.draft), alsoOn: [P2] });
+  });
+
   it('puts a page that could not be read before in its place', () => {
     const { [P2]: late, ...rest } = first;
     const draft = merge(rest);

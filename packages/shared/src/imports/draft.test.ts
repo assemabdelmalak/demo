@@ -245,6 +245,19 @@ describe('what the owner decides (ADR-078)', () => {
     expect(decisions(after)).toEqual(['accepted', 'accepted']);
   });
 
+  it('asks again when an answer changes an accepted price to another known one', () => {
+    let draft = made([dish('Hummus', '450 LL'), dish('Fish', '2,400,000 LL')], LBP);
+    draft = answers(draft, { thousands: true }, LBP);
+    draft = edited(
+      draft,
+      { kind: 'dish', dishId: idOf(draft), decision: 'accepted', checked: true },
+      LBP,
+    );
+    const no = answers(draft, { thousands: false }, LBP);
+    expect(minors(no)).toEqual([[450], [2_400_000]]);
+    expect(decisions(no)).toEqual(['pending', 'pending']);
+  });
+
   it('forgets typed prices, and a yes to converting, when the restaurant changes its currency', () => {
     let draft = answers(clear(), { convert: true });
     draft = edited(draft, {
