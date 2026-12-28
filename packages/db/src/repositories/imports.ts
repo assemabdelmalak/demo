@@ -3,9 +3,13 @@ import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import {
   type AssetKind,
   type AssetStatus,
+  type ImportedPage,
+  type ImportFailure,
   IMPORT_KEEP_DAYS,
   type ImportOptions,
+  type ImportPageFailure,
   type ImportPageStatus,
+  type ImportStage,
   type ImportStatus,
   OPEN_IMPORT_STATUSES,
 } from '@radd/shared';
@@ -37,6 +41,7 @@ export interface ImportJobRow {
   status: ImportStatus;
   options: Record<string, unknown>;
   progress: Record<string, unknown>;
+  error: Record<string, unknown> | null;
   createdAt: Date;
   updatedAt: Date;
   deleteFilesAt: Date;
@@ -47,6 +52,7 @@ export interface ImportPageRow {
   id: string;
   pageIndex: number;
   status: ImportPageStatus;
+  error: Record<string, unknown> | null;
   assetId: string;
   kind: AssetKind;
   filename: string | null;
@@ -55,6 +61,44 @@ export interface ImportPageRow {
   bucket: string;
   storageKey: string;
 }
+
+/** Tokens and cost of AI calls added up; the cost is a floor while `costUnknown`. */
+export interface ImportUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  /** Millionths of a dollar. */
+  costMicros: number;
+  /** A call may have been billed without anyone hearing how much. */
+  costUnknown: boolean;
+}
+
+/** One AI call about a page, for `import_job_pages.usage.calls`: no word of the menu in it. */
+export type ImportCallRecord = Record<string, unknown> & { model: string };
+
+export interface ImportProgress {
+  stage: ImportStage;
+  pagesDone: number;
+  pagesTotal: number;
+}
+
+export type ImportPageStart =
+  /** No such page yet: the API may not have committed. */
+  | { outcome: 'missing' }
+  /** The page is done, or its import is over. */
+  | { outcome: 'skipped' }
+  | {
+      outcome: 'started';
+      restaurantId: string;
+      options: Record<string, unknown>;
+      kind: AssetKind;
+      pageIndex: number;
+      bucket: string;
+      storageKey: string;
+      /** Set when this page is the import's first. */
+      opened: ImportProgress | null;
+    };
 
 /** What is needed to delete a file from storage. */
 export interface StoredFileRow {
@@ -70,6 +114,7 @@ const jobColumns = {
   status: importJobs.status,
   options: importJobs.options,
   progress: importJobs.progress,
+  error: importJobs.error,
   createdAt: importJobs.createdAt,
   updatedAt: importJobs.updatedAt,
   deleteFilesAt: importJobs.deleteFilesAt,
@@ -82,6 +127,28 @@ const storedColumns = {
   bucket: assets.bucket,
   storageKey: assets.storageKey,
 };
+
+const NO_USAGE: ImportUsage = {
+  inputTokens: 0,
+  outputTokens: 0,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  costMicros: 0,
+  costUnknown: false,
+};
+
+/** `stored` is what an earlier call of `addPageUsage` wrote, or `{}`. */
+function addUsage(stored: Record<string, unknown>, more: ImportUsage): ImportUsage {
+  const before = { ...NO_USAGE, ...stored };
+  return {
+    inputTokens: before.inputTokens + more.inputTokens,
+    outputTokens: before.outputTokens + more.outputTokens,
+    cacheReadTokens: before.cacheReadTokens + more.cacheReadTokens,
+    cacheWriteTokens: before.cacheWriteTokens + more.cacheWriteTokens,
+    costMicros: before.costMicros + more.costMicros,
+    costUnknown: before.costUnknown || more.costUnknown,
+  };
+}
 
 const keptUntil = sql`now() + make_interval(days => ${IMPORT_KEEP_DAYS})`;
 
@@ -264,6 +331,7 @@ export class ImportsRepository extends BaseTenantRepository {
         id: importJobPages.id,
         pageIndex: importJobPages.pageIndex,
         status: importJobPages.status,
+        error: importJobPages.error,
         assetId: assets.id,
         kind: assets.kind,
         filename: assets.originalFilename,
@@ -295,6 +363,190 @@ export class ImportsRepository extends BaseTenantRepository {
       .update(importJobs)
       .set({ status: 'cancelled', deleteFilesAt: keptUntil })
       .where(this.byId(restaurantId, importId));
+  }
+
+  // ── The worker's reading (P6-T02.b, ADR-077) ──────────────────────────────────────────────
+
+  /** The import, locked: its pages finish one after another, so none is counted twice. */
+  private async lockJob(importId: string) {
+    const [job] = await this.tx
+      .select({
+        restaurantId: importJobs.restaurantId,
+        status: importJobs.status,
+        options: importJobs.options,
+        usage: importJobs.usage,
+        filesDeletedAt: importJobs.filesDeletedAt,
+      })
+      .from(importJobs)
+      .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)))
+      .for('update');
+    return job;
+  }
+
+  private ownPage(importId: string, pageId: string) {
+    return and(
+      eq(importJobPages.id, pageId),
+      eq(importJobPages.importJobId, importId),
+      eq(importJobPages.organizationId, this.organizationId),
+    );
+  }
+
+  /** Counts the pages again and writes it on the import, which was touched. */
+  private async writeProgress(importId: string): Promise<ImportProgress & { pagesRead: number }> {
+    const [counted] = await this.tx
+      .select({
+        pagesTotal: sql<number>`count(*)::int`,
+        pagesDone: sql<number>`(count(*) filter (where ${importJobPages.status} in ('done', 'failed')))::int`,
+        pagesRead: sql<number>`(count(*) filter (where ${importJobPages.status} = 'done'))::int`,
+      })
+      .from(importJobPages)
+      .where(
+        and(
+          eq(importJobPages.importJobId, importId),
+          eq(importJobPages.organizationId, this.organizationId),
+        ),
+      );
+    const { pagesTotal = 0, pagesDone = 0, pagesRead = 0 } = counted ?? {};
+    const stage: ImportStage = pagesDone < pagesTotal ? 'reading' : 'merging';
+    const progress = { stage, pagesDone, pagesTotal };
+    await this.tx
+      .update(importJobs)
+      .set({ status: 'processing', progress, deleteFilesAt: keptUntil })
+      .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)));
+    return { ...progress, pagesRead };
+  }
+
+  /**
+   * Takes a page to read. Also one that is `processing` already: the worker that had it died, and
+   * its answer was never kept.
+   */
+  async startPage(importId: string, pageId: string): Promise<ImportPageStart> {
+    const job = await this.lockJob(importId);
+    const [page] = await this.tx
+      .select({
+        status: importJobPages.status,
+        pageIndex: importJobPages.pageIndex,
+        kind: assets.kind,
+        bucket: assets.bucket,
+        storageKey: assets.storageKey,
+      })
+      .from(importJobPages)
+      .innerJoin(assets, eq(assets.id, importJobPages.assetId))
+      .where(and(this.ownPage(importId, pageId), eq(assets.organizationId, this.organizationId)));
+    if (!job || !page) return { outcome: 'missing' };
+    const open = job.status === 'queued' || job.status === 'processing';
+    if (!open || job.filesDeletedAt || page.status === 'done' || page.status === 'failed') {
+      return { outcome: 'skipped' };
+    }
+    await this.tx
+      .update(importJobPages)
+      .set({ status: 'processing', attempts: sql`${importJobPages.attempts} + 1` })
+      .where(this.ownPage(importId, pageId));
+    const { stage, pagesDone, pagesTotal } = await this.writeProgress(importId);
+    const { pageIndex, kind, bucket, storageKey } = page;
+    return {
+      outcome: 'started',
+      restaurantId: job.restaurantId,
+      options: job.options,
+      kind,
+      pageIndex,
+      bucket,
+      storageKey,
+      opened: job.status === 'queued' ? { stage, pagesDone, pagesTotal } : null,
+    };
+  }
+
+  /** Adds what a page's AI calls cost, also when nothing came of them or the import is over. */
+  async addPageUsage(
+    importId: string,
+    pageId: string,
+    more: ImportUsage,
+    calls: readonly ImportCallRecord[],
+  ): Promise<void> {
+    if (calls.length === 0) return;
+    const job = await this.lockJob(importId);
+    const [page] = await this.tx
+      .select({ usage: importJobPages.usage })
+      .from(importJobPages)
+      .where(this.ownPage(importId, pageId));
+    if (!job || !page) return;
+    const earlier = Array.isArray(page.usage.calls) ? (page.usage.calls as unknown[]) : [];
+    await this.tx
+      .update(importJobPages)
+      .set({ usage: { ...addUsage(page.usage, more), calls: [...earlier, ...calls] } })
+      .where(this.ownPage(importId, pageId));
+    const models = Array.isArray(job.usage.models) ? (job.usage.models as string[]) : [];
+    await this.tx
+      .update(importJobs)
+      .set({
+        usage: {
+          ...addUsage(job.usage, more),
+          models: [...new Set([...models, ...calls.map(({ model }) => model)])].sort(),
+        },
+      })
+      .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)));
+  }
+
+  /**
+   * Keeps what was read from a page, or why it was given up. `undefined` when the import ended
+   * meanwhile, or another attempt finished the page: then nothing is kept.
+   */
+  async finishPage(
+    importId: string,
+    pageId: string,
+    end:
+      | { result: ImportedPage; model: string }
+      | { failure: ImportPageFailure; detail?: string | undefined },
+  ): Promise<(ImportProgress & { pagesRead: number; restaurantId: string }) | undefined> {
+    const job = await this.lockJob(importId);
+    if (job?.status !== 'processing' || job.filesDeletedAt) return undefined;
+    const values =
+      'result' in end
+        ? { status: 'done', result: end.result, model: end.model, error: null }
+        : {
+            status: 'failed',
+            result: null,
+            error: { reason: end.failure, ...(end.detail ? { detail: end.detail } : {}) },
+          };
+    const finished = await this.tx
+      .update(importJobPages)
+      .set(values)
+      .where(and(this.ownPage(importId, pageId), eq(importJobPages.status, 'processing')))
+      .returning({ id: importJobPages.id });
+    if (finished.length === 0) return undefined;
+    return { ...(await this.writeProgress(importId)), restaurantId: job.restaurantId };
+  }
+
+  /**
+   * Ends an import that cannot go on. Pages nobody read go back to `queued`: nothing is wrong with
+   * them. `undefined` when it was over already.
+   */
+  async fail(
+    importId: string,
+    reason: ImportFailure,
+    detail?: string,
+  ): Promise<{ restaurantId: string } | undefined> {
+    const job = await this.lockJob(importId);
+    if (job?.status !== 'queued' && job?.status !== 'processing') return undefined;
+    await this.tx
+      .update(importJobPages)
+      .set({ status: 'queued' })
+      .where(
+        and(
+          eq(importJobPages.importJobId, importId),
+          eq(importJobPages.organizationId, this.organizationId),
+          eq(importJobPages.status, 'processing'),
+        ),
+      );
+    await this.tx
+      .update(importJobs)
+      .set({
+        status: 'failed',
+        error: { reason, ...(detail ? { detail } : {}) },
+        deleteFilesAt: keptUntil,
+      })
+      .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)));
+    return { restaurantId: job.restaurantId };
   }
 
   // ── The worker's cleanup ──────────────────────────────────────────────────────────────────
