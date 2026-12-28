@@ -1,0 +1,176 @@
+{
+  "id": "chalkboard",
+  "title": "A chalkboard",
+  "about": "Chalk-like writing on a dark board, English with some Arabic, uneven lines, dollars.",
+  "difficulty": "difficult",
+  "pages": [
+    {
+      "file": "page-1.webp",
+      "handwritten": true,
+      "currency": null,
+      "categories": [
+        {
+          "names": { "en": "Today's specials" },
+          "dishes": [
+            {
+              "names": { "en": "Lentil soup" },
+              "prices": [{ "text": "$4.00", "amount": "4.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Grilled sea bass" },
+              "prices": [{ "text": "$24.00", "amount": "24.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Freekeh with chicken", "ar": "فريكة بالدجاج" },
+              "prices": [{ "text": "$11.00", "amount": "11.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Beef lasagna" },
+              "prices": [{ "text": "$9.50", "amount": "9.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Leek quiche" },
+              "prices": [{ "text": "$7.00", "amount": "7.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Crispy chicken burger" },
+              "prices": [{ "text": "$8.75", "amount": "8.75", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Salads" },
+          "dishes": [
+            {
+              "names": { "en": "Caesar salad" },
+              "prices": [{ "text": "$8.50", "amount": "8.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Greek salad" },
+              "prices": [{ "text": "$7.75", "amount": "7.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Rocca salad" },
+              "prices": [{ "text": "$5.50", "amount": "5.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Tuna salad" },
+              "prices": [{ "text": "$9.25", "amount": "9.25", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Desserts" },
+          "dishes": [
+            {
+              "names": { "en": "Cheesecake" },
+              "prices": [{ "text": "$5.50", "amount": "5.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Chocolate fondant" },
+              "prices": [{ "text": "$6.00", "amount": "6.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Ice cream" },
+              "prices": [{ "text": "$3.50", "amount": "3.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Knefeh", "ar": "كنافة" },
+              "prices": [{ "text": "$5.00", "amount": "5.00", "currency": "USD" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "page-2.webp",
+      "handwritten": true,
+      "currency": null,
+      "categories": [
+        {
+          "names": { "en": "Coffee and tea" },
+          "dishes": [
+            {
+              "names": { "en": "Espresso" },
+              "prices": [{ "text": "$1.75", "amount": "1.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Cappuccino" },
+              "prices": [{ "text": "$3.00", "amount": "3.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Latte" },
+              "prices": [{ "text": "$3.25", "amount": "3.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Iced coffee" },
+              "prices": [{ "text": "$3.75", "amount": "3.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Turkish coffee" },
+              "prices": [{ "text": "$1.50", "amount": "1.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Tea" },
+              "prices": [{ "text": "$1.25", "amount": "1.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Hot chocolate" },
+              "prices": [{ "text": "$3.50", "amount": "3.50", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Juices" },
+          "dishes": [
+            {
+              "names": { "en": "Fresh orange juice" },
+              "prices": [{ "text": "$3.00", "amount": "3.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Carrot juice" },
+              "prices": [{ "text": "$2.75", "amount": "2.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Mint lemonade" },
+              "prices": [{ "text": "$3.25", "amount": "3.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Fruit cocktail" },
+              "prices": [{ "text": "$5.00", "amount": "5.00", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Breakfast" },
+          "dishes": [
+            {
+              "names": { "en": "Thyme manoushe" },
+              "prices": [{ "text": "$1.25", "amount": "1.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Cheese manoushe" },
+              "prices": [{ "text": "$2.50", "amount": "2.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Foul moudammas" },
+              "prices": [{ "text": "$3.75", "amount": "3.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Omelette" },
+              "prices": [{ "text": "$4.50", "amount": "4.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Pancakes" },
+              "prices": [{ "text": "$6.00", "amount": "6.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Butter croissant" },
+              "prices": [{ "text": "$1.75", "amount": "1.75", "currency": "USD" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

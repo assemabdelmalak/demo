@@ -1,0 +1,194 @@
+{
+  "id": "tilted-photo",
+  "title": "A tilted photo in bad light",
+  "about": "A phone photo at an angle, with a shadow over part of it, a little blur and grain; both languages, dollars after the number.",
+  "difficulty": "difficult",
+  "pages": [
+    {
+      "file": "page-1.webp",
+      "currency": null,
+      "categories": [
+        {
+          "names": { "en": "Breakfast", "ar": "ترويقة" },
+          "dishes": [
+            {
+              "names": { "en": "Fried eggs", "ar": "بيض مقلي" },
+              "prices": [{ "text": "3.50 $", "amount": "3.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Omelette", "ar": "عجّة بيض" },
+              "prices": [{ "text": "4.25 $", "amount": "4.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Foul moudammas", "ar": "فول مدمّس" },
+              "prices": [{ "text": "4.75 $", "amount": "4.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Chickpea fatteh", "ar": "فتّة حمّص" },
+              "prices": [{ "text": "6.50 $", "amount": "6.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Grilled halloumi", "ar": "جبنة حلّوم مشويّة" },
+              "prices": [{ "text": "6.75 $", "amount": "6.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Labneh with garlic", "ar": "لبنة بالتوم" },
+              "prices": [{ "text": "3.75 $", "amount": "3.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Shanklish", "ar": "شنكليش" },
+              "prices": [{ "text": "5.50 $", "amount": "5.50", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "From the oven", "ar": "فرن" },
+          "dishes": [
+            {
+              "names": { "en": "Thyme manoushe", "ar": "منقوشة زعتر" },
+              "prices": [{ "text": "1.50 $", "amount": "1.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Cheese manoushe", "ar": "منقوشة جبنة" },
+              "prices": [{ "text": "3.25 $", "amount": "3.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Half and half manoushe", "ar": "منقوشة نص نص" },
+              "prices": [{ "text": "2.75 $", "amount": "2.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Kishk manoushe", "ar": "منقوشة كشك" },
+              "prices": [{ "text": "3.00 $", "amount": "3.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Lahm bi ajeen", "ar": "لحم بعجين" },
+              "prices": [{ "text": "4.00 $", "amount": "4.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Spinach fatayer", "ar": "فطاير سبانخ" },
+              "prices": [{ "text": "4.50 $", "amount": "4.50", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Juices", "ar": "عصائر" },
+          "dishes": [
+            {
+              "names": { "en": "Fresh orange juice", "ar": "عصير ليمون طازج" },
+              "prices": [{ "text": "3.75 $", "amount": "3.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Carrot juice", "ar": "عصير جزر" },
+              "prices": [{ "text": "3.50 $", "amount": "3.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Fruit cocktail", "ar": "كوكتيل فواكه" },
+              "prices": [{ "text": "6.25 $", "amount": "6.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Mint lemonade", "ar": "ليموناضة بالنعناع" },
+              "prices": [{ "text": "4.25 $", "amount": "4.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Jallab", "ar": "جلّاب" },
+              "prices": [{ "text": "4.00 $", "amount": "4.00", "currency": "USD" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "page-2.webp",
+      "currency": null,
+      "categories": [
+        {
+          "names": { "en": "Main dishes", "ar": "أطباق رئيسيّة" },
+          "dishes": [
+            {
+              "names": { "en": "Shish taouk", "ar": "شيش طاووق" },
+              "prices": [{ "text": "12.75 $", "amount": "12.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Kafta skewers", "ar": "كفتة مشويّة" },
+              "prices": [{ "text": "12.25 $", "amount": "12.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Chicken escalope", "ar": "إسكالوب دجاج" },
+              "prices": [{ "text": "13.50 $", "amount": "13.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Grilled steak", "ar": "ستيك مشوي" },
+              "prices": [{ "text": "21.00 $", "amount": "21.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Grilled sea bass", "ar": "لقّز مشوي" },
+              "prices": [{ "text": "27.50 $", "amount": "27.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Moghrabieh", "ar": "مغربيّة بالدجاج" },
+              "prices": [{ "text": "11.25 $", "amount": "11.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Freekeh with chicken", "ar": "فريكة بالدجاج" },
+              "prices": [{ "text": "11.75 $", "amount": "11.75", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Sandwiches", "ar": "ساندويشات" },
+          "dishes": [
+            {
+              "names": { "en": "Beef shawarma", "ar": "شاورما لحمة" },
+              "prices": [{ "text": "6.25 $", "amount": "6.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Chicken shawarma", "ar": "شاورما دجاج" },
+              "prices": [{ "text": "5.75 $", "amount": "5.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Falafel plate", "ar": "صحن فلافل" },
+              "prices": [{ "text": "3.50 $", "amount": "3.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Club sandwich", "ar": "كلوب ساندويش" },
+              "prices": [{ "text": "8.50 $", "amount": "8.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Classic burger", "ar": "برغر كلاسيك" },
+              "prices": [{ "text": "9.25 $", "amount": "9.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Cheeseburger", "ar": "تشيز برغر" },
+              "prices": [{ "text": "10.25 $", "amount": "10.25", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Desserts", "ar": "حلويات" },
+          "dishes": [
+            {
+              "names": { "en": "Knefeh", "ar": "كنافة بالجبنة" },
+              "prices": [{ "text": "5.25 $", "amount": "5.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Rice pudding", "ar": "رز بحليب" },
+              "prices": [{ "text": "3.25 $", "amount": "3.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Chocolate crepe", "ar": "كريب شوكولا" },
+              "prices": [{ "text": "5.75 $", "amount": "5.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Ice cream", "ar": "بوظة" },
+              "prices": [{ "text": "3.00 $", "amount": "3.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Fruit platter", "ar": "صحن فواكه" },
+              "prices": [{ "text": "8.25 $", "amount": "8.25", "currency": "USD" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

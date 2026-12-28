@@ -1,0 +1,38 @@
+Category,القسم,Item,الصنف,Description,Price USD
+Cold mezza,مازة باردة,Hummus,حمّص بالطحينة,"Chickpeas, tahini, lemon",4.25
+Cold mezza,مازة باردة,Moutabal,متبّل باذنجان,"Smoked eggplant, tahini, garlic",4.50
+Cold mezza,مازة باردة,Muhammara,محمّرة,"Red pepper, walnuts, bread crumbs",5.25
+Cold mezza,مازة باردة,Tabbouleh,تبّولة,"Parsley, bulgur, tomato, mint",5.75
+Cold mezza,مازة باردة,Fattoush,فتّوش,"Garden vegetables, toasted bread, sumac",6.00
+Cold mezza,مازة باردة,Labneh with garlic,لبنة بالتوم,"Strained yogurt, garlic, dried mint",3.75
+Cold mezza,مازة باردة,Stuffed vine leaves,ورق عنب بالزيت,"Rice, tomato, parsley",5.00
+Cold mezza,مازة باردة,Shanklish,شنكليش,"Aged cheese, onion, tomato",5.25
+Hot mezza,مازة ساخنة,Batata harra,بطاطا حرّة,"Potato cubes, coriander, chili",4.75
+Hot mezza,مازة ساخنة,Cheese rakakat,رقاقات جبنة,Four pieces,6.25
+Hot mezza,مازة ساخنة,Meat sambousek,سمبوسك لحمة,Four pieces,6.50
+Hot mezza,مازة ساخنة,Fried kibbeh,كبّة مقليّة,Four pieces,6.75
+Hot mezza,مازة ساخنة,Falafel plate,صحن فلافل,"Six pieces, tarator",5.50
+Hot mezza,مازة ساخنة,Makanek,مقانق,"Small sausages, pomegranate molasses",8.50
+Hot mezza,مازة ساخنة,Soujok,سجق,"Spicy sausage, tomato",8.00
+From the grill,مشاوي,Shish taouk,شيش طاووق,"Marinated chicken skewers, garlic",13.25
+From the grill,مشاوي,Kafta skewers,كفتة مشويّة,"Minced lamb, parsley, onion",12.75
+From the grill,مشاوي,Grilled lamb cubes,لحم مشوي,Three skewers,17.50
+From the grill,مشاوي,Mixed grill,مشاوي مشكّلة,"Taouk, kafta, lamb cubes",21.50
+From the grill,مشاوي,Lamb chops,كستلاتة غنم,Five pieces,25.00
+From the grill,مشاوي,Half grilled chicken,نص فرّوج مشوي,"Boneless, garlic dip",14.50
+Fish,أسماك,Grilled sea bass,لقّز مشوي,"Tahini sauce, fried bread",26.50
+Fish,أسماك,Fried shrimps,قريدس مقلي,Eight pieces,19.75
+Fish,أسماك,Fried calamari,كاليماري مقلي,Tartar sauce,15.25
+Fish,أسماك,Samke harra,سمكة حرّة,"Fish, tahini, coriander, chili",22.00
+Desserts,حلويات,Knefeh,كنافة بالجبنة,"Warm cheese, syrup",5.75
+Desserts,حلويات,Mixed baklava,بقلاوة مشكّلة,Four pieces,5.25
+Desserts,حلويات,Rice pudding,رز بحليب,,3.50
+Desserts,حلويات,Mouhalabieh,مهلّبيّة,"Milk pudding, orange blossom",3.75
+Drinks,مشروبات,Mineral water,مياه معدنيّة,,0.75
+Drinks,مشروبات,Sparkling water,مياه غازيّة,,1.75
+Drinks,مشروبات,Soft drink,مشروب غازي,,2.25
+Drinks,مشروبات,Ayran,عيران,,1.50
+Drinks,مشروبات,Jallab,جلّاب,"Pine nuts, raisins",3.25
+Drinks,مشروبات,Mint lemonade,ليموناضة بالنعناع,,4.00
+Drinks,مشروبات,Turkish coffee,قهوة تركيّة,,1.75
+Drinks,مشروبات,Local beer,بيرة محليّة,,4.25

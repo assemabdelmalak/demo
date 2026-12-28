@@ -1,0 +1,202 @@
+{
+  "id": "arabic-only",
+  "title": "Arabic only",
+  "about": "Arabic text, Arabic digits, prices in full pounds.",
+  "difficulty": "clean",
+  "pages": [
+    {
+      "file": "page-1.webp",
+      "currency": null,
+      "otherLines": ["مطعم البيت القديم", "للحجز: ٠١/٠٠٠٠٠٠"],
+      "categories": [
+        {
+          "names": { "ar": "مازة باردة" },
+          "dishes": [
+            {
+              "names": { "ar": "حمّص بالطحينة" },
+              "descriptions": { "ar": "حمّص، طحينة، حامض" },
+              "prices": [{ "text": "٢٧٠٬٠٠٠ ل.ل", "amount": "270000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "حمّص باللحمة" },
+              "descriptions": { "ar": "لحمة غنم وصنوبر" },
+              "prices": [{ "text": "٥٤٠٬٠٠٠ ل.ل", "amount": "540000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "متبّل باذنجان" },
+              "descriptions": { "ar": "باذنجان مشوي، طحينة، توم" },
+              "prices": [{ "text": "٢٩٠٬٠٠٠ ل.ل", "amount": "290000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "تبّولة" },
+              "descriptions": { "ar": "بقدونس، برغل، بندورة، نعناع" },
+              "prices": [{ "text": "٣٦٠٬٠٠٠ ل.ل", "amount": "360000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "فتّوش" },
+              "descriptions": { "ar": "خضار، خبز محمّص، سمّاق" },
+              "prices": [{ "text": "٣٨٠٬٠٠٠ ل.ل", "amount": "380000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "لبنة بالتوم" },
+              "descriptions": { "ar": "لبنة، توم، نعناع يابس" },
+              "prices": [{ "text": "٢٥٠٬٠٠٠ ل.ل", "amount": "250000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "ورق عنب بالزيت" },
+              "descriptions": { "ar": "رز، بندورة، بقدونس" },
+              "prices": [{ "text": "٣٤٠٬٠٠٠ ل.ل", "amount": "340000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "شنكليش" },
+              "descriptions": { "ar": "جبنة معتّقة، بصل، بندورة" },
+              "prices": [{ "text": "٣١٥٬٠٠٠ ل.ل", "amount": "315000", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "ar": "مازة ساخنة" },
+          "dishes": [
+            {
+              "names": { "ar": "بطاطا حرّة" },
+              "descriptions": { "ar": "بطاطا، كزبرة، حر" },
+              "prices": [{ "text": "٣٠٠٬٠٠٠ ل.ل", "amount": "300000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "رقاقات جبنة" },
+              "descriptions": { "ar": "أربع قطع" },
+              "prices": [{ "text": "٤٠٥٬٠٠٠ ل.ل", "amount": "405000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "سمبوسك لحمة" },
+              "descriptions": { "ar": "أربع قطع" },
+              "prices": [{ "text": "٤٣٠٬٠٠٠ ل.ل", "amount": "430000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "فطاير سبانخ" },
+              "descriptions": { "ar": "أربع قطع" },
+              "prices": [{ "text": "٣٨٠٬٠٠٠ ل.ل", "amount": "380000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "كبّة مقليّة" },
+              "descriptions": { "ar": "أربع قطع" },
+              "prices": [{ "text": "٤٥٠٬٠٠٠ ل.ل", "amount": "450000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "مقانق" },
+              "descriptions": { "ar": "دبس رمّان" },
+              "prices": [{ "text": "٥٨٥٬٠٠٠ ل.ل", "amount": "585000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "سودة دجاج" },
+              "descriptions": { "ar": "دبس رمّان، توم" },
+              "prices": [{ "text": "٥٢٠٬٠٠٠ ل.ل", "amount": "520000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "جوانح دجاج" },
+              "descriptions": { "ar": "توم، كزبرة، حامض" },
+              "prices": [{ "text": "٤٩٥٬٠٠٠ ل.ل", "amount": "495000", "currency": "LBP" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "page-2.webp",
+      "currency": null,
+      "otherLines": ["الأسعار تشمل الضريبة على القيمة المضافة"],
+      "categories": [
+        {
+          "names": { "ar": "مشاوي" },
+          "dishes": [
+            {
+              "names": { "ar": "شيش طاووق" },
+              "descriptions": { "ar": "دجاج متبّل، توم" },
+              "prices": [{ "text": "١٬٠٨٠٬٠٠٠ ل.ل", "amount": "1080000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "كفتة مشويّة" },
+              "descriptions": { "ar": "لحمة مفرومة، بقدونس، بصل" },
+              "prices": [{ "text": "١٬١٢٥٬٠٠٠ ل.ل", "amount": "1125000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "لحم مشوي" },
+              "descriptions": { "ar": "ثلاث أسياخ" },
+              "prices": [{ "text": "١٬٥٣٠٬٠٠٠ ل.ل", "amount": "1530000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "مشاوي مشكّلة" },
+              "descriptions": { "ar": "طاووق، كفتة، لحم" },
+              "prices": [{ "text": "١٬٨٩٠٬٠٠٠ ل.ل", "amount": "1890000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "عرايس كفتة" },
+              "descriptions": { "ar": "خبز محمّص، لحمة مفرومة" },
+              "prices": [{ "text": "٨٥٥٬٠٠٠ ل.ل", "amount": "855000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "نص فرّوج مشوي" },
+              "descriptions": { "ar": "مسحّب، توم" },
+              "prices": [{ "text": "١٬٢١٥٬٠٠٠ ل.ل", "amount": "1215000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "كستلاتة غنم" },
+              "descriptions": { "ar": "خمس قطع" },
+              "prices": [{ "text": "٢٬٠٧٠٬٠٠٠ ل.ل", "amount": "2070000", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "ar": "أطباق يوميّة" },
+          "dishes": [
+            {
+              "names": { "ar": "ملوخيّة بالدجاج" },
+              "descriptions": { "ar": "مع رز" },
+              "prices": [{ "text": "٩٩٠٬٠٠٠ ل.ل", "amount": "990000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "كبّة لبنيّة" },
+              "prices": [{ "text": "١٬٠٣٥٬٠٠٠ ل.ل", "amount": "1035000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "مجدّرة" },
+              "descriptions": { "ar": "عدس، رز، بصل مقلي" },
+              "prices": [{ "text": "٥٤٠٬٠٠٠ ل.ل", "amount": "540000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "كوسا محشي" },
+              "descriptions": { "ar": "رز، لحمة مفرومة، بندورة" },
+              "prices": [{ "text": "٩٤٥٬٠٠٠ ل.ل", "amount": "945000", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "ar": "مشروبات" },
+          "dishes": [
+            {
+              "names": { "ar": "مياه معدنيّة" },
+              "prices": [{ "text": "٤٥٬٠٠٠ ل.ل", "amount": "45000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "مشروب غازي" },
+              "prices": [{ "text": "١٣٥٬٠٠٠ ل.ل", "amount": "135000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "عيران" },
+              "prices": [{ "text": "١١٠٬٠٠٠ ل.ل", "amount": "110000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "جلّاب" },
+              "descriptions": { "ar": "صنوبر، زبيب" },
+              "prices": [{ "text": "٢٢٥٬٠٠٠ ل.ل", "amount": "225000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "ليموناضة بالنعناع" },
+              "prices": [{ "text": "٢٧٠٬٠٠٠ ل.ل", "amount": "270000", "currency": "LBP" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

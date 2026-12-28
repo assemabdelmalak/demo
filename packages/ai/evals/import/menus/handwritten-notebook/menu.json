@@ -1,0 +1,188 @@
+{
+  "id": "handwritten-notebook",
+  "title": "A handwritten page",
+  "about": "An Arabic handwriting font in blue ink on lined paper, prices such as \"٤٥٠ ألف\", three of them crossed out and written again.",
+  "difficulty": "difficult",
+  "pages": [
+    {
+      "file": "page-1.webp",
+      "handwritten": true,
+      "currency": null,
+      "categories": [
+        {
+          "names": { "ar": "أطباق يوميّة" },
+          "dishes": [
+            {
+              "names": { "ar": "ملوخيّة بالدجاج" },
+              "prices": [{ "text": "٩٥٠ ألف", "amount": "950000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "كبّة لبنيّة" },
+              "prices": [{ "text": "٩٩٠ ألف", "amount": "990000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "كوسا محشي" },
+              "prices": [{ "text": "٩٠٠ ألف", "amount": "900000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "مجدّرة" },
+              "prices": [{ "text": "٤٨٠ ألف", "amount": "480000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "مغربيّة بالدجاج" },
+              "prices": [{ "text": "١٠٥٠ ألف", "amount": "1050000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "صيّاديّة" },
+              "prices": [{ "text": "١٤٠٠ ألف", "amount": "1400000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "رز على لحمة" },
+              "prices": [{ "text": "١٣٠٠ ألف", "amount": "1300000", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "ar": "مازة باردة" },
+          "dishes": [
+            {
+              "names": { "ar": "حمّص بالطحينة" },
+              "prices": [{ "text": "٢٥٠ ألف", "amount": "250000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "متبّل باذنجان" },
+              "prices": [{ "text": "٢٦٠ ألف", "amount": "260000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "تبّولة" },
+              "prices": [{ "text": "٣٣٠ ألف", "amount": "330000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "فتّوش" },
+              "prices": [{ "text": "٣٤٠ ألف", "amount": "340000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "لبنة بالتوم" },
+              "prices": [{ "text": "٢٢٠ ألف", "amount": "220000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "مكدوس" },
+              "prices": [{ "text": "٢٨٠ ألف", "amount": "280000", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "ar": "مشروبات" },
+          "dishes": [
+            {
+              "names": { "ar": "مياه معدنيّة" },
+              "prices": [{ "text": "٤٠ ألف", "amount": "40000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "عيران" },
+              "prices": [{ "text": "٩٠ ألف", "amount": "90000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "جلّاب" },
+              "prices": [{ "text": "٢٠٠ ألف", "amount": "200000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "ليموناضة بالنعناع" },
+              "prices": [{ "text": "٢٤٠ ألف", "amount": "240000", "currency": "LBP" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "page-2.webp",
+      "handwritten": true,
+      "currency": null,
+      "categories": [
+        {
+          "names": { "ar": "مشاوي" },
+          "dishes": [
+            {
+              "names": { "ar": "شيش طاووق" },
+              "prices": [{ "text": "٩٨٠ ألف", "amount": "980000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "كفتة مشويّة" },
+              "prices": [{ "text": "١٠٠٠ ألف", "amount": "1000000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "لحم مشوي" },
+              "prices": [{ "text": "١٣٨٠ ألف", "amount": "1380000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "عرايس كفتة" },
+              "prices": [{ "text": "٧٦٠ ألف", "amount": "760000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "نص فرّوج مشوي" },
+              "prices": [{ "text": "١١٠٠ ألف", "amount": "1100000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "جوانح دجاج" },
+              "prices": [{ "text": "٤٦٠ ألف", "amount": "460000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "سودة دجاج" },
+              "prices": [{ "text": "٤٨٠ ألف", "amount": "480000", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "ar": "ساندويشات" },
+          "dishes": [
+            {
+              "names": { "ar": "شاورما لحمة" },
+              "prices": [{ "text": "٣٩٠ ألف", "amount": "390000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "شاورما دجاج" },
+              "prices": [{ "text": "٣٥٠ ألف", "amount": "350000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "صحن فلافل" },
+              "prices": [{ "text": "١٩٠ ألف", "amount": "190000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "بطاطا حرّة" },
+              "prices": [{ "text": "١٨٠ ألف", "amount": "180000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "سجق" },
+              "prices": [{ "text": "٣٧٠ ألف", "amount": "370000", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "ar": "حلويات" },
+          "dishes": [
+            {
+              "names": { "ar": "كنافة بالجبنة" },
+              "prices": [{ "text": "٤٢٠ ألف", "amount": "420000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "رز بحليب" },
+              "prices": [{ "text": "٢١٠ ألف", "amount": "210000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "مهلّبيّة" },
+              "prices": [{ "text": "٢٣٠ ألف", "amount": "230000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "حلاوة الجبن" },
+              "prices": [{ "text": "٤٦٠ ألف", "amount": "460000", "currency": "LBP" }]
+            },
+            {
+              "names": { "ar": "بقلاوة مشكّلة" },
+              "prices": [{ "text": "٤٠٠ ألف", "amount": "400000", "currency": "LBP" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

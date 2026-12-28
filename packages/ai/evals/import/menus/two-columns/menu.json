@@ -1,0 +1,294 @@
+{
+  "id": "two-columns",
+  "title": "Two columns with sizes",
+  "about": "Different dishes in two columns; pizzas and drinks with their sizes named only at the head of the price columns; one note for the currency.",
+  "difficulty": "clean",
+  "pages": [
+    {
+      "file": "page-1.webp",
+      "currency": "USD",
+      "priceNotes": ["All prices are in US dollars"],
+      "categories": [
+        {
+          "names": { "en": "Salads" },
+          "dishes": [
+            {
+              "names": { "en": "Caesar salad" },
+              "descriptions": { "en": "Lettuce, parmesan, croutons" },
+              "prices": [{ "text": "9.50", "amount": "9.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Greek salad" },
+              "descriptions": { "en": "Feta, olives, cucumber" },
+              "prices": [{ "text": "8.75", "amount": "8.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Rocca salad" },
+              "descriptions": { "en": "Tomato, onion, sumac" },
+              "prices": [{ "text": "6.50", "amount": "6.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Quinoa salad" },
+              "descriptions": { "en": "Avocado, corn, lemon" },
+              "prices": [{ "text": "10.25", "amount": "10.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Tuna salad" },
+              "prices": [{ "text": "11.00", "amount": "11.00", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Burgers" },
+          "dishes": [
+            {
+              "names": { "en": "Classic burger" },
+              "descriptions": { "en": "Beef, lettuce, tomato, house sauce" },
+              "prices": [{ "text": "10.50", "amount": "10.50", "currency": "USD" }],
+              "options": [
+                {
+                  "name": "Extra cheese",
+                  "price": { "text": "1.50", "amount": "1.50", "currency": "USD" }
+                },
+                {
+                  "name": "Bacon",
+                  "price": { "text": "2.00", "amount": "2.00", "currency": "USD" }
+                }
+              ]
+            },
+            {
+              "names": { "en": "Cheeseburger" },
+              "descriptions": { "en": "Beef, cheddar, pickles" },
+              "prices": [{ "text": "11.50", "amount": "11.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Crispy chicken burger" },
+              "descriptions": { "en": "Coleslaw, spicy mayo" },
+              "prices": [{ "text": "10.75", "amount": "10.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Club sandwich" },
+              "descriptions": { "en": "Turkey, cheese, egg" },
+              "prices": [{ "text": "9.25", "amount": "9.25", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Pizza" },
+          "dishes": [
+            {
+              "names": { "en": "Margherita" },
+              "descriptions": { "en": "Tomato, mozzarella, basil" },
+              "prices": [
+                { "text": "8.00", "amount": "8.00", "currency": "USD", "label": "S" },
+                { "text": "11.00", "amount": "11.00", "currency": "USD", "label": "M" },
+                { "text": "14.00", "amount": "14.00", "currency": "USD", "label": "L" }
+              ]
+            },
+            {
+              "names": { "en": "Pepperoni" },
+              "descriptions": { "en": "Beef pepperoni, mozzarella" },
+              "prices": [
+                { "text": "9.50", "amount": "9.50", "currency": "USD", "label": "S" },
+                { "text": "13.00", "amount": "13.00", "currency": "USD", "label": "M" },
+                { "text": "16.50", "amount": "16.50", "currency": "USD", "label": "L" }
+              ]
+            },
+            {
+              "names": { "en": "Vegetable pizza" },
+              "descriptions": { "en": "Peppers, olives, mushrooms" },
+              "prices": [
+                { "text": "9.00", "amount": "9.00", "currency": "USD", "label": "S" },
+                { "text": "12.00", "amount": "12.00", "currency": "USD", "label": "M" },
+                { "text": "15.50", "amount": "15.50", "currency": "USD", "label": "L" }
+              ]
+            },
+            {
+              "names": { "en": "Four cheese pizza" },
+              "prices": [
+                { "text": "10.00", "amount": "10.00", "currency": "USD", "label": "S" },
+                { "text": "13.50", "amount": "13.50", "currency": "USD", "label": "M" },
+                { "text": "17.00", "amount": "17.00", "currency": "USD", "label": "L" }
+              ]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Pasta" },
+          "dishes": [
+            {
+              "names": { "en": "Penne arrabbiata" },
+              "descriptions": { "en": "Tomato, chili, garlic" },
+              "prices": [{ "text": "9.75", "amount": "9.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Fettuccine Alfredo" },
+              "descriptions": { "en": "Chicken, cream, mushrooms" },
+              "prices": [{ "text": "12.50", "amount": "12.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Beef lasagna" },
+              "prices": [{ "text": "12.75", "amount": "12.75", "currency": "USD" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "page-2.webp",
+      "currency": "USD",
+      "priceNotes": ["All prices are in US dollars"],
+      "categories": [
+        {
+          "names": { "en": "Main dishes" },
+          "dishes": [
+            {
+              "names": { "en": "Grilled steak" },
+              "descriptions": { "en": "Pepper sauce, vegetables" },
+              "prices": [{ "text": "24.00", "amount": "24.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Chicken escalope" },
+              "descriptions": { "en": "Fries, coleslaw" },
+              "prices": [{ "text": "15.50", "amount": "15.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Grilled salmon" },
+              "descriptions": { "en": "Lemon butter, rice" },
+              "prices": [{ "text": "21.75", "amount": "21.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Grilled sea bass" },
+              "descriptions": { "en": "Tahini sauce, fried bread" },
+              "prices": [{ "text": "28.00", "amount": "28.00", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Desserts" },
+          "dishes": [
+            {
+              "names": { "en": "Cheesecake" },
+              "prices": [{ "text": "6.50", "amount": "6.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Tiramisu" },
+              "prices": [{ "text": "6.75", "amount": "6.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Chocolate fondant" },
+              "descriptions": { "en": "Vanilla ice cream" },
+              "prices": [{ "text": "7.25", "amount": "7.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Ice cream" },
+              "prices": [{ "text": "4.00", "amount": "4.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Fruit platter" },
+              "prices": [{ "text": "9.00", "amount": "9.00", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Juices" },
+          "dishes": [
+            {
+              "names": { "en": "Fresh orange juice" },
+              "prices": [
+                {
+                  "text": "3.50",
+                  "amount": "3.50",
+                  "currency": "USD",
+                  "label": "Small"
+                },
+                {
+                  "text": "5.00",
+                  "amount": "5.00",
+                  "currency": "USD",
+                  "label": "Large"
+                }
+              ]
+            },
+            {
+              "names": { "en": "Carrot juice" },
+              "prices": [
+                {
+                  "text": "3.25",
+                  "amount": "3.25",
+                  "currency": "USD",
+                  "label": "Small"
+                },
+                {
+                  "text": "4.75",
+                  "amount": "4.75",
+                  "currency": "USD",
+                  "label": "Large"
+                }
+              ]
+            },
+            {
+              "names": { "en": "Fruit cocktail" },
+              "prices": [
+                {
+                  "text": "5.50",
+                  "amount": "5.50",
+                  "currency": "USD",
+                  "label": "Small"
+                },
+                {
+                  "text": "7.50",
+                  "amount": "7.50",
+                  "currency": "USD",
+                  "label": "Large"
+                }
+              ]
+            },
+            {
+              "names": { "en": "Mint lemonade" },
+              "prices": [
+                {
+                  "text": "3.75",
+                  "amount": "3.75",
+                  "currency": "USD",
+                  "label": "Small"
+                },
+                {
+                  "text": "5.25",
+                  "amount": "5.25",
+                  "currency": "USD",
+                  "label": "Large"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Coffee and tea" },
+          "dishes": [
+            {
+              "names": { "en": "Espresso" },
+              "prices": [{ "text": "2.25", "amount": "2.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Cappuccino" },
+              "prices": [{ "text": "3.75", "amount": "3.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Latte" },
+              "prices": [{ "text": "4.00", "amount": "4.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Iced coffee" },
+              "prices": [{ "text": "4.50", "amount": "4.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Tea" },
+              "prices": [{ "text": "2.50", "amount": "2.50", "currency": "USD" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
