@@ -140,6 +140,8 @@ jobs:
         env:
           # Every browser test is a fresh phone from one address (security review of Phase 3, M1).
           DINER_NEW_DEVICES_PER_MINUTE: '10000'
+          # The stand-in: no key, no request, no cost (ADR-075).
+          AI_PROVIDER: mock
         run: |
           (cd apps/api && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../api.log 2>&1 &)
           (cd apps/worker && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../worker.log 2>&1 &)
