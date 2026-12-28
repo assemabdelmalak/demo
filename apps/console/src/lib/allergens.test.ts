@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ALLERGEN_CODES, type AllergenCode, type AllergenStatus } from '@radd/shared';
 
 import {
+  addResults,
   allergenState,
   byStatus,
   chosenCount,
@@ -12,6 +13,7 @@ import {
   consoleLocale,
   type DishAllergen,
   type DishAllergens,
+  dishesToSuggest,
   filterMatrix,
   gridMove,
   itemFieldsOf,
@@ -22,6 +24,7 @@ import {
   nextStatus,
   notesFromForm,
   notesToForm,
+  openSuggestions,
   replaceDishes,
   sameNotes,
   shownStatus,
@@ -226,8 +229,8 @@ describe('suggestions', () => {
   const suggestion = {
     status: 'contains' as const,
     source: 'ai' as const,
-    reason: 'tahini',
-    confidence: 0.9,
+    reason: { en: 'The menu names tahini', ar: 'القائمة تذكر الطحينة' },
+    confidence: null,
   };
 
   it('offers a suggestion that differs from what the row shows', () => {
@@ -241,6 +244,50 @@ describe('suggestions', () => {
       suggestionFor(row('sesame', { status: 'contains', statusSetAt: SET_AT, suggestion })),
     ).toBeNull();
     expect(suggestionFor(row('sesame'))).toBeNull();
+  });
+
+  const withSesame = (change: Partial<DishAllergen>, of: Partial<DishAllergens> = {}) => {
+    const base = dish(of);
+    return {
+      ...base,
+      allergens: base.allergens.map((entry) =>
+        entry.allergen === 'sesame' ? { ...entry, suggestion, ...change } : entry,
+      ),
+    };
+  };
+
+  it('waits for an allergen without a status, and for one said to be not present', () => {
+    const waiting = [{ allergen: 'sesame', suggestion }];
+    expect(openSuggestions(withSesame({ status: 'unknown', statusSetAt: null }))).toEqual(waiting);
+    // The owner says it is not there and AI says it is: worth a second look before confirming.
+    expect(openSuggestions(withSesame({ status: 'free' }))).toEqual(waiting);
+  });
+
+  it('is settled by any careful answer, and by a confirmation', () => {
+    for (const status of ['contains', 'may_contain', 'unknown'] as const) {
+      expect(openSuggestions(withSesame({ status })), status).toEqual([]);
+    }
+    expect(openSuggestions(withSesame({ status: 'free' }, { confirmed: true }))).toEqual([]);
+    expect(openSuggestions(dish())).toEqual([]);
+  });
+
+  it('is asked for the selected dishes, or else for all that are not confirmed', () => {
+    const [one, two, three] = [
+      dish({ itemId: 'one' }),
+      dish({ itemId: 'two', confirmed: true }),
+      dish({ itemId: 'three' }),
+    ];
+    expect(dishesToSuggest([one, two, three], [])).toEqual(['one', 'three']);
+    expect(dishesToSuggest([one, two, three], [two])).toEqual(['two']);
+    expect(dishesToSuggest([two], [])).toEqual([]);
+  });
+
+  it('adds up the runs of a long menu', () => {
+    const first = { dishes: 500, suggestions: 90, left: 0, failure: null };
+    const second = { dishes: 3, suggestions: 1, left: 2, failure: 'ai_limit_reached' as const };
+    const both = { dishes: 503, suggestions: 91, left: 2, failure: 'ai_limit_reached' };
+    expect(addResults(first, second)).toEqual(both);
+    expect(addResults(second, first)).toEqual(both);
   });
 });
 

@@ -30,6 +30,8 @@ import {
 } from '@radd/ui';
 
 import { ConfirmAllergensDialog } from './confirm-allergens-dialog';
+import { SuggestAllergens } from './suggest-allergens';
+import { SuggestionList } from './suggestion-list';
 import { useAllergenSaver } from './use-allergen-saver';
 import { useBulkSetAllergen, useLoadAllergenMatrix } from './use-allergens-api';
 
@@ -42,6 +44,7 @@ import {
   CONFIRM_COLUMN,
   consoleLocale,
   type DishAllergens,
+  dishesToSuggest,
   filterMatrix,
   type GridPosition,
   gridMove,
@@ -108,6 +111,7 @@ export function AllergenMatrixEditor({
   const statusText = (status: AllergenStatus | null) =>
     status ? t(`status.${status}`) : t('notChosen');
   const shownSelected = shown.filter((dish) => selected.has(dish.itemId));
+  const suggestFor = dishesToSuggest(items, shownSelected);
 
   const showFailure = (failure: Failure, title?: string) => {
     if (signedOut(failure)) return;
@@ -144,7 +148,11 @@ export function AllergenMatrixEditor({
   const cycle = (dish: DishAllergens, allergen: AllergenCode) => {
     const row = dish.allergens.find((entry) => entry.allergen === allergen);
     if (!row) return;
-    const change = { allergen, status: nextStatus(row) };
+    choose(dish, allergen, nextStatus(row));
+  };
+
+  const choose = (dish: DishAllergens, allergen: AllergenCode, status: AllergenStatus) => {
+    const change = { allergen, status };
     const now = new Date().toISOString();
     setItems((current) =>
       current.map((candidate) =>
@@ -233,6 +241,32 @@ export function AllergenMatrixEditor({
           {tm('countsUnknown', { count: counts.hasUnknown })}
         </span>
       </p>
+
+      <div className="max-w-3xl">
+        <SuggestAllergens
+          restaurantId={restaurantId}
+          itemIds={suggestFor}
+          label={
+            shownSelected.length > 0
+              ? t('suggest.forSelected', { count: suggestFor.length })
+              : t('suggest.forUnconfirmed', { count: suggestFor.length })
+          }
+          blocked={suggestFor.length === 0 ? t('suggest.allConfirmed') : null}
+          onDone={async () => {
+            await saver.flush();
+            await reload();
+          }}
+        />
+      </div>
+      <SuggestionList
+        items={items}
+        nameOf={nameOf}
+        defaultLocale={defaultLocale}
+        onAccept={choose}
+        onEmptied={() => {
+          focusCell(active);
+        }}
+      />
 
       <div role="group" aria-label={tm('filter')} className="flex flex-wrap gap-2">
         {[null, ...MATRIX_FILTERS].map((name) => (

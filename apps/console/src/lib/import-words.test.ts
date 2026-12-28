@@ -22,5 +22,6 @@ describe('words for what a menu import says (ADR-077)', () => {
     expect(Object.keys(words.pageFailure).sort()).toEqual([...IMPORT_PAGE_FAILURES].sort());
     expect(Object.keys(words.failure).sort()).toEqual([...IMPORT_FAILURES].sort());
     expect(Object.keys(messages.translationFailure).sort()).toEqual([...AI_RUN_FAILURES].sort());
+    expect(Object.keys(messages.suggestionFailure).sort()).toEqual([...AI_RUN_FAILURES].sort());
   });
 });

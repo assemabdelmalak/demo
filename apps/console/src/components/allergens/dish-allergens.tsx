@@ -20,6 +20,8 @@ import {
 } from '@radd/ui';
 
 import { ConfirmAllergensDialog } from './confirm-allergens-dialog';
+import { SuggestAllergens } from './suggest-allergens';
+import { SuggestionChip } from './suggestion-chip';
 import { useAllergenSaver } from './use-allergen-saver';
 import { useLoadDishAllergens, useLoadItem } from './use-allergens-api';
 
@@ -205,9 +207,13 @@ export function DishAllergens({
   const blocked = blockedBy.length > 0;
   const canConfirm = dish.allSet && !blocked && !outdated && !opening;
   const date = (iso: string | null) => (iso ? formatDateTime(iso, uiLanguage, timeZone) : '');
-  const changes = new Intl.ListFormat(locale, { type: 'conjunction' }).format(
-    blockedBy.map((name) => t(`allergenChange.${name}`)),
-  );
+  const listed = (names: readonly BasisChange[]) =>
+    new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+      names.map((name) => t(`allergenChange.${name}`)),
+    );
+  const changes = listed(blockedBy);
+  // AI reads the dish as saved; it never reads the options, which have allergens of their own.
+  const unread = blockedBy.filter((name) => name !== 'options');
 
   return (
     <div className="flex flex-col gap-5">
@@ -251,6 +257,19 @@ export function DishAllergens({
           </span>
         </Alert>
       ) : null}
+
+      {state === 'confirmed' ? null : (
+        <SuggestAllergens
+          restaurantId={restaurantId}
+          itemIds={[item.id]}
+          label={t('suggest.action')}
+          blocked={unread.length > 0 ? t('suggest.saveFirst', { changes: listed(unread) }) : null}
+          onDone={async () => {
+            await saver.flush();
+            await reload();
+          }}
+        />
+      )}
 
       <ul className="flex flex-col gap-3">
         {dish.allergens.map((row) => (
@@ -339,10 +358,11 @@ function AllergenRow({
   const shown = shownStatus(row);
   const suggestion = suggestionFor(row);
   const [editingNote, setEditingNote] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
   const noteText = row.notes?.[uiLanguage] ?? row.notes?.[defaultLocale] ?? null;
 
   return (
-    <div className="flex flex-col gap-2 rounded-card border border-border p-3">
+    <div ref={card} className="flex flex-col gap-2 rounded-card border border-border p-3">
       <p id={`${id}-name`} className="flex items-center gap-2 font-semibold">
         <AllergenIcon allergen={row.allergen} className="size-5 shrink-0" />
         {name}
@@ -371,20 +391,20 @@ function AllergenRow({
       </SegmentedControl>
       {shown === 'unknown' ? <p className="text-caption text-muted">{t('unknownHint')}</p> : null}
       {suggestion ? (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="self-start border-dashed"
-          aria-label={t('useSuggestion', { allergen: name })}
-          aria-description={suggestionText(t, suggestion)}
-          onClick={() => {
+        <SuggestionChip
+          allergen={row.allergen}
+          suggestion={suggestion}
+          defaultLocale={defaultLocale}
+          onAccept={() => {
             onChange({ allergen: row.allergen, status: suggestion.status });
+            // The chip goes: the focus moves to the status it chose.
+            requestAnimationFrame(() => {
+              card.current
+                ?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
+                ?.focus();
+            });
           }}
-        >
-          <AllergenStatusIcon status={suggestion.status} className="size-4" />
-          {suggestionText(t, suggestion)}
-        </Button>
+        />
       ) : null}
       {editingNote ? (
         <NoteEditor
@@ -421,19 +441,6 @@ function AllergenRow({
       )}
     </div>
   );
-}
-
-function suggestionText(
-  t: ReturnType<typeof useTranslations<'allergens'>>,
-  suggestion: NonNullable<DishAllergen['suggestion']>,
-): string {
-  const values = {
-    source: t(`suggestionSource.${suggestion.source ?? 'owner'}`),
-    status: t(`status.${suggestion.status}`),
-  };
-  return suggestion.reason
-    ? t('suggestionWithReason', { ...values, reason: suggestion.reason })
-    : t('suggestion', values);
 }
 
 /** The owner's note on one allergen, one field per language the menu shows. */

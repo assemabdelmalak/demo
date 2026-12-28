@@ -1222,6 +1222,22 @@
       "ingredients": "the ingredients",
       "options": "the options"
     },
+    "suggest": {
+      "action": "Suggest allergens",
+      "forSelected": "Suggest allergens for {count, plural, one {# selected dish} other {# selected dishes}}",
+      "forUnconfirmed": "Suggest allergens for {count, plural, =0 {dishes} one {# dish} other {# dishes}} not confirmed yet",
+      "hint": "AI reads the names, descriptions and ingredients on your menu. It can miss an allergen: no suggestion doesn't mean it isn't there. Nothing is set until you choose it.",
+      "allConfirmed": "Every dish is confirmed. To ask about one of them, select it below.",
+      "saveFirst": "Save your changes to {changes} first: AI reads the dish as saved.",
+      "running": "AI is looking at {count, plural, one {# dish} other {# dishes}}. This can take a few minutes, and you can go on working.",
+      "done": "{suggestions, plural, =0 {Nothing to suggest} one {# suggestion} other {# suggestions}} for {dishes, plural, one {# dish} other {# dishes}}. Check every allergen yourself.",
+      "left": "AI didn't look at {count, plural, one {# dish} other {# dishes}}.",
+      "tryAgain": "Try again for the rest.",
+      "inProgress": "AI is already looking at this menu. Reload this page in a few minutes to see its suggestions.",
+      "listTitle": "{count, plural, one {# suggestion to check} other {# suggestions to check}}",
+      "listIntro": "Tap a suggestion to use it, or choose another status in the table. Diners see none of this until you confirm the dish.",
+      "more": "Show more dishes ({count})"
+    },
     "matrix": {
       "intro": "Every dish with its 14 allergens. Tap a cell to change it; each change is saved at once. Confirm each dish on its own row: diners see a dish's allergens only once it is confirmed and your menu is published.",
       "counts": "{confirmed} of {dishes} confirmed",
@@ -2236,5 +2252,13 @@
     "ai_unavailable": "The AI service didn't answer, so some words weren't translated. Try again later.",
     "unusable_answer": "Some words weren't translated because the answer couldn't be used. Try again, or type them yourself.",
     "internal": "Something went wrong, so some words weren't translated. Try again."
+  },
+  "suggestionFailure": {
+    "ai_off": "Suggestions by AI are switched off. You can still choose every status yourself.",
+    "ai_not_set_up": "Suggestions by AI aren't set up yet. You can still choose every status yourself.",
+    "ai_limit_reached": "This month's limit for AI is reached. You can still choose every status yourself.",
+    "ai_unavailable": "The AI service didn't answer. Try again later, or choose the statuses yourself.",
+    "unusable_answer": "Its answer couldn't be used. Try again, or choose the statuses yourself.",
+    "internal": "Something went wrong. Try again, or choose the statuses yourself."
   }
 }
