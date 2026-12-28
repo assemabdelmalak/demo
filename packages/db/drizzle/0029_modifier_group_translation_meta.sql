@@ -1,0 +1,1 @@
+ALTER TABLE "modifier_groups" ADD COLUMN "translation_meta" jsonb DEFAULT '{}'::jsonb NOT NULL;

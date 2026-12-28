@@ -204,6 +204,13 @@
       "when": 1798493854705,
       "tag": "0028_import_page_retries",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798496398689,
+      "tag": "0029_modifier_group_translation_meta",
+      "breakpoints": true
     }
   ]
 }

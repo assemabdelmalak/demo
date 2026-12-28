@@ -14,7 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { type AvailabilityWindow } from '@radd/shared';
+import { type AvailabilityWindow, type TranslationMeta } from '@radd/shared';
 
 import { createdAt, id, localizedText, money, softDelete, timestamps, tstz } from '../columns.js';
 import { importJobs } from './ai.js';
@@ -34,9 +34,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-
-/** Per field and language: who wrote the text, e.g. `{ name: { ar: 'owner', en: 'machine' } }`. */
-export type TranslationMeta = Record<string, Partial<Record<string, 'owner' | 'machine'>>>;
 
 export const kitchenStations = pgTable(
   'kitchen_stations',
@@ -294,6 +291,8 @@ export const modifierGroups = pgTable(
     minSelect: smallint('min_select').notNull().default(0),
     maxSelect: smallint('max_select').notNull().default(1),
     position: integer('position').notNull().default(0),
+    /** Who wrote the group's name and its options' names (ADR-079). */
+    translationMeta: jsonb('translation_meta').$type<TranslationMeta>().notNull().default({}),
     ...timestamps(),
     ...softDelete(),
   },

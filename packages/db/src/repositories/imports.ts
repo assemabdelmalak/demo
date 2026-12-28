@@ -116,6 +116,10 @@ export interface ImportReadingRow {
 export interface ImportDraftRow {
   restaurantId: string;
   status: ImportStatus;
+  /** What the owner asked for when the import was started: check it with `importOptionsSchema`. */
+  options: Record<string, unknown>;
+  /** What it is busy with while it is `processing`. */
+  stage: ImportStage | null;
   /** As stored: check it with `importDraftSchema`. Null until the pages are put together. */
   draft: unknown;
   version: number;
@@ -504,12 +508,21 @@ export class ImportsRepository extends BaseTenantRepository {
       .update(importJobPages)
       .set({ usage: { ...addUsage(page.usage, more), calls: [...earlier, ...calls] } })
       .where(this.ownPage(importId, pageId));
-    const models = Array.isArray(job.usage.models) ? (job.usage.models as string[]) : [];
+    await this.writeUsage(importId, job.usage, more, calls);
+  }
+
+  private async writeUsage(
+    importId: string,
+    before: Record<string, unknown>,
+    more: ImportUsage,
+    calls: readonly ImportCallRecord[],
+  ): Promise<void> {
+    const models = Array.isArray(before.models) ? (before.models as string[]) : [];
     await this.tx
       .update(importJobs)
       .set({
         usage: {
-          ...addUsage(job.usage, more),
+          ...addUsage(before, more),
           models: [...new Set([...models, ...calls.map(({ model }) => model)])].sort(),
         },
       })
@@ -617,6 +630,8 @@ export class ImportsRepository extends BaseTenantRepository {
       .select({
         restaurantId: importJobs.restaurantId,
         status: importJobs.status,
+        options: importJobs.options,
+        stage: sql<ImportStage | null>`${importJobs.progress}->>'stage'`,
         draft: importJobs.draft,
         version: importJobs.draftVersion,
         filesDeletedAt: importJobs.filesDeletedAt,
@@ -677,6 +692,43 @@ export class ImportsRepository extends BaseTenantRepository {
       .update(importJobs)
       .set({ status: 'needs_review', draft, draftVersion: version, deleteFilesAt: keptUntil })
       .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)));
+  }
+
+  /**
+   * Keeps the draft while it is being translated; it is not open for review yet, so its version stays.
+   * Lock the import first.
+   */
+  async keepDraft(
+    importId: string,
+    draft: ImportDraft,
+  ): Promise<ImportProgress & { restaurantId: string }> {
+    const [kept] = await this.tx
+      .update(importJobs)
+      .set({
+        status: 'processing',
+        draft,
+        progress: sql`${importJobs.progress} || '{"stage":"translating"}'::jsonb`,
+        deleteFilesAt: keptUntil,
+      })
+      .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)))
+      .returning({
+        restaurantId: importJobs.restaurantId,
+        pagesDone: sql<number>`(${importJobs.progress}->>'pagesDone')::int`,
+        pagesTotal: sql<number>`(${importJobs.progress}->>'pagesTotal')::int`,
+      });
+    if (!kept) throw new Error('the import is gone');
+    return { stage: 'translating', ...kept };
+  }
+
+  /** Adds what the AI calls about the whole import cost, also when it is over by now. */
+  async addUsage(
+    importId: string,
+    more: ImportUsage,
+    calls: readonly ImportCallRecord[],
+  ): Promise<void> {
+    if (calls.length === 0) return;
+    const job = await this.lockJob(importId);
+    if (job) await this.writeUsage(importId, job.usage, more, calls);
   }
 
   /**

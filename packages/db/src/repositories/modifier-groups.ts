@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 
-import { type AllergenCode, type LocalizedText } from '@radd/shared';
+import { type AllergenCode, type LocalizedText, type TranslationMeta } from '@radd/shared';
 
 import {
   menuItemModifierGroups,
@@ -31,6 +31,7 @@ export interface ModifierGroupRow {
   position: number;
   /** Live dishes the group is on. */
   itemCount: number;
+  translationMeta: TranslationMeta;
   createdAt: Date;
   updatedAt: Date;
   /** Live options in their order. */
@@ -68,6 +69,7 @@ const columns = {
   maxSelect: modifierGroups.maxSelect,
   position: modifierGroups.position,
   itemCount,
+  translationMeta: modifierGroups.translationMeta,
   createdAt: modifierGroups.createdAt,
   updatedAt: modifierGroups.updatedAt,
 };
@@ -230,6 +232,25 @@ export class ModifierGroupsRepository extends BaseTenantRepository {
       .where(and(this.live(restaurantId), eq(modifierGroups.id, groupId)))
       .returning({ id: modifierGroups.id });
     return updated.length > 0;
+  }
+
+  /**
+   * Who wrote the languages of these fields, after an owner saved them (`marksAfterEdit`). Fields not
+   * named keep their marks, and one with none is left alone.
+   */
+  async mark(restaurantId: string, groupId: string, marks: TranslationMeta): Promise<void> {
+    await this.tx
+      .update(modifierGroups)
+      .set({
+        translationMeta: sql`${modifierGroups.translationMeta} || ${JSON.stringify(marks)}::jsonb`,
+      })
+      .where(
+        and(
+          this.live(restaurantId),
+          eq(modifierGroups.id, groupId),
+          sql`${modifierGroups.translationMeta} <> '{}'::jsonb`,
+        ),
+      );
   }
 
   /** Marks the group changed (its options were); the trigger sets `updated_at`. */
