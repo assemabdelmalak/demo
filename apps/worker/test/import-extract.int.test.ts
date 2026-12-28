@@ -5,7 +5,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import {
   type DishAnswer,
   DisabledLlmClient,
+  dishesIn,
   type LlmClient,
+  type LlmRequest,
   type MenuPageAnswer,
   type MockAnswer,
   type MockAnswers,
@@ -731,6 +733,8 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
             flagged: 0,
             // Salads, Moutabal, "With tahini" and Ayran: without AI they open as they are printed.
             translation: { asked: 4, found: 0, failure: 'ai_off' },
+            // Four of the five: the one on the menu already is left out.
+            suggestions: { asked: 4, answered: 0, failure: 'ai_off' },
           },
         },
       ]);
@@ -878,6 +882,11 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
       expect(await draftRow(at)).toMatchObject({ status: 'cancelled', draft: null });
     });
 
+    /** AI looked at every dish and points out nothing. */
+    const nothingToSuggest = (request: LlmRequest): MockAnswer => ({
+      data: { dishes: dishesIn(request).map(({ id }) => ({ id, suggestions: [] })) },
+    });
+
     describe('the missing language (P6-T04.a, ADR-079)', () => {
       const WORDS: Record<string, string> = {
         Mezza: 'مازة',
@@ -903,6 +912,7 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
               },
             };
           },
+          'allergens.suggest': nothingToSuggest,
         });
         return { asked, llm: new StructuredLlmClient(transport) };
       }
@@ -925,7 +935,7 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
           translationMeta: { name: { ar: 'machine' } },
         });
         expect(await draftRow(at)).toMatchObject({ status: 'needs_review', version: 1 });
-        expect((await importRow(at))?.usage.costMicros).toBe(3_150 + 3_000);
+        expect((await importRow(at))?.usage.costMicros).toBe(3_150 + 2 * 3_000);
         expect((await events(at)).slice(-2)).toEqual([
           ['import.progress', 'translating', 1],
           ['import.ready', undefined, undefined],
@@ -978,7 +988,10 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
         const at = await imported();
         await run(at, 0);
         const busy = new StructuredLlmClient(
-          new MockTransport({ translate: always({ fail: 'timeout' }) }),
+          new MockTransport({
+            translate: always({ fail: 'timeout' }),
+            'allergens.suggest': nothingToSuggest,
+          }),
         );
         await expect(merge(at, 0, busy)).rejects.toThrow('did not answer');
         // Nobody can change it yet, and what there is can be looked at.
@@ -990,7 +1003,10 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
         const next = await imported();
         await run(next, 0);
         const useless = new StructuredLlmClient(
-          new MockTransport({ translate: always({ fail: 'refusal' }) }),
+          new MockTransport({
+            translate: always({ fail: 'refusal' }),
+            'allergens.suggest': nothingToSuggest,
+          }),
         );
         await expect(merge(next, 0, useless)).resolves.toMatchObject({ outcome: 'ready' });
         expect(await draftOf(next)).toMatchObject({ translationFailure: 'unusable_answer' });
@@ -1020,7 +1036,7 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
           ['Hummus', undefined],
           ['Fattoush', undefined],
         ]);
-        expect((await importRow(at))?.usage.costMicros).toBe(3_150 + 3_000);
+        expect((await importRow(at))?.usage.costMicros).toBe(3_150 + 2 * 3_000);
       });
 
       it('puts nothing into a draft that opened and changed while it was slow', async () => {
@@ -1077,6 +1093,140 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
         await merge(at, 0, third.llm, true);
         expect(third.asked).toEqual(['Hummus']);
         expect((await names(at))[0]).toEqual(['Hummus', 'حمص']);
+      });
+    });
+
+    describe('allergen suggestions (P6-T05, ADR-080)', () => {
+      /** Suggests these, by the dish's English name; a dish that is not here gets no answer. */
+      function model(
+        known: Record<string, string[]>,
+        translate: () => MockAnswer = always({ data: { translations: [] } }),
+        before?: () => Promise<unknown>,
+      ) {
+        const asked: string[] = [];
+        const transport = new MockTransport({
+          translate,
+          'allergens.suggest': async (request) => {
+            await before?.();
+            const dishes = dishesIn(request);
+            asked.push(...dishes.map(({ name }) => name.en ?? ''));
+            return {
+              data: {
+                dishes: dishes.flatMap(({ id, name }) => {
+                  const allergens = known[name.en ?? ''];
+                  return allergens
+                    ? [
+                        {
+                          id,
+                          suggestions: allergens.map((allergen) => ({
+                            allergen,
+                            status: 'contains',
+                            reason_en: 'Usually made with it',
+                            reason_ar: 'يُحضّر به عادةً',
+                          })),
+                        },
+                      ]
+                    : [];
+                }),
+              },
+            };
+          },
+        });
+        return { asked, llm: new StructuredLlmClient(transport) };
+      }
+      const suggested = async (at: Import) =>
+        draftDishes(await draftOf(at)).map(({ name, suggestions }) => [
+          name.en,
+          suggestions && suggestions.map(({ allergen }) => allergen),
+        ]);
+
+      it('are in the draft when it opens, beside what the menu prints, and on no menu', async () => {
+        const at = await imported();
+        await run(at, 0);
+        const { llm, asked } = model({ Hummus: ['sesame'], Fattoush: [] });
+        await expect(merge(at, 0, llm)).resolves.toMatchObject({ outcome: 'ready', version: 1 });
+        expect(asked.sort()).toEqual(['Fattoush', 'Hummus']);
+        expect(await suggested(at)).toEqual([
+          ['Hummus', ['sesame']],
+          ['Fattoush', []],
+        ]);
+        const draft = await draftOf(at);
+        expect(draft.suggestionFailure).toBeNull();
+        expect(draftDishes(draft)[0]?.suggestions).toEqual([
+          {
+            allergen: 'sesame',
+            status: 'contains',
+            reason: { en: 'Usually made with it', ar: 'يُحضّر به عادةً' },
+          },
+        ]);
+        // A suggestion is no reason to look twice, and it decides nothing.
+        expect(draftDishes(draft).map(({ decision }) => decision)).toEqual(['pending', 'pending']);
+        expect(
+          await query('select 1 from menu_item_allergens where restaurant_id = $1', [at.rid]),
+        ).toEqual([]);
+      });
+
+      it('open the draft without them when AI is off or gives nothing of use', async () => {
+        const off = await imported();
+        await run(off, 0);
+        await merge(off, 0, new DisabledLlmClient('limit_reached'));
+        expect(await draftOf(off)).toMatchObject({ suggestionFailure: 'ai_limit_reached' });
+        expect(await suggested(off)).toEqual([
+          ['Hummus', null],
+          ['Fattoush', null],
+        ]);
+
+        const at = await imported();
+        await run(at, 0);
+        const useless = new StructuredLlmClient(
+          new MockTransport({
+            translate: always({ data: { translations: [] } }),
+            'allergens.suggest': always({ fail: 'refusal' }),
+          }),
+        );
+        await expect(merge(at, 0, useless)).resolves.toMatchObject({ outcome: 'ready' });
+        expect(await draftOf(at)).toMatchObject({
+          translationFailure: null,
+          suggestionFailure: 'unusable_answer',
+        });
+      });
+
+      it('are asked for again when the service was busy, and only those', async () => {
+        const at = await imported();
+        // Both languages are printed: nothing to translate.
+        await readAs(
+          at,
+          0,
+          answer([], { categories: [under('Mezza', 'مازة', [bilingual('Hummus', 'حمّص', '$4')])] }),
+        );
+        const busy = new StructuredLlmClient(
+          new MockTransport({ 'allergens.suggest': always({ fail: 'timeout' }) }),
+        );
+        await expect(merge(at, 0, busy)).rejects.toThrow('did not answer');
+        expect((await events(at)).at(-1)).toEqual(['import.progress', 'suggesting', 1]);
+        expect(await draftRow(at)).toMatchObject({ status: 'processing', version: 0 });
+        const { llm, asked } = model({ Hummus: ['sesame'] });
+        await expect(merge(at, 1, llm)).resolves.toMatchObject({ outcome: 'ready', version: 1 });
+        expect(asked).toEqual(['Hummus']);
+        // Every dish was looked at: a second job has nothing to ask.
+        await query(`update import_jobs set status = 'processing' where id = $1`, [at.importId]);
+        const again = model({ Hummus: ['milk'] });
+        await merge(at, 0, again.llm);
+        expect(again.asked).toEqual([]);
+        expect(await suggested(at)).toEqual([['Hummus', ['sesame']]]);
+      });
+
+      it('put nothing into an import that was cancelled meanwhile', async () => {
+        const at = await imported();
+        await run(at, 0);
+        const { llm } = model({ Hummus: ['sesame'], Fattoush: [] }, undefined, () =>
+          query(`update import_jobs set status = 'cancelled' where id = $1`, [at.importId]),
+        );
+        await expect(merge(at, 0, llm)).resolves.toEqual({ outcome: 'skipped' });
+        expect(await suggested(at)).toEqual([
+          ['Hummus', null],
+          ['Fattoush', null],
+        ]);
       });
     });
   });

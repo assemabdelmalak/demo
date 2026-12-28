@@ -2,7 +2,7 @@ import { Processor } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import { type Job, UnrecoverableError } from 'bullmq';
 
-import { type LlmClient, translateTexts } from '@radd/ai';
+import { type LlmClient, suggestAllergens, translateTexts } from '@radd/ai';
 import {
   appendOutboxEvent,
   type DbHandle,
@@ -15,7 +15,9 @@ import {
   withTenant,
 } from '@radd/db';
 import {
+  type DishToCheck,
   draftDishes,
+  draftDishesToCheck,
   type DraftTextPlace,
   draftTexts,
   type GlossaryTerm,
@@ -26,11 +28,13 @@ import {
   importLocales,
   importOptionsSchema,
   importReadyPayloadSchema,
+  isImportAiStage,
   menuLookup,
   mergePages,
   type QueuePayload,
   QUEUES,
   type TextToTranslate,
+  withSuggestions,
   withTranslations,
 } from '@radd/shared';
 
@@ -54,8 +58,8 @@ class PagesNotDone extends Error {
 }
 
 /** Tells the queue to try again: the draft is kept, and what is missing is asked for once more. */
-class TranslationNotDone extends Error {
-  override readonly name = 'TranslationNotDone';
+class AiNotDone extends Error {
+  override readonly name = 'AiNotDone';
 }
 
 /** The draft put together and kept, and what it needs before it opens. */
@@ -64,16 +68,19 @@ interface KeptDraft {
   version: number;
   texts: TextToTranslate<DraftTextPlace>[];
   glossary: GlossaryTerm[];
+  /** Dishes to suggest allergens for. */
+  dishes: DishToCheck[];
 }
 
 /**
- * `import.finalize` (P6-T02.c, ADR-078; P6-T04.a, ADR-079): puts the pages that were read into the
- * import's draft, has the missing language filled in, and opens it for review. The pages are put
- * together by code only, in one transaction that holds the import; no transaction is open while a
- * model translates, and the import is `processing` all that time, so nobody can change the draft
- * meanwhile. It opens whatever becomes of the translation: without AI the owner types the missing
- * names. Safe to run twice: a reading that is in the draft changes nothing, and only empty languages
- * are filled. Nothing here writes to a menu.
+ * `import.finalize` (P6-T02.c, ADR-078; P6-T04.a, ADR-079; P6-T05, ADR-080): puts the pages that were
+ * read into the import's draft, has the missing language filled in and allergens suggested, both at
+ * the same time, and opens it for review. The pages are put together by code only, in one transaction
+ * that holds the import; no transaction is open while a model answers, and the import is `processing`
+ * all that time, so nobody can change the draft meanwhile. It opens whatever becomes of the AI's part:
+ * without it the owner types the missing names and starts from no suggestion. Safe to run twice: a
+ * reading that is in the draft changes nothing, only empty languages are filled, and only dishes that
+ * were not looked at are asked about. Nothing here writes to a menu.
  */
 @Processor('import.finalize', { concurrency: QUEUES['import.finalize'].concurrency })
 export class ImportFinalizeProcessor extends ReportingWorkerHost {
@@ -100,7 +107,7 @@ export class ImportFinalizeProcessor extends ReportingWorkerHost {
       const merged = await withTenant(this.handle.db, at.organizationId, (tx) =>
         this.merge(tx, at),
       );
-      return 'outcome' in merged ? merged : await this.translate(at, merged, lastAttempt);
+      return 'outcome' in merged ? merged : await this.complete(at, merged, lastAttempt);
     } catch (error) {
       if (!lastAttempt) throw error;
       // A page is being read after all: its own end queues another job.
@@ -151,31 +158,41 @@ export class ImportFinalizeProcessor extends ReportingWorkerHost {
       importLocales(importOptionsSchema.parse(job.options), restaurant.defaultLocale),
       { asked: at.translateAll === true },
     );
-    if (texts.length === 0) return this.open(tx, at, job, { ...draft, translationFailure: null });
-    const progress = await this.imports.keepDraft(at.importId, draft);
+    const dishes = draftDishesToCheck(draft);
+    if (texts.length === 0 && dishes.length === 0) {
+      return this.open(tx, at, job, {
+        ...draft,
+        translationFailure: null,
+        suggestionFailure: null,
+      });
+    }
+    const stage = texts.length > 0 ? 'translating' : 'suggesting';
+    const progress = await this.imports.keepDraft(at.importId, draft, stage);
     await tellImportProgress(tx, at, progress);
     return {
       draft,
       version: job.version,
       texts,
       glossary: await this.glossary.list(job.restaurantId),
+      dishes,
     };
   }
 
-  private async translate(
+  /** What AI adds to the draft before it opens. */
+  private async complete(
     at: ImportOf,
-    { draft, version, texts, glossary }: KeptDraft,
+    { draft, version, texts, glossary, dishes }: KeptDraft,
     lastAttempt: boolean,
   ): Promise<ImportFinalizeOutcome> {
-    const { calls, translated, asked, found, failure } = await translateTexts({
-      llm: this.llm,
-      config: this.env,
-      organizationId: at.organizationId,
-      texts,
-      glossary,
-    });
+    const asker = { llm: this.llm, config: this.env, organizationId: at.organizationId };
+    const [translation, allergens] = await Promise.all([
+      translateTexts({ ...asker, texts, glossary }),
+      suggestAllergens({ ...asker, dishes }),
+    ]);
+    const calls = [...translation.calls, ...allergens.calls];
     logAiCalls(this.logger, { importId: at.importId }, calls);
-    const again = failure?.temporary === true && !lastAttempt;
+    const failures = [translation.failure, allergens.failure];
+    const again = !lastAttempt && failures.some((failure) => failure?.temporary === true);
     const outcome = await withTenant(this.handle.db, at.organizationId, async (tx) => {
       // It was paid for, also when the import is over by now.
       await this.imports.addUsage(
@@ -185,20 +202,29 @@ export class ImportFinalizeProcessor extends ReportingWorkerHost {
       );
       const job = await this.lock(at);
       // A second job for the same import was faster.
-      if (job?.version !== version || job.stage !== 'translating') {
+      if (job?.version !== version || !isImportAiStage(job.stage)) {
         return { outcome: 'skipped' } as const;
       }
       const next: ImportDraft = {
-        ...withTranslations(draft, translated),
-        translationFailure: failure && runFailure(failure),
+        ...withSuggestions(withTranslations(draft, translation.translated), allergens.answered),
+        translationFailure: translation.failure && runFailure(translation.failure),
+        suggestionFailure: allergens.failure && runFailure(allergens.failure),
       };
       if (again) {
-        await this.imports.keepDraft(at.importId, next);
+        await this.imports.keepDraft(at.importId, next, job.stage);
         return null;
       }
-      return this.open(tx, at, job, next, { asked, found });
+      const { asked, found } = translation;
+      return this.open(tx, at, job, next, {
+        ...(asked > 0 ? { translation: { asked, found, failure: next.translationFailure } } : {}),
+        suggestions: {
+          asked: dishes.length,
+          answered: allergens.answered.size,
+          failure: next.suggestionFailure,
+        },
+      });
     });
-    if (outcome === null) throw new TranslationNotDone('the AI service did not answer');
+    if (outcome === null) throw new AiNotDone('the AI service did not answer');
     return outcome;
   }
 
@@ -208,7 +234,7 @@ export class ImportFinalizeProcessor extends ReportingWorkerHost {
     at: ImportOf,
     { restaurantId, version }: ImportDraftRow,
     draft: ImportDraft,
-    translation?: { asked: number; found: number },
+    byAi: Record<string, unknown> = {},
   ): Promise<ImportFinalizeOutcome> {
     const next = version + 1;
     await this.imports.saveDraft(at.importId, draft, next);
@@ -224,12 +250,7 @@ export class ImportFinalizeProcessor extends ReportingWorkerHost {
     const dishes = draftDishes(draft);
     const flagged = dishes.filter(({ flags }) => flags.length > 0).length;
     const counts = { version: next, dishes: dishes.length, flagged };
-    const details = {
-      ...counts,
-      ...(translation
-        ? { translation: { ...translation, failure: draft.translationFailure } }
-        : {}),
-    };
+    const details = { ...counts, ...byAi };
     await auditImport(tx, { ...at, restaurantId }, 'import.ready', details);
     this.logger.log({ importId: at.importId, ...details }, 'a menu import has a draft');
     return { outcome: 'ready', ...counts };
@@ -252,13 +273,13 @@ export class ImportFinalizeProcessor extends ReportingWorkerHost {
     if (job?.status !== 'processing') return;
     const before = importDraftSchema.safeParse(job.draft);
     if (before.success) {
-      const translating = job.stage === 'translating';
-      await this.open(
-        tx,
-        at,
-        job,
-        translating ? { ...before.data, translationFailure: 'internal' } : before.data,
-      );
+      const { data } = before;
+      const unchecked = isImportAiStage(job.stage) && draftDishesToCheck(data).length > 0;
+      await this.open(tx, at, job, {
+        ...data,
+        ...(job.stage === 'translating' ? { translationFailure: 'internal' } : {}),
+        ...(unchecked ? { suggestionFailure: 'internal' } : {}),
+      });
     } else await this.fail(tx, at, 'internal');
   }
 }

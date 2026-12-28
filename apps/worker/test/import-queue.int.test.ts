@@ -141,5 +141,11 @@ describe.skipIf(!runtime.ready)('import.extract through the queue, on the stand-
       description: { en: 'Chickpeas, tahini and lemon', ar: 'حمّص، طحينة وليمون' },
       translationMeta: { description: { ar: 'machine' } },
     });
+    // And it looked at the allergens of every dish that is not left out.
+    expect(draft.suggestionFailure).toBeNull();
+    expect(draftDishes(draft)[0]?.suggestions).toMatchObject([
+      { allergen: 'sesame', status: 'contains' },
+    ]);
+    expect(draftDishes(draft).every(({ suggestions }) => suggestions !== null)).toBe(true);
   });
 });

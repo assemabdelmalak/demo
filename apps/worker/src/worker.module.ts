@@ -10,6 +10,7 @@ import { DEFAULT_JOB_OPTIONS, QUEUE_PREFIX } from '@radd/shared';
 import { type ObjectStorage } from '@radd/storage';
 
 import { AiModule } from './ai/ai.module';
+import { AllergenSuggestProcessor } from './allergens/allergen-suggest.processor';
 import { EventsFlushModule } from './analytics/events-flush.module';
 import { type EventsFlushOptions } from './analytics/menu-events-flusher';
 import { EnvModule, type WorkerEnv } from './config/env.module';
@@ -47,6 +48,7 @@ const PROCESSED_QUEUES = [
   'import.extract',
   'import.finalize',
   'ai.translate',
+  'ai.allergen_suggest',
 ] as const;
 
 export interface WorkerModuleOptions {
@@ -127,6 +129,7 @@ export class WorkerModule implements OnApplicationShutdown {
         ImportExtractProcessor,
         ImportFinalizeProcessor,
         MenuTranslateProcessor,
+        AllergenSuggestProcessor,
       ],
       exports: [HeartbeatService, ProbeServer],
     };
