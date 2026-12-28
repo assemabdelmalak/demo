@@ -2,7 +2,10 @@ import { z } from 'zod';
 
 import {
   CURRENCIES,
+  IMPORT_FAILURES,
+  IMPORT_PAGE_FAILURES,
   IMPORT_PAGE_STATUSES,
+  IMPORT_STAGES,
   IMPORT_STATUSES,
   type ImportStatus,
   LOCALE_VALUES,
@@ -72,6 +75,9 @@ export const importProgressSchema = z.object({
   pagesDone: z.int(),
 });
 
+/** What an import is busy with; null before it starts and once it is over. */
+const stageSchema = z.enum(IMPORT_STAGES).nullable();
+
 export const importPageSchema = z.object({
   id: z.uuid(),
   /** Place in the import, from 1. */
@@ -79,6 +85,8 @@ export const importPageSchema = z.object({
   status: z.enum(IMPORT_PAGE_STATUSES),
   /** `photo` has a picture to show (`…/pages/{pageId}/link`); `table` is a part of a CSV file. */
   source: z.enum(['photo', 'table']),
+  /** Why it was given up; null unless `status` is `failed`. */
+  failure: z.enum(IMPORT_PAGE_FAILURES).nullable(),
   filename: nullableText('The name of the uploaded file, until the files are deleted'),
   width: nullableInt('Width of the picture in pixels'),
   height: nullableInt('Height of the picture in pixels'),
@@ -91,6 +99,9 @@ export const importSchema = z.object({
   status: z.enum(IMPORT_STATUSES),
   options: importOptionsSchema,
   progress: importProgressSchema,
+  stage: stageSchema,
+  /** Why the import ended; null unless `status` is `failed`. */
+  failure: z.enum(IMPORT_FAILURES).nullable(),
   pages: z.array(importPageSchema),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

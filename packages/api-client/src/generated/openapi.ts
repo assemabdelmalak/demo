@@ -6070,6 +6070,8 @@ export interface components {
                 pagesTotal: number;
                 pagesDone: number;
             };
+            stage: ("reading" | "merging") | null;
+            failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "no_page_read") | null;
             pages: {
                 /** Format: uuid */
                 id: string;
@@ -6078,6 +6080,7 @@ export interface components {
                 status: "queued" | "processing" | "done" | "failed";
                 /** @enum {string} */
                 source: "photo" | "table";
+                failure: ("unreadable" | "ai_unavailable" | "file_missing" | "internal") | null;
                 filename: string | null;
                 width: number | null;
                 height: number | null;

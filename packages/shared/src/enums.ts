@@ -103,6 +103,38 @@ export type ImportStatus = (typeof IMPORT_STATUSES)[number];
 export const IMPORT_PAGE_STATUSES = ['queued', 'processing', 'done', 'failed'] as const;
 export type ImportPageStatus = (typeof IMPORT_PAGE_STATUSES)[number];
 
+/** What an import is busy with while it is `processing` (`import_jobs.progress.stage`). */
+export const IMPORT_STAGES = ['reading', 'merging'] as const;
+export type ImportStage = (typeof IMPORT_STAGES)[number];
+
+/** Why a page was given up (`import_job_pages.error.reason`, ADR-077). */
+export const IMPORT_PAGE_FAILURES = [
+  /** No model gave an answer that can be used: take the photo again. */
+  'unreadable',
+  /** The AI service did not answer, after the retries. */
+  'ai_unavailable',
+  /** The page's file is gone from storage. */
+  'file_missing',
+  /** A fault of ours. */
+  'internal',
+] as const;
+export type ImportPageFailure = (typeof IMPORT_PAGE_FAILURES)[number];
+
+/** Why an import ended as `failed` (`import_jobs.error.reason`, ADR-077). */
+export const IMPORT_FAILURES = [
+  /** Switched off, for everyone or for this organisation. */
+  'ai_off',
+  /** No key, no price for the model, or the provider refuses the account. */
+  'ai_not_set_up',
+  /** The month's limit does not cover another page. */
+  'ai_limit_reached',
+  /** It could not be asked just now. */
+  'ai_unavailable',
+  /** Every page was given up. */
+  'no_page_read',
+] as const;
+export type ImportFailure = (typeof IMPORT_FAILURES)[number];
+
 export const SESSION_STATUSES = ['open', 'bill_requested', 'closed', 'abandoned'] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
 

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import { PAYMENT_METHODS, SESSION_STATUSES, SPLIT_MODES } from './enums.js';
+import {
+  IMPORT_FAILURES,
+  IMPORT_STAGES,
+  PAYMENT_METHODS,
+  SESSION_STATUSES,
+  SPLIT_MODES,
+} from './enums.js';
 import {
   PARTICIPANT_EXIT_REASONS,
   participantViewSchema,
@@ -368,6 +374,27 @@ export const paymentPayloadSchema = z.strictObject({
 });
 export type PaymentPayload = z.infer<typeof paymentPayloadSchema>;
 
+/**
+ * `import.progress` (imports room, P6-T02.b, ADR-077): pages of a menu import were read or given
+ * up. The import page reads the import again for which ones, and never waits for an event alone.
+ */
+export const importProgressPayloadSchema = z.strictObject({
+  importId: z.uuid(),
+  restaurantId: z.uuid(),
+  stage: z.enum(IMPORT_STAGES),
+  pagesDone: z.int().min(0),
+  pagesTotal: z.int().min(1),
+});
+export type ImportProgressPayload = z.infer<typeof importProgressPayloadSchema>;
+
+/** `import.failed` (imports room, P6-T02.b): the import ended without a draft. */
+export const importFailedPayloadSchema = z.strictObject({
+  importId: z.uuid(),
+  restaurantId: z.uuid(),
+  reason: z.enum(IMPORT_FAILURES),
+});
+export type ImportFailedPayload = z.infer<typeof importFailedPayloadSchema>;
+
 /** Every event type and its payload schema. Append-only, like the error codes. */
 export const REALTIME_EVENT_PAYLOADS = {
   'restaurant.settings_changed': restaurantSettingsChangedPayloadSchema,
@@ -390,6 +417,8 @@ export const REALTIME_EVENT_PAYLOADS = {
   'bill.updated': billUpdatedPayloadSchema,
   'payment.recorded': paymentPayloadSchema,
   'payment.voided': paymentPayloadSchema,
+  'import.progress': importProgressPayloadSchema,
+  'import.failed': importFailedPayloadSchema,
 } as const;
 export type RealtimeEventType = keyof typeof REALTIME_EVENT_PAYLOADS;
 
