@@ -19,7 +19,9 @@ export interface Comparison {
 /** Two names are taken for one from this likeness on: "Fattoush" and "Fatoush" are, at 0.8. */
 const SAME_NAME = 0.55;
 
-const letters = (name: string) => normalizeSearchText(name).replace(/[^\p{L}\p{N}]/gu, '');
+/** A name reduced to what two readings of it should share. */
+export const letters = (name: string): string =>
+  normalizeSearchText(name).replace(/[^\p{L}\p{N}]/gu, '');
 
 function pairs(text: string): Map<string, number> {
   const found = new Map<string, number>();
@@ -39,6 +41,36 @@ export function likeness(a: string, b: string): number {
   let shared = 0;
   for (const [pair, count] of pairs(b)) shared += Math.min(count, inA.get(pair) ?? 0);
   return (2 * shared) / (a.length + b.length - 2);
+}
+
+/**
+ * Which entry of `second` is the same dish as which of `first`, each used once: the most alike names
+ * first, among equals the same price and then the same place on the page. Names are `letters`, and
+ * a dish may have several.
+ */
+export function pairByName(
+  first: readonly (readonly string[])[],
+  second: readonly (readonly string[])[],
+  samePrice: (i: number, j: number) => boolean,
+): Map<number, number> {
+  const candidates: { i: number; j: number; score: number }[] = [];
+  first.forEach((names, i) => {
+    second.forEach((others, j) => {
+      const alike = Math.max(0, ...names.flatMap((a) => others.map((b) => likeness(a, b))));
+      if (alike < SAME_NAME) return;
+      const apart = Math.abs(i / first.length - j / second.length);
+      candidates.push({ i, j, score: alike + (samePrice(i, j) ? 0.05 : 0) - apart * 0.04 });
+    });
+  });
+  candidates.sort((a, b) => b.score - a.score);
+  const matched = new Map<number, number>();
+  const taken = new Set<number>();
+  for (const { i, j } of candidates) {
+    if (matched.has(i) || taken.has(j)) continue;
+    matched.set(i, j);
+    taken.add(j);
+  }
+  return matched;
 }
 
 interface Read {
@@ -77,7 +109,7 @@ function samePrices(first: FirstReading, second: Read): boolean {
 
 /**
  * Lays the second reader's list beside the first's (ADR-077). Names decide which lines belong
- * together, the most alike first; among equals the same price and then the same place on the page.
+ * together (`pairByName`).
  */
 export function compareReadings(
   first: readonly FirstReading[],
@@ -87,29 +119,11 @@ export function compareReadings(
   const secondNames = second.map(({ name }) => [...name.split('/'), name].map(letters));
   const secondPrices = second.map(({ prices }) => readSecond(prices));
 
-  const candidates: { i: number; j: number; score: number }[] = [];
-  first.forEach((dish, i) => {
-    second.forEach((_, j) => {
-      const alike = Math.max(
-        0,
-        ...(firstNames[i] ?? []).flatMap((a) => (secondNames[j] ?? []).map((b) => likeness(a, b))),
-      );
-      if (alike < SAME_NAME) return;
-      const prices = secondPrices[j];
-      const samePrice = prices && samePrices(dish, prices) ? 0.05 : 0;
-      const apart = Math.abs(i / first.length - j / second.length);
-      candidates.push({ i, j, score: alike + samePrice - apart * 0.04 });
-    });
+  const matched = pairByName(firstNames, secondNames, (i, j) => {
+    const [dish, prices] = [first[i], secondPrices[j]];
+    return dish !== undefined && prices !== undefined && samePrices(dish, prices);
   });
-  candidates.sort((a, b) => b.score - a.score);
-
-  const matched = new Map<number, number>();
-  const taken = new Set<number>();
-  for (const { i, j } of candidates) {
-    if (matched.has(i) || taken.has(j)) continue;
-    matched.set(i, j);
-    taken.add(j);
-  }
+  const taken = new Set(matched.values());
   return {
     dishes: first.map((dish, i) => {
       const j = matched.get(i);

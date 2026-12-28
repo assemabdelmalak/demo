@@ -34,6 +34,8 @@ export interface ReadMenuPageOptions {
   page: MenuPageInput;
   /** What the owner said the prices are in. */
   currencyHint?: Currency | undefined;
+  /** `false` only in the accuracy tests, which measure what the second reader is worth (ADR-081). */
+  secondReader?: boolean | undefined;
 }
 
 /** One question to one model: what it cost and how it ended, never what it said. */
@@ -129,12 +131,14 @@ export async function readMenuPage(options: ReadMenuPageOptions): Promise<PageRe
   const context = { currencyHint: options.currencyHint };
   const [first, second] = await Promise.allSettled([
     reader.ask('import.read', READ_PAGE_SYSTEM, menuPageAnswer),
-    reader.ask('import.check', CHECK_PRICES_SYSTEM, priceCheckAnswer),
+    options.secondReader === false
+      ? null
+      : reader.ask('import.check', CHECK_PRICES_SYSTEM, priceCheckAnswer),
   ]);
   if (first.status === 'rejected') throw first.reason;
   if (second.status === 'rejected') throw second.reason;
   // Without its second reader a page is still useful: every dish says that it was read once.
-  const check = 'data' in second.value ? second.value.data : null;
+  const check = second.value && 'data' in second.value ? second.value.data : null;
   const read = ({ data, model }: { data: MenuPageAnswer; model: string }) => ({
     page: toImportedPage(data, check, context),
     answer: data,
