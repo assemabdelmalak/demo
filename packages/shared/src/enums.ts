@@ -64,7 +64,8 @@ export type DietTag = (typeof DIET_TAGS)[number];
 export const ITEM_TAGS = ['new', 'chef_pick', 'popular', 'signature', 'seasonal', 'free'] as const;
 export type ItemTag = (typeof ITEM_TAGS)[number];
 
-export const ASSET_KINDS = ['image', 'pdf', 'spreadsheet', 'export', 'other'] as const;
+/** `menu_page` is a photographed page of a paper menu: private, for an import only (ADR-076). */
+export const ASSET_KINDS = ['image', 'pdf', 'spreadsheet', 'export', 'other', 'menu_page'] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
 
 /** `assets.status` (DATA_MODEL §4): `pending` until the worker has checked and processed it. */
@@ -82,6 +83,8 @@ export const ASSET_FAILURE_REASONS = [
   'too_large',
   'unreadable',
   'processing_failed',
+  /** A menu page too small to be read: take the photo again, closer (ADR-076). */
+  'too_small',
 ] as const;
 export type AssetFailureReason = (typeof ASSET_FAILURE_REASONS)[number];
 
@@ -95,6 +98,10 @@ export const IMPORT_STATUSES = [
   'cancelled',
 ] as const;
 export type ImportStatus = (typeof IMPORT_STATUSES)[number];
+
+/** `import_job_pages.status`: a page that failed leaves the others usable. */
+export const IMPORT_PAGE_STATUSES = ['queued', 'processing', 'done', 'failed'] as const;
+export type ImportPageStatus = (typeof IMPORT_PAGE_STATUSES)[number];
 
 export const SESSION_STATUSES = ['open', 'bill_requested', 'closed', 'abandoned'] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];

@@ -95,6 +95,22 @@ export const sessionJoinTimeoutPayloadSchema = z.strictObject({
  */
 export const sessionsHousekeepingPayloadSchema = z.strictObject({});
 
+/**
+ * `import.extract` (ADR-076): one page of an import to read. Queued just before the import's
+ * transaction commits, so a job that finds no page yet must fail and be tried again.
+ */
+export const importExtractPayloadSchema = z.strictObject({
+  organizationId: z.uuid(),
+  importId: z.uuid(),
+  pageId: z.uuid(),
+});
+
+/**
+ * `db.maintenance` (ADR-076): a scheduler tick once a day; the job carries nothing, the tables say
+ * what is past its date.
+ */
+export const dbMaintenancePayloadSchema = z.strictObject({});
+
 /** `notify.email`: one variant per template sent through the queue. */
 export const notifyEmailPayloadSchema = z.discriminatedUnion('template', [
   invitationEmailJobSchema,
@@ -133,7 +149,7 @@ export const QUEUES = {
   }),
   'import.extract': queue({
     concurrency: 3,
-    payload: notYetDefined,
+    payload: importExtractPayloadSchema,
     description: 'per-page extraction via Claude (rate-limited per org)',
   }),
   'import.finalize': queue({
@@ -193,8 +209,8 @@ export const QUEUES = {
   }),
   'db.maintenance': queue({
     concurrency: 1,
-    payload: notYetDefined,
-    description: 'future partitions, retention purges (daily)',
+    payload: dbMaintenancePayloadSchema,
+    description: 'retention: menu files past their date (daily)',
   }),
   'subscriptions.reminders': queue({
     concurrency: 1,

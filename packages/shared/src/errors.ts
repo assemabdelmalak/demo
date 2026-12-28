@@ -231,6 +231,18 @@ export const ERROR_CATALOGUE = {
    * `overpaidMinor`.
    */
   MONEY_TO_RETURN: { status: 409, title: 'Someone at this table is owed money back' },
+
+  // Menu import (P6-T02.a, ADR-075, ADR-076)
+  /** AI is switched off, for everyone or for this organisation; the menu can be typed by hand. */
+  AI_DISABLED: { status: 409, title: 'AI features are switched off' },
+  /** The restaurant has an import that is not applied or cancelled yet; carries `importId`. */
+  IMPORT_IN_PROGRESS: { status: 409, title: 'Finish or cancel the open import first' },
+  /** More pages than one import takes; carries `pages` and `limit`. */
+  IMPORT_TOO_MANY_PAGES: { status: 422, title: 'Too many pages for one import' },
+  /** More pages than an organisation imports in 24 hours; carries `usedPages` and `limit`. */
+  IMPORT_DAILY_LIMIT: { status: 409, title: 'The daily limit of imported pages is reached' },
+  /** Only an import that is still open can be cancelled; carries `importStatus`. */
+  IMPORT_ENDED: { status: 409, title: 'This import has already ended' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

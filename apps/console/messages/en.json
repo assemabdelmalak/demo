@@ -695,6 +695,7 @@
       "notImage": "This file isn't really a JPEG, PNG or WebP photo. Choose another one.",
       "unreadable": "This photo can't be opened. It may be damaged or incomplete. Choose another one.",
       "tooManyPixels": "This photo has too many pixels to prepare. Choose a smaller one.",
+      "tooSmall": "This photo is too small to read. Take it again, closer to the page.",
       "retry": "The upload didn't finish. Try again.",
       "slow": "Your photo is taking longer than usual to prepare. Check again in a minute.",
       "network": "You seem to be offline. Check your connection and try again.",
