@@ -81,6 +81,11 @@ export function normalizeSearchText(text: string): string {
   return Array.from(text, normalizeChar).join('');
 }
 
+/** A name reduced to what two printings of it share: no case, marks, spaces or punctuation. */
+export function nameLetters(name: string): string {
+  return normalizeSearchText(name).replace(/[^\p{L}\p{N}]/gu, '');
+}
+
 /** A word of a text, with where it sits in the original string (UTF-16 offsets). */
 export interface SearchToken {
   /** Offset of the word's first character in the original text. */

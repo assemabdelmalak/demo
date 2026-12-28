@@ -1,5 +1,5 @@
 import { comparableAmount, type Currency, parseMenuPrice } from '@radd/shared';
-import { normalizeSearchText } from '@radd/shared/search';
+import { nameLetters } from '@radd/shared/search';
 
 import { type PriceCheckAnswer } from './page-answer.js';
 
@@ -20,8 +20,7 @@ export interface Comparison {
 const SAME_NAME = 0.55;
 
 /** A name reduced to what two readings of it should share. */
-export const letters = (name: string): string =>
-  normalizeSearchText(name).replace(/[^\p{L}\p{N}]/gu, '');
+export const letters = nameLetters;
 
 function pairs(text: string): Map<string, number> {
   const found = new Map<string, number>();
