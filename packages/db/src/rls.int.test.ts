@@ -886,6 +886,8 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         'worker_ensure_menu_events_partitions',
         'worker_expired_ai_spend_holds',
         'worker_idle_table_sessions',
+        'worker_imports_past_keeping',
+        'worker_unused_menu_files',
       ]);
       expect(rows.filter((row) => !row.pinned || row.public)).toEqual([]);
     });
@@ -905,6 +907,30 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       // The fixture's hold still runs, so there is nothing to name, and only IDs would be.
       const found = await worker.db.execute(sql`select * from worker_expired_ai_spend_holds(10)`);
       expect(found.fields.map((field) => field.name)).toEqual(['organization_id', 'hold_id']);
+    });
+
+    it.each([
+      ['worker_imports_past_keeping(integer)', ['organization_id', 'import_job_id']],
+      ['worker_unused_menu_files(timestamptz, integer)', ['organization_id', 'asset_id']],
+    ])('lets only the worker find old menu files, by ID: %s (ADR-076)', async (fn, columns) => {
+      const { rows } = await catalog.query<{ role: string; allowed: boolean }>(
+        `select r.rolname::text as role, has_function_privilege(r.oid, $1, 'EXECUTE') as allowed
+           from pg_roles r
+          where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+          order by 1`,
+        [fn],
+      );
+      expect(rows).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: false },
+        { role: 'app_worker', allowed: true },
+      ]);
+      const call = fn.includes('timestamptz')
+        ? sql`select * from worker_unused_menu_files(now() - interval '7 days', 10)`
+        : sql`select * from worker_imports_past_keeping(10)`;
+      const found = await worker.db.execute(call);
+      expect(found.fields.map((field) => field.name)).toEqual(columns);
+      expect(await pgCode(app.db.execute(call))).toBe(INSUFFICIENT_PRIVILEGE);
     });
 
     it('lets only the worker keep the analytics partitions ahead (ADR-056)', async () => {
