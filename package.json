@@ -26,6 +26,7 @@
     "db:migrate": "turbo run build --filter=@radd/api && node --env-file-if-exists=.env apps/api/dist/migrate.js",
     "db:seed": "turbo run build --filter=@radd/db && node --env-file-if-exists=.env packages/db/dist/seed/main.js",
     "db:studio": "pnpm --filter @radd/db db:studio",
+    "eval:import": "turbo run build --filter=@radd/worker && node --env-file-if-exists=.env scripts/eval-import.mjs",
     "openapi": "turbo run build --filter=@radd/api... && pnpm --filter @radd/api openapi && pnpm --filter @radd/api-client generate"
   },
   "prettier": "@radd/config/prettier",
