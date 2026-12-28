@@ -66,27 +66,28 @@ export function SuggestionList({
       </div>
       <ul ref={list} className="flex flex-col gap-4">
         {waiting.slice(0, limit).map(({ dish, suggestions }) => (
-          <li
-            key={dish.itemId}
-            role="group"
-            aria-labelledby={`${id}-${dish.itemId}`}
-            className="flex min-w-0 flex-col gap-2"
-          >
-            <h3 id={`${id}-${dish.itemId}`} className="text-small font-semibold">
-              <bdi>{nameOf(dish)}</bdi>
-            </h3>
-            {suggestions.map(({ allergen, suggestion }) => (
-              <SuggestionChip
-                key={allergen}
-                allergen={allergen}
-                suggestion={suggestion}
-                defaultLocale={defaultLocale}
-                named
-                onAccept={() => {
-                  accept(dish, allergen, suggestion.status);
-                }}
-              />
-            ))}
+          <li key={dish.itemId}>
+            <div
+              role="group"
+              aria-labelledby={`${id}-${dish.itemId}`}
+              className="flex min-w-0 flex-col gap-2"
+            >
+              <h3 id={`${id}-${dish.itemId}`} className="text-small font-semibold">
+                <bdi>{nameOf(dish)}</bdi>
+              </h3>
+              {suggestions.map(({ allergen, suggestion }) => (
+                <SuggestionChip
+                  key={allergen}
+                  allergen={allergen}
+                  suggestion={suggestion}
+                  defaultLocale={defaultLocale}
+                  named
+                  onAccept={() => {
+                    accept(dish, allergen, suggestion.status);
+                  }}
+                />
+              ))}
+            </div>
           </li>
         ))}
       </ul>
