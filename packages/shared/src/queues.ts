@@ -130,6 +130,13 @@ export const aiTranslatePayloadSchema = z.strictObject({
   clearConfirmations: z.boolean(),
 });
 
+/** `ai.allergen_suggest` (ADR-080): dishes to suggest allergens for. It writes suggestions only. */
+export const aiAllergenSuggestPayloadSchema = z.strictObject({
+  organizationId: z.uuid(),
+  restaurantId: z.uuid(),
+  itemIds: z.array(z.uuid()).min(1),
+});
+
 /**
  * `db.maintenance` (ADR-076): a scheduler tick once a day; the job carries nothing, the tables say
  * what is past its date.
@@ -190,8 +197,8 @@ export const QUEUES = {
   }),
   'ai.allergen_suggest': queue({
     concurrency: 2,
-    payload: notYetDefined,
-    description: 'on-demand allergen suggestions',
+    payload: aiAllergenSuggestPayloadSchema,
+    description: 'allergen suggestions for dishes, on the owner’s word',
   }),
   'events.flush': queue({
     concurrency: 1,

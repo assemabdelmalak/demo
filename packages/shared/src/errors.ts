@@ -251,6 +251,13 @@ export const ERROR_CATALOGUE = {
   // Translation (P6-T04.a, ADR-079)
   /** One translation at a time for a restaurant; carries `translationId`. */
   TRANSLATION_IN_PROGRESS: { status: 409, title: 'This menu is being translated already' },
+
+  // Allergen suggestions (P6-T05, ADR-080)
+  /** One run at a time for a restaurant; carries `suggestionId`. */
+  SUGGESTIONS_IN_PROGRESS: {
+    status: 409,
+    title: 'Allergens are being suggested for this menu already',
+  },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

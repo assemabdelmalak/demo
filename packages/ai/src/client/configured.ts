@@ -1,3 +1,4 @@
+import { STAND_IN_ALLERGENS } from '../allergens/stand-in.js';
 import { BudgetedTransport, type SpendLedger } from '../cost/budgeted-transport.js';
 import { STAND_IN_PAGE_ANSWERS } from '../import/stand-in.js';
 import { STAND_IN_TRANSLATION } from '../translate/stand-in.js';
@@ -13,8 +14,12 @@ export interface AiConfig {
   ANTHROPIC_API_KEY?: string | undefined;
 }
 
-/** What the stand-in answers when `AI_PROVIDER=mock`. Each feature adds its own with its job. */
-const STAND_IN_ANSWERS: MockAnswers = { ...STAND_IN_PAGE_ANSWERS, ...STAND_IN_TRANSLATION };
+/** What the stand-in answers when `AI_PROVIDER=mock`, for every feature. */
+const STAND_IN_ANSWERS: MockAnswers = {
+  ...STAND_IN_PAGE_ANSWERS,
+  ...STAND_IN_TRANSLATION,
+  ...STAND_IN_ALLERGENS,
+};
 
 /** Refuses every call for one reason, so that "off" reaches a job the same way a limit does. */
 export class DisabledLlmClient implements LlmClient {

@@ -1,3 +1,4 @@
+import { canonicalJson } from '../allergens.js';
 import { INGREDIENT_NAME_MAX, MODIFIER_OPTION_NAME_MAX, VARIANT_NAME_MAX } from '../dto/menu.js';
 import { type Currency } from '../enums.js';
 import { type Locale } from '../i18n.js';
@@ -72,6 +73,7 @@ const NO_DRAFT = (currency: Currency): ImportDraft => ({
   rate: null,
   thousandsPrinted: false,
   translationFailure: null,
+  suggestionFailure: null,
   readings: {},
   categories: [],
 });
@@ -119,6 +121,7 @@ function newDish(read: ImportedDish, pageId: string, onMenu: OnMenu): ImportDraf
     tags: read.tags,
     spicy: read.spicy,
     allergens: read.allergens,
+    suggestions: null,
     claims: read.claims,
     flags: read.flags,
     unsure: read.unsure,
@@ -225,6 +228,11 @@ function joined(dish: ImportDraftDish, more: ImportDraftDish): ImportDraftDish {
   if (dish.edited || dish.decision === 'accepted') return { ...dish, alsoOn };
   const name = betterText(dish.name, more.name, dish.translationMeta, 'name');
   const description = betterText(dish.description, more.description, name.meta, 'description');
+  const ingredients = dish.ingredients.length > 0 ? dish.ingredients : more.ingredients;
+  // New words can name an allergen: then AI looks at the dish again.
+  const sameWords =
+    canonicalJson([dish.name, dish.description, dish.ingredients]) ===
+    canonicalJson([name.text, description.text, ingredients]);
   return {
     ...dish,
     alsoOn,
@@ -232,11 +240,12 @@ function joined(dish: ImportDraftDish, more: ImportDraftDish): ImportDraftDish {
     description: description.text,
     translationMeta: description.meta,
     options: dish.options.length > 0 ? dish.options : more.options,
-    ingredients: dish.ingredients.length > 0 ? dish.ingredients : more.ingredients,
+    ingredients,
     diets: union(dish.diets, more.diets),
     tags: union(dish.tags, more.tags),
     spicy: dish.spicy || more.spicy,
     allergens: union(dish.allergens, more.allergens),
+    suggestions: sameWords ? dish.suggestions : null,
     claims: union(dish.claims, more.claims),
     flags: union(dish.flags, more.flags),
     unsure: union(dish.unsure, more.unsure),

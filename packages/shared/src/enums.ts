@@ -49,6 +49,12 @@ export type AllergenStatus = (typeof ALLERGEN_STATUSES)[number];
 
 export const SUGGESTION_SOURCES = ['ai', 'import_text', 'owner'] as const;
 export type SuggestionSource = (typeof SUGGESTION_SOURCES)[number];
+/** What may be suggested. Never `free`: that a dish is without something is the owner's to say (ADR-080). */
+export const SUGGESTED_STATUSES = [
+  'contains',
+  'may_contain',
+] as const satisfies readonly AllergenStatus[];
+export type SuggestedStatus = (typeof SUGGESTED_STATUSES)[number];
 
 export const DIET_TAGS = [
   'vegetarian',
@@ -103,9 +109,20 @@ export type ImportStatus = (typeof IMPORT_STATUSES)[number];
 export const IMPORT_PAGE_STATUSES = ['queued', 'processing', 'done', 'failed'] as const;
 export type ImportPageStatus = (typeof IMPORT_PAGE_STATUSES)[number];
 
-/** What an import is busy with while it is `processing` (`import_jobs.progress.stage`). */
-export const IMPORT_STAGES = ['reading', 'merging', 'translating'] as const;
+/**
+ * What an import is busy with while it is `processing` (`import_jobs.progress.stage`). Allergens are
+ * suggested while the draft is translated; `suggesting` is for a draft that needs no translation.
+ */
+export const IMPORT_STAGES = ['reading', 'merging', 'translating', 'suggesting'] as const;
 export type ImportStage = (typeof IMPORT_STAGES)[number];
+/** The draft is kept, and AI adds to it: no page can be read again and nothing changed meanwhile. */
+export const IMPORT_AI_STAGES = [
+  'translating',
+  'suggesting',
+] as const satisfies readonly ImportStage[];
+export type ImportAiStage = (typeof IMPORT_AI_STAGES)[number];
+export const isImportAiStage = (stage: ImportStage | null): stage is ImportAiStage =>
+  IMPORT_AI_STAGES.some((one) => one === stage);
 
 /** Why a page was given up (`import_job_pages.error.reason`, ADR-077). */
 export const IMPORT_PAGE_FAILURES = [

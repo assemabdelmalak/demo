@@ -203,6 +203,12 @@ export const importDraftViewSchema = z.object({
     /** Why the last translation stopped early or left something out. */
     failure: z.enum(AI_RUN_FAILURES).nullable(),
   }),
+  suggestions: z.object({
+    /** Dishes AI has not suggested allergens for, those left out not counted (ADR-080). */
+    missing: z.int(),
+    /** Why it left dishes out the last time. */
+    failure: z.enum(AI_RUN_FAILURES).nullable(),
+  }),
   pages: z.array(draftPageSchema),
   /** In the menu's order. */
   categories: z.array(importDraftCategorySchema),

@@ -1,3 +1,6 @@
+export * from './allergens/allergen-answer.js';
+export { dishesIn } from './allergens/stand-in.js';
+export * from './allergens/suggest-allergens.js';
 export * from './client/anthropic.js';
 export * from './client/ask.js';
 export * from './client/configured.js';

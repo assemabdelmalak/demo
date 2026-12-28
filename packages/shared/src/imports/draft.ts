@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { aiAllergenSuggestionSchema } from '../allergen-suggestions.js';
 import {
   ALLERGEN_CODES,
   type Currency,
@@ -7,6 +8,7 @@ import {
   DIET_TAGS,
   IMPORT_DISH_DECISIONS,
   ITEM_TAGS,
+  SUGGESTED_STATUSES,
   AI_RUN_FAILURES,
 } from '../enums.js';
 import { type Locale } from '../i18n.js';
@@ -84,10 +86,15 @@ export const importDraftDishSchema = z.object({
   allergens: z.array(
     z.object({
       allergen: z.enum(ALLERGEN_CODES),
-      status: z.enum(['contains', 'may_contain']),
+      status: z.enum(SUGGESTED_STATUSES),
       words: z.string(),
     }),
   ),
+  /**
+   * What AI suggests from the name, the description and the ingredients: never a status either
+   * (ADR-080). Null until it was asked; empty when it had nothing to suggest, which proves nothing.
+   */
+  suggestions: z.array(aiAllergenSuggestionSchema).nullable().default(null),
   /** Printed claims such as "nut-free", kept out of the description. */
   claims: z.array(z.string()),
   /** Why a person must look at it before accepting it. */
@@ -140,6 +147,8 @@ export const importDraftSchema = z.object({
   thousandsPrinted: z.boolean(),
   /** Why the last translation stopped early or left something out (ADR-079). */
   translationFailure: z.enum(AI_RUN_FAILURES).nullable().default(null),
+  /** Why AI last left out dishes when it was asked about allergens (ADR-080). */
+  suggestionFailure: z.enum(AI_RUN_FAILURES).nullable().default(null),
   /** For each page in the draft, which of its readings is in it (`import_job_pages.attempts`). */
   readings: z.record(
     z.string(),

@@ -270,6 +270,7 @@ export function editDraft(
         tags: [],
         spicy: false,
         allergens: [],
+        suggestions: null,
         claims: [],
         flags: [],
         unsure: [],

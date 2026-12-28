@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { allergenAnswer } from '../allergens/allergen-answer.js';
 import { createConfiguredLlmClient, DisabledLlmClient } from '../client/configured.js';
 import { AiDisabledError, LlmError, type LlmRequest, NO_USAGE } from '../client/llm-client.js';
 import { type MockAnswer, MOCK_USAGE, MockTransport } from '../client/mock.js';
 import { StructuredLlmClient } from '../client/structured-client.js';
+import { allergensRequest } from '../prompts/allergens.v1.js';
 import { BudgetedTransport, type Reservation, type SpendLedger } from './budgeted-transport.js';
 
 const Dish = z.object({ name: z.string() });
@@ -181,10 +183,14 @@ describe('createConfiguredLlmClient', () => {
 
   it('needs no key for the stand-in', async () => {
     const client = createConfiguredLlmClient({ AI_ENABLED: true, AI_PROVIDER: 'mock' }, ledger());
-    // Its answers come with the job that asks; this one has none yet.
-    const request = { ...PAGE, feature: 'allergens.suggest' as const };
-    await expect(client.createStructured(request, Dish)).rejects.toThrow(
-      'no answer for allergens.suggest',
-    );
+    const text = allergensRequest([{ id: '1', name: { en: 'Hummus with tahini' } }]);
+    const request = {
+      ...PAGE,
+      feature: 'allergens.suggest' as const,
+      content: [{ type: 'text' as const, text }],
+    };
+    await expect(client.createStructured(request, allergenAnswer)).resolves.toMatchObject({
+      data: { dishes: [{ id: '1', suggestions: [{ allergen: 'sesame', status: 'contains' }] }] },
+    });
   });
 });

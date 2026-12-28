@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { nullableText } from '../dto/view.js';
-import { ALLERGEN_CODES, CURRENCIES, DIET_TAGS, ITEM_TAGS } from '../enums.js';
+import { ALLERGEN_CODES, CURRENCIES, DIET_TAGS, ITEM_TAGS, SUGGESTED_STATUSES } from '../enums.js';
 import { LOCALES } from '../i18n.js';
 
 /**
@@ -107,7 +107,7 @@ export const importedDishSchema = z.object({
   allergens: z.array(
     z.object({
       allergen: z.enum(ALLERGEN_CODES),
-      status: z.enum(['contains', 'may_contain']),
+      status: z.enum(SUGGESTED_STATUSES),
       words: z.string(),
     }),
   ),

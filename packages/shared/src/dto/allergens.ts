@@ -1,15 +1,17 @@
 import { z } from 'zod';
 
 import {
+  AI_RUN_FAILURES,
+  AI_RUN_STATUSES,
   ALLERGEN_CODES,
   ALLERGEN_STATUSES,
   type AllergenCode,
+  SUGGESTED_STATUSES,
   SUGGESTION_SOURCES,
 } from '../enums.js';
 import { localizedTextSchema } from '../localized-text.js';
 import { MAX_ORDERED_IDS } from './menu.js';
 import { localizedTextViewSchema } from './restaurants.js';
-import { nullableText } from './view.js';
 
 /**
  * The allergen workflow of a dish (ALLERGEN_SAFETY §3, ADR-039, P2-T07): the owner sets each of
@@ -31,10 +33,10 @@ const basisHashSchema = z
  * never pre-selected: the owner sets the status themselves.
  */
 export const allergenSuggestionSchema = z.object({
-  status: z.enum(ALLERGEN_STATUSES),
+  status: z.enum(SUGGESTED_STATUSES),
   source: z.enum(SUGGESTION_SOURCES).nullable(),
-  // Annotated so zod writes `anyOf`, not a type list the generated client misreads (see view.ts).
-  reason: nullableText('Short evidence, e.g. "tahini (sesame) in description"'),
+  /** Short evidence, e.g. "the description names tahini"; printed words are in their own language. */
+  reason: localizedTextViewSchema.nullable(),
   confidence: z.number().meta({ description: 'How sure the suggester is, 0 to 1' }).nullable(),
 });
 export type AllergenSuggestionView = z.infer<typeof allergenSuggestionSchema>;
@@ -160,6 +162,30 @@ export const bulkSetAllergenSchema = z.strictObject({
 });
 export type BulkSetAllergenInput = z.infer<typeof bulkSetAllergenSchema>;
 
-/** Asks for allergen suggestions for these dishes (a stub that suggests nothing until P6-T05). */
+/**
+ * `POST /v1/restaurants/{rid}/allergens/suggest`: AI suggests allergens for these dishes (ADR-080).
+ * Nothing of it becomes a status by itself.
+ */
 export const suggestAllergensSchema = z.strictObject({ itemIds: dishIdsSchema });
 export type SuggestAllergensInput = z.infer<typeof suggestAllergensSchema>;
+
+export const allergenSuggestionResultSchema = z.object({
+  /** Dishes AI looked at. */
+  dishes: z.int(),
+  /** Allergens it suggested for them. */
+  suggestions: z.int(),
+  /** Dishes it was asked about and did not look at, or that changed meanwhile. */
+  left: z.int(),
+  /** Why it stopped early or left dishes out; null when all went well. */
+  failure: z.enum(AI_RUN_FAILURES).nullable(),
+});
+export type AllergenSuggestionResult = z.infer<typeof allergenSuggestionResultSchema>;
+
+/** `GET /v1/restaurants/{rid}/allergens/suggest/{id}`; kept for a day. */
+export const allergenSuggestionRunSchema = z.object({
+  id: z.uuid(),
+  status: z.enum(AI_RUN_STATUSES),
+  /** Null until it is done. */
+  result: allergenSuggestionResultSchema.nullable(),
+});
+export type AllergenSuggestionRun = z.infer<typeof allergenSuggestionRunSchema>;
