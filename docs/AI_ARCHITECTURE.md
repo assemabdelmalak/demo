@@ -98,8 +98,9 @@ packages/ai/
 │  ├─ tools/             search_menu, get_dish, check_allergens, get_modifier_options,
 │  │                     propose_cart_addition, offer_staff_help  (pure handlers + tests)
 │  ├─ chat/              ChatOrchestrator (tool loop, streaming, sentence gate, persistence hooks)
-│  ├─ safety/            built for imports: allergen words, allergen claims (P6-T02.b); Phase 7: lexicons (ar/en/fr/arabizi), preRouter, outputGuard, templates
-│  ├─ import/            built: reading a page, comparing two readings, flags, the stand-in's page; later: merge, translate, allergen suggestions
+│  ├─ safety/            built for imports: allergen words, allergen claims (P6-T02.b), claims a translation added or lost (P6-T04.a); Phase 7: lexicons (ar/en/fr/arabizi), preRouter, outputGuard, templates
+│  ├─ import/            built: reading a page, comparing two readings, flags, the stand-in's page; later: allergen suggestions
+│  ├─ translate/          built: texts in, checked translations out, the stand-in's words (P6-T04.a)
 │  ├─ insights/          batch classification, weekly summary
 │  └─ evals/             datasets (jsonl), runners, scorers, reports
 └─ test/
@@ -400,12 +401,16 @@ As built (P6-T02.c, ADR-078): `mergePages()` in `packages/shared/src/imports/mer
 
 ### B7.4 Translation (Sonnet 5.5, structured)
 
-- Input: items with missing locales + the restaurant glossary + style rules:
+As built (P6-T04.a, ADR-079): `translateTexts()` in `packages/ai/src/translate/`, prompt `prompts/translate.v1.ts`, used by the worker's `import.finalize` and `ai.translate`.
+
+- **Input:** short texts with an ID, their kind (category, dish, description, size, ingredient, option), the words there are and the languages wanted, and the glossary terms they contain. The same word of a kind is asked once. At most 8,000 characters or 120 answers a request, three requests at a time. Style rules:
   - Keep Lebanese dish names transliterated in Latin script (Fattoush, Kibbeh nayyeh, Batata harra). Do not translate them literally.
   - Arabic in natural Lebanese-menu MSA.
   - French in natural bistro style.
-- Output: `{ items: [{ temp_id, name: {ar?,en?,fr?}, description: {…} }] }`.
-- Results are written to `translation_meta` as `machine`.
+- **Output:** `{ translations: [{ id, lang, text }] }`. Code checks each one and refuses, never repairs: allergen-free claims, diet labels the original does not have, lost warnings, wrong script, added numbers, contact details, too long.
+- **Never sent:** a text that says it is free of an allergen, and allergen notes.
+- **Exact glossary words** are used without asking a model.
+- Results are marked `machine` in `translation_meta`.
 
 ### B7.5 Allergen and ingredient suggestions (Sonnet 5.5, structured)
 

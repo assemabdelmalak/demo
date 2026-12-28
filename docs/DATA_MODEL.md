@@ -238,7 +238,7 @@ diet_tags               diet_tag[] not null default '{}'
 item_tags               item_tag[] not null default '{}'
 prep_minutes            smallint null
 kitchen_station_id      uuid null
-translation_meta        jsonb default '{}'              -- { name:{ar:'owner',en:'machine'}, ... }
+translation_meta        jsonb default '{}'              -- { name:{ar:'machine'}, variants:{…} }: no mark = the owner's (ADR-079)
 allergens_confirmed_at  timestamptz null   -- denormalised: all 14 explicitly set & confirmed
 allergens_confirmed_by  uuid null
 allergens_need_review   boolean not null default true   -- true when invalidated by changes
@@ -310,7 +310,9 @@ diner_status = (confirmed_at IS NOT NULL) ? status : 'unknown'
 
 ```
 id, organization_id, restaurant_id, name jsonb LocalizedText, min_select smallint default 0,
-max_select smallint default 1, position int, created_at, updated_at, deleted_at
+max_select smallint default 1, position int,
+translation_meta jsonb not null default '{}',   -- name, options (ADR-079, migration 0029)
+created_at, updated_at, deleted_at
 CHECK (max_select >= min_select AND max_select >= 1)
 ```
 
@@ -591,6 +593,8 @@ CHECK status in ('queued','processing','done','failed')
 As built (P6-T02.b, ADR-077, no migration): `result` is `importedPageSchema` (`packages/shared/src/imports/page.ts`); `error` is `{ reason, detail? }` with a reason of `IMPORT_PAGE_FAILURES` (on `import_jobs`: `IMPORT_FAILURES`); `usage` adds up every AI call about the page, `{ inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costMicros, costUnknown, calls: [{ feature, model, ms, costMicros, failure? … }] }`, and holds no word of the menu. `import_jobs.progress.stage` is `reading` or `merging`.
 
 As built (P6-T02.c, ADR-078, migration `0028`: `retries`): `import_jobs.draft` is `importDraftSchema` (`packages/shared/src/imports/draft.ts`): the printed prices, the owner's answers, the dishes with their flags and decisions. `draft_version` is 1 for the first draft and goes up with every change and every page read again. A page whose second reading failed keeps the `result` of the first. `warnings` stays empty: the flags are in the draft and in the pages' results.
+
+As built (P6-T04.a, ADR-079, migration `0029`: `modifier_groups.translation_meta`): `import_jobs.progress.stage` can also be `translating`. The draft keeps `translationMeta` for each dish and category, and `translationFailure`. The cost of translating is added to `import_jobs.usage`; the menu's own translations are only in the month's spending (ADR-075).
 
 ### `chat_conversations`
 

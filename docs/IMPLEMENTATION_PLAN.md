@@ -998,6 +998,8 @@ Spec: AI §B1–B3, B7.
 
 **Accept:** owner text is never overwritten.
 
+- *As built (ADR-079, P6-T04.a):* the `ai.translate` job, the glossary and translate routes, translation inside the import, marks on dishes, categories and option groups. The screens (badges, "Translate missing", the glossary editor) are P6-T04.b.
+
 **Test:** integration.
 
 ### P6-T05 Allergen suggestions

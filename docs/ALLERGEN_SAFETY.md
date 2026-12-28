@@ -65,7 +65,7 @@ These live in `packages/shared/allergens.ts` with icons. The icons must be reada
    - changing an attached option's `adds_allergens`.
 
    The console then shows "Needs re-confirmation". The diner sees "Not confirmed — ask staff" after the next publish.
-6. **Changes that do NOT invalidate:** price, photo, name translation, position, availability.
+6. **Changes that do NOT invalidate:** price, photo, name translation, position, availability. Translating with AI (ADR-079) fills names and sizes only on a confirmed dish; its description and ingredients wait unless the owner agrees to confirm the dish again. A machine translation never carries an allergen-free claim, and allergen notes are never translated.
 7. **Options.**
    - `adds_allergens` on a modifier option needs its own confirmation (`adds_allergens_confirmed_at`).
    - If unconfirmed, the diner sees on that option: "Allergen impact of this option not confirmed".

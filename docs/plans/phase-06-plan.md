@@ -360,6 +360,8 @@ change.
   - Tests: integration (the owner's text is never overwritten, also when typed while the job runs; a
     "nut-free" the source does not say is refused; a confirmed dish stays confirmed after its name is
     translated).
+  - As built (2026-12-28, ADR-079): migration `0029`; a text that itself says "nut-free" is not translated by AI at
+    all; one translation at a time for a restaurant; two routes more (a translation's state, translating a draft).
 
 ### P6‑T05 Allergen suggestions
 
