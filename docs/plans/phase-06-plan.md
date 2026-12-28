@@ -1,8 +1,8 @@
 # Phase 6 — Reading a menu from photos with AI: plan
 
-**Waiting for the owner's approval** (written 2026-12-27). Merging this pull request approves it. No
-building starts before that. Work then follows the task order below, one sub-task per session, on
-`phase/06-ai-import`.
+**Approved by the owner on 2026-12-28** ("Yes to all nine"; written 2026-12-27, merged as
+[PR #17](https://github.com/assemabdelmalak/demo/pull/17)). All nine defaults below are kept. Work follows the
+task order below, one sub-task per session, on `phase/06-ai-import`.
 
 ## Context
 
@@ -424,7 +424,8 @@ any change to dependencies. New screens use only the shared components and desig
 
 ## Open questions (answered with defaults; say if you want a different choice)
 
-Reply "yes to all", or the numbers to change.
+**Owner, 2026-12-28:** "Yes to all nine". Every default below is the decision; the alternatives are kept
+for the record. A task that finds it needs something outside them asks the owner first.
 
 1. **Which AI service.** Default: Anthropic's Claude, as the project already chose: Sonnet 5.6 reads,
    Opus 5.6 re-reads difficult pages, Haiku 5.5 checks the prices. You open the account and add the key.

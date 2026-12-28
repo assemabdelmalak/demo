@@ -53,7 +53,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
 | P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
-| **P6** | **AI menu import and translation** | **🟨 the owner said go on 2026-12-27; the plan `docs/plans/phase-06-plan.md` (14 sessions, nine questions with defaults) waits for the owner's approval in [PR #17](https://github.com/assemabdelmalak/demo/pull/17). Nothing is built** |
+| **P6** | **AI menu import and translation** | **🟨 plan approved 2026-12-28 (`docs/plans/phase-06-plan.md`, [PR #17](https://github.com/assemabdelmalak/demo/pull/17), 14 sessions, all nine defaults kept); P6-T01.a is next. Nothing is built yet** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
@@ -205,14 +205,16 @@ and the demo screens on pull requests. No new dependency in Phase 5. Latest migr
 ## 3. Next up (in this order, one per session)
 
 Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
-are in `docs/plans/phase-06-plan.md`, once the owner approves it.
+are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kept).
 
-1. **Owner: approve the Phase 6 plan** (`docs/plans/phase-06-plan.md`, [PR #17](https://github.com/assemabdelmalak/demo/pull/17)): nine
-   questions with defaults. **No building starts before it is merged.** Then, one per session:
-   **P6-T01.a** (first create `phase/06-ai-import` from `origin/master`; split `e2e-smoke` in two;
-   the AI client in `packages/ai`) → P6-T01.b → P6-T02.a → P6-T02.b → P6-T06 (accuracy tests, needs
-   the owner's `ANTHROPIC_API_KEY`) → P6-T02.c → P6-T04.a → P6-T05 → P6-T03.a → P6-T03.b → P6-T03.c →
-   P6-T04.b → security review of Phase 6 → docs pass, acceptance audit and the Phase 6 PR.
+1. **P6-T01.a The AI client** (plan, "P6-T01 The AI layer"). First create `phase/06-ai-import` from
+   `origin/master` and push it: every Phase 6 task is built on that branch. Then split `e2e-smoke` into two
+   parallel CI jobs with the same tests, and create `packages/ai` (`LlmClient`, `AnthropicClient`,
+   `MockLlmClient`, ADR-075), used by the worker only. No key is needed.
+   After it, one per session: P6-T01.b → P6-T02.a → P6-T02.b → P6-T06 (accuracy tests, needs the owner's
+   `ANTHROPIC_API_KEY`) → P6-T02.c → P6-T04.a → P6-T05 → P6-T03.a → P6-T03.b → P6-T03.c → P6-T04.b →
+   security review of Phase 6 → docs pass, acceptance audit and the Phase 6 PR.
+   ~~Owner: approve the Phase 6 plan~~: approved 2026-12-28 ("Yes to all nine"), [PR #17](https://github.com/assemabdelmalak/demo/pull/17).
    ~~Owner: review and merge PR #16~~ (Phase 5): merged into `master` on 2026-12-26 (`94b6cff`); the
    owner said "Start Phase 6 plan" on 2026-12-27.
    ~~The docs pass of Phase 5, its acceptance audit and the phase's PR to `master`~~: done 2026-12-24
@@ -1053,8 +1055,8 @@ demo checkpoint (CLAUDE §2.5).
 
 ## 4. Branches and sessions
 
-- **Phase branch (the shared truth):** `phase/06-ai-import` for Phase 6. It does not exist yet:
-  P6-T01.a creates it from `origin/master` once the owner has approved the plan. Its PR goes to
+- **Phase branch (the shared truth):** `phase/06-ai-import` for Phase 6. It does not exist until
+  P6-T01.a creates it from `origin/master` (the plan is approved and merged). Its PR goes to
   `master` at the end of Phase 6. `phase/01-data-auth-tenancy`, `phase/02-restaurant-menu`,
   `phase/03-diner-menu`, `phase/04-table-sessions` and `phase/05-bill` are finished and merged: do not
   push to them.
@@ -1074,8 +1076,9 @@ demo checkpoint (CLAUDE §2.5).
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
 - **Right now:** Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
-  2026-12-26, `94b6cff`). The Phase 6 plan is on `claude/p6-plan` ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), docs only, and waits
-  for the owner; until it is merged there is no Phase 6 branch and nothing to build.
+  2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
+  ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28). P6-T01.a starts from
+  `origin/master` and creates `phase/06-ai-import`.
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
   2026-12-22); `phase/04-table-sessions` is finished: do not push to it. The Phase 5 plan is merged
   ([PR #13](https://github.com/assemabdelmalak/demo/pull/13)). Phase 5 is built on `phase/05-bill`,
@@ -1104,6 +1107,9 @@ pnpm db:seed                             # optional: the demo restaurant (add --
   taken once from the pinned image through the Docker registry and cached under
   `~/.cache/radd-agent`. The script also appends any variable `.env.example` gained to an
   existing `.env` (e.g. `DATABASE_URL_WORKER`).
+- **Installing (the owner, 2026-12-28, Phase 6 plan question 4):** a build session may install the
+  project's own packages (`pnpm install`) in its temporary cloud workspace. New libraries: only
+  `@anthropic-ai/sdk` (worker) and `pdfjs-dist` (console), each in the task that needs it. Ask for any other.
 - A new shell loses the environment: `source infra/scripts/agent-env.sh` again.
 - On a normal developer machine with Docker, ignore both scripts and follow the README.
 
@@ -2279,8 +2285,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-phase test
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
-- **Approve the Phase 6 plan** ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), `docs/plans/phase-06-plan.md`): nine questions with
-  defaults; merging it is the approval.
+- ~~**Approve the Phase 6 plan**~~ ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)): approved 2026-12-28 with all nine defaults.
 - **Before the fifth Phase 6 session (P6-T06):** an Anthropic Console account with a card, its monthly
   spend limit, and an API key saved as the GitHub secret `ANTHROPIC_API_KEY`. Never paste the key in a
   chat or a file of the repository.
@@ -2371,12 +2376,19 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
 ## 12. Session log
 
+### 2026-12-28 — Phase 6 plan approved · branch `claude/p6-plan`
+- **Owner:** "Yes to all nine" (2026-12-28): Claude reads the menus; $20 a month and 30 pages an import;
+  photos, PDF and CSV; two new libraries, and sessions may install the project's packages in their cloud
+  workspace; menu photos deleted 30 days after the import; flagged dishes accepted one by one; allergen
+  suggestions never "not present"; dishes already on the menu left alone; currency conversion offered.
+- **Recorded** in the plan, §2 to §5, §11 and PROGRESS; [PR #17](https://github.com/assemabdelmalak/demo/pull/17) merged. Docs only, nothing built.
+
 ### 2026-12-27 — Phase 6 plan · branch `claude/p6-plan`
 - **Result:** `docs/plans/phase-06-plan.md` written from the specs, the code on `master` (`94b6cff`) and
   official pages read the same day, in the Phase 5 plan's format: 14 sessions (12 build tasks, the
   security review, the docs pass), seven design decisions (ADR-075 to ADR-081, written into DECISIONS by
   the tasks that build them), costs, what happens to the photos, how mistakes are caught, Arabic and
-  handwriting, risks, nine open questions with defaults. [PR #17](https://github.com/assemabdelmalak/demo/pull/17) to `master`, not merged.
+  handwriting, risks, nine open questions with defaults. [PR #17](https://github.com/assemabdelmalak/demo/pull/17) to `master`.
 - **Stricter than the October spec, on purpose:** AI never suggests that an allergen is absent; prices
   come back as printed and code turns them into money; menu photos never get public copies; diet labels
   are taken only when printed; accuracy tests never run by themselves.

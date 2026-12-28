@@ -7,7 +7,7 @@ Claude Code keeps this file up to date after **every** task.
 
 ## Current phase
 
-**Phase 6 — AI menu import and translation: 🟨 the plan waits for the owner's approval** ([`docs/plans/phase-06-plan.md`](plans/phase-06-plan.md), 2026-12-27, [PR #17](https://github.com/assemabdelmalak/demo/pull/17)): 14 sessions, seven design decisions (ADR-075 to ADR-081), nine open questions with defaults. The owner said "Start Phase 6 plan" on 2026-12-27. Nothing is built.
+**Phase 6 — AI menu import and translation: 🟨 plan approved 2026-12-28, P6-T01.a is next** ([`docs/plans/phase-06-plan.md`](plans/phase-06-plan.md), [PR #17](https://github.com/assemabdelmalak/demo/pull/17)): 14 sessions, seven design decisions (ADR-075 to ADR-081), all nine defaults kept (the owner: "Yes to all nine"). Nothing is built yet.
 
 Phase 5 — Bill and per-person tab: **merged into `master`** ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), 2026-12-26, `94b6cff`; every check green). Every Phase 5 task, its security review and the docs pass with its acceptance audit (`docs/ACCEPTANCE_P5.md`) are in; plan [`docs/plans/phase-05-plan.md`](plans/phase-05-plan.md).
 
@@ -21,7 +21,7 @@ Phase 3 — Diner menu PWA: **merged into `master`** ([PR #6](https://github.com
 
 ## Needs owner
 
-- [ ] **Approve the Phase 6 plan** ([`docs/plans/phase-06-plan.md`](plans/phase-06-plan.md), [PR #17](https://github.com/assemabdelmalak/demo/pull/17)): nine open questions with defaults (which AI service, the $20 monthly limit, photos/PDF/CSV, two new libraries and installing in the cloud workspace, photos kept 30 days, how dishes are accepted, allergen suggestions never "not present", dishes already on the menu left alone, converting prices). Merging it is the approval.
+- [x] **Approve the Phase 6 plan** ([`docs/plans/phase-06-plan.md`](plans/phase-06-plan.md), [PR #17](https://github.com/assemabdelmalak/demo/pull/17)): approved 2026-12-28, "Yes to all nine": Claude, $20 a month, photos/PDF/CSV, two new libraries and installing in the cloud workspace, photos kept 30 days, flagged dishes one by one, allergen suggestions never "not present", dishes already on the menu left alone, conversion offered.
 - [ ] **Anthropic Console account, card, spend limit and API key** (before P6-T06, the fifth session): the key goes in the GitHub secret `ANTHROPIC_API_KEY`, never in a chat or a file of the repository.
 - [ ] **Photos of real menus, with permission** (P6-T06 and the demo): Arabic only, both languages, two columns, two handwritten or chalkboard ones.
 - [x] **Review and merge [PR #16](https://github.com/assemabdelmalak/demo/pull/16) (Phase 5, Demo checkpoint P5):** merged 2026-12-26.
@@ -248,7 +248,7 @@ The owner approved the plan in `docs/plans/phase-03-plan.md` on 2026-12-12; its 
 
 | Task | Status | Date | Notes |
 |---|---|---|---|
-| Phase 6 plan | 🟨 | 2026-12-27 | `docs/plans/phase-06-plan.md` written on the owner's ask ("Start Phase 6 plan"): ADR-075 to ADR-081 proposed, 14 sessions, costs and data handling from official pages read that day, nine open questions with defaults. [PR #17](https://github.com/assemabdelmalak/demo/pull/17) waits for the owner. Docs only. |
+| Phase 6 plan | ✅ | 2026-12-28 | `docs/plans/phase-06-plan.md` written 2026-12-27 on the owner's ask ("Start Phase 6 plan"), approved 2026-12-28 ("Yes to all nine"): ADR-075 to ADR-081 proposed, 14 sessions, costs and data handling from official pages. [PR #17](https://github.com/assemabdelmalak/demo/pull/17). Docs only. |
 
 ## Carried into later phases
 
