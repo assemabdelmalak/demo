@@ -211,6 +211,13 @@
       "when": 1798496398689,
       "tag": "0029_modifier_group_translation_meta",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798499421140,
+      "tag": "0030_allergen_suggestions",
+      "breakpoints": true
     }
   ]
 }

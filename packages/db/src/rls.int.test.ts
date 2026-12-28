@@ -722,7 +722,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
     const CRUD = 'DELETE,INSERT,SELECT,UPDATE';
     const fullTenant = [
       'assets', 'chat_conversations', 'chat_messages', 'dining_areas', 'dining_tables', 'glossary_terms',
-      'import_job_pages', 'import_jobs', 'kitchen_stations', 'menu_categories', 'menu_item_allergens',
+      'import_job_pages', 'import_jobs', 'kitchen_stations', 'menu_categories',
       'menu_item_ingredients', 'menu_item_modifier_groups', 'menu_item_variants', 'menu_items',
       'modifier_groups', 'modifier_options', 'notification_optins', 'order_rounds', 'restaurant_faq',
       'restaurants', 'session_item_shares', 'session_items', 'session_participants', 'staff_devices',
@@ -746,6 +746,8 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       ),
       diner_devices: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: '' },
       exchange_rate_history: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
+      // The worker, where every AI job runs, sets single columns (`0030`; tested below).
+      menu_item_allergens: { app_runtime: CRUD, app_worker: 'SELECT' },
       menu_versions: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       bill_snapshots: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       // The API sets the columns that void one, and no other (`0025`; tested below).
@@ -824,6 +826,62 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
           INSUFFICIENT_PRIVILEGE,
         );
       }
+    });
+
+    it('lets the worker suggest an allergen and clear a confirmation, and never set a status (ADR-080)', async () => {
+      const set = (assignment: string) =>
+        pgCode(
+          probe(worker.db, orgA.organizationId, (tx) =>
+            tx.execute(sql.raw(`update menu_item_allergens set ${assignment}`)),
+          ),
+        );
+      expect(
+        await set(
+          `suggested_status = 'contains', suggestion_source = 'ai', suggestion_confidence = null,
+           suggestion_reason = '{"en":"The menu names tahini"}'`,
+        ),
+      ).toBeUndefined();
+      expect(await set('confirmed_at = null, confirmed_by_user_id = null')).toBeUndefined();
+      for (const assignment of [
+        "status = 'free'",
+        "status = 'contains'",
+        'status = suggested_status',
+        'status_set_at = now()',
+        "notes = '{}'",
+        'allergen = allergen',
+        'item_id = item_id',
+      ]) {
+        expect(await set(assignment), assignment).toBe(INSUFFICIENT_PRIVILEGE);
+      }
+      for (const statement of [
+        `insert into menu_item_allergens (item_id, allergen, organization_id, restaurant_id, status, status_set_at)
+           select item_id, allergen, organization_id, restaurant_id, 'free', now() from menu_item_allergens`,
+        'delete from menu_item_allergens',
+      ]) {
+        expect(
+          await pgCode(
+            probe(worker.db, orgA.organizationId, (tx) => tx.execute(sql.raw(statement))),
+          ),
+        ).toBe(INSUFFICIENT_PRIVILEGE);
+      }
+    });
+
+    it('takes no suggestion that a dish is without an allergen, from anyone (ADR-080)', async () => {
+      const suggest = (assignment: string) =>
+        pgCode(
+          probe(app.db, orgA.organizationId, (tx) =>
+            tx.execute(sql.raw(`update menu_item_allergens set ${assignment}`)),
+          ),
+        );
+      const CHECK_VIOLATION = '23514';
+      for (const status of ['free', 'unknown']) {
+        expect(await suggest(`suggested_status = '${status}', suggestion_source = 'ai'`)).toBe(
+          CHECK_VIOLATION,
+        );
+      }
+      expect(await suggest("suggested_status = 'contains', suggestion_source = null")).toBe(
+        CHECK_VIOLATION,
+      );
     });
 
     it('lets the worker append an outbox event for its tenant only (ADR-059)', async () => {

@@ -252,8 +252,8 @@ export const menuItemAllergens = pgTable(
     }),
     suggestedStatus: allergenStatusEnum('suggested_status'),
     suggestionSource: suggestionSourceEnum('suggestion_source'),
-    /** Short evidence, e.g. "tahini (sesame) in description". */
-    suggestionReason: text('suggestion_reason'),
+    /** Short evidence for the owner, in the console's languages. */
+    suggestionReason: localizedText('suggestion_reason'),
     suggestionConfidence: real('suggestion_confidence'),
     /** Optional owner note shown to diners. */
     notes: localizedText('notes'),
@@ -277,6 +277,11 @@ export const menuItemAllergens = pgTable(
     check(
       'menu_item_allergens_confirmed_set_check',
       sql`${t.confirmedAt} is null or ${t.statusSetAt} is not null`,
+    ),
+    // Nobody suggests that a dish is without an allergen (ADR-080).
+    check(
+      'menu_item_allergens_suggestion_check',
+      sql`(${t.suggestedStatus} is null) = (${t.suggestionSource} is null) and (${t.suggestedStatus} is null or ${t.suggestedStatus} in ('contains', 'may_contain'))`,
     ),
   ],
 );

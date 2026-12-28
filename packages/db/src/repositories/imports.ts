@@ -5,6 +5,7 @@ import {
   type AssetStatus,
   type ImportDraft,
   type ImportedPage,
+  type ImportAiStage,
   type ImportFailure,
   IMPORT_KEEP_DAYS,
   type ImportOptions,
@@ -695,19 +696,20 @@ export class ImportsRepository extends BaseTenantRepository {
   }
 
   /**
-   * Keeps the draft while it is being translated; it is not open for review yet, so its version stays.
-   * Lock the import first.
+   * Keeps the draft while AI translates it and suggests allergens; it is not open for review yet, so
+   * its version stays. Lock the import first.
    */
   async keepDraft(
     importId: string,
     draft: ImportDraft,
+    stage: ImportAiStage,
   ): Promise<ImportProgress & { restaurantId: string }> {
     const [kept] = await this.tx
       .update(importJobs)
       .set({
         status: 'processing',
         draft,
-        progress: sql`${importJobs.progress} || '{"stage":"translating"}'::jsonb`,
+        progress: sql`${importJobs.progress} || jsonb_build_object('stage', ${stage}::text)`,
         deleteFilesAt: keptUntil,
       })
       .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)))
@@ -717,7 +719,7 @@ export class ImportsRepository extends BaseTenantRepository {
         pagesTotal: sql<number>`(${importJobs.progress}->>'pagesTotal')::int`,
       });
     if (!kept) throw new Error('the import is gone');
-    return { stage: 'translating', ...kept };
+    return { stage, ...kept };
   }
 
   /** Adds what the AI calls about the whole import cost, also when it is over by now. */
