@@ -53,7 +53,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
 | P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
-| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 1 of 14 sessions done (P6-T01.a); P6-T01.b is next. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
+| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 2 of 14 sessions done (P6-T01.a and .b); P6-T02.a is next. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
@@ -68,6 +68,7 @@ task that builds it. One sub-task per session.
 | Task | State | Notes |
 |---|---|---|
 | P6-T01.a The AI client | ✅ CI green ([CI 619](https://github.com/assemabdelmalak/demo/actions/runs/52359228433), [Docker 557](https://github.com/assemabdelmalak/demo/actions/runs/52359228405)) | Done 2026-12-28, see §12; ADR-075; no migration; new dependency `@anthropic-ai/sdk` 1.25.0 (worker only); no real AI call yet |
+| P6-T01.b Costs and switches | ✅ CI green ([CI 622](https://github.com/assemabdelmalak/demo/actions/runs/52364304557), [Docker 560](https://github.com/assemabdelmalak/demo/actions/runs/52364304489), [Lighthouse 207](https://github.com/assemabdelmalak/demo/actions/runs/52364304532)) | Done 2026-12-28, see §12; ADR-075 (P6-T01.b section); migration `0026`; no new dependency, no API route change; no real AI call yet |
 
 ### Phase 5 tasks
 
@@ -205,11 +206,11 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-28, P6-T01.a, all in CI):** lint, typecheck, format and build pass. Unit
-tests: 2667. Integration: 573 (the two PostgreSQL-17 checks in config fail in a local container by
+**Last verified numbers (2026-12-28, P6-T01.b, all in CI):** lint, typecheck, format and build pass. Unit
+tests: 2702. Integration: 584 (the two PostgreSQL-17 checks in config fail in a local container by
 design). Playwright, in CI only: e2e-smoke 235 (diner 142, console 93) and e2e-group 6 (scenarios 5, 6
 and 7, en and ar), and the demo screens on pull requests. Images: worker 226 MB, API 247 MB of 250.
-Latest migration `0025`.
+Latest migration `0026`.
 
 ---
 
@@ -218,14 +219,14 @@ Latest migration `0025`.
 Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kept).
 
-1. **P6-T01.b Costs and switches** (plan, "P6-T01 The AI layer"; ADR-075, to be extended). Migration
-   `0026` (`ai_spend`), the price table, a reservation before each attempt and its settling after, usage per
-   organisation (`usage_counters`), `AI_ENABLED`, the switch per organisation, `AI_PROVIDER=mock` and its
-   refusal on staging and production, and the owner's limit: `AI_MONTHLY_BUDGET_USD=20` (`.env.example`
-   still says 100). Read "Notes from P6-T01.a" below first. No key is needed.
-   After it, one per session: P6-T02.a → P6-T02.b → P6-T06 (accuracy tests, needs the owner's
+1. **P6-T02.a Import files and jobs** (plan, "P6-T02 The import"; ADR-076, to be written). The API and the
+   worker: the private `menu_page` kind of file, CSV parts, `POST /restaurants/{rid}/imports`,
+   `GET /imports/{id}`, cancel, signed page links, limits, the deletion job, audit. The next migration is
+   `0027`. Read "Notes from P6-T01.b" below first. No key is needed, and it calls no model.
+   After it, one per session: P6-T02.b → P6-T06 (accuracy tests, needs the owner's
    `ANTHROPIC_API_KEY`) → P6-T02.c → P6-T04.a → P6-T05 → P6-T03.a → P6-T03.b → P6-T03.c → P6-T04.b →
    security review of Phase 6 → docs pass, acceptance audit and the Phase 6 PR.
+   ~~P6-T01.b~~ (the $20 monthly limit, prices, switches): done 2026-12-28 (ADR-075, P6-T01.b section).
    ~~P6-T01.a~~ (the AI client and its stand-in, `e2e-smoke` in two halves): done 2026-12-28 (ADR-075); it
    created `phase/06-ai-import`. ~~Owner: approve the Phase 6 plan~~: approved 2026-12-28 ("Yes to all nine"), [PR #17](https://github.com/assemabdelmalak/demo/pull/17).
    ~~Owner: review and merge PR #16~~ (Phase 5): merged into `master` on 2026-12-26 (`94b6cff`); the
@@ -293,9 +294,26 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P6-T01.b (costs and switches, ADR-075) for the next tasks:**
+   - **`LLM_CLIENT` is always a client** now, never null. A request needs `organizationId`. When AI may not be
+     used, a call throws `AiDisabledError` (`code` `AI_DISABLED`, `reason`, `temporary`); an `LlmError` means
+     that a call was tried.
+   - **P6-T02.a and the screens:** the API cannot see the worker's reasons. To refuse an import at the start it
+     can read `AI_ENABLED`, `AI_PROVIDER` and `ANTHROPIC_API_KEY` from its environment and
+     `isFeatureEnabled(tx, 'ai')` (`@radd/db`). `ai_spend` is closed to its role: grant `SELECT` in the task that
+     shows "limit reached", or let the job say so.
+   - **P6-T02.b:** on `AiDisabledError` stop the import and say why; it is not a page that "could not be read".
+     Only `spend_unknown` is worth another try by the queue. `costMicros(model, usage)` gives a page's cost for
+     `import_job_pages.usage`. The stand-in's answers for `AI_PROVIDER=mock` go in `STAND_IN_ANSWERS`
+     (`packages/ai/src/client/configured.ts`): it is empty, so every call fails there until then.
+   - **P6-T06:** the accuracy tests run without the worker's database, so outside this limit: count with
+     `costMicros` and stop at `EVAL_BUDGET_USD`. Compare the first real bills with `ai_spend`.
+   - **A new or renamed model** needs its prices in `packages/ai/src/cost/prices.ts` first, or AI answers
+     `no_price`.
+
 0. **Notes from P6-T01.a (the AI client, ADR-075) for the next tasks:**
-   - **How a job asks:** inject `LLM_CLIENT` (`LlmClient | null`, `apps/worker/src/ai/ai.module.ts`), then
-     `llm.createStructured({ ...aiRoute(env, 'import.read'), system, content }, zodSchema)`. A new kind of
+   - **How a job asks:** inject `LLM_CLIENT` (`apps/worker/src/ai/ai.module.ts`), then
+     `llm.createStructured({ ...aiRoute(env, 'import.read'), organizationId, system, content }, zodSchema)`. A new kind of
      job is a new entry in `AI_FEATURES` and `aiRoute()`.
    - **An answer's schema:** no records, no optional fields (use `.nullable()`), nothing that contains
      itself; `answerSchema()` throws otherwise, in tests too. Put lengths, ranges and counts in the zod
@@ -303,10 +321,7 @@ its own plan once the owner describes it.
    - **In a test:** `new StructuredLlmClient(new MockTransport({ 'import.read': () => ({ data }) }))`,
      passed as `llm` to `WorkerModule.register`; `{ fail: 'refusal' }` and the like for the bad days.
      `transport.calls` has every attempt.
-   - **P6-T01.b, the money guard:** make it an `LlmTransport` that wraps another, so that it reserves and
-     settles each attempt (a second one after `max_tokens` asks for twice the room, so it costs more).
-     `LlmError.usage` `null` means "may have been billed, nobody knows how much": keep the whole
-     reservation. Turn `AI_ENABLED=false`, a missing key and a reached limit into one answer for the jobs.
+   - ~~**P6-T01.b, the money guard**~~: done in P6-T01.b.
    - **P6-T02.b:** log an `LlmError`'s `failure`, `reason` and `requestId`, never the answer. `temporary`
      says whether to let the queue try again; every other failure marks the page "could not be read".
    - **P6-T06, the first real call:** check that the live service takes the request as `anthropic.test.ts`
@@ -1108,7 +1123,7 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** `phase/06-ai-import` holds P6-T01.a; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+- **Right now:** `phase/06-ai-import` holds P6-T01.a and .b; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
   2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
   ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28).
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
@@ -1201,7 +1216,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0025` are applied; the next is `0026`). A generated migration may get
+  migration (`0000`–`0026` are applied; the next is `0027`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -1284,6 +1299,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Tasks and acceptance criteria | `docs/IMPLEMENTATION_PLAN.md` |
 | Phase 3 plan and design decisions (approved 2026-12-12) | `docs/plans/phase-03-plan.md` |
 | The AI client (ADR-075, P6-T01.a) | `packages/ai/src/client/`: `llm-client.ts` (the interface, the failures), `structured-client.ts` (what counts as an answer, the second try), `anthropic.ts`, `mock.ts`, `answer-schema.ts`, `routes.ts` (models, effort, limits from the environment), `configured.ts`; the worker's `apps/worker/src/ai/ai.module.ts`; variables `aiJobs` in `packages/config/src/env/schemas.ts`; tests beside them and `apps/worker/test/ai-module.test.ts` |
+| The AI spending limit and switches (ADR-075, P6-T01.b) | prices and the guard `packages/ai/src/cost/`; off and the stand-in `packages/ai/src/client/configured.ts`; the books `packages/db/src/ai-spend-queries.ts`, `apps/worker/src/ai/ai-spend-ledger.ts`, migration `0026_ai_spend.sql`; the flag `packages/shared/src/feature-flags.ts`, `packages/db/src/feature-flag-queries.ts`; tests `apps/worker/test/ai-spend.int.test.ts` |
 | Live timers ("seated for 12 min") | `useNow(renderedAt)` in `apps/console/src/lib/use-now.ts`, `renderClock()` in `lib/floor.server.ts` |
 | The bill's arithmetic (ADR-069, P5-T01) | `packages/shared/src/billing/` (`compute-bill.ts`: `computeBill` with splits and payments, `isBillableLine`; `change.ts`: `suggestChange`; `allocate.ts`: the largest remainder split, percentages, tax inside an amount, kept inside the package), exported as `@radd/shared/billing`; tests `compute-bill.test.ts`, `change.test.ts`, `allocate.test.ts` beside them |
 | The bill: asking, reading, splitting, notes (ADR-070, ADR-071, P5-T02.a) | rules and the answer `packages/shared/src/ordering/bill.ts`; queries `packages/db/src/bill-queries.ts` (`readSessionBill`), migration `0022_bill_requests.sql`; API `apps/api/src/billing/*`; the live updates in `publishBill` and `changesBill` (`apps/api/src/sessions/sessions.service.ts`); tests `packages/shared/src/ordering/bill.test.ts`, `apps/api/test/bill.int.test.ts` |
@@ -1367,11 +1383,18 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P6-T01.b:**
+  - **The limit is counted in each database by itself.** A laptop, staging, production and the accuracy tests do
+    not see each other's spending. The spend limit in the Anthropic Console is the one over all of them.
+  - **The prices are a copy** of Anthropic's list of 2026-12-28. If Anthropic raises one, the limit counts too
+    little until `prices.ts` is changed; compare with the Console's bill in P6-T06 and in P10.
+  - **Close to the limit a call can be refused that would have fitted,** because the most it can cost is set
+    aside (about $0.20 for a page), and other running calls hold theirs.
+  - **Switching AI off for one restaurant's organisation is SQL** until Phase 9 has a screen (DEPLOYMENT §4).
 - **New in P6-T01.a:**
   - **No real AI call has been made.** Requests, stops and errors follow Anthropic's documentation and its
     library, tested against a faked API. The first real call is P6-T06, with the owner's key.
-  - **Nothing limits the spending yet** (P6-T01.b). No job uses the client before that; do not put a key on a
-    server until then.
+  - ~~**Nothing limits the spending yet**~~: the monthly limit is in since P6-T01.b.
   - **A request sent again after a broken connection may be billed twice** and is counted once: the library
     resends it by itself. The spend limit in the Anthropic Console is the backstop.
   - **`e2e-smoke (console)` is the longer half** (15 of its 30 minutes, the diner's 9), and Phase 6's
@@ -2332,7 +2355,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - ~~**Approve the Phase 6 plan**~~ ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)): approved 2026-12-28 with all nine defaults.
 - **Before the fifth Phase 6 session (P6-T06):** an Anthropic Console account with a card, its monthly
   spend limit, and an API key saved as the GitHub secret `ANTHROPIC_API_KEY`. Never paste the key in a
-  chat or a file of the repository.
+  chat or a file of the repository. Before the key goes in the `.env` of your own computer, set
+  `AI_MONTHLY_BUDGET_USD=20` there: a file made before 2026-12-28 still says 100.
 - **Helpful for Phase 6:** photos of real menus, with the restaurant's permission, two of them
   handwritten or on a chalkboard.
 - ~~**Review and merge PR #16**~~ (Phase 5): merged 2026-12-26. Its script, `OWNER_CHECKLIST.md` §8, P5,
@@ -2419,6 +2443,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-28 — P6-T01.b costs and switches · branch `claude/p6-t01b-ai-budget`
+- **Result:** no AI call leaves without its highest possible cost set aside within the month's limit, $20 for
+  all restaurants together (ADR-075, P6-T01.b section). The real cost replaces it after, for the month and for
+  the organisation. At the limit, with `AI_ENABLED=false`, without a key, for an organisation switched off, or
+  when the books cannot be read, every call gets the same answer, "AI is off", with the reason. `phase/06-ai-import`
+  fast-forwarded.
+- **Different from the plan:** a call whose worker died counts as spent in full instead of being given back
+  (it may have been billed); a second table, `ai_spend_holds`, finds such calls.
+- **Changed from P6-T01.a:** `LLM_CLIENT` is never null, and a request names its organisation.
+- **New variable:** `AI_PROVIDER` (`anthropic`, or `mock` for the stand-in; refused on staging and production).
+  `AI_MONTHLY_BUDGET_USD` defaults to 20 (100 before).
+- **Migration `0026`:** `ai_spend`, `ai_spend_holds`, `worker_expired_ai_spend_holds`. No new dependency.
+- **How it was checked:** lint, types, unit tests, build, format, `pnpm openapi`, and the database and spending
+  integration tests in the container; everything in CI. Prices, picture sizes and the format's extra words were read
+  on Anthropic's pages the same day.
+- **Tests:** unit 2702 (+35: ai 31, config 4), integration 584 (+11: worker 10, db 1), e2e-smoke 235, e2e-group 6.
+- **CI:** [CI 622](https://github.com/assemabdelmalak/demo/actions/runs/52364304557), [Docker 560](https://github.com/assemabdelmalak/demo/actions/runs/52364304489), [Lighthouse 207](https://github.com/assemabdelmalak/demo/actions/runs/52364304532) on `05af8d8`, the last code commit; every job green.
+- **Open for the owner:** the `.env` on their computer (§11). The Anthropic key before P6-T06.
 
 ### 2026-12-28 — P6-T01.a the AI client · branch `claude/p6-t01a-ai-client`
 - **Result:** `phase/06-ai-import` created from `origin/master` and fast-forwarded to this work.
