@@ -340,6 +340,8 @@ change.
   on the menu; reading and editing the draft, reading a page again, `needs_review`.
   - Tests: integration (a 3-page bilingual menu gives the expected draft; duplicates, two currencies,
     thousands; two editors; a page read again keeps the owner's edits elsewhere).
+  - As built (2026-12-28, ADR-078): migration `0028`; two dishes join only when category, name, prices, description and
+    extras agree; a page read again goes to the stronger model and counts as a page of the day.
 
 ### P6‑T06 Accuracy tests
 

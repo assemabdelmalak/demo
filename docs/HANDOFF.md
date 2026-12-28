@@ -53,7 +53,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
 | P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
-| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 5 of 14 sessions done (P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06); P6-T02.c is next. The paid accuracy run is owed before the phase's PR. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
+| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 6 of 14 sessions done (P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c); P6-T04.a is next. The paid accuracy run is owed before the phase's PR. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
@@ -72,6 +72,7 @@ task that builds it. One sub-task per session.
 | P6-T02.a Import files and jobs | ✅ CI green ([CI 625](https://github.com/assemabdelmalak/demo/actions/runs/52370560916), [Docker 563](https://github.com/assemabdelmalak/demo/actions/runs/52370560897), [Lighthouse 209](https://github.com/assemabdelmalak/demo/actions/runs/52370561593)) | Done 2026-12-28, see §12; ADR-076; migration `0027`; no new dependency, no screen yet; no AI call |
 | P6-T02.b Reading a page | ✅ CI green ([CI 628](https://github.com/assemabdelmalak/demo/actions/runs/52377915413), [Docker 566](https://github.com/assemabdelmalak/demo/actions/runs/52377915472), [Lighthouse 211](https://github.com/assemabdelmalak/demo/actions/runs/52377915491)) | Done 2026-12-28, see §12; ADR-077; no migration; no new library; no screen yet; no real AI call yet |
 | P6-T06 Accuracy tests | ✅ built, CI green ([CI 633](https://github.com/assemabdelmalak/demo/actions/runs/52384798852), [Docker 571](https://github.com/assemabdelmalak/demo/actions/runs/52384798847)); **the paid run is owed** | Done 2026-12-28 on the simulated reader, see §12; ADR-081; no migration, no new library, no API change; no real AI call yet |
+| P6-T02.c Merge and draft | ✅ CI green ([CI 637](https://github.com/assemabdelmalak/demo/actions/runs/52393347919), [Docker 575](https://github.com/assemabdelmalak/demo/actions/runs/52393348012), [Lighthouse 214](https://github.com/assemabdelmalak/demo/actions/runs/52393347918)) | Done 2026-12-28, see §12; ADR-078; migration `0028`; no new library; no screen yet; no real AI call yet |
 
 ### Phase 5 tasks
 
@@ -222,12 +223,14 @@ Latest migration `0026`.
 Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kept).
 
-1. **P6-T02.c Merge and draft** (plan, "P6-T02", .c; ADR-078, to be written). `import.finalize`: pages become one
-   draft; the currency and "in thousands" questions; dishes already on the menu; reading and editing the draft,
-   reading a page again, `needs_review`. Read the notes of P6-T02.b, P6-T02.a and P6-T01.b below first. No key needed.
+1. **P6-T04.a Translation (API, worker)** (plan, "P6-T04.a"; ADR-079, to be written). `ai.translate`, `POST …/translate`,
+   the glossary routes, translation inside the import. Read the notes of P6-T02.c and P6-T01.b below first. No key
+   needed: it is built on the stand-in.
+   ~~P6-T02.c~~ (one draft from the pages, the questions, reading and changing the draft, reading a page again): done
+   2026-12-28 (ADR-078).
    ~~P6-T06~~ (accuracy tests): built 2026-12-28 on the simulated reader (ADR-081). **Owed: its paid run**, see the
    box below.
-   After it, one per session: P6-T04.a → P6-T05 → P6-T03.a → P6-T03.b → P6-T03.c → P6-T04.b →
+   After it, one per session: P6-T05 → P6-T03.a → P6-T03.b → P6-T03.c → P6-T04.b →
    security review of Phase 6 → docs pass, acceptance audit and the Phase 6 PR.
    ~~P6-T02.b~~ (reading a page: exact prices, two readers, flags, the stronger model, progress): done 2026-12-28
    (ADR-077).
@@ -316,12 +319,29 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P6-T02.c (merge and draft, ADR-078) for the next tasks:**
+   - **P6-T04.a, where it goes:** `import.finalize` runs in one transaction that holds the import, so no model may be asked
+     inside it. Translate between the merge and `needs_review` in steps of its own, or after the draft is kept, and write
+     through `lockForMerge` and `saveDraft` again. An import must open for review also when translating fails or AI is off.
+   - **P6-T04.a, what to fill:** `name` of categories and dishes, `description`, `prices[].label`, `options[].name`,
+     `ingredients`, in the import's `targetLocales`. All are texts by language already. Add which language is the
+     machine's (the draft has no place for it yet) and skip what the owner edited. `settleDraft` keeps a label it finds.
+     Without a name in the restaurant's first language a dish cannot be accepted (`draftDishIssues`).
+   - **P6-T05:** `allergens` of a draft dish are printed mentions with their words: source `import_text`.
+   - **P6-T03.a:** listen for `import.ready`; `failure` can now be `no_dishes` or `internal`, with words in both languages.
+   - **P6-T03.b:** `GET` and `PATCH …/draft` hold everything the review shows. `draftDishIssues` says what a dish lacks, and
+     the console can call it. Send `checked: true` only from a tap beside the flags. After `409 DRAFT_OUT_OF_DATE` read the
+     draft again. While a page is read again the draft shows and cannot be changed. `questions` replace the page flags
+     `currency_unknown` and `maybe_thousands`.
+   - **P6-T03.c, Apply:** call `settleDraft` with the restaurant as it is then, and look again whether a name came onto the
+     menu meanwhile. One price is the dish's own price: decide what becomes of its label ("kg"). `spicy` becomes a spice
+     level. `claims` are for the owner's note, never a status.
+
 0. **Notes from P6-T06 (accuracy tests, ADR-081) for the next tasks:**
    - **Run `pnpm eval:import` after any change to prices, flags or prompts.** It is free, takes seconds, and shows a rule
      that starts to flag right dishes. Today only handwriting and "450" for 450,000 pounds are flagged on a perfect
      copy: 18 of 242 clean dishes.
-   - **P6-T02.c:** the sample `lbp-thousands` is a test case for the "in thousands" question, `two-columns` for sizes.
-     `packages/ai/src/evals/` scores single pages; the merge can be scored the same way over a whole menu.
+   - ~~**P6-T02.c**~~: every sample goes through the merge in `packages/ai/src/evals/merge.test.ts`.
    - **P6-T03.a:** when the browser turns PDFs into pictures, draw one real PDF through it and compare it with
      `pdf-cafe`.
    - **Prices of extras have no second reader** (the check prompt leaves them out), so a wrong one is flagged only when
@@ -331,16 +351,7 @@ its own plan once the owner describes it.
      `seen_once` (limit `SAME_NAME` in `compare-readings.ts`); the crossed-out prices of `handwritten-notebook`.
 
 0. **Notes from P6-T02.b (reading a page, ADR-077) for the next tasks:**
-   - **P6-T02.c, where it starts:** `finishPage` returns the progress; when `stage` turns `merging` and `pagesRead`
-     is over 0, queue `import.finalize` there (`import-extract.processor.ts`). Until then such an import waits as
-     `processing` and holds the restaurant's one open import; cancelling it works. Think of a crash between the
-     last page and the queueing.
-   - **P6-T02.c, what it gets:** `importedPageSchema.parse(import_job_pages.result)`. Flags are per dish; after the
-     merge or an answer to a whole-menu question set the price flags again with `dishPriceFlags`,
-     `unusualPrices`, `optionPriceFlags` and `pagePriceFlags`. `amount` is what is printed, as plain digits;
-     `minor` is null while the currency is unknown: `printedPriceMinor(amount, currency)` once it is known.
-     The question "in thousands?" is due when a page has `maybe_thousands`, or `priceNotes` say so.
-   - **P6-T02.c, reading a page again:** put the page back to `queued` and use a new job ID: the old one is taken.
+   - ~~**P6-T02.c**~~ (where it starts, what it gets, reading a page again): done, ADR-078.
    - **P6-T05:** a dish's `allergens` are printed statements: source `import_text`. `claims` go to nobody's status.
    - **P6-T03.a and .b:** the words for every flag and failure are in the console's messages (`imports.*`, en and
      ar); a test fails when a flag has none. `useStaffSocket`'s connection hears `import.progress` and
@@ -361,7 +372,7 @@ its own plan once the owner describes it.
      read from the menu must be cleared there too, and in `menu-files.int.test.ts`.
    - **P6-T02.b:** `AI_DISABLED` at the start covers only the switches. `no_key` and `limit_reached` are found by the
      job, which must end the import with the reason.
-   - **P6-T02.c:** `draft_version` exists and is 0. `409 IMPORT_IN_PROGRESS` names the open import (`importId`).
+   - `409 IMPORT_IN_PROGRESS` names the open import (`importId`).
    - **P6-T03.a:** upload with kind `menu_page` (`fileRejection('menu_page', …)` checks before sending); a file that
      failed as `too_small` has its words already (`tooSmall`, en and ar). There is no list of imports: add
      `GET …/imports` if the page needs to find the open one by itself.
@@ -1197,7 +1208,7 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b and P6-T06; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06 and P6-T02.c; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
   2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
   ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28).
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
@@ -1290,7 +1301,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0027` are applied; the next is `0028`). A generated migration may get
+  migration (`0000`–`0028` are applied; the next is `0029`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -1376,6 +1387,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | The AI spending limit and switches (ADR-075, P6-T01.b) | prices and the guard `packages/ai/src/cost/`; off and the stand-in `packages/ai/src/client/configured.ts`; the books `packages/db/src/ai-spend-queries.ts`, `apps/worker/src/ai/ai-spend-ledger.ts`, migration `0026_ai_spend.sql`; the flag `packages/shared/src/feature-flags.ts`, `packages/db/src/feature-flag-queries.ts`; tests `apps/worker/test/ai-spend.int.test.ts` |
 | Menu imports: files, jobs, deletion (ADR-076, P6-T02.a) | rules and answers `packages/shared/src/dto/imports.ts`, CSV `packages/shared/src/imports/csv.ts`, keys and kinds `dto/assets.ts`; `packages/db/src/repositories/imports.ts`, migration `0027_menu_import_files.sql`; API `apps/api/src/imports/*`; worker `apps/worker/src/images/menu-page.ts`, `keepMenuPage` in `processors/image-process.processor.ts`, `src/imports/`, `src/maintenance/`; links `presignGet` in `packages/storage`; tests `apps/api/test/imports.int.test.ts`, `apps/worker/test/menu-files.int.test.ts`, `image-process.int.test.ts` |
 | Reading a menu page (ADR-077, P6-T02.b) | printed prices `packages/shared/src/money/menu-price.ts`; what is stored and the flags `packages/shared/src/imports/page.ts`, price rules `price-rules.ts`; the reading `packages/ai/src/import/` (`read-menu-page.ts` the calls, `page-answer.ts` the formats, `imported-page.ts` answer to proposal, `compare-readings.ts` the second reader, `clean-text.ts`, `stand-in.ts`), prompts `packages/ai/src/prompts/import-page.v1.ts`, allergen claims `packages/ai/src/safety/`; the job `apps/worker/src/imports/import-extract.processor.ts`, its queries in `packages/db/src/repositories/imports.ts`; words `imports.*` in the console's messages; tests beside them, `apps/worker/test/import-extract.int.test.ts`, `import-queue.int.test.ts` |
+| The draft menu of an import (ADR-078, P6-T02.c) | pure code in `packages/shared/src/imports/`: `merge.ts` (pages to one draft), `draft.ts` (its shape, prices, questions, what a dish lacks), `draft-edit.ts` (one change of the owner); names compared in `packages/shared/src/search/normalize.ts` (`nameLetters`, `nameSpelling`); the job `apps/worker/src/imports/import-finalize.processor.ts`; queries in `packages/db/src/repositories/imports.ts`, migration `0028_import_page_retries.sql`; API `apps/api/src/imports/` (`draft-view.ts`, `imports.service.ts`); tests beside them, `packages/ai/src/evals/merge.test.ts`, `apps/worker/test/import-extract.int.test.ts`, `apps/api/test/imports.int.test.ts` |
 | Accuracy tests for reading menus (ADR-081, P6-T06) | how to use them `packages/ai/evals/README.md`; the samples `packages/ai/evals/import/`; the code `packages/ai/src/evals/` (`score.ts`, `bars.ts`, `run-import-eval.ts`, `report.ts`, `client.ts`: the one place that reaches the real service), the command `scripts/eval-import.mjs`, the pictures `scripts/draw-eval-menus.mjs`, the workflow `.github/workflows/eval-import.yml`, the lock `scripts/check-ci-guards.mjs` |
 | Live timers ("seated for 12 min") | `useNow(renderedAt)` in `apps/console/src/lib/use-now.ts`, `renderClock()` in `lib/floor.server.ts` |
 | The bill's arithmetic (ADR-069, P5-T01) | `packages/shared/src/billing/` (`compute-bill.ts`: `computeBill` with splits and payments, `isBillableLine`; `change.ts`: `suggestChange`; `allocate.ts`: the largest remainder split, percentages, tax inside an amount, kept inside the package), exported as `@radd/shared/billing`; tests `compute-bill.test.ts`, `change.test.ts`, `allocate.test.ts` beside them |
@@ -1395,7 +1407,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-077 and ADR-081 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-078 and ADR-081 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -1460,6 +1472,15 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P6-T02.c:**
+  - **An overlap can show a dish twice.** When a page is photographed twice and its description is read a little
+    differently, both stay, flagged. That is on purpose: joining too much would lose a dish.
+  - **A heading cut off at the top of a page** makes its dishes go on with the category of the page before. The owner can
+    move them; nothing flags it.
+  - **"Under 10,000 pounds means thousands"** holds at today's prices. If the pound is changed (new notes, zeros
+    dropped), `THOUSANDS_BELOW_LBP` in `draft.ts` must change too.
+  - **The whole draft is sent after every change:** some 100 KB for 120 dishes before compression. If the review feels slow
+    on a phone (P6-T03.b), send only what changed.
 - **New in P6-T06:**
   - **How well it reads is still unknown.** The tests are built and pass with a simulated reader, which measures only our
     own code. Prompts, limits (a fifth unclear, five times the middle price, the likeness of names) and costs are
@@ -1470,8 +1491,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
     only the verdict.
   - **Extras have no second reader** (see the notes in §3).
 - **New in P6-T02.b:**
-  - **An import whose pages are all read stays `processing`** (stage `merging`) until P6-T02.c merges them. No
-    screen can start one yet; cancelling works.
+  - ~~**An import whose pages are all read stays `processing`**~~: the draft is made since P6-T02.c.
   - **Two readers can make the same mistake.** Then nothing is flagged; the person beside the photo is the last
     check, and P6-T06 measures how often it happens.
   - **A person's name, or a phone number in words, is not recognised** and would be stored with the page for its 30
@@ -1479,7 +1499,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **Claims are found by words** in English, Arabic and French. An unusual wording can slip through, and an
     innocent line can be flagged.
   - **When the limit is reached in the middle of an import, it ends** and its unread pages are not read later: the
-    owner starts another one with new uploads. P6-T02.c's "read a page again" could take it up.
+    owner starts another one with new uploads. Reading a page again (P6-T02.c) works only on an import with a draft.
 - **New in P6-T02.a:**
   - ~~**Jobs wait for P6-T02.b**~~: pages are read since P6-T02.b.
   - **"30 days" is up to 31,** since the deletion runs once a day at 03:00 UTC, and database backups keep a deleted
@@ -2553,6 +2573,26 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-28 — P6-T02.c merge and draft · branch `claude/p6-t02c-merge-draft`
+- **Result:** the pages of an import become one draft menu (ADR-078). Categories that run on are joined, a dish printed
+  twice is one, and what only looks the same stays twice and is flagged. Prices are worked out in the restaurant's
+  currency, with at most three questions for the whole menu: which currency, in thousands or not, convert or not. A
+  dish the menu has already is marked and left out. Owners and managers can read the draft, correct, accept or leave
+  out each dish, accept the clear ones of a page at once, and have a page read again. Nothing of it reaches the menu:
+  Apply is P6-T03.c. No screen yet, no real AI call. `phase/06-ai-import` fast-forwarded.
+- **On the ten sample menus** read without a mistake, all 343 dishes come out once, at their price.
+- **Different from the plan:** two dishes join only when description and extras agree too, so that none is lost; a small
+  migration (`0028`), so that pages read again count towards the day.
+- **Changed from P6-T02.b:** the last page queues `import.finalize`; a page of a draft that cannot be read again never
+  ends the import; a page the owner asks for again goes to the stronger model at once.
+- **Dependencies:** none.
+- **How it was checked:** lint, types, unit tests, build, format, `pnpm openapi`, the i18n check, every integration test of
+  the worker and the database and the API's import, authorisation and realtime ones in the container; eight faults put in
+  by hand, all caught (two only after a new test); everything in CI.
+- **Tests:** unit 3161 (+69), integration 648 (+17), e2e-smoke 235, e2e-group 6.
+- **CI:** [CI 637](https://github.com/assemabdelmalak/demo/actions/runs/52393347919), [Docker 575](https://github.com/assemabdelmalak/demo/actions/runs/52393348012), [Lighthouse 214](https://github.com/assemabdelmalak/demo/actions/runs/52393347918) on `4b91898`, the last code commit; every job green.
+- **Open for the owner:** nothing new. The key and a word for the paid accuracy run, and its button, are still open (§11).
 
 ### 2026-12-28 — P6-T06 accuracy tests · branch `claude/p6-t06-accuracy-tests`
 - **Result:** ten made-up menus (18 pages, 343 dishes, 101 of them difficult) with their right answers, a runner, a

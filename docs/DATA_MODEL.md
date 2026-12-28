@@ -582,12 +582,15 @@ As built (P6-T02.a, ADR-076, migration `0027`): at `delete_files_at` the worker'
 
 ```
 id, organization_id, restaurant_id, import_job_id, asset_id, page_index int, status text, result jsonb null, error jsonb null,
-model text, usage jsonb, attempts smallint default 0, updated_at
+model text, usage jsonb, attempts smallint default 0, updated_at,
+retries smallint not null default 0   -- times the owner had it read again; each counts as a page of the day
 UNIQUE (asset_id, page_index)   -- a file belongs to one import; page_index is the part of that file
 CHECK status in ('queued','processing','done','failed')
 ```
 
 As built (P6-T02.b, ADR-077, no migration): `result` is `importedPageSchema` (`packages/shared/src/imports/page.ts`); `error` is `{ reason, detail? }` with a reason of `IMPORT_PAGE_FAILURES` (on `import_jobs`: `IMPORT_FAILURES`); `usage` adds up every AI call about the page, `{ inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costMicros, costUnknown, calls: [{ feature, model, ms, costMicros, failure? … }] }`, and holds no word of the menu. `import_jobs.progress.stage` is `reading` or `merging`.
+
+As built (P6-T02.c, ADR-078, migration `0028`: `retries`): `import_jobs.draft` is `importDraftSchema` (`packages/shared/src/imports/draft.ts`): the printed prices, the owner's answers, the dishes with their flags and decisions. `draft_version` is 1 for the first draft and goes up with every change and every page read again. A page whose second reading failed keeps the `result` of the first. `warnings` stays empty: the flags are in the draft and in the pages' results.
 
 ### `chat_conversations`
 

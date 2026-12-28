@@ -388,11 +388,15 @@ What the model answers (no field is nullable; an empty list or text says "none")
 
 What is stored (`import_job_pages.result`) is `importedPageSchema` in `packages/shared/src/imports/page.ts`, flags included. The rules on prices are in `price-rules.ts` beside it, for the merge to use again.
 
-### B7.3 Merge (code + optional Haiku tie-break)
+### B7.3 Merge (code only)
 
-- Normalise names (B10 search normaliser). Merge categories with the same normalised name across pages.
-- **Dedupe items** with the same normalised name and the same price. When names match but prices differ, flag a conflict.
-- **Currency.** Convert to the restaurant base currency only if all detected prices share one currency matching the base. Otherwise keep the original amount, flag `currency_mismatch`, and let the owner decide.
+As built (P6-T02.c, ADR-078): `mergePages()` in `packages/shared/src/imports/merge.ts`, called by the worker's `import.finalize`.
+
+- **Categories** join when they share a heading in some language, compared without case, marks and spaces. A page that begins without a heading goes on with the last category of the page before.
+- **Dishes** become one only when category, name, prices, description and extras agree. A shared name with anything else different is kept twice and flagged `same_name`. Nothing is dropped.
+- **Prices** in the restaurant's currency are worked out from what is printed and from the owner's answers to at most three questions for the whole menu: the currency when none is printed, "in thousands?", and whether to convert at the restaurant's own rate (`settleDraft()`, `importQuestions()` in `draft.ts`).
+- **A dish the menu has already**, however it is spelled, is marked and left out.
+- **A page read again** goes to `import.reread` at once, beside `import.check`; its dishes are replaced and the owner's work on other pages stays.
 
 ### B7.4 Translation (Sonnet 5.5, structured)
 
