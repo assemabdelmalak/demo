@@ -36,8 +36,8 @@ function setUp(answers: MockAnswers, page = photo) {
     'import.check': always({ data: checkOf(clear) }),
     ...answers,
   });
-  const read = (llm: LlmClient = new StructuredLlmClient(transport)) =>
-    readMenuPage({ llm, config, organizationId: 'org', page });
+  const read = (llm: LlmClient = new StructuredLlmClient(transport), again = false) =>
+    readMenuPage({ llm, config, organizationId: 'org', page, again });
   return { transport, read, asked: () => transport.calls.map(({ request }) => request.feature) };
 }
 
@@ -56,6 +56,21 @@ describe('readMenuPage (ADR-077)', () => {
       expect(request.content.map(({ type }) => type)).toEqual(['image', 'text']);
       expect(request.organizationId).toBe('org');
     }
+  });
+
+  it('gives a page the owner wants read again to the stronger model at once', async () => {
+    const { read, asked } = setUp({ 'import.reread': always({ data: chalk }) });
+    const result = await read(undefined, true);
+    // Asked once, although it is handwritten: there is no better reader.
+    expect(asked()).toEqual(['import.reread', 'import.check']);
+    expect(result).toMatchObject({ outcome: 'read', model: 'claude-opus-5-6' });
+
+    const refused = setUp({ 'import.reread': always({ fail: 'refusal' }) });
+    expect(await refused.read(undefined, true)).toMatchObject({
+      outcome: 'failed',
+      failure: 'refusal',
+    });
+    expect(refused.asked()).not.toContain('import.read');
   });
 
   it('sends a part of a table as text', async () => {

@@ -22,6 +22,9 @@ import {
   type TestDatabase,
 } from '@radd/db/testing';
 import {
+  draftDishes,
+  editDraft,
+  importDraftSchema,
   type ImportedPage,
   importedPageSchema,
   menuPageKey,
@@ -32,6 +35,7 @@ import {
 import { MemoryObjectStorage } from '@radd/storage';
 
 import { ImportExtractProcessor } from '../src/imports/import-extract.processor';
+import { ImportFinalizeProcessor } from '../src/imports/import-finalize.processor';
 import { testEnv } from './env';
 
 vi.mock('@sentry/node', () => ({ captureException: vi.fn() }));
@@ -147,9 +151,19 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
     });
     return { transport, llm: new StructuredLlmClient(transport) };
   }
+  /** What was queued for `import.finalize`. */
+  const finalize = {
+    queued: [] as unknown[],
+    add: (_name: string, data: unknown) => {
+      finalize.queued.push(data);
+      return Promise.resolve({} as Job);
+    },
+  };
+  const finalizes = (at: Import) =>
+    finalize.queued.filter((data) => (data as { importId: string }).importId === at.importId);
   /** One attempt; `made` counts the ones before it, of 4. */
   const run = (at: Import, page: number, llm: LlmClient = reader().llm, made = 0) =>
-    new ImportExtractProcessor(worker, storage, llm, env).process({
+    new ImportExtractProcessor(worker, storage, llm, env, finalize).process({
       data: { organizationId: at.orgId, importId: at.importId, pageId: at.pageIds[page] },
       attemptsMade: made,
       opts: { attempts: 4 },
@@ -269,6 +283,8 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
       ['import.progress', 'reading', 0],
       ['import.progress', 'merging', 1],
     ]);
+    // Its only page is read: the draft can be made.
+    expect(finalizes(at)).toEqual([{ organizationId: at.orgId, importId: at.importId }]);
     // The clean private copy is what the models see.
     const [image] = transport.calls[0]?.request.content ?? [];
     expect(image).toMatchObject({ type: 'image', mediaType: 'image/jpeg' });
@@ -317,6 +333,7 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
       reason: 'unreadable',
     });
     await run(at, 0);
+    expect(finalizes(at)).toEqual([]);
     storage.objects.delete(`${BUCKET}/${menuPageKey(at.orgId, at.assets[2]?.id ?? '')}`);
     await expect(run(at, 2)).resolves.toEqual({ outcome: 'given_up', reason: 'file_missing' });
 
@@ -331,6 +348,7 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
       progress: { stage: 'merging', pagesDone: 3, pagesTotal: 3 },
       error: null,
     });
+    expect(finalizes(at)).toHaveLength(1);
     expect((await events(at)).map(([, stage, done]) => [stage, done])).toEqual([
       ['reading', 0],
       ['reading', 1],
@@ -348,6 +366,7 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
       status: 'failed',
       error: { reason: 'no_page_read' },
     });
+    expect(finalizes(at)).toEqual([]);
     expect((await events(at)).at(-1)).toEqual(['import.failed', 'no_page_read', undefined]);
     const audits = await query(
       'select actor_type, action, after from audit_logs where entity_id = $1',
@@ -470,6 +489,7 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
       progress: { stage: 'merging', pagesDone: 6, pagesTotal: 6 },
       usage: { costMicros: 6 * 3_150 },
     });
+    expect(finalizes(at)).toHaveLength(1);
     const counts = (await events(at)).map(([, , done]) => done);
     expect(counts.filter((done) => done === 6)).toHaveLength(1);
   });
@@ -559,5 +579,287 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
     expect((await dishesOf(at)).map(({ names, descriptions }) => [names, descriptions])).toEqual([
       [{ en: 'Hummus' }, { ar: 'مع الصنوبر.' }],
     ]);
+  });
+
+  describe('import.finalize: one draft from the pages (P6-T02.c, ADR-078)', () => {
+    const merge = (at: Import, made = 0) =>
+      new ImportFinalizeProcessor(worker).process({
+        data: { organizationId: at.orgId, importId: at.importId },
+        attemptsMade: made,
+        opts: { attempts: 5 },
+      } as Job);
+    const draftRow = async (at: Import) =>
+      (
+        await query<{ status: string; draft: unknown; version: number; days: number }>(
+          `select status, draft, draft_version as version,
+                  round(extract(epoch from delete_files_at - now()) / 86400)::int as days
+             from import_jobs where id = $1`,
+          [at.importId],
+        )
+      )[0];
+    const draftOf = async (at: Import) => importDraftSchema.parse((await draftRow(at))?.draft);
+    const outline = async (at: Import) =>
+      (await draftOf(at)).categories.map(({ name, dishes }) => [
+        name.en ?? name.ar,
+        dishes.map((one) => `${one.name.en ?? one.name.ar ?? ''} ${String(one.prices[0]?.minor)}`),
+      ]);
+    const bilingual = (en: string, ar: string, price: string, more: Partial<DishAnswer> = {}) =>
+      dish(en, price, {
+        names: [
+          { lang: 'en', text: en },
+          { lang: 'ar', text: ar },
+        ],
+        ...more,
+      });
+    const under = (en: string, ar: string, dishes: DishAnswer[]) => ({
+      names: [
+        ...(en ? [{ lang: 'en' as const, text: en }] : []),
+        ...(ar ? [{ lang: 'ar' as const, text: ar }] : []),
+      ],
+      dishes,
+    });
+    /** Reads a page as this answer; the second reader sees the same prices. */
+    const readAs = (at: Import, page: number, data: MenuPageAnswer) => {
+      const check = {
+        dishes: data.categories.flatMap(({ dishes }) =>
+          dishes.map(({ names, prices }) => ({
+            name: names.map(({ text }) => text).join(' / '),
+            prices: prices.map(({ price_text }) => price_text),
+          })),
+        ),
+      };
+      const { llm, transport } = reader({
+        'import.read': always({ data }),
+        'import.reread': always({ data }),
+        'import.check': always({ data: check }),
+      });
+      return run(at, page, llm).then(() => transport.calls.map(({ request }) => request.feature));
+    };
+    /** As the API leaves a page that the owner wants read again. */
+    async function askAgain(at: Import, page: number) {
+      await query(
+        `update import_job_pages set status = 'queued', retries = retries + 1 where id = $1`,
+        [at.pageIds[page]],
+      );
+      await query(`update import_jobs set status = 'processing' where id = $1`, [at.importId]);
+    }
+
+    it('makes one menu of three pages in two languages', async () => {
+      const at = await imported(['photo', 'photo', 'photo']);
+      const [known] = await query<{ id: string }>(
+        `with c as (insert into menu_categories (id, organization_id, restaurant_id, name, position)
+                    values (gen_random_uuid(), $1, $2, '{"en":"Salads"}', 0) returning id)
+         insert into menu_items (id, organization_id, restaurant_id, category_id, name, position,
+                                 base_price_minor)
+         select gen_random_uuid(), $1, $2, c.id, '{"en":"Fatouch"}', 0, 700 from c returning id`,
+        [at.orgId, at.rid],
+      );
+      // The last page is done first.
+      await readAs(
+        at,
+        2,
+        answer([], { categories: [under('Drinks', 'مشروبات', [dish('Ayran', '$2')])] }),
+      );
+      await readAs(
+        at,
+        0,
+        answer([], {
+          categories: [
+            under('Cold mezza', 'مازة باردة', [bilingual('Hummus', 'حمّص', '$4.50')]),
+            under('Salads', '', [bilingual('Fattoush', 'فتّوش', '$6')]),
+          ],
+        }),
+      );
+      await readAs(
+        at,
+        1,
+        answer([], {
+          categories: [
+            // Goes on with the salads of the page before, and prints hummus once more.
+            under('', '', [bilingual('Tabbouleh', 'تبّولة', '٤٥٠٬٠٠٠ ل.ل')]),
+            under('', 'مازة باردة', [
+              bilingual('Hummus', 'حمص', '$4.50', {
+                descriptions: [{ lang: 'en', text: 'With tahini' }],
+              }),
+              dish('Moutabal', '$5'),
+            ]),
+          ],
+        }),
+      );
+      await expect(merge(at)).resolves.toEqual({
+        outcome: 'ready',
+        version: 1,
+        dishes: 5,
+        flagged: 0,
+      });
+      expect(await outline(at)).toEqual([
+        ['Cold mezza', ['Hummus 450', 'Moutabal 500']],
+        ['Salads', ['Fattoush 600', 'Tabbouleh null']],
+        ['Drinks', ['Ayran 200']],
+      ]);
+      const draft = await draftOf(at);
+      expect(draft.currency).toBe('USD');
+      expect(draftDishes(draft)[0]).toMatchObject({
+        name: { en: 'Hummus', ar: 'حمّص' },
+        description: { en: 'With tahini' },
+        pageId: at.pageIds[0],
+        alsoOn: [at.pageIds[1]],
+      });
+      // On the menu already, however it is spelled: marked and left out.
+      expect(draftDishes(draft)[2]).toMatchObject({
+        menuItemId: known?.id,
+        decision: 'left_out',
+      });
+      expect(await draftRow(at)).toMatchObject({ status: 'needs_review', version: 1, days: 30 });
+      expect((await events(at)).at(-1)).toEqual(['import.ready', undefined, undefined]);
+      const audits = await query('select action, after from audit_logs where entity_id = $1', [
+        at.importId,
+      ]);
+      expect(audits).toEqual([
+        { action: 'import.ready', after: { version: 1, dishes: 5, flagged: 0 } },
+      ]);
+      // Nothing of it is on the menu.
+      expect(
+        await query('select count(*)::int as n from menu_items where restaurant_id = $1', [at.rid]),
+      ).toEqual([{ n: 1 }]);
+      // A second job finds the review open and leaves it alone.
+      await expect(merge(at)).resolves.toEqual({ outcome: 'skipped' });
+    });
+
+    it('waits for pages still being read, and gives way in the end', async () => {
+      const at = await imported(['photo', 'photo']);
+      await run(at, 0);
+      await expect(merge(at)).rejects.toThrow('still being read');
+      await expect(merge(at, 4)).resolves.toEqual({ outcome: 'skipped' });
+      expect(await draftRow(at)).toMatchObject({ status: 'processing', draft: null });
+    });
+
+    it('leaves out the page that could not be read, and says so when no page holds a dish', async () => {
+      const at = await imported(['photo', 'photo']);
+      await run(at, 0);
+      const refuse = always({ fail: 'refusal' });
+      await run(at, 1, reader({ 'import.read': refuse, 'import.reread': refuse }).llm);
+      await expect(merge(at)).resolves.toMatchObject({ outcome: 'ready', dishes: 2 });
+
+      const empty = await imported();
+      await readAs(empty, 0, answer([], { is_menu: false, categories: [] }));
+      await expect(merge(empty)).resolves.toEqual({
+        outcome: 'import_failed',
+        reason: 'no_dishes',
+      });
+      expect(await importRow(empty)).toMatchObject({
+        status: 'failed',
+        error: { reason: 'no_dishes' },
+      });
+      expect((await events(empty)).at(-1)).toEqual(['import.failed', 'no_dishes', undefined]);
+    });
+
+    it('reads a page again with the stronger model, and keeps the owner’s work on the others', async () => {
+      const at = await imported(['photo', 'photo']);
+      await readAs(at, 0, answer([dish('Hummus', '$4.50'), dish('Labneh', '$4')]));
+      await readAs(at, 1, answer([dish('Moutabal', '$5')]));
+      await merge(at);
+      // The owner corrects a dish of the second page and accepts it.
+      const before = await draftOf(at);
+      const moutabal = draftDishes(before).find(({ name }) => name.en === 'Moutabal');
+      const edited = editDraft(
+        before,
+        {
+          kind: 'dish',
+          dishId: moutabal?.id ?? '',
+          set: { prices: [{ label: null, minor: 550 }] },
+          decision: 'accepted',
+        },
+        {
+          restaurant: { currency: 'USD', defaultLocale: 'en' },
+          rate: { lbpPerUsd: 89_500, step: 0, mode: 'nearest' },
+          onMenu: () => null,
+        },
+      );
+      if (!edited.ok) throw new Error('refused');
+      await query('update import_jobs set draft = $2, draft_version = 2 where id = $1', [
+        at.importId,
+        edited.draft,
+      ]);
+
+      await askAgain(at, 0);
+      const asked = await readAs(at, 0, answer([dish('Hummus', '$4.80'), dish('Shanklish', '$6')]));
+      expect(asked.sort()).toEqual(['import.check', 'import.reread']);
+      await expect(merge(at)).resolves.toMatchObject({ outcome: 'ready', version: 3 });
+      expect(await outline(at)).toEqual([
+        ['Mezza', ['Hummus 480', 'Shanklish 600', 'Moutabal 550']],
+      ]);
+      expect(draftDishes(await draftOf(at)).map(({ decision }) => decision)).toEqual([
+        'pending',
+        'pending',
+        'accepted',
+      ]);
+    });
+
+    it.each([
+      ['cannot be read', 'unreadable'],
+      ['meets the AI limit', 'ai_limit_reached'],
+    ] as const)('keeps the whole draft when a page read again %s', async (_what, reason) => {
+      const at = await imported();
+      await run(at, 0);
+      await merge(at);
+      const before = await draftOf(at);
+      await askAgain(at, 0);
+      const refuse = always({ fail: 'refusal' });
+      const llm =
+        reason === 'unreadable'
+          ? reader({ 'import.reread': refuse }).llm
+          : new DisabledLlmClient('limit_reached');
+      await expect(run(at, 0, llm)).resolves.toEqual({ outcome: 'given_up', reason });
+      expect(finalizes(at)).toHaveLength(2);
+      await merge(at);
+      expect(await draftOf(at)).toEqual(before);
+      expect(await draftRow(at)).toMatchObject({ status: 'needs_review' });
+      expect(await pageRow(at)).toMatchObject({ status: 'failed', error: { reason } });
+      // What was found before is still there to show beside the draft.
+      expect((await dishesOf(at)).length).toBe(2);
+    });
+
+    it('opens the draft of before again after a fault of ours, or ends the import', async () => {
+      const at = await imported();
+      await run(at, 0);
+      await query(`update import_job_pages set result = '{"format":9}' where id = $1`, [
+        at.pageIds[0],
+      ]);
+      await expect(merge(at)).rejects.toThrow();
+      expect(await importRow(at)).toMatchObject({ status: 'processing' });
+      await expect(merge(at, 4)).rejects.toThrow();
+      expect(await importRow(at)).toMatchObject({
+        status: 'failed',
+        error: { reason: 'internal' },
+      });
+
+      const later = await imported();
+      await run(later, 0);
+      await merge(later);
+      const before = await draftOf(later);
+      await askAgain(later, 0);
+      await readAs(later, 0, PAGE);
+      await query(`update import_job_pages set result = '{"format":9}' where id = $1`, [
+        later.pageIds[0],
+      ]);
+      await expect(merge(later, 4)).rejects.toThrow();
+      expect(await draftRow(later)).toMatchObject({ status: 'needs_review' });
+      expect(await draftOf(later)).toEqual(before);
+    });
+
+    it('makes nothing of a cancelled import or of another organisation’s', async () => {
+      const at = await imported();
+      await run(at, 0);
+      const theirs = await imported();
+      await run(theirs, 0);
+      await expect(merge({ ...at, importId: theirs.importId })).resolves.toEqual({
+        outcome: 'skipped',
+      });
+      expect(await draftRow(theirs)).toMatchObject({ status: 'processing', draft: null });
+      await query(`update import_jobs set status = 'cancelled' where id = $1`, [at.importId]);
+      await expect(merge(at)).resolves.toEqual({ outcome: 'skipped' });
+      expect(await draftRow(at)).toMatchObject({ status: 'cancelled', draft: null });
+    });
   });
 });

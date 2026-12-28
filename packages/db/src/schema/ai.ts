@@ -97,6 +97,8 @@ export const importJobPages = pgTable(
     model: text('model'),
     usage: jsonb('usage').$type<Record<string, unknown>>().notNull().default({}),
     attempts: smallint('attempts').notNull().default(0),
+    /** Times the owner had the page read again; each counts as a page of the day (ADR-078). */
+    retries: smallint('retries').notNull().default(0),
     updatedAt: tstz('updated_at').notNull().defaultNow(),
   },
   (t) => [

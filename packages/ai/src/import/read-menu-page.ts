@@ -34,6 +34,8 @@ export interface ReadMenuPageOptions {
   page: MenuPageInput;
   /** What the owner said the prices are in. */
   currencyHint?: Currency | undefined;
+  /** The owner asked for the page again: the stronger model reads it at once (ADR-078). */
+  again?: boolean | undefined;
   /** `false` only in the accuracy tests, which measure what the second reader is worth (ADR-081). */
   secondReader?: boolean | undefined;
 }
@@ -123,14 +125,15 @@ const isAnswerFailure = (error: unknown): boolean =>
  * Reads one page (ADR-077): one model copies it, another copies only names and prices at the same
  * time, and code compares them and flags what looks wrong. A handwritten page, one with many
  * unclear dishes, or one the first model gave no usable answer for is read again by the stronger
- * model. The models have no tools, so whatever a page says, all it can become is this result.
+ * model. A page the owner asked for again goes to the stronger one alone, beside the same second
+ * reader. The models have no tools, so whatever a page says, all it can become is this result.
  */
 export async function readMenuPage(options: ReadMenuPageOptions): Promise<PageReading> {
   const reader = new Reader(options);
   const { calls } = reader;
   const context = { currencyHint: options.currencyHint };
   const [first, second] = await Promise.allSettled([
-    reader.ask('import.read', READ_PAGE_SYSTEM, menuPageAnswer),
+    reader.ask(options.again ? 'import.reread' : 'import.read', READ_PAGE_SYSTEM, menuPageAnswer),
     options.secondReader === false
       ? null
       : reader.ask('import.check', CHECK_PRICES_SYSTEM, priceCheckAnswer),
@@ -149,9 +152,11 @@ export async function readMenuPage(options: ReadMenuPageOptions): Promise<PageRe
   if ('error' in first.value && !isAnswerFailure(first.value.error)) {
     return { calls, ...failed(first.value.error) };
   }
-  if (opening && !isDifficult(opening.page, opening.answer)) {
+  // After a second look by the stronger model there is nobody else to ask.
+  if (opening && (options.again || !isDifficult(opening.page, opening.answer))) {
     return { calls, outcome: 'read', page: opening.page, model: opening.model };
   }
+  if (options.again && 'error' in first.value) return { calls, ...failed(first.value.error) };
 
   const again = await reader.ask('import.reread', READ_PAGE_SYSTEM, menuPageAnswer);
   const better = 'data' in again ? read(again) : undefined;

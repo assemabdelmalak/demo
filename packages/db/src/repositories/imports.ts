@@ -3,6 +3,7 @@ import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import {
   type AssetKind,
   type AssetStatus,
+  type ImportDraft,
   type ImportedPage,
   type ImportFailure,
   IMPORT_KEEP_DAYS,
@@ -96,9 +97,30 @@ export type ImportPageStart =
       pageIndex: number;
       bucket: string;
       storageKey: string;
+      /** The owner was not content with an earlier reading. */
+      again: boolean;
       /** Set when this page is the import's first. */
       opened: ImportProgress | null;
     };
+
+/** What became of a page's reading, and what was read. */
+export interface ImportReadingRow {
+  id: string;
+  status: ImportPageStatus;
+  /** Goes up with every attempt to read the page, so it names the reading. */
+  attempt: number;
+  /** As stored: check it with `importedPageSchema`. A failed page can have an earlier one. */
+  result: unknown;
+}
+
+export interface ImportDraftRow {
+  restaurantId: string;
+  status: ImportStatus;
+  /** As stored: check it with `importDraftSchema`. Null until the pages are put together. */
+  draft: unknown;
+  version: number;
+  filesDeletedAt: Date | null;
+}
 
 /** What is needed to delete a file from storage. */
 export interface StoredFileRow {
@@ -233,7 +255,7 @@ export class ImportsRepository extends BaseTenantRepository {
 
   /**
    * Counts `pages` for the organisation and says how many it had started in the last 24 hours
-   * before. The counter's row is changed first, so imports of two restaurants that start at the
+   * before, pages read again included. The counter's row is changed first, so imports of two restaurants that start at the
    * same moment take turns and each sees the other's pages. Roll back when that is too many.
    */
   async countPages(pages: number): Promise<number> {
@@ -248,15 +270,19 @@ export class ImportsRepository extends BaseTenantRepository {
         target: [usageCounters.organizationId, usageCounters.period],
         set: { importPages: sql`${usageCounters.importPages} + ${pages}` },
       });
+    const day = sql`now() - interval '24 hours'`;
     const [row] = await this.tx
-      .select({ pages: sql<number>`count(*)::int` })
+      .select({
+        // A page touched in the last day counts with all its retries: too many rather than too few.
+        pages: sql<number>`(count(*) filter (where ${gt(importJobs.createdAt, day)})
+          + coalesce(sum(${importJobPages.retries}) filter (where ${gt(importJobPages.updatedAt, day)}), 0))::int`,
+      })
       .from(importJobPages)
       .innerJoin(importJobs, eq(importJobs.id, importJobPages.importJobId))
       .where(
         and(
           eq(importJobPages.organizationId, this.organizationId),
           eq(importJobs.organizationId, this.organizationId),
-          gt(importJobs.createdAt, sql`now() - interval '24 hours'`),
         ),
       );
     return row?.pages ?? 0;
@@ -376,6 +402,7 @@ export class ImportsRepository extends BaseTenantRepository {
         options: importJobs.options,
         usage: importJobs.usage,
         filesDeletedAt: importJobs.filesDeletedAt,
+        hasDraft: sql<boolean>`${importJobs.draft} is not null`,
       })
       .from(importJobs)
       .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)))
@@ -426,6 +453,7 @@ export class ImportsRepository extends BaseTenantRepository {
       .select({
         status: importJobPages.status,
         pageIndex: importJobPages.pageIndex,
+        retries: importJobPages.retries,
         kind: assets.kind,
         bucket: assets.bucket,
         storageKey: assets.storageKey,
@@ -443,7 +471,7 @@ export class ImportsRepository extends BaseTenantRepository {
       .set({ status: 'processing', attempts: sql`${importJobPages.attempts} + 1` })
       .where(this.ownPage(importId, pageId));
     const { stage, pagesDone, pagesTotal } = await this.writeProgress(importId);
-    const { pageIndex, kind, bucket, storageKey } = page;
+    const { pageIndex, kind, bucket, storageKey, retries } = page;
     return {
       outcome: 'started',
       restaurantId: job.restaurantId,
@@ -452,6 +480,7 @@ export class ImportsRepository extends BaseTenantRepository {
       pageIndex,
       bucket,
       storageKey,
+      again: retries > 0,
       opened: job.status === 'queued' ? { stage, pagesDone, pagesTotal } : null,
     };
   }
@@ -488,7 +517,8 @@ export class ImportsRepository extends BaseTenantRepository {
   }
 
   /**
-   * Keeps what was read from a page, or why it was given up. `undefined` when the import ended
+   * Keeps what was read from a page, or why it was given up; what an earlier reading found stays
+   * then, since the draft still has it. `undefined` when the import ended
    * meanwhile, or another attempt finished the page: then nothing is kept.
    */
   async finishPage(
@@ -497,7 +527,9 @@ export class ImportsRepository extends BaseTenantRepository {
     end:
       | { result: ImportedPage; model: string }
       | { failure: ImportPageFailure; detail?: string | undefined },
-  ): Promise<(ImportProgress & { pagesRead: number; restaurantId: string }) | undefined> {
+  ): Promise<
+    (ImportProgress & { pagesRead: number; restaurantId: string; hasDraft: boolean }) | undefined
+  > {
     const job = await this.lockJob(importId);
     if (job?.status !== 'processing' || job.filesDeletedAt) return undefined;
     const values =
@@ -505,7 +537,6 @@ export class ImportsRepository extends BaseTenantRepository {
         ? { status: 'done', result: end.result, model: end.model, error: null }
         : {
             status: 'failed',
-            result: null,
             error: { reason: end.failure, ...(end.detail ? { detail: end.detail } : {}) },
           };
     const finished = await this.tx
@@ -514,12 +545,14 @@ export class ImportsRepository extends BaseTenantRepository {
       .where(and(this.ownPage(importId, pageId), eq(importJobPages.status, 'processing')))
       .returning({ id: importJobPages.id });
     if (finished.length === 0) return undefined;
-    return { ...(await this.writeProgress(importId)), restaurantId: job.restaurantId };
+    const { restaurantId, hasDraft } = job;
+    return { ...(await this.writeProgress(importId)), restaurantId, hasDraft };
   }
 
   /**
    * Ends an import that cannot go on. Pages nobody read go back to `queued`: nothing is wrong with
-   * them. `undefined` when it was over already.
+   * them. `undefined` when it was over already, or has a draft, which is never lost to a page that
+   * was being read again (`giveUpPages`).
    */
   async fail(
     importId: string,
@@ -527,7 +560,8 @@ export class ImportsRepository extends BaseTenantRepository {
     detail?: string,
   ): Promise<{ restaurantId: string } | undefined> {
     const job = await this.lockJob(importId);
-    if (job?.status !== 'queued' && job?.status !== 'processing') return undefined;
+    if (!job || job.hasDraft) return undefined;
+    if (job.status !== 'queued' && job.status !== 'processing') return undefined;
     await this.tx
       .update(importJobPages)
       .set({ status: 'queued' })
@@ -547,6 +581,119 @@ export class ImportsRepository extends BaseTenantRepository {
       })
       .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)));
     return { restaurantId: job.restaurantId };
+  }
+
+  /**
+   * Gives up every page of an import with a draft that is still to be read again. `undefined` when
+   * it has no draft or is not being read.
+   */
+  async giveUpPages(
+    importId: string,
+    reason: ImportPageFailure,
+    detail?: string,
+  ): Promise<(ImportProgress & { restaurantId: string }) | undefined> {
+    const job = await this.lockJob(importId);
+    if (!job?.hasDraft || job.status !== 'processing') return undefined;
+    await this.tx
+      .update(importJobPages)
+      .set({ status: 'failed', error: { reason, ...(detail ? { detail } : {}) } })
+      .where(
+        and(
+          eq(importJobPages.importJobId, importId),
+          eq(importJobPages.organizationId, this.organizationId),
+          inArray(importJobPages.status, ['queued', 'processing']),
+        ),
+      );
+    return { ...(await this.writeProgress(importId)), restaurantId: job.restaurantId };
+  }
+
+  // ── The draft (P6-T02.c, ADR-078) ─────────────────────────────────────────────────────────
+
+  private async draftRow(
+    where: ReturnType<typeof and>,
+    forUpdate: boolean,
+  ): Promise<ImportDraftRow | undefined> {
+    const query = this.tx
+      .select({
+        restaurantId: importJobs.restaurantId,
+        status: importJobs.status,
+        draft: importJobs.draft,
+        version: importJobs.draftVersion,
+        filesDeletedAt: importJobs.filesDeletedAt,
+      })
+      .from(importJobs)
+      .where(where);
+    const [row] = forUpdate ? await query.for('update') : await query;
+    return row;
+  }
+
+  /** The draft, for the API. Lock it before a change. */
+  findDraft(
+    restaurantId: string,
+    importId: string,
+    { forUpdate = false }: { forUpdate?: boolean } = {},
+  ): Promise<ImportDraftRow | undefined> {
+    return this.draftRow(this.byId(restaurantId, importId), forUpdate);
+  }
+
+  /** The import locked, for the worker to put its pages together. */
+  lockForMerge(importId: string): Promise<ImportDraftRow | undefined> {
+    return this.draftRow(
+      and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)),
+      true,
+    );
+  }
+
+  /** Every page and what was read from it, in the menu's order. */
+  async readings(importId: string): Promise<ImportReadingRow[]> {
+    const rows = await this.tx
+      .select({
+        id: importJobPages.id,
+        status: importJobPages.status,
+        attempt: importJobPages.attempts,
+        result: importJobPages.result,
+      })
+      .from(importJobPages)
+      .innerJoin(importJobs, eq(importJobs.id, importJobPages.importJobId))
+      .where(
+        and(
+          eq(importJobPages.importJobId, importId),
+          eq(importJobPages.organizationId, this.organizationId),
+        ),
+      )
+      .orderBy(
+        sql`array_position(${importJobs.sourceAssetIds}, ${importJobPages.assetId})`,
+        asc(importJobPages.pageIndex),
+      );
+    return rows.map((row) => ({ ...row, status: row.status as ImportPageStatus }));
+  }
+
+  /**
+   * Keeps the draft as `version`, ready for review; its files stay for another 30 days. Lock the
+   * import first.
+   */
+  async saveDraft(importId: string, draft: ImportDraft, version: number): Promise<void> {
+    await this.tx
+      .update(importJobs)
+      .set({ status: 'needs_review', draft, draftVersion: version, deleteFilesAt: keptUntil })
+      .where(and(eq(importJobs.id, importId), eq(importJobs.organizationId, this.organizationId)));
+  }
+
+  /**
+   * Puts a page that was read, or given up, back in line. Lock the import first. Returns how often
+   * the owner asked for it by now.
+   */
+  async retryPage(importId: string, pageId: string): Promise<number> {
+    const [page] = await this.tx
+      .update(importJobPages)
+      .set({ status: 'queued', error: null, retries: sql`${importJobPages.retries} + 1` })
+      .where(
+        and(this.ownPage(importId, pageId), inArray(importJobPages.status, ['done', 'failed'])),
+      )
+      .returning({ retries: importJobPages.retries });
+    if (!page) throw new Error('only a page that is not being read can be read again');
+    await this.writeProgress(importId);
+    return page.retries;
   }
 
   // ── The worker's cleanup ──────────────────────────────────────────────────────────────────

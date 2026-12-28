@@ -17,6 +17,7 @@ import { WorkerDbModule } from './db/db.module';
 import { HeartbeatService } from './health/heartbeat.service';
 import { ProbeServer } from './health/probe.server';
 import { ImportExtractProcessor } from './imports/import-extract.processor';
+import { ImportFinalizeProcessor } from './imports/import-finalize.processor';
 import { type MenuFilesCleanupOptions } from './imports/menu-files-cleaner';
 import { MailModule } from './mail/mail.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
@@ -43,6 +44,7 @@ const PROCESSED_QUEUES = [
   'image.logo_png',
   'sessions.join_timeout',
   'import.extract',
+  'import.finalize',
 ] as const;
 
 export interface WorkerModuleOptions {
@@ -121,6 +123,7 @@ export class WorkerModule implements OnApplicationShutdown {
         LogoPngProcessor,
         SessionJoinTimeoutProcessor,
         ImportExtractProcessor,
+        ImportFinalizeProcessor,
       ],
       exports: [HeartbeatService, ProbeServer],
     };

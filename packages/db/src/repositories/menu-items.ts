@@ -134,6 +134,21 @@ const columns = {
  * also names the organisation; RLS is the backstop.
  */
 export class MenuItemsRepository extends BaseTenantRepository {
+  /** The names of every live dish of the restaurant, hidden ones too. */
+  async names(restaurantId: string): Promise<{ id: string; name: LocalizedText }[]> {
+    return this.tx
+      .select({ id: menuItems.id, name: menuItems.name })
+      .from(menuItems)
+      .where(
+        and(
+          eq(menuItems.organizationId, this.organizationId),
+          eq(menuItems.restaurantId, restaurantId),
+          isNull(menuItems.deletedAt),
+        ),
+      )
+      .orderBy(asc(menuItems.id));
+  }
+
   private live(restaurantId: string) {
     return and(
       eq(menuItems.organizationId, this.organizationId),

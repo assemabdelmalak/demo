@@ -1,7 +1,7 @@
 import { type INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Queue, QueueEvents } from 'bullmq';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   detectIntegrationRuntime,
@@ -16,7 +16,14 @@ import {
   createTestDatabase,
   type TestDatabase,
 } from '@radd/db/testing';
-import { importedPageSchema, menuPageKey, QUEUE_PREFIX, uuidv7 } from '@radd/shared';
+import {
+  draftDishes,
+  importDraftSchema,
+  importedPageSchema,
+  menuPageKey,
+  QUEUE_PREFIX,
+  uuidv7,
+} from '@radd/shared';
 import { MemoryObjectStorage } from '@radd/storage';
 
 import { WorkerModule } from '../src/worker.module';
@@ -109,5 +116,24 @@ describe.skipIf(!runtime.ready)('import.extract through the queue, on the stand-
     // The stand-in goes through the money guard, whose books agree with the page's own.
     expect(rows[0]?.cost).toBeGreaterThan(0);
     expect(rows[0]?.spent).toBe(rows[0]?.cost);
+
+    // The last page queued the next step by itself, and the draft is open for review.
+    const importRow = () =>
+      admin.pool.query<{ status: string; draft: unknown }>(
+        'select status, draft from import_jobs where id = $1',
+        [importId],
+      );
+    await vi.waitFor(
+      async () => {
+        expect((await importRow()).rows[0]?.status).toBe('needs_review');
+      },
+      {
+        timeout: 20_000,
+        interval: 200,
+      },
+    );
+    expect(draftDishes(importDraftSchema.parse((await importRow()).rows[0]?.draft))).toHaveLength(
+      8,
+    );
   });
 });
