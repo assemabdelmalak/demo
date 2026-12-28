@@ -4,9 +4,9 @@ import { z } from 'zod';
 
 import { aiRoute, type LlmClient, MockTransport, StructuredLlmClient } from '@radd/ai';
 
-import { testEnv } from '../../test/env';
-import { EnvModule } from '../config/env.module';
-import { AiModule, LLM_CLIENT } from './ai.module';
+import { AiModule, LLM_CLIENT } from '../src/ai/ai.module';
+import { EnvModule } from '../src/config/env.module';
+import { testEnv } from './env';
 
 async function injected(env = testEnv(), llm?: LlmClient): Promise<LlmClient | null> {
   const module = await Test.createTestingModule({
