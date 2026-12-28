@@ -158,7 +158,8 @@ radd-menu/
 | `pnpm test` | unit tests (no Docker, no network) |
 | `pnpm test:int` | integration tests (Testcontainers; needs Docker; always runs in CI) |
 | `pnpm test:e2e` | Playwright end-to-end tests |
-| `pnpm eval:chat` / `pnpm eval:import` | AI evals against the real API. **These cost money**; capped by `EVAL_BUDGET_USD`. |
+| `pnpm eval:import` | how well menus are read: free with a simulated reader; `--live` asks the real API and **costs money**, capped by `EVAL_BUDGET_USD`. Never run `--live` without the owner's word for that run. |
+| `pnpm eval:chat` | AI evals of the chat against the real API (Phase 7). **These cost money**; capped by `EVAL_BUDGET_USD`. |
 | `pnpm openapi` | regenerate the OpenAPI spec and `packages/api-client` |
 
 If Docker is not available in your environment, write integration tests anyway. They run in GitHub Actions; note this in `PROGRESS.md`.

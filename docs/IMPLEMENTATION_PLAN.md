@@ -1018,6 +1018,8 @@ Spec: AI §B1–B3, B7.
 
 **Accept:** thresholds per AI §B9 on the synthetic set. The report is committed.
 
+**As built (2026-12-28, ADR-081):** ten different made-up menus instead of Beit Tayta; `pnpm eval:import` is free, `--live` is the paid run. **The paid run and its report are still owed:** they need the owner's key and word, and come before the phase's PR.
+
 **Demo checkpoint P6:**
 - Photograph a real Lebanese menu (Arabic + English) with an S24.
 - A structured, translated draft appears within about 2–3 minutes with flags.

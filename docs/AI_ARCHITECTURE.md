@@ -452,7 +452,9 @@ What is stored (`import_job_pages.result`) is `importedPageSchema` in `packages/
 - Runs against a local API with the seed DB and the real Anthropic API, with concurrency 4 and a hard stop at `EVAL_BUDGET_USD`.
 - Outputs a Markdown report in `packages/ai/evals/reports/` and pushes scores to Langfuse datasets.
 
-**CI:**
+**The import suite** (as built, P6-T06, ADR-081) differs from the others: `pnpm eval:import` is free (a simulated reader) unless `--live` is given, is only ever started by hand (`.github/workflows/eval-import.yml`), needs no API or database, and has two more bars: no wrong price without a flag on clean menus, on at most 1 % of dishes on hard ones. How to use it: `packages/ai/evals/README.md`.
+
+**CI** (the chat suites, Phase 7):
 - Required on PRs that touch `packages/ai/**`, `apps/api/src/chat/**` or the seed menu, using a GitHub secret.
 - Runs nightly on the default branch (`master`, ADR-010).
 

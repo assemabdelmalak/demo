@@ -114,7 +114,7 @@ This file lists all of it, in the order you'll need it. Tick items as you go.
   - a chalkboard;
   - an Excel export.
 
-  Give them to the agent for `packages/ai/evals/import/` (P6-T06).
+  Attach them in the chat for the accuracy tests (P6-T06). The repository is public, so they never go into it.
 - [ ] **Two or three dish photos per pilot restaurant**, or plan a quick photo session. Dishes with photos sell better.
 
 ---

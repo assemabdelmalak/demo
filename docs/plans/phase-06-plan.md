@@ -348,6 +348,9 @@ change.
   - Accept: the bars of ADR-081, with real cost and time per page replacing this plan's estimates.
   - **Needs the owner's key** (about $3 to $5). Without it the task builds everything on the stand-in,
     the plan goes on, and the live run is done when the key arrives. The phase's PR is not ready before.
+  - As built (2026-12-28, ADR-081): 18 pages, 343 dishes; built without the key, so **the live run is still owed**.
+    By the assumed tokens it costs about $3.60 with both comparisons. GitHub shows the workflow's button only once its
+    file is on `master`.
 
 ### P6‑T04.a Translation (API, worker)
 

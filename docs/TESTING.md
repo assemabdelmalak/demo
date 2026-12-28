@@ -27,7 +27,7 @@
   - forced `tool_choice` in allergen mode;
   - StaffHelp enforcement;
   - timeouts → fallback.
-- Never hit the real API in unit or integration tests. CI fails if `ANTHROPIC_API_KEY` is used outside the `eval` job.
+- Never hit the real API in unit or integration tests. CI fails if `ANTHROPIC_API_KEY` is used outside an `eval*` workflow, or if such a workflow can start in any other way than by hand (`scripts/check-ci-guards.mjs`, ADR-081).
 
 ## 4. Required scenarios
 
@@ -106,6 +106,6 @@ See SECURITY.md §3.
 5. `e2e-smoke` — start the stack with docker compose, seed, run the tagged `@smoke` Playwright suite, in two halves side by side, each on a stack of its own (P6-T01.a): `e2e-smoke (diner)` runs `e2e/diner.*` and `e2e/stack.*`, `e2e-smoke (console)` runs `e2e/console.*`. `scripts/check-ci-guards.mjs` (in `lint`) fails when a spec file is in no half. On pull requests each half uploads its demo screens (`demo-screens-diner`, `demo-screens-console`).
    `e2e-group` (P4-T14, ADR-068), in parallel: the group ordering suite's tests tagged `@group` but not `@smoke` (`--grep @group --grep-invert @smoke`), in English and Arabic. On pull requests it uploads Phase 5's demo screens (`demo-screens-bill`).
 6. `lighthouse` — if diner changed.
-7. `eval-ai` — if AI paths changed. Requires `ANTHROPIC_API_KEY` secret. Budget cap.
+7. `eval-ai` (Phase 7, chat) — if AI paths changed. Requires `ANTHROPIC_API_KEY` secret. Budget cap. The import's accuracy tests (`eval-import.yml`, P6-T06) are not part of the pipeline: a person starts them by hand.
 8. `docker` — on the default branch (`master`, ADR-010): build and push images to GHCR, tagged `sha-<7>` and `staging`. Pull requests build the images without pushing.
 9. Nightly: full E2E, full evals, `pnpm audit`, CodeQL.
