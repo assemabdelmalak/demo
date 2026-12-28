@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { NO_USAGE } from '../client/llm-client.js';
 import { type MockAnswers, MockTransport } from '../client/mock.js';
 import { StructuredLlmClient } from '../client/structured-client.js';
 import { BudgetedTransport } from '../cost/budgeted-transport.js';
+import { highestCostMicros } from '../cost/prices.js';
 import { rightDish, rightPage } from './__fixtures__/right-page.js';
 import { RunBudget } from './budget.js';
 import { createEvalClient } from './client.js';
@@ -165,6 +167,33 @@ describe('runImportEval (ADR-081)', () => {
     });
     expect(passed(await run())).toBe(true);
     expect(wait).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops when the money ends before the second reader was asked', async () => {
+    const before = setUp();
+    await before.run();
+    const [first] = before.transport.calls;
+    const highest = highestCostMicros(first!.request, first!.schema)!;
+    // Room for the first reader alone, whose answer then takes all of it.
+    const data = perfectAnswer(menus[0]!.pages[0]!.right);
+    const usage = { ...NO_USAGE, outputTokens: Number(highest) / 10 };
+    const { run, asked } = setUp({ 'import.read': () => ({ data, usage }) }, highest);
+    const result = await run({ menus: [menu('one', 'clean', [pageOf(1)])] });
+    expect(asked()).toEqual(['import.read claude-sonnet-5-6']);
+    expect(result.stopped).toMatch(/budget/);
+    expect(result.ways).toEqual([]);
+  });
+
+  it('counts a page that is too slow twice as not found, and goes on', async () => {
+    const right = simulatedAnswers(allPages);
+    const { run, asked } = setUp({
+      'import.read': (request) =>
+        pictureOf(request) === 2 ? { fail: 'timeout' } : right['import.read']!(request),
+    });
+    const result = await run();
+    expect(result.stopped).toBeUndefined();
+    expect(result.ways[0]?.pages[1]).toMatchObject({ outcome: 'failed', failure: 'timeout' });
+    expect(asked().filter((one) => one.startsWith('import.read'))).toHaveLength(5);
   });
 
   it('gives no verdict on reading when the service never answers', async () => {

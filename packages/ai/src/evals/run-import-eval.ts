@@ -87,7 +87,7 @@ export interface EvalOptions {
   onPage?: (way: Way, page: PageResult) => void;
 }
 
-/** As patient as the import's own job: a busy service says nothing about how well it reads. */
+/** As patient as the import's own job. */
 const WAITS_MS = [10_000, 20_000, 40_000];
 
 const costOf = (calls: readonly PageCall[]) =>
@@ -100,12 +100,13 @@ function mustStop(reading: PageReading): string | null {
   for (const { failure, reason } of reading.calls) {
     if (failure === 'account') return `the AI service refused the key or the account (${reason})`;
   }
-  if (reading.outcome === 'off') {
-    return reading.reason === 'limit_reached'
-      ? 'the budget of this run (EVAL_BUDGET_USD) does not cover another page'
-      : `AI is off: ${reading.reason}`;
-  }
-  return null;
+  // Also when only the second reader or the stronger model was not asked: such a page was not read
+  // the way that is being measured.
+  const off = reading.calls.find(({ failure }) => failure === 'off');
+  if (!off) return null;
+  return off.reason === 'limit_reached'
+    ? 'the budget of this run (EVAL_BUDGET_USD) does not cover another page'
+    : `AI is off: ${off.reason}`;
 }
 
 /**
@@ -141,20 +142,15 @@ export async function runImportEval(options: EvalOptions): Promise<EvalRun> {
           `the AI service refused the request itself (${refused.reason ?? 'unknown'})`,
         );
       }
-      const checked = !way.secondReader || ms['import.check'] !== undefined;
-      const busy =
-        (reading.outcome === 'failed' && reading.temporary) ||
-        (!checked &&
-          reading.calls.some(
-            ({ feature, failure }) =>
-              feature === 'import.check' && (failure === 'timeout' || failure === 'unavailable'),
-          ));
+      const had = (failure: string) => reading.calls.some((call) => call.failure === failure);
       const pause = WAITS_MS[attempt];
-      if (busy && pause !== undefined) {
+      // Answers already given are kept, so another try asks only for what is missing. A page that is
+      // too slow twice is a finding about reading; a service that is away is not.
+      if (pause !== undefined && (had('unavailable') || (had('timeout') && attempt === 0))) {
         await wait(pause);
         continue;
       }
-      if (reading.outcome === 'failed' && reading.temporary) {
+      if (reading.outcome === 'failed' && reading.failure === 'unavailable') {
         throw new Stop('the AI service did not answer after four tries');
       }
       const page = reading.outcome === 'read' ? reading.page : null;
@@ -164,7 +160,7 @@ export async function runImportEval(options: EvalOptions): Promise<EvalRun> {
         file: right.file,
         outcome: page ? 'read' : 'failed',
         ...(reading.outcome === 'failed' ? { failure: reading.failure } : {}),
-        checked,
+        checked: !way.secondReader || ms['import.check'] !== undefined,
         reread: reading.calls.some(({ feature }) => feature === 'import.reread'),
         score: scorePage(
           right,
