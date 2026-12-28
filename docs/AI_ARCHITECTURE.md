@@ -348,15 +348,11 @@ All templates exist in ar, ar-LB (dialect), en and fr.
 
 ### B7.1 Preprocess (worker)
 
-- **Images:**
-  - HEIC → JPEG.
-  - Auto-orient.
-  - Downscale so the long edge is ≤ 2000 px. Contrast-normalise only when the image is low-contrast.
-  - Reject images under 600 px on the short edge with the message "Photo too small — retake closer".
-- **PDF:**
-  - Send as a native PDF document block when the PDF is ≤ 20 pages and the size is within API limits.
-  - Otherwise rasterise pages (pdftoppm at 150 dpi) and treat them as images.
-- **XLSX / CSV:** parse with ExcelJS or papaparse into normalised CSV text, keeping header rows. Detect columns heuristically (name / price / category / description). Send as text with a column-mapping instruction.
+As built (P6-T02.a, ADR-076):
+
+- **Photos** (kind `menu_page`): JPEG, PNG or WebP (phones send JPEG when a page asks for images; HEIC is refused, ADR-040). The worker turns the photo upright, scales the long edge to at most 2,576 px, removes hidden data and keeps one private JPEG, at most 7 MB so that it fits the provider's 10 MB in base64. No contrast change. A short edge under 600 px is refused (`too_small`).
+- **PDF:** the owner's browser turns its pages into pictures (P6-T03.a); no PDF is opened on the server or sent to the model.
+- **CSV:** cut into parts of at most 100 rows and 20,000 characters with the header repeated, each sent as text (`csvParts()` in `packages/shared/src/imports/csv.ts`). Excel files are saved as CSV or PDF first.
 
 ### B7.2 Extraction (one call per page, Sonnet 5.5, structured output)
 

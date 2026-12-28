@@ -57,11 +57,11 @@
 - **WAF:** managed ruleset on. Rate-limit rule of 600 req/min per IP on `/v1/public/*` (restaurants share Wi-Fi IPs) and 60 req/min per IP on `/v1/auth/*`.
 - **R2:**
   - `radd-assets` (public via `cdn.<domain>`)
-  - `radd-private` (upload originals under `uploads/`, imports, exports)
+  - `radd-private` (upload originals under `uploads/`, menu pages under `menu-pages/`, exports). Never public, and without object versioning: a deleted menu photo must be gone (ADR-076)
   - `radd-backups` (Coolify target, lifecycle 30 days)
   - Create scoped API tokens per bucket.
   - **CORS on `cdn.<domain>`** (ADR-055): the diner's offline cache keeps menu photos only when the CDN answers a `GET` from `https://<diner domain>` (that environment's `DINER_PUBLIC_URL`) with `Access-Control-Allow-Origin`. Without it photos still show online but not offline.
-  - **CORS on `radd-private`** (ADR-040): the console uploads straight to it with a presigned PUT. Allow origin `https://app.<domain>` (that environment's `CONSOLE_PUBLIC_URL`), method `PUT`, header `Content-Type`, max age 3600. Nothing else: downloads go through the CDN or the API. Locally SeaweedFS gets the same through `-s3.allowedOrigins` in `infra/docker-compose.dev.yml`.
+  - **CORS on `radd-private`** (ADR-040): the console uploads straight to it with a presigned PUT. Allow origin `https://app.<domain>` (that environment's `CONSOLE_PUBLIC_URL`), method `PUT`, header `Content-Type`, max age 3600. Nothing else: downloads go through the CDN or the API, and a menu page's picture is shown by a plain `<img>` with a signed link (ADR-076), which needs no CORS. Locally SeaweedFS gets the same through `-s3.allowedOrigins` in `infra/docker-compose.dev.yml`.
   - Check once with a real upload that R2 refuses a PUT whose size or type differs from the presigned one (SeaweedFS does; the API reads the object back either way).
 - **Zero Trust (Access):** protect the Coolify dashboard at `coolify.<domain>`.
 

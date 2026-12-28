@@ -170,10 +170,10 @@ As built in Phase 4 (ADR-060, ADR-064, ADR-065): `(staff)` holds the live floor 
 
 | Queue | Purpose | Concurrency |
 |---|---|---|
-| `image.process` | sharp variants, thumbhash, EXIF strip | 4 |
+| `image.process` | sharp variants, thumbhash, EXIF strip; a menu page's one private copy (ADR-076) | 4 |
 | `image.logo_png` | PNG copy of a restaurant logo for the printed table tents (ADR-043) | 2 |
 | `menu.publish` | declared but unused: publishing runs in the request (§6.5, ADR-041); may carry cache warm-up later | 2 |
-| `import.extract` | per-page extraction via Claude | 3 (rate-limited per org) |
+| `import.extract` | per-page extraction via Claude; queued by the API since P6-T02.a, read from P6-T02.b | 3 (rate-limited per org) |
 | `import.finalize` | merge, translate, suggest allergens, validate | 2 |
 | `ai.translate` | on-demand translation batches | 2 |
 | `ai.allergen_suggest` | on-demand allergen suggestions | 2 |
@@ -184,7 +184,7 @@ As built in Phase 4 (ADR-060, ADR-064, ADR-065): `(staff)` holds the live floor 
 | `notify.email` / `notify.whatsapp` | outbound messages | 4 / 2 |
 | `sessions.housekeeping` | abandon idle sessions with nothing sent (90 min) every 5 min; as built (P4-T12, ADR-065) the floor flags long-open tables from `openedAt` itself, so the job writes nothing for them | 1 |
 | `sessions.join_timeout` | turn away a join request nobody answered in 120 s (delayed job, ADR-059) | 4 |
-| `db.maintenance` | create future partitions, purge retained data (daily) | 1 |
+| `db.maintenance` | daily at 03:00 UTC: menu files and drafts past their date (ADR-076); other retention later (partitions are made by `events.flush`'s worker, ADR-056) | 1 |
 | `subscriptions.reminders` | expiry reminders, downgrade after grace (daily) | 1 |
 | `outbox.dispatch` | reliable domain events → sockets / integrations | 2 |
 
@@ -265,7 +265,7 @@ In short:
 
 ### 6.4 Menu import
 
-1. Console uploads files (presigned) → `POST /v1/restaurants/{rid}/imports` → `import.extract` jobs, one per page/file.
+1. Console uploads the pages (presigned, kind `menu_page`; the browser turns a PDF into pictures) or a CSV file; the worker keeps one clean private copy of each and deletes the original → `POST /v1/restaurants/{rid}/imports` → `import.extract` jobs, one per page or CSV part (ADR-076).
 2. `import.finalize` runs merge → translation → allergen suggestions → validation, then sets the job to `needs_review`.
 3. Progress events go over `/staff` socket room `org:{orgId}:imports`.
 4. The owner reviews and applies. Draft items are created; allergen rows are created as suggestions only.
@@ -372,7 +372,7 @@ The seed publishes with the same code (`publishMenuVersion` in `packages/db`). T
   - at most 100 megapixels; a failed asset records why (`assets.failure_reason`)
 - **Buckets:**
   - `radd-assets` (public) — served at `cdn.<domain>`, immutable keys `/{orgId}/{assetId}/{variant}.{ext}`
-  - `radd-private` — upload originals (`uploads/{orgId}/{assetId}`), imports and exports (backups use their own `radd-backups` bucket, DEPLOYMENT §7)
+  - `radd-private` — upload originals (`uploads/{orgId}/{assetId}`), menu pages to import (`menu-pages/{orgId}/{assetId}.jpg`, shown through links signed for 10 minutes, deleted at their date, ADR-076) and exports (backups use their own `radd-backups` bucket, DEPLOYMENT §7)
 
 ## 12. Observability
 

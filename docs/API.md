@@ -170,12 +170,16 @@ Error codes added in Phase 4 by P4-T05.a (ADR-062): `OPTION_RULES` (422, with `i
 - `GET /restaurants/{rid}/menu/export?format=json|csv`
 
 **Imports**
-- `POST /restaurants/{rid}/imports` with `{ assetIds[], options }`
-- `GET /imports/{id}`
-- `PATCH /imports/{id}/draft` (save edits)
-- `POST /imports/{id}/pages/{pageId}/retry`
-- `POST /imports/{id}/apply`
-- `POST /imports/{id}/cancel`
+(ADR-076; every route `import.run`: owner or manager; writes take an `Idempotency-Key`)
+- Files first: `POST /assets/presign` with kind `menu_page` (a photo of a page) or `spreadsheet` with `text/csv`, then `…/complete`, until the file is `ready`. A menu page has no `variants`: it is never public. It fails as `too_small` when its short edge is under 600 px.
+- ✅ `POST /restaurants/{rid}/imports` with `{ assetIds[] (1–30, in the menu's order), options?: { sourceLocales?[], targetLocales[] (default ar, en), currencyHint?: 'USD'|'LBP' } }` → `201` the import. `400` on `assetIds.N` for a file that is not this organisation's menu file or is in another import; `409 ASSET_NOT_READY` (`fileStatus`, `assetId`), `409 AI_DISABLED`, `409 IMPORT_IN_PROGRESS` (`importId`), `409 IMPORT_DAILY_LIMIT` (`usedPages`, `limit`: 60 in 24 hours), `422 IMPORT_TOO_MANY_PAGES` (`pages`, `limit`: 30).
+- ✅ `GET /restaurants/{rid}/imports/{id}` → `{ id, status, options, progress: { pagesTotal, pagesDone }, pages: [{ id, number, status: 'queued'|'processing'|'done'|'failed', source: 'photo'|'table', filename, width, height }], createdAt, updatedAt, deleteFilesAt, filesDeleted }`.
+- ✅ `POST /restaurants/{rid}/imports/{id}/cancel` → `200` the import. Twice is fine; `409 IMPORT_ENDED` (`importStatus`) once it is being applied, applied or failed.
+- ✅ `GET /restaurants/{rid}/imports/{id}/pages/{pageId}/link` → `{ url, expiresAt }`, a link to the page's picture valid 10 minutes for whoever has it. `404` for a part of a CSV file, `410 GONE` once the files are deleted.
+- `PATCH /restaurants/{rid}/imports/{id}/draft` (save edits; P6-T02.c)
+- `POST /restaurants/{rid}/imports/{id}/pages/{pageId}/retry` (P6-T02.c)
+- `POST /restaurants/{rid}/imports/{id}/apply` (P6-T03.c)
+- Deviation (ADR-076): the routes keep `/restaurants/{rid}` in front, like the menu's.
 
 **Tables** (P2-T10.a, ADR-043; every route `tables.manage`: owner or manager; writes take an `Idempotency-Key`)
 - ✅ `GET /restaurants/{rid}/tables` → `{ areas: [{ id, name, position, tableCount }], tables: [{ id, areaId, label, seats, qrToken, isActive, position, hasLiveSession, createdAt, updatedAt }] }`: areas in order, tables by area, then position and label.

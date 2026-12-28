@@ -53,7 +53,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
 | P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
-| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 2 of 14 sessions done (P6-T01.a and .b); P6-T02.a is next. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
+| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 3 of 14 sessions done (P6-T01.a, P6-T01.b, P6-T02.a); P6-T02.b is next. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
@@ -69,6 +69,7 @@ task that builds it. One sub-task per session.
 |---|---|---|
 | P6-T01.a The AI client | ✅ CI green ([CI 619](https://github.com/assemabdelmalak/demo/actions/runs/52359228433), [Docker 557](https://github.com/assemabdelmalak/demo/actions/runs/52359228405)) | Done 2026-12-28, see §12; ADR-075; no migration; new dependency `@anthropic-ai/sdk` 1.25.0 (worker only); no real AI call yet |
 | P6-T01.b Costs and switches | ✅ CI green ([CI 622](https://github.com/assemabdelmalak/demo/actions/runs/52364304557), [Docker 560](https://github.com/assemabdelmalak/demo/actions/runs/52364304489), [Lighthouse 207](https://github.com/assemabdelmalak/demo/actions/runs/52364304532)) | Done 2026-12-28, see §12; ADR-075 (P6-T01.b section); migration `0026`; no new dependency, no API route change; no real AI call yet |
+| P6-T02.a Import files and jobs | ✅ CI green ([CI 625](https://github.com/assemabdelmalak/demo/actions/runs/52370560916), [Docker 563](https://github.com/assemabdelmalak/demo/actions/runs/52370560897), [Lighthouse 209](https://github.com/assemabdelmalak/demo/actions/runs/52370561593)) | Done 2026-12-28, see §12; ADR-076; migration `0027`; no new dependency, no screen yet; no AI call |
 
 ### Phase 5 tasks
 
@@ -219,13 +220,15 @@ Latest migration `0026`.
 Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kept).
 
-1. **P6-T02.a Import files and jobs** (plan, "P6-T02 The import"; ADR-076, to be written). The API and the
-   worker: the private `menu_page` kind of file, CSV parts, `POST /restaurants/{rid}/imports`,
-   `GET /imports/{id}`, cancel, signed page links, limits, the deletion job, audit. The next migration is
-   `0027`. Read "Notes from P6-T01.b" below first. No key is needed, and it calls no model.
-   After it, one per session: P6-T02.b → P6-T06 (accuracy tests, needs the owner's
+1. **P6-T02.b Reading a page** (plan, "P6-T02 The import"; ADR-077, to be written). The worker: the prompt and
+   the answer's format, `parseMenuPrice()`, the second reader, the rules and flags, the stronger model, progress
+   events on `org:{oid}:imports`. The next migration, if it needs one, is `0028`. Read "Notes from P6-T02.a" and
+   "Notes from P6-T01.b" below first. **No key is needed:** it runs on the stand-in.
+   After it, one per session: P6-T06 (accuracy tests, needs the owner's
    `ANTHROPIC_API_KEY`) → P6-T02.c → P6-T04.a → P6-T05 → P6-T03.a → P6-T03.b → P6-T03.c → P6-T04.b →
    security review of Phase 6 → docs pass, acceptance audit and the Phase 6 PR.
+   ~~P6-T02.a~~ (private menu files, starting and cancelling an import, page links, limits, the deletion job):
+   done 2026-12-28 (ADR-076).
    ~~P6-T01.b~~ (the $20 monthly limit, prices, switches): done 2026-12-28 (ADR-075, P6-T01.b section).
    ~~P6-T01.a~~ (the AI client and its stand-in, `e2e-smoke` in two halves): done 2026-12-28 (ADR-075); it
    created `phase/06-ai-import`. ~~Owner: approve the Phase 6 plan~~: approved 2026-12-28 ("Yes to all nine"), [PR #17](https://github.com/assemabdelmalak/demo/pull/17).
@@ -294,13 +297,35 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P6-T02.a (import files and jobs, ADR-076) for the next tasks:**
+   - **P6-T02.b, the job:** `import.extract` jobs `{ organizationId, importId, pageId }` are queued already, with ID
+     `import-page-{pageId}`. They are queued just before the API commits: a job that finds no page must throw, so
+     that the queue tries again. Skip a page whose import is not `queued` or `processing` (cancelled, or its files
+     deleted). Pages go `queued` → `processing` → `done` or `failed` (a check on the column).
+   - **P6-T02.b, the input:** a `menu_page` file is one private JPEG at `assets.storage_key` (`width`, `height`,
+     never over 7 MB). A CSV page is `csvParts(decodeCsv(bytes))[page_index]` of its file: use exactly these two
+     functions, since the worker counted the pages with them.
+   - **P6-T02.b and .c:** move `import_jobs.delete_files_at` on (30 days, `IMPORT_KEEP_DAYS`) whenever the import is
+     touched. `markFilesDeleted` clears `result`, `error`, `draft` and `warnings`: a new column that holds anything
+     read from the menu must be cleared there too, and in `menu-files.int.test.ts`.
+   - **P6-T02.b:** `AI_DISABLED` at the start covers only the switches. `no_key` and `limit_reached` are found by the
+     job, which must end the import with the reason.
+   - **P6-T02.c:** `draft_version` exists and is 0. `409 IMPORT_IN_PROGRESS` names the open import (`importId`).
+   - **P6-T03.a:** upload with kind `menu_page` (`fileRejection('menu_page', …)` checks before sending); a file that
+     failed as `too_small` has its words already (`tooSmall`, en and ar). There is no list of imports: add
+     `GET …/imports` if the page needs to find the open one by itself.
+   - **P6-T03.b:** the page's picture comes from `…/pages/{pageId}/link`; ask again when it has expired. The
+     console's `img-src` must allow the storage address (`S3_ENDPOINT`'s public name).
+   - **A field named `status` in an error is overwritten** by the HTTP status: that is why the errors say
+     `fileStatus` and `importStatus`. The older `ASSET_NOT_READY` of dish photos has this fault (§10).
+
 0. **Notes from P6-T01.b (costs and switches, ADR-075) for the next tasks:**
    - **`LLM_CLIENT` is always a client** now, never null. A request needs `organizationId`. When AI may not be
      used, a call throws `AiDisabledError` (`code` `AI_DISABLED`, `reason`, `temporary`); an `LlmError` means
      that a call was tried.
-   - **P6-T02.a and the screens:** the API cannot see the worker's reasons. To refuse an import at the start it
-     can read `AI_ENABLED`, `AI_PROVIDER` and `ANTHROPIC_API_KEY` from its environment and
-     `isFeatureEnabled(tx, 'ai')` (`@radd/db`). `ai_spend` is closed to its role: grant `SELECT` in the task that
+   - **The screens:** the API cannot see the worker's reasons. An import is refused at the start when
+     `AI_ENABLED=false` or the organisation's flag is off (P6-T02.a); the API does not look at the key, which only
+     the worker needs. `ai_spend` is closed to its role: grant `SELECT` in the task that
      shows "limit reached", or let the job say so.
    - **P6-T02.b:** on `AiDisabledError` stop the import and say why; it is not a page that "could not be read".
      Only `spend_unknown` is worth another try by the queue. `costMicros(model, usage)` gives a page's cost for
@@ -1123,7 +1148,7 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** `phase/06-ai-import` holds P6-T01.a and .b; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b and P6-T02.a; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
   2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
   ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28).
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
@@ -1216,7 +1241,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   and the privilege matrix in `packages/db/src/rls.int.test.ts`. The tests fail until all are done.
 - **Migrations:** schema change → `pnpm db:generate` (repo root). Hand-written SQL →
   `cd packages/db && pnpm exec drizzle-kit generate --custom --name=<name>`. Never edit an applied
-  migration (`0000`–`0026` are applied; the next is `0027`). A generated migration may get
+  migration (`0000`–`0027` are applied; the next is `0028`). A generated migration may get
   hand-written SQL appended (as `0007` has); the snapshot only tracks the schema. Never
   `drizzle-kit push`.
 - **The API cannot import `drizzle-orm`** (CommonJS API vs ESM types). Queries and repositories
@@ -1300,6 +1325,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Phase 3 plan and design decisions (approved 2026-12-12) | `docs/plans/phase-03-plan.md` |
 | The AI client (ADR-075, P6-T01.a) | `packages/ai/src/client/`: `llm-client.ts` (the interface, the failures), `structured-client.ts` (what counts as an answer, the second try), `anthropic.ts`, `mock.ts`, `answer-schema.ts`, `routes.ts` (models, effort, limits from the environment), `configured.ts`; the worker's `apps/worker/src/ai/ai.module.ts`; variables `aiJobs` in `packages/config/src/env/schemas.ts`; tests beside them and `apps/worker/test/ai-module.test.ts` |
 | The AI spending limit and switches (ADR-075, P6-T01.b) | prices and the guard `packages/ai/src/cost/`; off and the stand-in `packages/ai/src/client/configured.ts`; the books `packages/db/src/ai-spend-queries.ts`, `apps/worker/src/ai/ai-spend-ledger.ts`, migration `0026_ai_spend.sql`; the flag `packages/shared/src/feature-flags.ts`, `packages/db/src/feature-flag-queries.ts`; tests `apps/worker/test/ai-spend.int.test.ts` |
+| Menu imports: files, jobs, deletion (ADR-076, P6-T02.a) | rules and answers `packages/shared/src/dto/imports.ts`, CSV `packages/shared/src/imports/csv.ts`, keys and kinds `dto/assets.ts`; `packages/db/src/repositories/imports.ts`, migration `0027_menu_import_files.sql`; API `apps/api/src/imports/*`; worker `apps/worker/src/images/menu-page.ts`, `keepMenuPage` in `processors/image-process.processor.ts`, `src/imports/`, `src/maintenance/`; links `presignGet` in `packages/storage`; tests `apps/api/test/imports.int.test.ts`, `apps/worker/test/menu-files.int.test.ts`, `image-process.int.test.ts` |
 | Live timers ("seated for 12 min") | `useNow(renderedAt)` in `apps/console/src/lib/use-now.ts`, `renderClock()` in `lib/floor.server.ts` |
 | The bill's arithmetic (ADR-069, P5-T01) | `packages/shared/src/billing/` (`compute-bill.ts`: `computeBill` with splits and payments, `isBillableLine`; `change.ts`: `suggestChange`; `allocate.ts`: the largest remainder split, percentages, tax inside an amount, kept inside the package), exported as `@radd/shared/billing`; tests `compute-bill.test.ts`, `change.test.ts`, `allocate.test.ts` beside them |
 | The bill: asking, reading, splitting, notes (ADR-070, ADR-071, P5-T02.a) | rules and the answer `packages/shared/src/ordering/bill.ts`; queries `packages/db/src/bill-queries.ts` (`readSessionBill`), migration `0022_bill_requests.sql`; API `apps/api/src/billing/*`; the live updates in `publishBill` and `changesBill` (`apps/api/src/sessions/sessions.service.ts`); tests `packages/shared/src/ordering/bill.test.ts`, `apps/api/test/bill.int.test.ts` |
@@ -1318,7 +1344,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
 | Approved Phase 2 plan and design decisions | `docs/plans/phase-02-plan.md` |
 | Approved Phase 1 plan and design decisions | `docs/plans/phase-01-plan.md` |
-| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-075 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
+| Decisions made so far | `docs/DECISIONS.md` (ADR-001 to ADR-076 written, ADR-038 so far for categories, stations and dishes, ADR-039 for the fingerprint, the reconcile helper, the allergen API and the allergen screens; ADR-044 for the team API and its screens) |
 | Detailed per-task log, "Needs owner" | `docs/PROGRESS.md` |
 | Database: schema, migrations, RLS, tenant helpers, test DB | `packages/db/src/schema/*`, `packages/db/drizzle/*`, `packages/db/sql/bootstrap-roles.sql`, `packages/db/src/tenant.ts`, `packages/db/src/testing/*` |
 | Auth server (Better Auth bridge, sessions, PIN-session gate) | `apps/api/src/auth/*` |
@@ -1383,6 +1409,16 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P6-T02.a:**
+  - **Jobs wait for P6-T02.b.** An import started now stays `queued`: nothing reads its pages yet, and no screen
+    can start one.
+  - **"30 days" is up to 31,** since the deletion runs once a day at 03:00 UTC, and database backups keep a deleted
+    draft for as long as the backups are kept. Say so in the privacy notice (P10).
+  - **An import that keeps failing to delete** is in the worker's log and Sentry every day, and nowhere on a screen.
+  - **A very long picture** (a stitched screenshot, 1,080 × 7,000) is scaled to 2,576 px and may be too small to
+    read; only the original's short edge is checked. P6-T02.b's legibility flag should catch it.
+  - **An older fault, not from this task:** `409 ASSET_NOT_READY` for a dish photo puts the photo's state in a field
+    named `status`, which the HTTP status overwrites (`asset-images.service.ts`). No screen reads it.
 - **New in P6-T01.b:**
   - **The limit is counted in each database by itself.** A laptop, staging, production and the accuracy tests do
     not see each other's spending. The spend limit in the Anthropic Console is the one over all of them.
@@ -1875,8 +1911,9 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 - **New in P2-T02.a:**
   - Abandoned uploads (a presign never completed, or a refused upload never retried) leave
-    `pending` asset rows and `uploads/` objects in the private bucket. Nothing deletes them yet;
-    add a cleanup to `db.maintenance` (older than a day, still pending).
+    `pending` asset rows and `uploads/` objects in the private bucket. Since P6-T02.a menu files (`menu_page`, PDF,
+    spreadsheet) go after 7 days when no import used them; `image` uploads still stay: add them to
+    `db.maintenance` (older than a day, still pending).
   - `POST /v1/assets/{id}/complete` calls storage (a HEAD, sometimes a DELETE) while its request
     holds a database transaction, for up to the S3 timeouts (3 s connect, 30 s request). Fine at
     current volume; move the storage calls out of the transaction if uploads become frequent.
@@ -2443,6 +2480,28 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-28 — P6-T02.a import files and jobs · branch `claude/p6-t02a-menu-uploads`
+- **Result:** the API and the worker take the pages of a paper menu and keep them private (ADR-076). A photo becomes
+  one clean private copy without its place, time or phone, and the original is deleted; a CSV file is counted in
+  parts. An import can be started, read and cancelled, and a page seen through a 10-minute link, by owners and
+  managers of that restaurant only. Limits: 30 pages an import, 60 a day for an organisation, one open import for a
+  restaurant. A daily job deletes files, page texts and drafts 30 days after the import was last touched, and files no
+  import used after 7 days. Nothing reads a page yet, and no screen uses this yet. `phase/06-ai-import`
+  fast-forwarded.
+- **Different from the plan:** migration `0027`, not `0026`; the routes keep `/restaurants/{rid}` in front; files no
+  import used have a date of their own.
+- **Migration `0027`:** the kind `menu_page`, the reason `too_small`, `assets.page_count`, an import's draft version
+  and deletion date, one open import for a restaurant, a file in one import only, two worker functions. No new
+  dependency. No AI call.
+- **A test changed:** `assets.test.ts` said that no kind takes another kind's type; `menu_page` and `image` are both
+  photos and take the same three, which a test of its own now says. Every other pair is checked as before.
+- **How it was checked:** lint, types, unit tests, build, format, `pnpm openapi`, and the storage, database, worker
+  and API integration tests of this task in the container; everything in CI. The picture limits were read on
+  Anthropic's vision page the same day.
+- **Tests:** unit 2722 (+20: shared 15, worker 5), integration 609 (+25: API 13, worker 9, db 2, storage 1), e2e-smoke 235, e2e-group 6.
+- **CI:** [CI 625](https://github.com/assemabdelmalak/demo/actions/runs/52370560916), [Docker 563](https://github.com/assemabdelmalak/demo/actions/runs/52370560897), [Lighthouse 209](https://github.com/assemabdelmalak/demo/actions/runs/52370561593) on `d2ce095`, the last code commit; every job green.
+- **Open for the owner:** nothing new. The Anthropic key before P6-T06, the session after next.
 
 ### 2026-12-28 — P6-T01.b costs and switches · branch `claude/p6-t01b-ai-budget`
 - **Result:** no AI call leaves without its highest possible cost set aside within the month's limit, $20 for

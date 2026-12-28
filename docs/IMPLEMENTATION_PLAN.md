@@ -956,6 +956,7 @@ Spec: AI §B1–B3, B7.
 ### P6-T02 Import pipeline (worker)
 
 **Do:**
+- *As built (ADR-076, P6-T02.a):* uploading private menu pages and CSV files, starting, reading and cancelling an import, page links, the limits (30 pages an import, 60 a day for an organisation, one import at a time) and the deletion job. Reading is P6-T02.b.
 - Create an import job → preprocess files (AI §B7.1) → `import.extract` per page (structured output schema §B7.2, Sonnet 5.5, Opus 5.5 fallback rules) → `import.finalize` (merge §B7.3, translate §B7.4, allergen suggestions §B7.5, validation) → `needs_review`.
 - Progress events on `org:{oid}:imports`.
 - Limits: 30 pages per import; per-org daily page quota by plan.

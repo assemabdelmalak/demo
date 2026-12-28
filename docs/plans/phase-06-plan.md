@@ -323,6 +323,8 @@ change.
 - **.a Files and jobs (API, worker).** The `menu_page` kind and its private processing, CSV parts,
   `POST /restaurants/{rid}/imports`, `GET /imports/{id}`, cancel, the signed page links, limits, the
   deletion job, audit, `pnpm openapi`, the authz matrix.
+  - As built (2026-12-28, ADR-076): migration `0027`; a photo no import used is deleted after 7 days; the
+    routes keep `/restaurants/{rid}` in front.
   - Tests: integration (no public copy of a page exists; hidden photo data is gone; the original is
     deleted; the 31st page and the 61st of a day are refused; another restaurant cannot read a page;
     everything is deleted at its date).

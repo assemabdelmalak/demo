@@ -33,7 +33,7 @@ allergen_status       : 'contains' | 'may_contain' | 'free' | 'unknown'
 suggestion_source     : 'ai' | 'import_text' | 'owner'
 diet_tag              : 'vegetarian' | 'vegan' | 'pescatarian' | 'halal' | 'alcohol' | 'contains_pork'
 item_tag              : 'new' | 'chef_pick' | 'popular' | 'signature' | 'seasonal' | 'free'   -- 'free': every price exactly 0 (ADR-038, migration 0009)
-asset_kind            : 'image' | 'pdf' | 'spreadsheet' | 'export' | 'other'
+asset_kind            : 'image' | 'pdf' | 'spreadsheet' | 'export' | 'other' | 'menu_page'
 import_status         : 'queued' | 'processing' | 'needs_review' | 'applying' | 'applied' | 'failed' | 'cancelled'
 session_status        : 'open' | 'bill_requested' | 'closed' | 'abandoned'
 participant_role      : 'host' | 'guest'
@@ -190,7 +190,8 @@ width integer null, height integer null, thumbhash text null,
 variants jsonb not null default '[]'   -- [{ format:'avif'|'webp', width, key, bytes }]
 status text not null default 'pending' -- pending | ready | failed
 failure_reason text null               -- set exactly when status = 'failed' (ADR-040): missing | size_mismatch |
-                                       -- type_mismatch | too_large | unreadable | processing_failed
+                                       -- type_mismatch | too_large | unreadable | processing_failed | too_small
+page_count integer null                -- pages an import reads from it: 1 for a menu page, a CSV file's parts (ADR-076)
 original_filename text, uploaded_by_user_id null, created_at, deleted_at
 ```
 
@@ -568,14 +569,22 @@ draft jsonb null,               -- merged ImportedMenu (editable in review)
 warnings jsonb not null default '[]',
 error jsonb null,
 usage jsonb not null default '{}',      -- { inputTokens, outputTokens, cacheReadTokens, costMicros, models:[] }
-created_by_user_id, created_at, updated_at, applied_at null
+created_by_user_id, created_at, updated_at, applied_at null,
+draft_version integer not null default 0,
+delete_files_at timestamptz not null default now() + 30 days,   -- moved on whenever the import is touched
+files_deleted_at timestamptz null
+UNIQUE (restaurant_id) WHERE status in ('queued','processing','needs_review','applying')   -- one open import
 ```
+
+As built (P6-T02.a, ADR-076, migration `0027`): at `delete_files_at` the worker's daily `db.maintenance` deletes the files, clears `draft`, `warnings`, `error` and the pages' `result` and `error`, soft-deletes the assets without their file names and sets `files_deleted_at`; an open import becomes `cancelled`. Files of kind `menu_page`, `pdf` or `spreadsheet` in no import go 7 days after their upload. The worker finds both across organisations with `worker_imports_past_keeping(integer)` and `worker_unused_menu_files(timestamptz, integer)`, which return IDs only.
 
 ### `import_job_pages`
 
 ```
 id, organization_id, restaurant_id, import_job_id, asset_id, page_index int, status text, result jsonb null, error jsonb null,
 model text, usage jsonb, attempts smallint default 0, updated_at
+UNIQUE (asset_id, page_index)   -- a file belongs to one import; page_index is the part of that file
+CHECK status in ('queued','processing','done','failed')
 ```
 
 ### `chat_conversations`
