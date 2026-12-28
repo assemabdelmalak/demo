@@ -12,4 +12,5 @@ export * from './restaurants.js';
 export * from './admin.js';
 export * from './staff.js';
 export * from './tables.js';
+export * from './translate.js';
 export * from './view.js';

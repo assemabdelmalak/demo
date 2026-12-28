@@ -2228,5 +2228,13 @@
       "no_dishes": "No dishes were found on these pages.",
       "internal": "Something went wrong with this import. Start it again."
     }
+  },
+  "translationFailure": {
+    "ai_off": "Translating with AI is switched off. You can still type the words yourself.",
+    "ai_not_set_up": "Translating with AI isn't set up yet. You can still type the words yourself.",
+    "ai_limit_reached": "This month's limit for AI is reached, so some words weren't translated. You can type them yourself.",
+    "ai_unavailable": "The AI service didn't answer, so some words weren't translated. Try again later.",
+    "unusable_answer": "Some words weren't translated because the answer couldn't be used. Try again, or type them yourself.",
+    "internal": "Something went wrong, so some words weren't translated. Try again."
   }
 }

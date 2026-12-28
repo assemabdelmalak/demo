@@ -23,6 +23,7 @@ const category: MenuCategory = {
   id: '0199f2a4-5b6c-7d8e-9f01-23456789abcd',
   restaurantId: '0199f2a4-5b6c-7d8e-9f01-23456789abce',
   name: { en: 'Breakfast', ar: 'فطور', fr: 'Petit-déjeuner' },
+  translationMeta: {},
   position: 0,
   isVisible: false,
   availabilitySchedule: [{ days: [0, 6], from: '08:00', to: '11:30' }],

@@ -6,6 +6,12 @@ import { type LocalizedText } from '../localized-text.js';
 import { comparableAmount } from '../money/menu-price.js';
 import { nameLetters, nameSpelling } from '../search/normalize.js';
 import {
+  machineLocales,
+  ownWords,
+  type TranslationMeta,
+  withMachine,
+} from '../translation/meta.js';
+import {
   type ImportDraft,
   type ImportDraftCategory,
   type ImportDraftDish,
@@ -65,6 +71,7 @@ const NO_DRAFT = (currency: Currency): ImportDraft => ({
   answers: { currency: null, thousands: null, convert: null },
   rate: null,
   thousandsPrinted: false,
+  translationFailure: null,
   readings: {},
   categories: [],
 });
@@ -120,6 +127,7 @@ function newDish(read: ImportedDish, pageId: string, onMenu: OnMenu): ImportDraf
     // An import never changes a dish of the menu (the owner's answer 8 of 2026-12-28).
     decision: menuItemId === null ? 'pending' : 'left_out',
     edited: false,
+    translationMeta: {},
   };
   return cut && !dish.flags.includes('text_cut')
     ? { ...dish, flags: [...dish.flags, 'text_cut'] }
@@ -157,18 +165,50 @@ function samePrices(a: readonly ImportedPrice[], b: readonly ImportedPrice[]): b
   );
 }
 
-const optionKey = ({ options }: ImportDraftDish) =>
-  options
-    .map(({ name, printed }) => `${Object.values(name).join()}|${printed?.amount ?? ''}`)
-    .sort()
-    .join('\n');
+/** The same extras at the same prices, in any order; a translation of one is no difference. */
+function sameOptions({ options: a }: ImportDraftDish, { options: b }: ImportDraftDish): boolean {
+  if (a.length === 0 || b.length === 0) return true;
+  const left = [...b];
+  const found = a.every(({ name, printed }) => {
+    const at = left.findIndex(
+      (one) => (one.printed?.amount ?? '') === (printed?.amount ?? '') && sameName(one.name, name),
+    );
+    if (at >= 0) left.splice(at, 1);
+    return at >= 0;
+  });
+  return found && left.length === 0;
+}
 
-/** Whether two entries say the same dish: name, prices, and nothing else that tells them apart. */
+const printedName = ({ name, translationMeta }: ImportDraftDish) =>
+  ownWords(name, translationMeta, 'name');
+const printedDescription = ({ description, translationMeta }: ImportDraftDish) =>
+  ownWords(description, translationMeta, 'description');
+
+/**
+ * Whether two entries say the same dish: name, prices, and nothing else that tells them apart. Only
+ * what is printed counts, not what a translation made of it.
+ */
 const isSameDish = (a: ImportDraftDish, b: ImportDraftDish): boolean =>
-  sameName(a.name, b.name) &&
+  sameName(printedName(a), printedName(b)) &&
   samePrices(a.printed, b.printed) &&
-  shared(a.description, b.description).every(Boolean) &&
-  (a.options.length === 0 || b.options.length === 0 || optionKey(a) === optionKey(b));
+  shared(printedDescription(a), printedDescription(b)).every(Boolean) &&
+  sameOptions(a, b);
+
+/** Printed words of a second page before the translation they replace, and what is still translated. */
+function betterText(
+  text: LocalizedText,
+  more: LocalizedText,
+  meta: TranslationMeta,
+  field: 'name' | 'description',
+): { text: LocalizedText; meta: TranslationMeta } {
+  const own = ownWords(text, meta, field);
+  const { [field]: _before, ...others } = meta;
+  const machine = machineLocales(meta, field).filter((locale) => more[locale] === undefined);
+  return {
+    text: { ...text, ...more, ...own },
+    meta: withMachine(others, field, machine),
+  };
+}
 
 const union = <T>(a: readonly T[], b: readonly T[]): T[] => {
   const known = new Set(a.map((entry) => JSON.stringify(entry)));
@@ -183,11 +223,14 @@ function joined(dish: ImportDraftDish, more: ImportDraftDish): ImportDraftDish {
   );
   // What the owner has seen and decided stays as it was.
   if (dish.edited || dish.decision === 'accepted') return { ...dish, alsoOn };
+  const name = betterText(dish.name, more.name, dish.translationMeta, 'name');
+  const description = betterText(dish.description, more.description, name.meta, 'description');
   return {
     ...dish,
     alsoOn,
-    name: { ...more.name, ...dish.name },
-    description: { ...more.description, ...dish.description },
+    name: name.text,
+    description: description.text,
+    translationMeta: description.meta,
     options: dish.options.length > 0 ? dish.options : more.options,
     ingredients: dish.ingredients.length > 0 ? dish.ingredients : more.ingredients,
     diets: union(dish.diets, more.diets),
@@ -252,7 +295,7 @@ function addPage(
       category = categories.find((one) => one.id === before?.lastCategory);
     }
     if (!category) {
-      category = { id: uuidv7(), name: {}, headings: [], dishes: [] };
+      category = { id: uuidv7(), name: {}, translationMeta: {}, headings: [], dishes: [] };
       categories.splice(
         placeIn(categories.map((one) => one.dishes.map((dish) => dish.pageId))),
         0,
@@ -262,8 +305,11 @@ function addPage(
     lastCategory = category.id;
     const known = category.headings;
     // A name the owner gave it stays the only one.
-    if (Object.values(category.name).every((text) => known.includes(nameLetters(text)))) {
-      category.name = { ...names, ...category.name };
+    const heading = ownWords(category.name, category.translationMeta, 'name');
+    if (Object.values(heading).every((text) => known.includes(nameLetters(text)))) {
+      const better = betterText(category.name, names, category.translationMeta, 'name');
+      category.name = better.text;
+      category.translationMeta = better.meta;
     }
     category.headings = union(known, headings);
     for (const read of dishes) {

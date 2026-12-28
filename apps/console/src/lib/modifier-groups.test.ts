@@ -30,6 +30,7 @@ function protein(overrides: Partial<ModifierGroup> = {}): ModifierGroup {
     id: GROUP,
     restaurantId: '0199f2a4-5b6c-7d8e-9f01-23456789abce',
     name: { en: 'Add protein', ar: 'أضف بروتين' },
+    translationMeta: {},
     minSelect: 0,
     maxSelect: 1,
     position: 0,

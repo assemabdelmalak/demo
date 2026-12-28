@@ -11,11 +11,12 @@ import {
   IMPORT_STATUSES,
   type ImportStatus,
   ITEM_TAGS,
-  LOCALE_VALUES,
+  TRANSLATION_FAILURES,
 } from '../enums.js';
+import { type Locale, LOCALES } from '../i18n.js';
 import { importDraftCategorySchema } from '../imports/draft.js';
 import { IMPORT_PAGE_FLAGS } from '../imports/page.js';
-import { localizedTextSchema } from '../localized-text.js';
+import { localeListSchema, localizedTextSchema } from '../localized-text.js';
 import { MAX_INGREDIENTS, MAX_MODIFIER_OPTIONS, MAX_VARIANTS } from '../menu/rules.js';
 import {
   CATEGORY_NAME_MAX,
@@ -61,19 +62,22 @@ export const CANCELLABLE_IMPORT_STATUSES = [
   'needs_review',
 ] as const satisfies readonly ImportStatus[];
 
-const localesSchema = z
-  .array(z.enum(LOCALE_VALUES))
-  .min(1)
-  .refine((locales) => new Set(locales).size === locales.length, 'Name each language once');
-
 export const importOptionsSchema = z.strictObject({
   /** Languages printed on the menu, when the owner knows them. */
-  sourceLocales: localesSchema.optional(),
+  sourceLocales: localeListSchema.optional(),
   /** Languages the imported dishes should have. */
-  targetLocales: localesSchema.default(['ar', 'en']),
+  targetLocales: localeListSchema.default(['ar', 'en']),
   currencyHint: z.enum(CURRENCIES).optional(),
 });
 export type ImportOptions = z.infer<typeof importOptionsSchema>;
+
+/**
+ * The languages a draft is completed in: those asked for and the restaurant's first one, without which
+ * no dish can be accepted.
+ */
+export function importLocales({ targetLocales }: ImportOptions, defaultLocale: Locale): Locale[] {
+  return LOCALES.filter((locale) => locale === defaultLocale || targetLocales.includes(locale));
+}
 
 /** `POST /v1/restaurants/{rid}/imports`. The files in the order of the menu's pages. */
 export const createImportSchema = z.strictObject({
@@ -193,6 +197,12 @@ export const importDraftViewSchema = z.object({
     /** Pending ones a person must look at one by one. */
     flagged: z.int(),
   }),
+  translation: z.object({
+    /** Texts that still miss one of the import's languages, dishes left out not counted. */
+    missing: z.int(),
+    /** Why the last translation stopped early or left something out. */
+    failure: z.enum(TRANSLATION_FAILURES).nullable(),
+  }),
   pages: z.array(draftPageSchema),
   /** In the menu's order. */
   categories: z.array(importDraftCategorySchema),
@@ -269,6 +279,10 @@ export const importDraftChangeSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 export type ImportDraftChange = z.infer<typeof importDraftChangeSchema>;
+
+/** `POST …/imports/{id}/draft/translate`: names the version the owner saw. */
+export const translateImportDraftSchema = z.strictObject({ version: z.int().min(1) });
+export type TranslateImportDraftInput = z.infer<typeof translateImportDraftSchema>;
 
 /** `PATCH …/imports/{id}/draft`: one change, made to the version the owner saw. */
 export const editImportDraftSchema = z.strictObject({

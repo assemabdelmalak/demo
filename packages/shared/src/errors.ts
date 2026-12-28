@@ -247,6 +247,10 @@ export const ERROR_CATALOGUE = {
   IMPORT_NOT_READY: { status: 409, title: 'This import is still being read' },
   /** Somebody changed the draft since it was read; carries `version`. */
   DRAFT_OUT_OF_DATE: { status: 409, title: 'This draft changed; reload it and try again' },
+
+  // Translation (P6-T04.a, ADR-079)
+  /** One translation at a time for a restaurant; carries `translationId`. */
+  TRANSLATION_IN_PROGRESS: { status: 409, title: 'This menu is being translated already' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

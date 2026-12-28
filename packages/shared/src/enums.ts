@@ -104,7 +104,7 @@ export const IMPORT_PAGE_STATUSES = ['queued', 'processing', 'done', 'failed'] a
 export type ImportPageStatus = (typeof IMPORT_PAGE_STATUSES)[number];
 
 /** What an import is busy with while it is `processing` (`import_jobs.progress.stage`). */
-export const IMPORT_STAGES = ['reading', 'merging'] as const;
+export const IMPORT_STAGES = ['reading', 'merging', 'translating'] as const;
 export type ImportStage = (typeof IMPORT_STAGES)[number];
 
 /** Why a page was given up (`import_job_pages.error.reason`, ADR-077). */
@@ -142,6 +142,19 @@ export const IMPORT_FAILURES = [
   'internal',
 ] as const;
 export type ImportFailure = (typeof IMPORT_FAILURES)[number];
+
+/** Why some of a translation is missing (ADR-079). */
+export const TRANSLATION_FAILURES = [
+  'ai_off',
+  'ai_not_set_up',
+  'ai_limit_reached',
+  'ai_unavailable',
+  /** The model answered, and nothing in it could be used. */
+  'unusable_answer',
+  /** A fault of ours. */
+  'internal',
+] as const;
+export type TranslationFailure = (typeof TRANSLATION_FAILURES)[number];
 
 /** What the owner decided about a dish of an import's draft (ADR-078). */
 export const IMPORT_DISH_DECISIONS = ['pending', 'accepted', 'left_out'] as const;

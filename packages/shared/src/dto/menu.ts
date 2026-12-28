@@ -11,6 +11,7 @@ import {
 } from '../menu/rules.js';
 import { availabilityScheduleSchema } from '../menu/schedule.js';
 import { MAX_PRICE_MINOR } from '../money/money.js';
+import { translationMetaSchema } from '../translation/meta.js';
 import { imageViewSchema } from './assets.js';
 import { localizedTextViewSchema } from './restaurants.js';
 
@@ -67,6 +68,8 @@ export const menuCategorySchema = z.object({
   kitchenStationId: z.uuid().nullable(),
   /** Live dishes in the category. */
   itemCount: z.int(),
+  /** Languages AI wrote and nobody changed since (ADR-079). */
+  translationMeta: translationMetaSchema,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -206,6 +209,8 @@ export const menuItemSchema = z.object({
   allergensNeedReview: z.boolean(),
   /** The last confirmation, kept after a change clears it; null if never confirmed. */
   allergensLastConfirmedAt: z.iso.datetime().nullable(),
+  /** Languages AI wrote and nobody changed since (ADR-079). */
+  translationMeta: translationMetaSchema,
   /** Bumped by every change a diner can see. */
   contentVersion: z.int(),
   createdAt: z.iso.datetime(),
@@ -425,6 +430,8 @@ export const modifierGroupSchema = z.object({
   options: z.array(modifierOptionSchema),
   /** Live dishes the group is on. */
   itemCount: z.int(),
+  /** Languages AI wrote and nobody changed since (ADR-079). */
+  translationMeta: translationMetaSchema,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

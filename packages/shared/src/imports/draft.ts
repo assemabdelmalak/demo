@@ -7,6 +7,7 @@ import {
   DIET_TAGS,
   IMPORT_DISH_DECISIONS,
   ITEM_TAGS,
+  TRANSLATION_FAILURES,
 } from '../enums.js';
 import { type Locale } from '../i18n.js';
 import { type LocalizedText } from '../localized-text.js';
@@ -22,6 +23,7 @@ import { lbpToUsd, toSecondary } from '../money/exchange.js';
 import { comparableAmount, printedPriceMinor, thousandsAmount } from '../money/menu-price.js';
 import { moneyInputValue } from '../money/money.js';
 import { nameSpelling } from '../search/normalize.js';
+import { ownWords, translationMetaSchema } from '../translation/meta.js';
 import {
   IMPORT_DISH_FLAGS,
   IMPORT_UNSURE_FIELDS,
@@ -97,6 +99,8 @@ export const importDraftDishSchema = z.object({
   decision: z.enum(IMPORT_DISH_DECISIONS),
   /** Whether the owner changed anything of it. */
   edited: z.boolean(),
+  /** Languages AI wrote and nobody changed since; `variants` are the labels of the prices (ADR-079). */
+  translationMeta: translationMetaSchema.default({}),
 });
 export type ImportDraftDish = z.infer<typeof importDraftDishSchema>;
 
@@ -104,6 +108,7 @@ export const importDraftCategorySchema = z.object({
   id: z.uuid(),
   /** Empty when no heading was seen. */
   name: importTextsSchema,
+  translationMeta: translationMetaSchema.default({}),
   dishes: z.array(importDraftDishSchema),
 });
 
@@ -133,6 +138,8 @@ export const importDraftSchema = z.object({
     .nullable(),
   /** The menu itself says that its prices are in thousands. */
   thousandsPrinted: z.boolean(),
+  /** Why the last translation stopped early or left something out (ADR-079). */
+  translationFailure: z.enum(TRANSLATION_FAILURES).nullable().default(null),
   /** For each page in the draft, which of its readings is in it (`import_job_pages.attempts`). */
   readings: z.record(
     z.string(),
@@ -305,13 +312,16 @@ function settleDish(
   };
 }
 
-/** Names two dishes share in some language, however they are spelled. */
+/** Names two dishes share in some language they are printed in, however they are spelled. */
 function shareName(dishes: readonly ImportDraftDish[]): Set<string> {
   const seen = new Map<string, string[]>();
-  for (const { id, name, decision } of dishes) {
+  for (const { id, name, decision, translationMeta } of dishes) {
     if (decision === 'left_out') continue;
     const spellings = new Set(
-      Object.entries(name).map(([locale, text]) => `${locale}:${nameSpelling(text)}`),
+      // Two names that a translation made alike are no reason to look at either.
+      Object.entries(ownWords(name, translationMeta, 'name')).map(
+        ([locale, text]) => `${locale}:${nameSpelling(text)}`,
+      ),
     );
     for (const spelling of spellings) seen.set(spelling, [...(seen.get(spelling) ?? []), id]);
   }

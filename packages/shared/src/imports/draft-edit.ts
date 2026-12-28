@@ -2,8 +2,10 @@ import { type ImportDraftChange, type ImportDraftDishChanges } from '../dto/impo
 import { type Currency } from '../enums.js';
 import { type Locale } from '../i18n.js';
 import { uuidv7 } from '../ids.js';
+import { type LocalizedText } from '../localized-text.js';
 import { type MenuRuleIssue } from '../menu/rules.js';
 import { nameLetters } from '../search/normalize.js';
+import { cleanMeta, marksAfterEdit, type TranslatedField } from '../translation/meta.js';
 import {
   draftDishes,
   draftDishIssues,
@@ -69,7 +71,35 @@ function changed(
   }: ImportDraftDishChanges,
   onMenu: OnMenu,
 ): ImportDraftDish {
-  let next: ImportDraftDish = { ...dish, edited: true };
+  const marks = (
+    field: TranslatedField,
+    before: readonly LocalizedText[],
+    after: readonly (LocalizedText | null)[] | undefined,
+  ) => (after ? marksAfterEdit(dish.translationMeta, field, before, after) : {});
+  let next: ImportDraftDish = {
+    ...dish,
+    edited: true,
+    translationMeta: cleanMeta({
+      ...dish.translationMeta,
+      ...marks('name', [dish.name], name && [name]),
+      ...marks(
+        'description',
+        [dish.description],
+        description === undefined ? undefined : [description],
+      ),
+      ...marks(
+        'variants',
+        dish.prices.map(({ label }) => label),
+        prices?.map(({ label }) => label),
+      ),
+      ...marks(
+        'options',
+        dish.options.map((option) => option.name),
+        options?.map((option) => option.name),
+      ),
+      ...marks('ingredients', dish.ingredients, ingredients),
+    }),
+  };
   if (name) next = { ...settledBy(next, 'name'), name, menuItemId: onMenu(name) };
   if (description !== undefined) {
     next = { ...settledBy(next, 'description'), description: description ?? {} };
@@ -190,7 +220,15 @@ export function editDraft(
       return done({
         ...draft,
         categories: draft.categories.map((category) =>
-          category.id === change.categoryId ? { ...category, name: change.name } : category,
+          category.id === change.categoryId
+            ? {
+                ...category,
+                name: change.name,
+                translationMeta: cleanMeta(
+                  marksAfterEdit(category.translationMeta, 'name', [category.name], [change.name]),
+                ),
+              }
+            : category,
         ),
       });
     }
@@ -239,6 +277,7 @@ export function editDraft(
         menuItemId: onMenu(change.name),
         decision: 'pending',
         edited: true,
+        translationMeta: {},
       };
       return done({
         ...draft,
