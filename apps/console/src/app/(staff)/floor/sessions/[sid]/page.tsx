@@ -4,7 +4,7 @@ import { loadPublicEnv } from '@radd/config/env';
 
 import { TableDetailScreen } from '@/components/table-detail/table-detail-screen';
 import { billPowers } from '@/lib/bill-changes';
-import { floorRestaurant, loadTableDetail } from '@/lib/floor.server';
+import { floorRestaurant, loadTableDetail, renderClock } from '@/lib/floor.server';
 import { pageMetadata } from '@/lib/metadata';
 import { requireRestaurant } from '@/lib/restaurant.server';
 import { currentMember } from '@/lib/session.server';
@@ -39,6 +39,7 @@ export default async function TableDetailPage({
       currency={settings.baseCurrency}
       timeZone={settings.timezone}
       initial={detail}
+      renderedAt={renderClock()}
       apiUrl={loadPublicEnv('console').NEXT_PUBLIC_API_URL}
       pinSession={member?.pinSession ?? false}
       billPowers={billPowers(member)}

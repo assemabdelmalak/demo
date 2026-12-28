@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { loadPublicEnv } from '@radd/config/env';
 
 import { FloorScreen } from '@/components/floor/floor-screen';
-import { floorRestaurant, loadLiveFloor } from '@/lib/floor.server';
+import { floorRestaurant, loadLiveFloor, renderClock } from '@/lib/floor.server';
 import { pageMetadata } from '@/lib/metadata';
 import { restaurantName } from '@/lib/restaurant-name';
 import { requireRestaurant } from '@/lib/restaurant.server';
@@ -69,6 +69,7 @@ export default async function FloorPage({
         restaurantId={restaurant.id}
         currency={detail.baseCurrency}
         initial={floor}
+        renderedAt={renderClock()}
         apiUrl={loadPublicEnv('console').NEXT_PUBLIC_API_URL}
         pinSession={me?.session.pinSession ?? false}
       />

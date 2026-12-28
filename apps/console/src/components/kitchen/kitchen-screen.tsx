@@ -25,10 +25,9 @@ import {
   ticketsForStation,
   writeStation,
 } from '@/lib/kitchen';
+import { useNow } from '@/lib/use-now';
 import { useStaffSocket } from '@/lib/use-staff-socket';
 
-/** How often the timers move; a minute is the smallest step they show. */
-const TICK_MS = 15_000;
 /** Events that arrive together (a bump of four dishes) make one read. */
 const REFRESH_DELAY_MS = 80;
 
@@ -59,22 +58,11 @@ const soundServerSnapshot = () => true;
 const stationSnapshot = () => readStation(window.localStorage);
 const stationServerSnapshot = () => null;
 
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, TICK_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
-  return now;
-}
-
 export interface KitchenScreenProps {
   restaurantId: string;
   initial: KitchenBoard;
+  /** The server's clock when it made the page (`useNow`). */
+  renderedAt: number;
   apiUrl: string;
   pinSession: boolean;
 }
@@ -86,7 +74,13 @@ export interface KitchenScreenProps {
  * kitchen room) says when something changed and the board is read again from the API; a new
  * order rings, unless this tablet turned the sound off. Built for a 10" landscape tablet.
  */
-export function KitchenScreen({ restaurantId, initial, apiUrl, pinSession }: KitchenScreenProps) {
+export function KitchenScreen({
+  restaurantId,
+  initial,
+  renderedAt,
+  apiUrl,
+  pinSession,
+}: KitchenScreenProps) {
   const t = useTranslations('kitchen');
   const locale = useLocale();
   const tErrors = useTranslations('errors');
@@ -97,7 +91,7 @@ export function KitchenScreen({ restaurantId, initial, apiUrl, pinSession }: Kit
   const moveDish = useMoveDish(restaurantId, pinSession);
   const bumpOrder = useBumpOrder(restaurantId, pinSession);
   const board = query.data;
-  const now = useNow();
+  const now = useNow(renderedAt);
   const soundOn = useSyncExternalStore(subscribe, soundSnapshot, soundServerSnapshot);
   const stored = useSyncExternalStore(subscribe, stationSnapshot, stationServerSnapshot);
   const station = pickedStation(board.stations, stored);

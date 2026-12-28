@@ -24,10 +24,9 @@ import {
   readSoundOn,
   writeSoundOn,
 } from '@/lib/floor';
+import { useNow } from '@/lib/use-now';
 import { useStaffSocket } from '@/lib/use-staff-socket';
 
-/** How often the timers move; a minute is the smallest step they show. */
-const TICK_MS = 15_000;
 /** Events that arrive together (a round and the people it changed) make one read. */
 const REFRESH_DELAY_MS = 80;
 
@@ -49,23 +48,12 @@ const soundSnapshot = () => readSoundOn(window.localStorage);
 // The server cannot know the tablet's choice; on is the default.
 const soundServerSnapshot = () => true;
 
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, TICK_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
-  return now;
-}
-
 export interface FloorScreenProps {
   restaurantId: string;
   currency: Currency;
   initial: LiveFloor;
+  /** The server's clock when it made the page (`useNow`). */
+  renderedAt: number;
   apiUrl: string;
   pinSession: boolean;
 }
@@ -81,6 +69,7 @@ export function FloorScreen({
   restaurantId,
   currency,
   initial,
+  renderedAt,
   apiUrl,
   pinSession,
 }: FloorScreenProps) {
@@ -88,7 +77,7 @@ export function FloorScreen({
   const query = useLiveFloor(restaurantId, pinSession, initial);
   const refresh = useRefreshFloor(restaurantId);
   const floor = query.data;
-  const now = useNow();
+  const now = useNow(renderedAt);
   const soundOn = useSyncExternalStore(subscribeSound, soundSnapshot, soundServerSnapshot);
   const [soundBlocked, setSoundBlocked] = useState(false);
   const [chimes, setChimes] = useState(0);
