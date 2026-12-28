@@ -98,8 +98,8 @@ packages/ai/
 │  ├─ tools/             search_menu, get_dish, check_allergens, get_modifier_options,
 │  │                     propose_cart_addition, offer_staff_help  (pure handlers + tests)
 │  ├─ chat/              ChatOrchestrator (tool loop, streaming, sentence gate, persistence hooks)
-│  ├─ safety/            lexicons (ar/en/fr/arabizi), preRouter, outputGuard, templates
-│  ├─ import/            page extraction, merge, translate, allergen suggestions, confidence
+│  ├─ safety/            built for imports: allergen words, allergen claims (P6-T02.b); Phase 7: lexicons (ar/en/fr/arabizi), preRouter, outputGuard, templates
+│  ├─ import/            built: reading a page, comparing two readings, flags, the stand-in's page; later: merge, translate, allergen suggestions
 │  ├─ insights/          batch classification, weekly summary
 │  └─ evals/             datasets (jsonl), runners, scorers, reports
 └─ test/
@@ -354,49 +354,39 @@ As built (P6-T02.a, ADR-076):
 - **PDF:** the owner's browser turns its pages into pictures (P6-T03.a); no PDF is opened on the server or sent to the model.
 - **CSV:** cut into parts of at most 100 rows and 20,000 characters with the header repeated, each sent as text (`csvParts()` in `packages/shared/src/imports/csv.ts`). Excel files are saved as CSV or PDF first.
 
-### B7.2 Extraction (one call per page, Sonnet 5.5, structured output)
+### B7.2 Reading a page
 
-JSON schema (`ImportedMenuPage`):
+As built (P6-T02.b, ADR-077): `readMenuPage()` in `packages/ai/src/import/read-menu-page.ts`, called by the worker's `import.extract`.
+
+1. **Two readers at once.** `import.read` (Sonnet 5.6) copies the page into `menuPageAnswer`; `import.check` (Haiku 5.5) copies only names and prices into `priceCheckAnswer`. The page's picture comes first, then one line of text; a part of a CSV file goes as text. Prompts: `packages/ai/src/prompts/import-page.v1.ts`.
+2. **Code turns the answer into a proposal** (`toImportedPage()`): exact money from the printed text, language by script, contact details out, allergen claims out of descriptions, lengths cut, both readings compared, flags set.
+3. **`import.reread`** (Opus 5.6) for a handwritten page, one with more than a fifth of its dishes unclear, a menu page without dishes, or a first answer that could not be used.
+
+What the model answers (no field is nullable; an empty list or text says "none"):
 
 ```jsonc
 {
-  "page_language": "ar|en|fr|mixed",
-  "currency_detected": "USD|LBP|mixed|unknown",
+  "is_menu": true, "handwritten": false, "legibility": "clear|partly|poor",
+  "currency": "USD|LBP|none",                  // printed for the whole page
+  "price_notes": ["prices in thousands of L.L."],
   "categories": [{
-    "temp_id": "c1",
-    "name": { "text": "string", "lang": "ar|en|fr" },
-    "name_alt": { "text": "string", "lang": "ar|en|fr" } | null,
-    "items": [{
-      "temp_id": "i1",
-      "name": { "text": "…", "lang": "…" }, "name_alt": {…} | null,
-      "description": { "text": "…", "lang": "…" } | null,
-      "prices": [{ "label": "string|null", "amount": "number", "currency": "USD|LBP|unknown" }],
-      "ingredients_mentioned": ["string"],
-      "options_mentioned": [{ "label": "string", "price_delta": "number|null" }],
-      "tags_detected": ["vegetarian","vegan","spicy","new","signature","contains_alcohol"],
-      "allergen_mentions": [{ "allergen": "allergen_code", "evidence": "string" }],
-      "confidence": "number 0..1",
-      "uncertain_fields": ["name|price|description|category"]
+    "names": [{ "lang": "ar|en|fr", "text": "…" }],
+    "dishes": [{
+      "names": [{ "lang": "…", "text": "…" }], "descriptions": [{ "lang": "…", "text": "…" }],
+      "prices": [{ "label": "S", "price_text": "٤٥٠٬٠٠٠ ل.ل", "currency": "USD|LBP|none" }],
+      "options": [{ "label": "Extra cheese", "price_text": "+1.50", "currency": "…" }],
+      "ingredients": ["…"],                    // printed ones only
+      "diets": [{ "tag": "vegan", "words": "(V)" }],
+      "marks": ["new|chef_pick|popular|signature|seasonal|spicy"],
+      "allergens": [{ "allergen": "milk", "says": "contains|may_contain|without", "words": "…" }],
+      "handwritten": false, "unsure": ["name|price|description|options"]
     }]
   }],
-  "unparsed_lines": ["string"]
+  "unread_lines": ["…"]
 }
 ```
 
-**Instructions (summary):**
-- Transcribe exactly. Never invent.
-- Keep Arabic in Arabic script.
-- Prices are numbers without separators. Thousands separators in LBP like "450,000" become 450000.
-- When both Arabic and English names appear, put one in `name` and the other in `name_alt`.
-- Lower confidence when the text is blurry.
-- List anything unreadable in `unparsed_lines`.
-
-**Validation in code:** zod-parse the result, then check:
-- prices > 0;
-- LBP prices ≥ 1,000;
-- USD prices < 1,000.
-
-Flag outliers. Retry once with the fallback model when parsing fails, or when average confidence < 0.6.
+What is stored (`import_job_pages.result`) is `importedPageSchema` in `packages/shared/src/imports/page.ts`, flags included. The rules on prices are in `price-rules.ts` beside it, for the merge to use again.
 
 ### B7.3 Merge (code + optional Haiku tie-break)
 

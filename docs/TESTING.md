@@ -80,6 +80,7 @@ As built (P4-T14, ADR-068), every test tagged `@group`: 1, 2, 3, 5, 7 and 8 in `
 ### Menu and import
 
 - Publish creates an immutable version; the diner receives the new version within 15 s.
+- Reading a page (P6-T02.b, ADR-077): prices as properties (exact in every printed style, never a guess), two readers that disagree, one failed page, an instruction on the photo, no phone number stored.
 - Import with `MockLlmClient` fixtures: merge, dedupe, currency mismatch flag, apply creates drafts plus suggestions only.
 
 ### Tenancy and security

@@ -334,6 +334,8 @@ change.
     money; two readers that disagree give a flag; one failed page leaves the others usable.
   - Tests: unit and property (prices: at least 1,000 runs, never a float, never a guess); integration (a
     photo carrying an instruction changes nothing; phone numbers are not stored).
+  - As built (2026-12-28, ADR-077): no migration; no confidence number from the model; owners and managers
+    hear the import's news on their `/staff` connection.
 - **.c Merge and draft (API, worker).** `import.finalize`: merge, currency and thousands, dishes already
   on the menu; reading and editing the draft, reading a page again, `needs_review`.
   - Tests: integration (a 3-page bilingual menu gives the expected draft; duplicates, two currencies,

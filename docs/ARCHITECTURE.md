@@ -173,7 +173,7 @@ As built in Phase 4 (ADR-060, ADR-064, ADR-065): `(staff)` holds the live floor 
 | `image.process` | sharp variants, thumbhash, EXIF strip; a menu page's one private copy (ADR-076) | 4 |
 | `image.logo_png` | PNG copy of a restaurant logo for the printed table tents (ADR-043) | 2 |
 | `menu.publish` | declared but unused: publishing runs in the request (§6.5, ADR-041); may carry cache warm-up later | 2 |
-| `import.extract` | per-page extraction via Claude; queued by the API since P6-T02.a, read from P6-T02.b | 3 (rate-limited per org) |
+| `import.extract` | per-page extraction via Claude; two readers and a stronger one for difficult pages (P6-T02.b, ADR-077); four attempts, 10 s apart and doubling | 3 (rate-limited per org) |
 | `import.finalize` | merge, translate, suggest allergens, validate | 2 |
 | `ai.translate` | on-demand translation batches | 2 |
 | `ai.allergen_suggest` | on-demand allergen suggestions | 2 |

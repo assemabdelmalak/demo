@@ -587,6 +587,8 @@ UNIQUE (asset_id, page_index)   -- a file belongs to one import; page_index is t
 CHECK status in ('queued','processing','done','failed')
 ```
 
+As built (P6-T02.b, ADR-077, no migration): `result` is `importedPageSchema` (`packages/shared/src/imports/page.ts`); `error` is `{ reason, detail? }` with a reason of `IMPORT_PAGE_FAILURES` (on `import_jobs`: `IMPORT_FAILURES`); `usage` adds up every AI call about the page, `{ inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costMicros, costUnknown, calls: [{ feature, model, ms, costMicros, failure? … }] }`, and holds no word of the menu. `import_jobs.progress.stage` is `reading` or `merging`.
+
 ### `chat_conversations`
 
 ```

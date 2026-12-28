@@ -51,6 +51,7 @@ These live in `packages/shared/allergens.ts` with icons. The icons must be reada
 
 1. **Default.** Every dish starts with all 14 allergens set to `unknown` and not confirmed.
 2. **Suggestions** (from AI or the import text) appear as highlighted chips: "AI suggests: contains sesame (tahini in description)".
+   - A menu's own printed statement ("contains nuts") becomes a suggestion; a printed claim ("nut-free") never does: it is taken out of the description, flagged and shown as the menu's words (P6-T02.b, ADR-077).
    - Suggestions are **never pre-selected**. The owner taps each one to accept it or sets the status manually.
 3. **Confirm allergens for this dish:**
    - The button is enabled only when all 14 allergens have an explicitly chosen status. `unknown` is allowed but must be chosen explicitly.
