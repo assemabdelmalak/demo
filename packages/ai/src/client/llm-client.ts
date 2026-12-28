@@ -22,6 +22,8 @@ export interface LlmText {
   text: string;
 }
 
+export type LlmContent = LlmImage | LlmText;
+
 export interface LlmRequest {
   /** Who the call is for: it is charged to them and obeys their switch. Never sent to a provider. */
   organizationId: string;
@@ -34,7 +36,7 @@ export interface LlmRequest {
   timeoutMs: number;
   system: string;
   /** Images before the text that speaks of them. */
-  content: readonly (LlmImage | LlmText)[];
+  content: readonly LlmContent[];
 }
 
 /** Tokens as the provider bills them. Thinking is part of `outputTokens`. */

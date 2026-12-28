@@ -181,6 +181,8 @@ describe('createConfiguredLlmClient', () => {
 
   it('needs no key for the stand-in', async () => {
     const client = createConfiguredLlmClient({ AI_ENABLED: true, AI_PROVIDER: 'mock' }, ledger());
-    await expect(client.createStructured(PAGE, Dish)).rejects.toThrow('no answer for import.read');
+    // Its answers come with the job that asks; this one has none yet.
+    const request = { ...PAGE, feature: 'translate' as const };
+    await expect(client.createStructured(request, Dish)).rejects.toThrow('no answer for translate');
   });
 });

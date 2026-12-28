@@ -1,4 +1,5 @@
 import { BudgetedTransport, type SpendLedger } from '../cost/budgeted-transport.js';
+import { STAND_IN_PAGE_ANSWERS } from '../import/stand-in.js';
 import { AnthropicTransport } from './anthropic.js';
 import { AiDisabledError, type AiOffReason, type LlmClient } from './llm-client.js';
 import { type MockAnswers, MockTransport } from './mock.js';
@@ -12,7 +13,7 @@ export interface AiConfig {
 }
 
 /** What the stand-in answers when `AI_PROVIDER=mock`. Each feature adds its own with its job. */
-const STAND_IN_ANSWERS: MockAnswers = {};
+const STAND_IN_ANSWERS: MockAnswers = { ...STAND_IN_PAGE_ANSWERS };
 
 /** Refuses every call for one reason, so that "off" reaches a job the same way a limit does. */
 export class DisabledLlmClient implements LlmClient {
