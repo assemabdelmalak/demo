@@ -281,6 +281,9 @@ Allergen states always pair colour with an icon and text.
 - **Floor:** a table asking for its bill rings, and its tile says **Bill asked**, as a chip when a call or an order comes first.
 - **Where each phone orders on its own** (the owner, 2026-12-24): the tile says **Bill asked** while someone who asked has not paid. The Bill tab lists who asked, each with a button to let them order again; on **Order** their card says that they asked, with no **Add a dish**.
 
+**As built in Phase 6** (ADR-076):
+- **Import a menu** (P6-T03.a, `/r/{rid}/menu/import`, from a button on the menu page), for owners and managers: first what happens to the photos ("An AI service (Claude, by Anthropic) reads the pages. It may process them outside Lebanon.", only the menu in view, private, deleted about 30 days later, good light). Then **Take a photo** (phones and tablets) and **Choose files** (photos, PDF, CSV; several at once, or dropped). The pages are a list in the menu's order: a small picture, "Page 3", the file's name, a turn button, a handle to drag and a menu with Move up, Move down and Remove. A file that cannot be used is named with what to do instead (HEIC, Excel, too small, locked PDF, …). **Read 6 pages** uploads them with one bar and each page's own state, then the page follows the reading: what it is doing, "2 of 6 pages done", each page's state, "You can leave this page", **Stop this import**. When it is read: "Nothing is on your menu yet", the pages that could not be read with why and **Read again**, and **Discard this import**. With AI off: that, and **Add dishes by hand**.
+
 ## 8. Microcopy (core strings; full catalogs in `messages/*.json`)
 
 | Key | en | ar |

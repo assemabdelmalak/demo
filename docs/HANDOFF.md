@@ -53,7 +53,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
 | P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
-| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 7 of 14 sessions done (P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a); P6-T05 is next. The paid accuracy run is owed before the phase's PR. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
+| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 9 of 14 sessions done (P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a); P6-T03.b is next. The paid accuracy run is owed before the phase's PR. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
@@ -75,6 +75,7 @@ task that builds it. One sub-task per session.
 | P6-T02.c Merge and draft | ✅ CI green ([CI 637](https://github.com/assemabdelmalak/demo/actions/runs/52393347919), [Docker 575](https://github.com/assemabdelmalak/demo/actions/runs/52393348012), [Lighthouse 214](https://github.com/assemabdelmalak/demo/actions/runs/52393347918)) | Done 2026-12-28, see §12; ADR-078; migration `0028`; no new library; no screen yet; no real AI call yet |
 | P6-T04.a Translation (API, worker) | ✅ CI green ([CI 640](https://github.com/assemabdelmalak/demo/actions/runs/52401945902), [Docker 578](https://github.com/assemabdelmalak/demo/actions/runs/52401945894), [Lighthouse 216](https://github.com/assemabdelmalak/demo/actions/runs/52401945838)) | Done 2026-12-28, see §12; ADR-079; migration `0029`; no new library; no screen yet; no real AI call yet |
 | P6-T05 Allergen suggestions | ✅ CI green ([CI 644](https://github.com/assemabdelmalak/demo/actions/runs/52410880979), [Docker 582](https://github.com/assemabdelmalak/demo/actions/runs/52410881050), [Lighthouse 218](https://github.com/assemabdelmalak/demo/actions/runs/52408272481)) | Done 2026-12-28, see §12; ADR-080; migration `0030`; no new library; the first screens that use AI; no real AI call yet |
+| P6-T03.a Upload and progress | ✅ CI green ([CI 648](https://github.com/assemabdelmalak/demo/actions/runs/52419352822), [Docker 586](https://github.com/assemabdelmalak/demo/actions/runs/52419352811), [Lighthouse 220](https://github.com/assemabdelmalak/demo/actions/runs/52416377565)) | Done 2026-12-29, see §12; ADR-076 (P6-T03.a section); no migration; new dependency `pdfjs-dist` 6.5.438 (console only); one new read route; no real AI call yet |
 
 ### Phase 5 tasks
 
@@ -225,11 +226,11 @@ Latest migration `0026`.
 Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kept).
 
-1. **P6-T03.a Upload and progress** (plan, "P6-T03", part .a): the first screen of the import. **Menu → Import**: take
-   photos or pick files, order, turn or remove pages, a PDF into pages in the browser (`pdfjs-dist`, approved), the note
-   about AI and people in the photo, live progress, cancel, and what to do when a page fails. Read the notes for P6-T03.a
-   of P6-T05, P6-T02.c, P6-T02.b and P6-T02.a below first. No key needed: with `AI_PROVIDER=mock` every page reads as the
-   same small menu.
+1. **P6-T03.b Review** (plan, "P6-T03", part .b): the draft beside its photos. The page's picture (zoom) beside its
+   dishes, one above the other on a phone; edit every field; flags in words; accept, leave out; **Accept the clear ones
+   on this page**; the filter "needs a look"; the thousands and currency questions; read a page again. Read the notes
+   for P6-T03.b of P6-T03.a, P6-T05, P6-T04.a, P6-T02.c, P6-T02.b and P6-T02.a below first. No key needed.
+   ~~P6-T03.a~~ (**Menu → Import**: upload and progress): done 2026-12-29 (ADR-076, P6-T03.a section).
    ~~P6-T05~~ (suggesting allergens in the import, on the allergens page and in the dish drawer): done 2026-12-28
    (ADR-080).
    ~~P6-T04.a~~ (translating a menu and an import, the glossary, checks on every answer): done 2026-12-28 (ADR-079).
@@ -237,7 +238,7 @@ are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kep
    2026-12-28 (ADR-078).
    ~~P6-T06~~ (accuracy tests): built 2026-12-28 on the simulated reader (ADR-081). **Owed: its paid run**, see the
    box below.
-   After it, one per session: P6-T03.b → P6-T03.c → P6-T04.b →
+   After it, one per session: P6-T03.c → P6-T04.b →
    security review of Phase 6 → docs pass, acceptance audit and the Phase 6 PR.
    ~~P6-T02.b~~ (reading a page: exact prices, two readers, flags, the stronger model, progress): done 2026-12-28
    (ADR-077).
@@ -326,8 +327,23 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P6-T03.a (upload and progress, ADR-076) for the next tasks:**
+   - **P6-T03.b starts in `ImportRead`** (`apps/console/src/components/import/import-progress.tsx`): it shows when the import
+     is `needs_review` and says only that there is a draft. Put the review there, or a button to a page of its own; keep the
+     failed pages with **Read again** and **Discard this import**. `useCurrentImport`, `useShowImport`, `useReadPageAgain`
+     and `importRefusal` (`lib/menu-import.ts`) are ready to use.
+   - **While a page is read again** the page shows `ImportProgress` and not the draft, though the API still hands the draft
+     out. Decide in P6-T03.b whether the draft stays visible.
+   - **A page that fails in a browser test:** a CSV file with `stand-in: unreadable` in it (`STAND_IN_UNREADABLE`). A photo
+     cannot fail there.
+   - **The picture of a page** comes through its signed link: see `keptPicture` in
+     `e2e/console.import.spec.ts`. The console has no `img-src` rule yet (P10-T01), so it needs no change to show it.
+   - **P6-T03.c:** "the same way in after Create your restaurant" is a link to `/r/{rid}/menu/import`.
+   - **Security review:** PDF.js opens a file the owner chose, in their browser; its scripts never run. Look at its
+     advisories then, and at every update (Renovate proposes them).
+
 0. **Notes from P6-T05 (allergen suggestions, ADR-080) for the next tasks:**
-   - **P6-T03.a:** the stage can also be `suggesting`, after `translating`. CI's `e2e-smoke` now runs its worker with
+   - ~~**P6-T03.a:**~~ (done) the stage can also be `suggesting`, after `translating`. CI's `e2e-smoke` now runs its worker with
      `AI_PROVIDER=mock`, so a browser test can import a page; `e2e-group` does not. Start yours the same way (§6).
    - **P6-T03.b:** a draft dish has `suggestions`: a list, or null when AI did not look at it; `suggestions.missing` and
      `.failure` of the draft say how many and why, with words in `suggestionFailure.*`. Show them together with the printed
@@ -1242,7 +1258,7 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a and P6-T05; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05 and P6-T03.a; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
   2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
   ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28).
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
@@ -1423,6 +1439,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Reading a menu page (ADR-077, P6-T02.b) | printed prices `packages/shared/src/money/menu-price.ts`; what is stored and the flags `packages/shared/src/imports/page.ts`, price rules `price-rules.ts`; the reading `packages/ai/src/import/` (`read-menu-page.ts` the calls, `page-answer.ts` the formats, `imported-page.ts` answer to proposal, `compare-readings.ts` the second reader, `clean-text.ts`, `stand-in.ts`), prompts `packages/ai/src/prompts/import-page.v1.ts`, allergen claims `packages/ai/src/safety/`; the job `apps/worker/src/imports/import-extract.processor.ts`, its queries in `packages/db/src/repositories/imports.ts`; words `imports.*` in the console's messages; tests beside them, `apps/worker/test/import-extract.int.test.ts`, `import-queue.int.test.ts` |
 | The draft menu of an import (ADR-078, P6-T02.c) | pure code in `packages/shared/src/imports/`: `merge.ts` (pages to one draft), `draft.ts` (its shape, prices, questions, what a dish lacks), `draft-edit.ts` (one change of the owner); names compared in `packages/shared/src/search/normalize.ts` (`nameLetters`, `nameSpelling`); the job `apps/worker/src/imports/import-finalize.processor.ts`; queries in `packages/db/src/repositories/imports.ts`, migration `0028_import_page_retries.sql`; API `apps/api/src/imports/` (`draft-view.ts`, `imports.service.ts`); tests beside them, `packages/ai/src/evals/merge.test.ts`, `apps/worker/test/import-extract.int.test.ts`, `apps/api/test/imports.int.test.ts` |
 | Translating (ADR-079, P6-T04.a) | what misses a language, marks, filling `packages/shared/src/translation/`, for a draft `imports/draft-translate.ts`, answers `dto/translate.ts`; the model, its checks and stand-in `packages/ai/src/translate/`, `safety/translated-claims.ts`, prompt `prompts/translate.v1.ts`; one way to ask a model `client/ask.ts`; `packages/db/src/repositories/menu-translations.ts`, `glossary.ts`, migration `0029_modifier_group_translation_meta.sql`; worker `apps/worker/src/translation/`, `src/ai/ai-calls.ts`, `imports/import-finalize.processor.ts`; API `apps/api/src/translation/`; words `translationFailure.*` in the console's messages; tests beside them, `apps/worker/test/menu-translate.int.test.ts`, `apps/api/test/translation.int.test.ts` |
+| The import page (ADR-076, P6-T03.a) | page `apps/console/src/app/(owner)/r/[rid]/menu/import/`; screens `apps/console/src/components/import/` (`menu-import-screen.tsx` decides which, `import-compose.tsx` and `page-list.tsx` before the start, `import-progress.tsx` after it, `use-menu-pages.ts` opens files, `use-import-api.ts` the calls); pure rules `apps/console/src/lib/import-pages.ts`, `import-upload.ts`, `menu-import.ts`; drawing `page-picture.ts`, `pdf-pages.ts`; PDF.js's files `apps/console/scripts/pdfjs-assets.mjs`; words `imports.*`; route `current` in `apps/api/src/imports/`; tests beside them, `apps/api/test/imports.int.test.ts`, `e2e/console.import.spec.ts` |
 | Allergen suggestions (ADR-080, P6-T05) | what is asked and kept `packages/shared/src/allergen-suggestions.ts`, for a draft `imports/draft-allergens.ts`, answers `dto/allergens.ts`; the model, its checks and stand-in `packages/ai/src/allergens/`, prompt `prompts/allergens.v1.ts`; `keepAiSuggestions` in `packages/db/src/repositories/menu-allergens.ts`, migration `0030_allergen_suggestions.sql`; worker `apps/worker/src/allergens/`, `imports/import-finalize.processor.ts`; API `apps/api/src/menu/menu-allergens.service.ts`, `src/ai/ai-run.ts`; console `apps/console/src/components/allergens/` (`suggest-allergens.tsx`, `suggestion-chip.tsx`, `suggestion-list.tsx`, `use-suggestions.ts`), `lib/allergens.ts`, words `allergens.suggest.*` and `suggestionFailure.*`; tests beside them, `apps/worker/test/allergen-suggest.int.test.ts`, `apps/api/test/menu-allergens.int.test.ts`, `packages/db/src/rls.int.test.ts`, `e2e/console.allergens.spec.ts` |
 | Accuracy tests for reading menus (ADR-081, P6-T06) | how to use them `packages/ai/evals/README.md`; the samples `packages/ai/evals/import/`; the code `packages/ai/src/evals/` (`score.ts`, `bars.ts`, `run-import-eval.ts`, `report.ts`, `client.ts`: the one place that reaches the real service), the command `scripts/eval-import.mjs`, the pictures `scripts/draw-eval-menus.mjs`, the workflow `.github/workflows/eval-import.yml`, the lock `scripts/check-ci-guards.mjs` |
 | Live timers ("seated for 12 min") | `useNow(renderedAt)` in `apps/console/src/lib/use-now.ts`, `renderClock()` in `lib/floor.server.ts` |
@@ -1508,6 +1525,14 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P6-T03.a:**
+  - **Not tried on a real phone.** The browser tests use Chromium at a phone's size. Try an iPhone (Safari) and an older
+    Android: taking several photos in a row, a HEIC photo from the library, turning a 48-megapixel photo, a scanned PDF.
+  - **A phone short of memory can close the tab while its camera is open,** and the pages chosen so far are gone (they are
+    only in the tab until they are sent). If it happens in the pilot, keep them in the browser's own storage.
+  - **30 pages from a slow phone:** a PDF is drawn one page after another, which takes longer on a phone than was seen here. The
+    page says which one it is at.
+  - **Uploads of an import that was never started** stay for 7 days, as ADR-076 says.
 - **New in P6-T05:**
   - **How many allergens AI finds is not measured.** The stand-in only finds the words of our own list. Read the first
     real answers in full against dishes whose recipe is known, and look at what it misses before what it overdoes. A test
@@ -1581,7 +1606,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - ~~**Nothing limits the spending yet**~~: the monthly limit is in since P6-T01.b.
   - **A request sent again after a broken connection may be billed twice** and is counted once: the library
     resends it by itself. The spend limit in the Anthropic Console is the backstop.
-  - **`e2e-smoke (console)` is the longer half** (15 of its 30 minutes, the diner's 9), and Phase 6's
+  - **`e2e-smoke (console)` is the longer half** (19 of its 30 minutes since P6-T03.a, the diner's 9), and Phase 6's
     tests join it. When it nears 25, give it a third half in `ci.yml` (`specs`).
 - **New in the Phase 6 plan:**
   - **The API image has 3 MB left (247 of 250).** Phase 6 keeps the AI library (about 23 MB unpacked) in
@@ -2631,6 +2656,29 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-29 — P6-T03.a upload and progress · branch `claude/p6-t03a-upload-screen`
+- **Result:** the import has its first screen (ADR-076, P6-T03.a section). An owner or manager opens **Menu → Import a menu**, reads
+  what happens to the photos, takes photos or chooses files (photos, PDF, CSV), puts the pages in order, turns or removes
+  them, and presses **Read 6 pages**. The page uploads them, follows the reading live, and says when the draft is there
+  and which pages could not be read, with **Read again**. A lost connection costs only what was on its way; a running
+  import can be stopped; with AI off the page says so. Checking the dishes is the next session. No real AI call.
+  `phase/06-ai-import` fast-forwarded.
+- **Different from the plan:** one read route more (`GET …/imports/current`); more than 30 pages are cut at 30 with a message
+  instead of refused.
+- **Changed from earlier tasks:** the stand-in cannot read a CSV file that asks for it (for tests); `useUploadDeps` and
+  `sleep` of the upload screen are shared; ESLint skips the copied PDF.js files.
+- **Dependencies:** `pdfjs-dist` 6.5.438 (console; approved in the plan, question 4), without its optional native canvas.
+- **How it was checked:** lint, types, unit tests, build, format, `pnpm openapi`, the i18n check and the integration tests of the API,
+  worker and database in the container (one API test failed in a run that overlapped a rebuild of a package; all 455
+  passed on the next run and in CI); twelve faults put in by hand, all caught; the whole path once by hand against
+  local servers. The browser tests ran only in CI (no Playwright browser in the container). The screens were looked at in
+  pictures printed once into CI's log, at 360 px in both languages and on a tablet; that step is taken out again.
+- **Tests:** unit 3314 (+45), integration 699 (+1), e2e-smoke 246 (+9), e2e-group 6.
+- **CI:** [CI 648](https://github.com/assemabdelmalak/demo/actions/runs/52419352822) and [Docker 586](https://github.com/assemabdelmalak/demo/actions/runs/52419352811) on `578664e`, the last code commit, and
+  [Lighthouse 220](https://github.com/assemabdelmalak/demo/actions/runs/52416377565) on `9e51785` (it runs only when a page it measures can have changed); every job
+  green. CI 647 failed on one accessibility check: the name of the **Read again** button did not begin with its words.
+- **Open for the owner:** nothing new. The key and a word for the paid accuracy run, and its button, are still open (§11).
 
 ### 2026-12-28 — P6-T05 allergen suggestions · branch `claude/p6-t05-allergens`
 - **Result:** AI points out allergens for the owner to check (ADR-080): with **Suggest allergens** on the allergens page (the

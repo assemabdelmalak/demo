@@ -265,7 +265,7 @@ In short:
 
 ### 6.4 Menu import
 
-1. Console uploads the pages (presigned, kind `menu_page`; the browser turns a PDF into pictures) or a CSV file; the worker keeps one clean private copy of each and deletes the original → `POST /v1/restaurants/{rid}/imports` → `import.extract` jobs, one per page or CSV part (ADR-076).
+1. Console uploads the pages (presigned, kind `menu_page`; the browser turns a PDF into pictures with `pdfjs-dist`; ✅ P6-T03.a, **Menu → Import**) or a CSV file; the worker keeps one clean private copy of each and deletes the original → `POST /v1/restaurants/{rid}/imports` → `import.extract` jobs, one per page or CSV part (ADR-076).
 2. The last page's job queues `import.finalize`, which merges the pages into the draft (✅ P6-T02.c, ADR-078), has the missing language translated (✅ P6-T04.a, ADR-079) and allergens suggested (✅ P6-T05, ADR-080), side by side and with no transaction open, and sets the job to `needs_review` whatever became of either.
 3. Progress events go over `/staff` socket room `org:{orgId}:imports`: `import.progress`, `import.failed`, `import.ready`.
 4. The owner reviews and applies. Draft items are created; allergen rows are created as suggestions only.
