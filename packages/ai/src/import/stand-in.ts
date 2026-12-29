@@ -1,4 +1,5 @@
-import { type MockAnswers } from '../client/mock.js';
+import { type LlmRequest } from '../client/llm-client.js';
+import { type MockAnswer, type MockAnswers } from '../client/mock.js';
 import {
   type DishAnswer,
   type MenuPageAnswer,
@@ -93,8 +94,16 @@ const CHECK: PriceCheckAnswer = {
   ),
 };
 
+/** A CSV file with this in it cannot be read: how a browser test gets a page that fails. */
+export const STAND_IN_UNREADABLE = 'stand-in: unreadable';
+
+const read = ({ content }: LlmRequest): MockAnswer =>
+  content.some((part) => part.type === 'text' && part.text.includes(STAND_IN_UNREADABLE))
+    ? { fail: 'refusal' }
+    : { data: PAGE };
+
 export const STAND_IN_PAGE_ANSWERS: MockAnswers = {
-  'import.read': () => ({ data: PAGE }),
-  'import.reread': () => ({ data: PAGE }),
+  'import.read': read,
+  'import.reread': read,
   'import.check': () => ({ data: CHECK }),
 };

@@ -9,7 +9,7 @@ import { StructuredLlmClient } from '../client/structured-client.js';
 import { checkOf, dishAnswerOf, pageAnswerOf } from './__fixtures__/pages.js';
 import { menuPageAnswer, priceCheckAnswer } from './page-answer.js';
 import { type MenuPageInput, readMenuPage } from './read-menu-page.js';
-import { STAND_IN_PAGE_ANSWERS } from './stand-in.js';
+import { STAND_IN_PAGE_ANSWERS, STAND_IN_UNREADABLE } from './stand-in.js';
 
 const config: AiRouteConfig = {
   AI_MODEL_IMPORT: 'claude-sonnet-5-6',
@@ -220,5 +220,14 @@ describe('the stand-in’s page (AI_PROVIDER=mock)', () => {
       ['Vine leaves', ['diet_label']],
     ]);
     expect(result.page.flags).toEqual([]);
+  });
+
+  it('cannot be read when a CSV file asks for that, the second time neither', async () => {
+    const llm = new StructuredLlmClient(new MockTransport(STAND_IN_PAGE_ANSWERS));
+    const page = { kind: 'table', csv: `name,price\n${STAND_IN_UNREADABLE},1\n` } as const;
+    for (const again of [false, true]) {
+      const result = await readMenuPage({ llm, config, organizationId: 'org', page, again });
+      expect(result).toMatchObject({ outcome: 'failed', failure: 'refusal' });
+    }
   });
 });
