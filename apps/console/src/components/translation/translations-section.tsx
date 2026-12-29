@@ -3,7 +3,7 @@
 import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@radd/ui';
 
@@ -37,18 +37,25 @@ export function TranslationsSection({ onEdit }: { onEdit: (entry: TranslationToC
   const entries = translationsToCheck(draft);
   const count = entries.reduce((sum, { locales }) => sum + locales.length, 0);
 
-  /** The one that was called right goes: the focus moves to the one that takes its place. */
+  const checkButtons = () => [
+    ...(list.current?.querySelectorAll<HTMLElement>('[data-check]') ?? []),
+  ];
+  /** Where the button stood that was pressed, until the list without it is on the screen. */
+  const leaving = useRef(-1);
   const accepted = () => {
-    const buttons = () => [...(list.current?.querySelectorAll<HTMLElement>('[data-check]') ?? [])];
-    const place = buttons().findIndex((button) => button === document.activeElement);
-    // Somebody who went on meanwhile stays where they are.
-    if (place < 0) return;
-    requestAnimationFrame(() => {
-      const left = buttons();
-      if (left.length === 0) heading.current?.focus();
-      else left[Math.min(place, left.length - 1)]?.focus();
-    });
+    // Somebody who went on meanwhile stays where they are (-1).
+    leaving.current = checkButtons().findIndex((button) => button === document.activeElement);
   };
+  /** The one that was called right is gone: the focus moves to the one that took its place. */
+  useEffect(() => {
+    const place = leaving.current;
+    leaving.current = -1;
+    // The focus falls to the page when its button goes; anywhere else, somebody moved it there.
+    if (place < 0 || document.activeElement !== document.body) return;
+    const left = checkButtons();
+    if (left.length === 0) heading.current?.focus();
+    else left[Math.min(place, left.length - 1)]?.focus();
+  }, [draft]);
 
   return (
     <SettingsSection
