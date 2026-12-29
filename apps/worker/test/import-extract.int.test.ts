@@ -578,7 +578,13 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
            || (select json_agg(o)::text from outbox_events o where aggregate_id = $1) as all`,
       [at.importId],
     );
-    expect(everything[0]?.all).not.toMatch(/987|٩٨٧|example\.com/);
+    // Random ids and the clock hold digits of their own: "…a9878" is no phone number.
+    const stored = everything[0]?.all
+      .replace(/"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"/g, '"id"')
+      .replace(/"\d{4}-\d\d-\d\dT[\d:.]+\+00:00"/g, '"time"')
+      .replace(/org:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, 'org:id');
+    expect(stored).toContain('Hummus');
+    expect(stored).not.toMatch(/987|٩٨٧|example\.com/);
     expect((await dishesOf(at)).map(({ names, descriptions }) => [names, descriptions])).toEqual([
       [{ en: 'Hummus' }, { ar: 'مع الصنوبر.' }],
     ]);
