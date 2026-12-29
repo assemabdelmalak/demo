@@ -45,20 +45,20 @@ if (startsByItself.length > 0 || startsAnother.length > 0) {
 }
 console.log('CI guard: paid AI runs are only started by hand');
 
-// 3. The browser tests run in two halves chosen by file name (ci.yml, e2e-smoke). Fails if a spec
-// file belongs to no half, since its tests would silently stop running, or to both.
-const halves = [
+// 3. The browser tests run in parts chosen by file name (ci.yml, e2e-smoke). Fails if a spec
+// file belongs to no part, since its tests would silently stop running, or to two.
+const parts = [
   ...readFileSync(join(dir, 'ci.yml'), 'utf8').matchAll(/^\s+specs: (e2e\/\S+)$/gm),
 ].map((match) => new RegExp(match[1]));
 const misplaced = readdirSync(new URL('../e2e/', import.meta.url).pathname)
   .filter((file) => file.endsWith('.spec.ts'))
-  .filter((file) => halves.filter((half) => half.test(`e2e/${file}`)).length !== 1);
+  .filter((file) => parts.filter((part) => part.test(`e2e/${file}`)).length !== 1);
 
-if (halves.length === 0 || misplaced.length > 0) {
+if (parts.length === 0 || misplaced.length > 0) {
   console.error(
-    `Every e2e/*.spec.ts must be in exactly one half of the e2e-smoke job (ci.yml, "specs"); ` +
-      `${String(halves.length)} halves found, misplaced: ${misplaced.join(', ') || 'none'}`,
+    `Every e2e/*.spec.ts must be in exactly one part of the e2e-smoke job (ci.yml, "specs"); ` +
+      `${String(parts.length)} parts found, misplaced: ${misplaced.join(', ') || 'none'}`,
   );
   process.exit(1);
 }
-console.log(`CI guard: every browser spec is in one of the ${String(halves.length)} smoke halves`);
+console.log(`CI guard: every browser spec is in one of the ${String(parts.length)} smoke parts`);
