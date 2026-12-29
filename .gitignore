@@ -38,3 +38,6 @@ eval-answers*.jsonl
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# PDF.js files, copied from the package by apps/console/scripts/pdfjs-assets.mjs
+apps/console/public/pdfjs/

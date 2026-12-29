@@ -37,6 +37,9 @@ overrides:
   # 8.23.1 is a compatible 8.x release. Browsers never load ws (they use the native WebSocket);
   # only Node-side clients do. Drop this once engine.io-client allows >=8.23.
   'engine.io-client>ws': 8.23.1
+  # Only for drawing PDFs in Node. The console draws them in the browser (ADR-076), and the native
+  # library would add about 30 MB to an install.
+  'pdfjs-dist>@napi-rs/canvas': '-'
   # Commitlint tooling pulls es-toolkit 1.52.0; GHSA-mc5p-3gj7-h877 is fixed in 1.53.1.
   es-toolkit: 1.53.1
 

@@ -6,6 +6,8 @@ import tseslint from 'typescript-eslint';
 
 export const ignores = {
   ignores: [
+    // PDF.js, copied from its package by apps/console/scripts/pdfjs-assets.mjs.
+    '**/public/pdfjs/**',
     '**/dist/**',
     '**/.next/**',
     '**/node_modules/**',
