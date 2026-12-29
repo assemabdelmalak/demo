@@ -9,7 +9,12 @@ import { StructuredLlmClient } from '../client/structured-client.js';
 import { checkOf, dishAnswerOf, pageAnswerOf } from './__fixtures__/pages.js';
 import { menuPageAnswer, priceCheckAnswer } from './page-answer.js';
 import { type MenuPageInput, readMenuPage } from './read-menu-page.js';
-import { STAND_IN_PAGE_ANSWERS, STAND_IN_UNREADABLE } from './stand-in.js';
+import {
+  STAND_IN_HANDWRITTEN,
+  STAND_IN_PAGE_ANSWERS,
+  STAND_IN_POUNDS,
+  STAND_IN_UNREADABLE,
+} from './stand-in.js';
 
 const config: AiRouteConfig = {
   AI_MODEL_IMPORT: 'claude-sonnet-5-6',
@@ -229,5 +234,26 @@ describe('the stand-in’s page (AI_PROVIDER=mock)', () => {
       const result = await readMenuPage({ llm, config, organizationId: 'org', page, again });
       expect(result).toMatchObject({ outcome: 'failed', failure: 'refusal' });
     }
+  });
+
+  it('is handwritten, or in pounds without zeros, when a CSV file asks for that', async () => {
+    const llm = new StructuredLlmClient(new MockTransport(STAND_IN_PAGE_ANSWERS));
+    const reading = async (words: string) => {
+      const page = { kind: 'table', csv: `name,price\n${words},1\n` } as const;
+      const result = await readMenuPage({ llm, config, organizationId: 'org', page });
+      if (result.outcome !== 'read') throw new Error(result.outcome);
+      return result.page;
+    };
+    const handwritten = await reading(STAND_IN_HANDWRITTEN);
+    expect(handwritten.flags).toContain('handwritten');
+    const dishes = handwritten.categories.flatMap((category) => category.dishes);
+    expect(dishes.every(({ flags }) => flags.includes('handwritten'))).toBe(true);
+
+    const pounds = await reading(STAND_IN_POUNDS);
+    expect(pounds.flags).toContain('currency_unknown');
+    expect(pounds.categories.flatMap((category) => category.dishes)).toMatchObject([
+      { flags: [], prices: [{ amount: '895', currency: null }] },
+      { flags: [], prices: [{ amount: '1790', currency: null }] },
+    ]);
   });
 });
