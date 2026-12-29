@@ -1,0 +1,74 @@
+name: Import accuracy
+
+# How well AI reads a menu, over the 10 samples of packages/ai/evals/import (P6-T06, ADR-081).
+# Only ever started by hand: Actions, "Import accuracy", "Run workflow", choose the branch. GitHub
+# shows that button once this file is on the default branch. "simulated" is free; "live" calls the
+# real service with the secret ANTHROPIC_API_KEY and spends at most EVAL_BUDGET_USD below.
+# scripts/check-ci-guards.mjs fails CI if this file gets another trigger, and the runner itself
+# refuses a paid run that nobody started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      reader:
+        description: simulated is free, live COSTS MONEY (about $4, never over $5)
+        type: choice
+        options:
+          - simulated
+          - live
+        default: simulated
+      only:
+        description: Some samples only, by folder name, with commas between (empty for all)
+        type: string
+        default: ''
+      compare:
+        description: Also read with Sonnet 5.5, and without the second reader
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Never two paid runs side by side, and one that has spent money is not cut off.
+concurrency:
+  group: eval-import
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EVAL_BUDGET_USD: '5'
+      # Passed as variables, never pasted into a command.
+      ONLY: ${{ inputs.only }}
+      COMPARE: ${{ inputs.compare }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      # The models and limits the project ships with.
+      - run: cp .env.example .env
+      - run: pnpm turbo run build --filter=@radd/worker
+      - name: Simulated run (free)
+        if: inputs.reader == 'simulated'
+        run: pnpm eval:import --only "$ONLY" $([ "$COMPARE" = true ] || echo --no-compare)
+      - name: Paid run
+        if: inputs.reader == 'live'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: pnpm eval:import --live --answers eval-answers.jsonl --only "$ONLY" $([ "$COMPARE" = true ] || echo --no-compare)
+      # The samples are made up, so nothing here is private. A session can read a job's log and not
+      # its artifacts: with these lines it can judge the answers again without paying again.
+      - name: The answers, one a line
+        if: always() && inputs.reader == 'live'
+        run: if [ -f eval-answers.jsonl ]; then cat eval-answers.jsonl; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: import-accuracy
+          path: |
+            packages/ai/evals/reports/
+            eval-answers.jsonl
+          retention-days: 90
