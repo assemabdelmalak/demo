@@ -384,6 +384,8 @@ change.
   look"; the thousands and currency questions; read a page again.
   - Tests: E2E (a flagged price cannot be accepted by the page button; a handwritten page has no such
     button; keyboard only; Arabic at 360 px).
+  - As built (2026-12-29, ADR-078, P6-T03.b section): one page of the menu at a time; a dish is edited in its card's
+    place; no migration, no new route.
 - **.c Apply.** The API and the button, the summary ("38 dishes added, hidden"), **Show the imported
   dishes**, links to allergens and publish; the same way in after "Create your restaurant".
   - Tests: integration (applied twice adds once; a failure adds nothing; nothing reaches the published

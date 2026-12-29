@@ -988,7 +988,7 @@ Spec: AI §B1–B3, B7.
 - No item is visible to diners until the owner publishes.
 - No allergen is confirmed by import.
 
-- *As built (ADR-076, P6-T03.a section):* upload and progress. The review is P6-T03.b, applying P6-T03.c.
+- *As built (ADR-076, P6-T03.a section):* upload and progress. *(ADR-078, P6-T03.b section):* the review. Applying is P6-T03.c.
 
 **Test:** E2E with the mock LLM. Integration on apply.
 
