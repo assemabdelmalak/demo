@@ -1,0 +1,61 @@
+# Temporary, to look at the translation screens; taken out again in the next commit.
+name: Look
+
+on:
+  push:
+    branches: ['claude/p6-t04b-translation-screens']
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Start local infrastructure
+        run: docker compose -f infra/docker-compose.dev.yml up -d --wait --wait-timeout 180
+      - name: Use the example environment
+        run: cp .env.example .env
+      - run: pnpm build
+      # The same entry point a deploy runs: as app_migrator, after checking the roles (ADR-021).
+      - name: Apply database migrations
+        run: node --env-file=.env apps/api/dist/migrate.js
+      # The demo restaurant (SEED_DATA): the role tests sign in as its users. Run twice: the
+      # second run must change nothing (it prints "0 rows created, 0 updated").
+      - name: Seed Beit Tayta
+        run: |
+          node --env-file=.env packages/db/dist/seed/main.js --with-session
+          node --env-file=.env packages/db/dist/seed/main.js --with-session | tee seed.log
+          grep -q ': 0 rows created, 0 updated,' seed.log
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Start the API and worker
+        env:
+          # Every browser test is a fresh phone from one address (security review of Phase 3, M1).
+          DINER_NEW_DEVICES_PER_MINUTE: '10000'
+          # The stand-in: no key, no request, no cost (ADR-075).
+          AI_PROVIDER: mock
+        run: |
+          (cd apps/api && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../api.log 2>&1 &)
+          (cd apps/worker && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../worker.log 2>&1 &)
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:4000/v1/health/live > /dev/null && curl -sf http://localhost:4100/healthz > /dev/null && exit 0
+            sleep 1
+          done
+          echo "API or worker did not start"; cat api.log worker.log; exit 1
+      - name: Smoke tests (@smoke)
+        env:
+          E2E_API_URL: http://localhost:4000
+        run: pnpm test:e2e:smoke 'e2e/console.translations.'
+      # Visual tests whose reference picture is missing keep the new picture; print it here so
+      # it can be saved from this job's log (scripts/visual-references.mjs, HANDOFF §6).
+      - name: Print new visual references
+        if: always()
+        run: node scripts/visual-references.mjs print
