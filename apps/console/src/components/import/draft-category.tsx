@@ -18,6 +18,9 @@ import { type DraftCategory, type ReviewRules } from '@/lib/import-review';
 import { localizedName } from '@/lib/menu-categories';
 import { type LocalizedForm, localizedFromForm, localizedToForm } from '@/lib/restaurant-settings';
 
+/** Around a category's heading or form, and its dishes. */
+export const categoryAnchor = (id: string) => `draft-category-${id}`;
+
 /** A category's heading as it was read, with a button to change it. */
 export function DraftCategoryHeading({
   category,
@@ -35,7 +38,11 @@ export function DraftCategoryHeading({
   return (
     <div className="flex items-start justify-between gap-2">
       <div className="flex min-w-0 flex-col">
-        <h4 className="flex flex-col text-body font-semibold">
+        <h4
+          data-focus-heading=""
+          tabIndex={-1}
+          className="flex flex-col text-body font-semibold outline-none"
+        >
           {name === t('noHeading') ? (
             name
           ) : (

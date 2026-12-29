@@ -240,9 +240,6 @@ export function DraftDishForm({
         {title}
       </h5>
       {texts('name', (language) => tDish('name', { language }), { required: true })}
-      {full
-        ? texts('description', (language) => tDish('description', { language }), { long: true })
-        : null}
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1.5 text-small font-semibold">{t('form.prices')}</legend>
@@ -283,6 +280,10 @@ export function DraftDishForm({
             })
           : null}
       </fieldset>
+
+      {full
+        ? texts('description', (language) => tDish('description', { language }), { long: true })
+        : null}
 
       <Field label={tDish('category')} error={errorAt('categoryId')}>
         {(wiring) => (

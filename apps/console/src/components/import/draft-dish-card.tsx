@@ -61,6 +61,8 @@ export function DraftDishCard({
     variant: 'primary' | 'secondary' | 'ghost' = 'secondary',
   ) => (
     <Button
+      // A button never turns into another one under a finger: a second tap would undo the first.
+      key={label}
       size="sm"
       variant={variant}
       aria-label={t('actionFor', { action: label, name })}
@@ -85,7 +87,7 @@ export function DraftDishCard({
         <h5
           id={`${id}-name`}
           // Where focus goes when the button that was pressed is gone.
-          data-dish-heading=""
+          data-focus-heading=""
           tabIndex={-1}
           className="flex min-w-0 flex-col text-body font-semibold outline-none"
         >
@@ -272,14 +274,10 @@ function DishDetails({
                 source: tAllergens(`suggestionSource.${source}`),
                 status: tAllergens(`status.${status}`),
               };
-              return `${allergenName(allergen, consoleLocale(locale))} (${
-                said
-                  ? tAllergens('suggestionWithReason', {
-                      ...values,
-                      reason: `\u2068${said}\u2069`,
-                    })
-                  : tAllergens('suggestion', values)
-              })`;
+              const text = said
+                ? tAllergens('suggestionWithReason', { ...values, reason: `\u2068${said}\u2069` })
+                : tAllergens('suggestion', values);
+              return `${allergenName(allergen, consoleLocale(locale))}: ${text}`;
             }),
           )}
         </Detail>

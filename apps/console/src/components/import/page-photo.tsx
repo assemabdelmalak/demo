@@ -103,7 +103,7 @@ export function PagePhoto({
             tabIndex={0}
             // Left to right in both languages, so that the picture's left is the frame's.
             dir="ltr"
-            className="h-[36dvh] overflow-auto overscroll-contain rounded-card border border-border bg-line/40 lg:h-[calc(100dvh-6rem)]"
+            className="max-h-[36dvh] min-h-24 overflow-auto overscroll-contain rounded-card border border-border bg-line/40 lg:max-h-[calc(100dvh-6rem)]"
           >
             {link.data ? (
               // eslint-disable-next-line @next/next/no-img-element -- a private picture behind a short-lived link: nothing may cache or resize it

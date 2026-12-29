@@ -24,7 +24,7 @@ import {
   useToast,
 } from '@radd/ui';
 
-import { DraftCategoryForm, DraftCategoryHeading } from './draft-category';
+import { categoryAnchor, DraftCategoryForm, DraftCategoryHeading } from './draft-category';
 import { dishAnchor, DishFlags, DraftDishCard, Printed } from './draft-dish-card';
 import { DraftDishForm, type SaveOutcome } from './draft-dish-form';
 import { DraftQuestions } from './draft-questions';
@@ -33,6 +33,7 @@ import { usePageName } from './page-list';
 import { PagePhoto } from './page-photo';
 import { ProgressBar } from './progress-bar';
 import { useEditDraft, useImportDraft, useShowDraft, useTranslateDraft } from './use-import-api';
+import { useRefocus } from './use-refocus';
 
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
 import { DiscardChangesDialog } from '@/components/unsaved/unsaved-changes';
@@ -158,8 +159,8 @@ interface Session {
   save: (change: ImportDraftChange) => Promise<Saved>;
   /** Tells a screen reader what came of it. */
   say: (text: string) => void;
-  /** Closes the form, and puts the focus back on the dish. */
-  close: (dishId: string | null) => void;
+  /** Closes the form, and puts the focus on what it was about. */
+  close: (anchor: string | null) => void;
   /** Does it, after asking when something typed would be lost. */
   leave: (action: () => void) => void;
   setDirty: (dirty: boolean) => void;
@@ -206,6 +207,7 @@ function DraftReview({
   const dirty = useRef(false);
   const pageHeading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const refocus = useRefocus(list, pageHeading);
 
   const rules: ReviewRules = {
     currency: draft.currency,
@@ -257,28 +259,6 @@ function DraftReview({
     toast({ title: tErrors(key, values), tone: 'danger' });
   };
 
-  /**
-   * Moves the focus on when the button that had it is gone: to the same dish, to the one that took its
-   * place in the list, or to the page's heading. The page does not jump.
-   */
-  const refocus = (dishId: string | null, place = 0) => {
-    requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (active && active !== document.body) return;
-      const headings = [
-        ...(list.current?.querySelectorAll<HTMLElement>('[data-dish-heading]') ?? []),
-      ];
-      const own = dishId
-        ? document
-            .getElementById(dishAnchor(dishId))
-            ?.querySelector<HTMLElement>('[data-dish-heading]')
-        : null;
-      (own ?? headings[Math.min(place, headings.length - 1)] ?? pageHeading.current)?.focus({
-        preventScroll: own !== null && own !== undefined,
-      });
-    });
-  };
-
   const decide = async (dish: ImportDraftDish, decision: ImportDraftDish['decision']) => {
     const place = [...(list.current?.querySelectorAll('[data-dish]') ?? [])].findIndex(
       ({ id }) => id === dishAnchor(dish.id),
@@ -293,7 +273,7 @@ function DraftReview({
     if ('draft' in result) {
       setSaid(t(`said.${decision}`, { name: dishName(dish), count: result.draft.summary.pending }));
     } else sayFailure(result.failure);
-    refocus(dish.id, place);
+    refocus(dishAnchor(dish.id), place);
   };
 
   const acceptPage = async () => {
@@ -336,10 +316,13 @@ function DraftReview({
   const setDirty = (value: boolean) => {
     dirty.current = value;
   };
-  const close = (dishId: string | null) => {
+  const close = (anchor: string | null) => {
+    const place = [...(list.current?.querySelectorAll('[data-dish]') ?? [])].findIndex(
+      ({ id }) => id === anchor,
+    );
     dirty.current = false;
     setEditing(null);
-    refocus(dishId, Number.POSITIVE_INFINITY);
+    refocus(anchor, place < 0 ? undefined : place);
   };
   const open = (next: Editing) => {
     leave(() => {
@@ -575,7 +558,11 @@ function DraftReview({
               <p className="text-small">{t(onlyLook ? 'filter.none' : 'noDishes')}</p>
             ) : null}
             {shown.map(({ category, dishes }) => (
-              <div key={category.id} className="flex flex-col gap-3">
+              <div
+                key={category.id}
+                id={categoryAnchor(category.id)}
+                className="flex flex-col gap-3"
+              >
                 {editing?.kind === 'category' && editing.id === category.id ? (
                   <DraftCategoryForm
                     category={category}
@@ -593,12 +580,12 @@ function DraftReview({
                         return { saved: false, failure: result.failure };
                       }
                       setSaid(t('said.category'));
-                      close(null);
+                      close(categoryAnchor(category.id));
                       return { saved: true };
                     }}
                     onCancel={() => {
                       leave(() => {
-                        close(null);
+                        close(categoryAnchor(category.id));
                       });
                     }}
                     onDirtyChange={setDirty}
@@ -806,7 +793,7 @@ function EditDish({
       const count = result.draft.summary.pending;
       say(accept ? t('said.accepted', { name, count }) : t('said.saved', { name }));
     }
-    close(dish.id);
+    close(dishAnchor(dish.id));
     return { saved: true };
   };
 
@@ -831,13 +818,16 @@ function EditDish({
       onSave={onSave}
       onCancel={() => {
         leave(() => {
-          close(dish.id);
+          close(dishAnchor(dish.id));
         });
       }}
       onDirtyChange={setDirty}
     />
   );
 }
+
+const dishIds = ({ categories }: ImportDraftView) =>
+  categories.flatMap(({ dishes }) => dishes.map(({ id }) => id));
 
 /** A dish the reading left out, typed from the photo. */
 function AddDish({
@@ -868,7 +858,9 @@ function AddDish({
     const result = await save({ kind: 'add_dish', pageId: page.id, ...checked.dish });
     if (!('draft' in result)) return { saved: false, failure: result.failure };
     say(t('missing.saved'));
-    close(null);
+    const before = dishIds(draft);
+    const added = dishIds(result.draft).find((id) => !before.includes(id));
+    close(added ? dishAnchor(added) : null);
     return { saved: true };
   };
 

@@ -95,11 +95,11 @@ export function nextWaitingPage(
  * or a rate, typed by the owner, unknown, or one of two currencies. Empty otherwise.
  */
 export function printedPrices(
-  { printed, prices, pricesFrom }: Pick<ImportDraftDish, 'printed' | 'prices' | 'pricesFrom'>,
+  { printed, prices }: Pick<ImportDraftDish, 'printed' | 'prices'>,
   currency: Currency,
 ): string[] {
+  // A price the owner typed has no printed one of its own.
   const simply =
-    pricesFrom === 'menu' &&
     prices.length === printed.length &&
     prices.every(({ minor, printedIndex }) => {
       const price = printed[printedIndex ?? -1];

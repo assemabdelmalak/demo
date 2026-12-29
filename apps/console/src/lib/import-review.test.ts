@@ -161,6 +161,13 @@ describe('a page of the draft', () => {
     const second = changed(draft, { kind: 'accept_page', pageId: TWO });
     expect(nextWaitingPage(view(second), ONE)).toBe(THREE);
     expect(nextWaitingPage(view(second), THREE)).toBe(ONE);
+    // What was left out waits for nobody.
+    const without = changed(second, {
+      kind: 'dish',
+      dishId: named(second, 'Lemonade').id,
+      decision: 'left_out',
+    });
+    expect(nextWaitingPage(view(without), TWO)).toBe(ONE);
     const third = changed(second, { kind: 'accept_page', pageId: THREE });
     expect(nextWaitingPage(view(third), ONE)).toBeNull();
     expect(nextWaitingPage(view(third), 'gone')).toBe(ONE);
@@ -201,7 +208,7 @@ describe('the printed prices', () => {
   it('come with their sizes', () => {
     const { printed } = named(draft, 'Hummus');
     const sizes = ['Small', 'Large'].map((label) => ({ ...printed[0]!, label, minor: null }));
-    expect(printedPrices({ printed: sizes, prices: [], pricesFrom: 'menu' }, 'USD')).toEqual([
+    expect(printedPrices({ printed: sizes, prices: [] }, 'USD')).toEqual([
       'Small: $4.50',
       'Large: $4.50',
     ]);
