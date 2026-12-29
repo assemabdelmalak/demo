@@ -11,7 +11,7 @@ import {
 } from '@radd/shared';
 
 import { CurrentActor, RequirePermission } from '../authz/access.decorators';
-import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
+import { IDEMPOTENCY_HEADER, Idempotent, Replayed } from '../idempotency/idempotent.decorator';
 import { RestaurantParamsDto } from '../restaurants/restaurants.dto';
 import {
   ApplyImportDto,
@@ -122,19 +122,23 @@ export class ImportsController {
   /**
    * One change of the draft: a dish, an answer, a category's name, a missed dish, or accepting the
    * clear dishes of a page. Nothing of it reaches the menu. `409 DRAFT_OUT_OF_DATE` (`version`)
-   * when somebody changed it since, `409 IMPORT_NOT_READY` while a page is read again.
+   * when somebody changed it since, `409 IMPORT_NOT_READY` while a page is read again. Sent again with
+   * the same key it answers with the draft as it is by then.
    */
   @Patch(':id/draft')
   @RequirePermission('import.run')
-  @Idempotent()
+  @Idempotent({ readAgain: true })
   @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
   @ApiOkResponse({ type: ImportDraftDto })
   editDraft(
     @CurrentActor() actor: MemberActor,
     @Param() params: ImportParamsDto,
     @Body() body: EditImportDraftDto,
+    @Replayed() replayed: boolean,
   ): Promise<ImportDraftView> {
-    return this.service.editDraft(actor, params.rid, params.id, body);
+    return replayed
+      ? this.service.draft(actor, params.rid, params.id)
+      : this.service.editDraft(actor, params.rid, params.id, body);
   }
 
   /**

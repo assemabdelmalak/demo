@@ -170,6 +170,12 @@ export type ImportRate = NonNullable<ImportDraft['rate']>;
 /** Pounds under this are what "in thousands" speaks of: no dish costs so little. */
 export const THOUSANDS_BELOW_LBP = 10_000;
 
+/**
+ * A draft with this many dishes takes no more by hand: each change works out and sends the whole draft, and a
+ * request costs nothing (security review of Phase 6). What was read from the pages is never cut.
+ */
+export const IMPORT_MAX_DRAFT_DISHES = 1_000;
+
 /** Flags worked out again whenever the draft changes; the others were seen on the page. */
 const DERIVED_FLAGS: readonly ImportDishFlag[] = [
   'price_missing',
@@ -414,7 +420,9 @@ function asksThousands(draft: ImportDraft): boolean {
   const pages = new Map<string, ImportedPrice[]>();
   for (const { pageId, printed } of draftDishes(draft)) {
     const prices = printed.map((price) => answered(price, answers));
-    pages.set(pageId, [...(pages.get(pageId) ?? []), ...prices]);
+    const known = pages.get(pageId);
+    if (known) known.push(...prices);
+    else pages.set(pageId, prices);
   }
   return [...pages.values()].some((prices) => {
     const pounds = prices.filter(({ amount, currency }) => amount !== null && currency === 'LBP');

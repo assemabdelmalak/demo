@@ -1,4 +1,5 @@
 import { type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -18,6 +19,7 @@ import {
   type CurrentImport,
   IMPORT_DAILY_PAGES,
   IMPORT_KEEP_DAYS,
+  IMPORT_MAX_DRAFT_DISHES,
   IMPORT_MAX_PAGES,
   type ImportDraftChange,
   type ImportDraftView,
@@ -770,6 +772,63 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
         after: { version: 3, fields: ['name', 'prices'], prices: [425], decision: 'accepted' },
       });
       expect(JSON.stringify(audits)).not.toMatch(/hummus|labneh|zaatar/i);
+    });
+
+    it('answers a change sent twice with the draft, and keeps no copy of it (security review of Phase 6)', async () => {
+      const a = await owner('again');
+      const { id } = await reviewed(a, [
+        page([dish('Hummus Beiruti', '4.50', 'USD'), dish('Labneh', '4', 'USD')]),
+      ]);
+      const [hummus] = dishesOf(await read(a, id));
+      const change = { kind: 'dish', dishId: hummus?.id, set: { spicy: true } };
+      const twice = key();
+      const send = (version: number) =>
+        a.client.patch(`${base(a, id)}/draft`, { version, change }, twice);
+      const first = await send(1);
+      expect(first.statusCode, first.body).toBe(200);
+      const second = await send(1);
+      expect(second.statusCode, second.body).toBe(200);
+      expect(second.headers['idempotent-replayed']).toBe('true');
+      expect(second.json()).toEqual(first.json());
+      // It was made once.
+      expect((await read(a, id)).version).toBe(2);
+      // The key still belongs to that one change.
+      expect((await send(2)).json()).toMatchObject({ code: 'IDEMPOTENCY_MISMATCH' });
+
+      const redis = new Redis(valkey.url);
+      try {
+        const [stored] = await redis.keys(`*${twice['idempotency-key']}*`);
+        const record = (await redis.get(stored ?? '')) ?? '';
+        expect(record).toContain('"completed"');
+        expect(record).not.toContain('Beiruti');
+      } finally {
+        redis.disconnect();
+      }
+    });
+
+    it('takes no more dishes by hand than a menu has (security review of Phase 6)', async () => {
+      const a = await owner('many');
+      const { id, pages } = await reviewed(a, [
+        page(
+          Array.from({ length: IMPORT_MAX_DRAFT_DISHES - 1 }, (_, index) =>
+            dish(`Dish ${String(index)}`, '4', 'USD'),
+          ),
+        ),
+      ]);
+      const view = await read(a, id);
+      const add = (version: number, name: string) =>
+        patch(a, id, version, {
+          kind: 'add_dish',
+          pageId: pages[0]?.id ?? '',
+          categoryId: view.categories[0]?.id ?? '',
+          name: { en: name },
+          prices: [{ label: null, minor: 400 }],
+        });
+      expect((await add(1, 'The last one')).statusCode).toBe(200);
+      const refused = await add(2, 'One more');
+      expect(refused.statusCode, refused.body).toBe(400);
+      expect(refused.json()).toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect((await read(a, id)).version).toBe(2);
     });
 
     it('never lets two people overwrite each other', async () => {

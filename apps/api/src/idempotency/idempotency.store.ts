@@ -32,6 +32,8 @@ export interface CompletedRecord {
   headers?: Record<string, string>;
   body: unknown;
   problem?: boolean;
+  /** The answer was not kept: the handler reads it again. */
+  readAgain?: boolean;
 }
 
 export type StoredRecord = InFlightRecord | CompletedRecord;

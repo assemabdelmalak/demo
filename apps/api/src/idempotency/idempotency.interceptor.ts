@@ -27,7 +27,12 @@ import {
   type StoredProblem,
   type StoredRecord,
 } from './idempotency.store';
-import { IDEMPOTENCY_HEADER, IDEMPOTENT, IDEMPOTENT_REPLAYED_HEADER } from './idempotent.decorator';
+import {
+  IDEMPOTENCY_HEADER,
+  IDEMPOTENT,
+  IDEMPOTENT_REPLAYED_HEADER,
+  type IdempotentOptions,
+} from './idempotent.decorator';
 
 export const IDEMPOTENCY_OPTIONS = Symbol('IDEMPOTENCY_OPTIONS');
 
@@ -64,7 +69,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
   }
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const idempotent = this.reflector.getAllAndOverride<boolean | undefined>(IDEMPOTENT, [
+    const idempotent = this.reflector.getAllAndOverride<IdempotentOptions | undefined>(IDEMPOTENT, [
       context.getHandler(),
       context.getClass(),
     ]);
@@ -88,15 +93,20 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     return from(this.claim(storeKey, fingerprint)).pipe(
       mergeMap((claim) => {
-        if (!claim.claimed) return this.replay(claim.existing, fingerprint, reply);
+        if (!claim.claimed) {
+          return this.replay(claim.existing, fingerprint, reply, () => {
+            request.idempotentReplay = true;
+            return next.handle();
+          });
+        }
 
         const { token } = claim;
         const stopHeartbeat = this.startHeartbeat(storeKey, token);
         return next.handle().pipe(
           mergeMap((body: unknown) =>
-            from(this.settleSuccess(storeKey, token, fingerprint, reply, body)).pipe(
-              mergeMap(() => of(body)),
-            ),
+            from(
+              this.settleSuccess(storeKey, token, fingerprint, reply, body, idempotent.readAgain),
+            ).pipe(mergeMap(() => of(body))),
           ),
           catchError((error: unknown) =>
             from(this.settleFailure(storeKey, token, fingerprint, error)).pipe(
@@ -158,6 +168,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     existing: StoredRecord,
     fingerprint: string,
     reply: FastifyReply,
+    readAgain: () => Observable<unknown>,
   ): Observable<unknown> {
     if (existing.fingerprint !== fingerprint) {
       return throwError(() => new DomainError('IDEMPOTENCY_MISMATCH'));
@@ -172,7 +183,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     if (existing.problem)
       return throwError(() => new ReplayedProblem((existing as StoredProblem).body));
     void reply.status(existing.status);
-    return of(existing.body);
+    return existing.readAgain ? readAgain() : of(existing.body);
   }
 
   private async settleSuccess(
@@ -181,6 +192,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     fingerprint: string,
     reply: FastifyReply,
     body: unknown,
+    readAgain = false,
   ): Promise<void> {
     const status = reply.statusCode;
     if (!isReplayable(status)) {
@@ -192,7 +204,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
       const value = reply.getHeader(name);
       if (typeof value === 'string' || typeof value === 'number') headers[name] = String(value);
     }
-    const record: CompletedRecord = { state: 'completed', fingerprint, status, headers, body };
+    const record: CompletedRecord = {
+      state: 'completed',
+      fingerprint,
+      status,
+      headers,
+      ...(readAgain ? { body: null, readAgain } : { body }),
+    };
     // A failure here must not fail the response: the mutation already happened.
     await this.guard('complete', () => this.store.complete(storeKey, token, record));
   }

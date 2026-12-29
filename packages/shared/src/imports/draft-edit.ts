@@ -9,6 +9,7 @@ import { cleanMeta, marksAfterEdit, type TranslatedField } from '../translation/
 import {
   draftDishes,
   draftDishIssues,
+  IMPORT_MAX_DRAFT_DISHES,
   type ImportAnswers,
   type ImportDraft,
   type ImportDraftDish,
@@ -250,6 +251,13 @@ export function editDraft(
       if (!(change.pageId in draft.readings)) return { ok: false, missing: 'page' };
       const category = draft.categories.find(({ id }) => id === change.categoryId);
       if (!category) return { ok: false, missing: 'category' };
+      if (draftDishes(draft).length >= IMPORT_MAX_DRAFT_DISHES) {
+        return issue(
+          ['name'],
+          'too_many_dishes',
+          'This import is full; add the dish on the menu page',
+        );
+      }
       const dish: ImportDraftDish = {
         id: uuidv7(),
         pageId: change.pageId,
