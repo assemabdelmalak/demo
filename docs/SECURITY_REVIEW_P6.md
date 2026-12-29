@@ -152,10 +152,9 @@ month's limit together. The paid accuracy run starts by hand only, and CI fails 
 **Slow patterns.** Every search pattern over a menu's text was given hostile text of 3,000 characters: each under 0.1 s.
 Comparing two readings of a page of 400 dishes takes 0.7 s, about 3 s at the very worst; one page cannot print that many,
 so it stays as it is.
-*Added in the docs pass, 2026-12-29:* GitHub's code scan of the pull request (CodeQL 119) names five patterns in `packages/ai` that may
-run slowly, and a temporary file of the script that draws the sample menus. Two of the five read only the stand-in's own test requests. The other
-three were given the longest hostile text they can meet: 0.13 s for a whole part of a CSV file (20,000 characters), at most 0.02 s for a
-text of 3,000. The script runs by hand on a developer's machine. So nothing was changed.
+*Added in the docs pass, 2026-12-29:* GitHub's code scan of the pull request (CodeQL) named five patterns in `packages/ai` that may
+run slowly, and a temporary file of the script that draws the sample menus. At the longest text they can meet the patterns took 0.13 s
+(a whole part of a CSV file) and 0.02 s. All six are written another way now (`1d4961e`), with the same results on 20,000 random texts.
 
 **Logs, Sentry, audit log, events.** IDs, counts, costs and reasons only; a menu's words are in none of them. L1 and M2 were
 the two ways out.
