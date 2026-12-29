@@ -53,7 +53,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
 | P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
-| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 12 of 14 sessions done (P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b, P6-T03.c, P6-T04.b); every task is built, the security review is next. The paid accuracy run is owed before the phase's PR. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
+| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 13 of 14 sessions done: every task is built and the security review is done (`docs/SECURITY_REVIEW_P6.md`); the docs pass, acceptance audit and the phase's PR are next. The paid accuracy run is owed before the PR is merged. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
@@ -79,6 +79,7 @@ task that builds it. One sub-task per session.
 | P6-T03.b Review | ✅ CI green ([CI 653](https://github.com/assemabdelmalak/demo/actions/runs/52430844633), [Docker 591](https://github.com/assemabdelmalak/demo/actions/runs/52430844671), [Lighthouse 222](https://github.com/assemabdelmalak/demo/actions/runs/52424678090)) | Done 2026-12-29, see §12; ADR-078 (P6-T03.b section); no migration, no new dependency, no API route change; no real AI call yet |
 | P6-T03.c Apply | ✅ CI green ([CI 658](https://github.com/assemabdelmalak/demo/actions/runs/52442377136), [Docker 596](https://github.com/assemabdelmalak/demo/actions/runs/52442377031), [Lighthouse 224](https://github.com/assemabdelmalak/demo/actions/runs/52435507715)) | Done 2026-12-29, see §12; ADR-078 (P6-T03.c section); no migration, no new dependency; two new routes; no real AI call yet |
 | P6-T04.b Translation screens | ✅ CI green ([CI 663](https://github.com/assemabdelmalak/demo/actions/runs/52448343772), [Docker 601](https://github.com/assemabdelmalak/demo/actions/runs/52448343842), [Lighthouse 226](https://github.com/assemabdelmalak/demo/actions/runs/52446608520)) | Done 2026-12-29, see §12; ADR-079 (P6-T04.b section); no migration, no new dependency; one new route; no real AI call yet |
+| Security review of Phase 6 | ✅ CI green ([CI 669](https://github.com/assemabdelmalak/demo/actions/runs/52456348607), [Docker 607](https://github.com/assemabdelmalak/demo/actions/runs/52456348608), [Lighthouse 228](https://github.com/assemabdelmalak/demo/actions/runs/52456348628)) | Done 2026-12-29, see §12; report `docs/SECURITY_REVIEW_P6.md`; one High, three Medium and four Low found and fixed; no migration, no new dependency; no real AI call |
 
 ### Phase 5 tasks
 
@@ -229,9 +230,11 @@ Latest migration `0026`.
 Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kept).
 
-1. **Security review of Phase 6** (plan, "Security review of Phase 6"), as `docs/SECURITY_REVIEW_P6.md`: the files owners
-   upload, text on a menu that tries to instruct the model, what is sent to Anthropic, the spending limit, who can reach
-   what. Read the "Security review" notes of P6-T04.b, P6-T03.c and P6-T03.a below first. No key needed.
+1. **The docs pass of Phase 6, its acceptance audit (`docs/ACCEPTANCE_P6.md`) and the phase's PR to `master`** (plan, "Docs
+   pass, acceptance audit, Phase 6 PR, Demo checkpoint P6"). **First give the console's browser tests a third part** in `ci.yml`
+   (§10): a pull request takes demo pictures in the same job. No key needed for any of it; the paid accuracy run in the box below is
+   owed before the PR is merged, on the owner's word only. Do not merge: the owner does.
+   ~~The security review of Phase 6~~: done 2026-12-29 (`docs/SECURITY_REVIEW_P6.md`).
    ~~P6-T04.b~~ (**Translate missing**, checking what AI wrote, the owner's own words): done 2026-12-29 (ADR-079,
    P6-T04.b section).
    ~~P6-T03.c~~ (adding the accepted dishes to the menu, showing them): done 2026-12-29 (ADR-078, P6-T03.c section).
@@ -244,7 +247,6 @@ are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kep
    2026-12-28 (ADR-078).
    ~~P6-T06~~ (accuracy tests): built 2026-12-28 on the simulated reader (ADR-081). **Owed: its paid run**, see the
    box below.
-   After it: the docs pass, acceptance audit and the Phase 6 PR.
    ~~P6-T02.b~~ (reading a page: exact prices, two readers, flags, the stronger model, progress): done 2026-12-28
    (ADR-077).
    ~~P6-T02.a~~ (private menu files, starting and cancelling an import, page links, limits, the deletion job):
@@ -331,6 +333,16 @@ on the current design, using only the shared components and tokens, and the desi
 its own plan once the owner describes it.
 
 **Earlier items and notes:**
+
+0. **Notes from the security review of Phase 6 (`docs/SECURITY_REVIEW_P6.md`) for the next tasks:**
+   - **Docs pass:** list the review in the PR's checklist and in `ACCEPTANCE_P6.md`. The specs the fixes touch are already corrected
+     (SECURITY T11, §2 and §3; API §1 and the draft route; ADR-015, ADR-076 to ADR-079). Its L1 (values in the queue) is on
+     `master` until the PR merges: say so in the PR.
+   - **One point was put to the owner in this session's report** and is not written here, since the repository is public. Ask the
+     owner what they decided before the phase's PR is merged.
+   - **A new step that goes over a whole menu** (Phase 7's chat, Phase 8's insights) is written so that its time grows with the
+     menu and not with its square, with a timed test: the worker also passes on every restaurant's live events.
+   - **A route whose answer is large** uses `@Idempotent({ readAgain: true })` (ADR-015), so that Valkey keeps no copy of it.
 
 0. **Notes from P6-T04.b (translating from the menu page, ADR-079) for the next tasks:**
    - **Security review:** `translate/accept` takes words from the request only to compare them; nothing of them is written. The
@@ -512,7 +524,7 @@ its own plan once the owner describes it.
    - **A new column of `payments` or `discounts` the API must change** needs its own `GRANT UPDATE (…)`:
      since `0025` the API may set only what voids one.
    - **A person's own words in a PDF** go through `pdfText()` (`apps/api/src/common/pdf-fonts.ts`).
-   - **P9 or P10:** L7 (failed jobs' errors in the queue); **P10:** L6 with the join limits, and
+   - ~~**P9 or P10:** L7 (failed jobs' errors in the queue)~~: closed 2026-12-29; **P10:** L6 with the join limits, and
      L8 (how long names are kept) with the privacy notice and the retention job.
 
 0. **Notes from P5-T06 (the bill in the group suite, ADR-068) for the next tasks:**
@@ -1291,7 +1303,7 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b, P6-T03.c and P6-T04.b; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b, P6-T03.c, P6-T04.b and the security review; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
   2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
   ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28).
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
@@ -1491,6 +1503,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | The group ordering suite (ADR-068, P4-T14, P5-T06) | `e2e/console.group.spec.ts` (1, 2, 3, 5, 7, 8, 9), `e2e/console.group-bill.spec.ts` (6), shared `e2e/group-helpers.ts`; 4 in `e2e/diner.table.spec.ts`, 10 in `e2e/console.floor-table.spec.ts`; CI jobs `e2e-smoke` and `e2e-group` |
 | Phase 5 acceptance audit | `docs/ACCEPTANCE_P5.md` |
 | Security review of Phase 5 | report `docs/SECURITY_REVIEW_P5.md`; values cut from logs `withoutQueryValues` in `packages/config/src/logging/index.ts`, `scrubEvent` in `src/observability/index.ts`; `apps/api/src/billing/bill-limit.ts` (`takeChange`); migration `0025_payments_append_only.sql`; `holdsCardNumber` in `packages/shared/src/ordering/bill.ts`; `pdfText` in `apps/api/src/common/pdf-fonts.ts`; its tests carry the finding's number |
+| Security review of Phase 6 | report `docs/SECURITY_REVIEW_P6.md`; `csvRows` in `packages/shared/src/imports/csv.ts`, `KnownNames` in `merge.ts`, `IMPORT_MAX_DRAFT_DISHES` in `draft.ts`; `Glossary` in `packages/ai/src/translate/translate-texts.ts`; `readAgain` and `@Replayed()` in `apps/api/src/idempotency/`; `cutQueryValues` in `packages/config/src/logging/index.ts`, used by `apps/worker/src/processors/reporting-worker-host.ts` |
 | Phase 5 demo screens (en and ar) | made by CI on every pull request by scenario 6, artifact `demo-screens-bill`, 14 days |
 | The phone's Bill tab (ADR-070, P5-T02.b) | `apps/diner/src/lib/table-bill.ts` (the calls, `TableBillStore`, the cards), `lib/use-table-bill.ts`, `components/bill-tab.tsx`, `components/pay-for-sheet.tsx`; exact running totals `runningTotals` in `lib/table-sheet.ts`; the call sheet's way in `offerBill` / `showBill` in `lib/call-store.ts`; tests `table-bill.test.ts`, `table-sheet.test.ts`, `e2e/diner.bill.spec.ts` |
 | Diner lookups and device cookie (ADR-049) | `apps/api/src/public/public-resolve.controller.ts` and `public-resolve.service.ts` (pointer cache), `diner-device-cookie.ts`, the device hook in `apps/api/src/app.factory.ts`; `packages/db/src/public-resolve-queries.ts`, migration `0013_public_table_lookup.sql`; `packages/shared/src/dto/public.ts`, `open-status.ts`; the diner's `apps/diner/src/lib/api.server.ts`; tests `apps/api/test/public-resolve.int.test.ts` |
@@ -1561,6 +1574,13 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in the security review of Phase 6** (details in `docs/SECURITY_REVIEW_P6.md`):
+  - **One worker process does the heavy work and passes on live events.** The three ways found to hold it up are closed, but a new
+    slow step would stop every restaurant's live orders again. P10: a second process for the outbox, or a watch on how long the
+    worker is held up.
+  - **Valkey has no room to spare by design:** it never throws anything away, so when it is full writes fail for everybody. P10: an
+    alarm on its memory.
+  - **The 1,000-dish limit is for adding by hand.** A menu that prints more is read whole.
 - **New in P6-T04.b:**
   - **How good the translations are is still unknown.** Every test uses the stand-in. The paid run measures reading, not
     translating: read a first real translation with the owner before a restaurant relies on it.
@@ -1685,8 +1705,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **L6:** anyone holding a table's code can join and ask for its bill, which stops a table that orders
     together until staff open it again, and as host change the split. Today: remove the person or print a new
     code. P10, with L2 of the Phase 4 review.
-  - **L7:** a failed job's error stays in the queue with the database's own words, values included; only the
-    super admin sees the queue board. P9 or P10.
+  - ~~**L7:** a failed job's error stays in the queue with the database's own words, values included~~: closed by the
+    security review of Phase 6 (its L1), on `master` with the phase's PR.
   - **L8:** closed bills keep diners' first names with no end date. P10, with the privacy notice.
   - **An error logged by its name and message alone prints as `[object Object]`** (`errorFields` in
     `apps/worker/src/analytics/menu-events-flusher.ts`, the sign-in library's logger): nothing leaks, but the
@@ -2720,6 +2740,26 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-29 — Security review of Phase 6 · branch `claude/p6-security-review`
+- **Result:** one High, three Medium and four Low findings, all fixed, each with a test that failed before. Nobody reached another
+  restaurant's import, nothing but a person set or confirmed an allergen, and the key and the menu's pictures stayed where they
+  belong. Report: `docs/SECURITY_REVIEW_P6.md`. No real AI call. `phase/06-ai-import` fast-forwarded.
+- **Fixed:** **H1** one crafted CSV menu could hold up the worker, and every restaurant's live orders, for over an hour
+  (`17adb4c`); **M1** joining the pages of a very long menu did the same for a minute (`da24e4f`); **M2** every change of a draft
+  left a copy of it in Valkey for a day (`81d2756`); **M3** a full glossary held it up for 25 seconds (`ab83e50`);
+  **L1** a failed job kept database values in the queue, open since the Phase 5 review (`bdf1605`); **L2** a menu's text could close
+  its own tag, **L3** "gluten-free" in a heading was not flagged, **L4** half a character failed a page (`f965339`).
+- **Decided here, changeable:** at most 1,000 dishes in a draft when they are added by hand.
+- **How it was checked:** lint, types, unit tests, build, format, the i18n check, the API description, the simulated accuracy
+  tests and the integration tests in the container, except those that need the file store, which ran in CI. The rewritten functions gave
+  the same answers as the old ones on more than 5,000 random inputs each. Hostile pictures were tried on the real code.
+- **Specs:** SECURITY T11, §2, §3; API §1 and the draft route; ADR-015, ADR-076, ADR-077, ADR-078, ADR-079.
+- **Dependencies:** none. No migration.
+- **Tests:** unit 3364 (+9), integration 712 (+3), e2e-smoke 258, e2e-group 6, none of them on a second try.
+- **CI:** [CI 669](https://github.com/assemabdelmalak/demo/actions/runs/52456348607), [Docker 607](https://github.com/assemabdelmalak/demo/actions/runs/52456348608), [Lighthouse 228](https://github.com/assemabdelmalak/demo/actions/runs/52456348628), on `ab83e50`, the final code. Session 12's last runs (CI 667 and 668) ended green too.
+- **Open for the owner:** one question, in this session's report. The key and a word for the paid accuracy run, and its button, are still
+  open (§11).
 
 ### 2026-12-29 — P6-T04.b translation screens · branch `claude/p6-t04b-translation-screens`
 - **Result:** the owner fills the missing language of the whole menu, a category or a dish with one press, and goes through what AI
