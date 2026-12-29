@@ -137,6 +137,15 @@ async function keptPicture(page: Page, rid: string, importId: string, pageId: st
   return (await page.request.get(url)).body();
 }
 
+/** Temporary: printed into the job's log, to be looked at (scripts/visual-references.mjs). */
+async function shot(page: Page, name: string): Promise<void> {
+  await page.waitForTimeout(400);
+  await page.screenshot({
+    fullPage: true,
+    path: `test-results/new-references/e2e/${test.info().project.name}-${name}.png`,
+  });
+}
+
 const chooser = (page: Page) => page.locator('input[data-upload="choose"]');
 const pageList = (page: Page) =>
   page.getByRole('list', { name: text('imports.compose.listLabel') });
@@ -173,6 +182,7 @@ test.describe('importing a paper menu @smoke', () => {
     await expect(startButton(page)).toBeHidden();
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await shot(page, '1-start');
 
     // Files that cannot be used are named with what to do; the others are added all the same.
     await chooser(page).setInputFiles([
@@ -199,6 +209,7 @@ test.describe('importing a paper menu @smoke', () => {
     }
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await shot(page, '2-notes');
     await page.getByRole('button', { name: text('imports.fileProblem.dismiss') }).click();
     await expect(page.getByText(text('imports.fileProblem.title'))).toBeHidden();
 
@@ -299,6 +310,7 @@ test.describe('importing a paper menu @smoke', () => {
       page.getByText(format('imports.fileProblem.pdfUnreadable', { name: 'broken.pdf' })),
     ).toBeVisible();
     expect(await inMenuOrder(list)).toEqual(['Summer menu 1.jpg', 'Summer menu 2.jpg']);
+    await shot(page, '5-pdf');
 
     await startButton(page).click();
     await expect(read(page)).toBeVisible({ timeout: 60_000 });
@@ -354,6 +366,7 @@ test.describe('importing a paper menu @smoke', () => {
     await expect(page.getByText(text('imports.compose.offline'))).toBeVisible({ timeout: 30_000 });
     await expect(list.locator('li[data-upload-status="done"]')).toHaveCount(1);
     await expect(list.locator('li[data-upload-status="waiting"]')).toHaveCount(3);
+    await shot(page, '3-offline');
     expect((await current(page, rid)).import).toBeNull();
     await expectAccessible();
 
@@ -374,6 +387,7 @@ test.describe('importing a paper menu @smoke', () => {
     await expect(page.getByTestId('import-progress')).toBeVisible();
     await context.setOffline(true);
     await expect(page.getByText(text('imports.progress.offline'))).toBeVisible({ timeout: 20_000 });
+    await shot(page, '6-reading');
     await context.setOffline(false);
     await expect(read(page)).toBeVisible({ timeout: 60_000 });
 
@@ -382,6 +396,7 @@ test.describe('importing a paper menu @smoke', () => {
     const failed = read(page).locator('li[data-page-status="failed"]');
     await expect(failed).toContainText('extras.csv');
     await expect(failed).toContainText(text('imports.progress.tableUnreadable'));
+    await shot(page, '4-read');
     await expectAccessible();
     await expectNoHorizontalScroll(page);
     const left = (await current(page, rid)).pagesLeft;
