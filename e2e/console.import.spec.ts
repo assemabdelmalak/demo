@@ -2,7 +2,17 @@ import { type Browser, type Locator, type Page } from '@playwright/test';
 
 import { API_URL, expectNoHorizontalScroll, format, text } from './console-helpers';
 import { expect, test } from './fixtures';
-import { chooser, csv, openImport, pageName, photo, read, startButton } from './import-helpers';
+import { demoShot } from './group-helpers';
+import {
+  chooser,
+  csv,
+  DEMO_PHASE,
+  openImport,
+  pageName,
+  photo,
+  read,
+  startButton,
+} from './import-helpers';
 
 /**
  * Menu → Import (P6-T03.a, ADR-076): a new owner puts the pages of a paper menu together, uploads them and
@@ -105,6 +115,7 @@ test.describe('importing a paper menu @smoke', () => {
     await expect(startButton(page)).toBeHidden();
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'import-start', { fullPage: true });
 
     // Files that cannot be used are named with what to do; the others are added all the same.
     await chooser(page).setInputFiles([
@@ -162,6 +173,7 @@ test.describe('importing a paper menu @smoke', () => {
       .click();
     await fromMenu(page, 4, 'imports.compose.remove');
     await expect(list.locator('li')).toHaveCount(3);
+    await demoShot(page, DEMO_PHASE, 'import-pages-in-order', { fullPage: true });
 
     // Leaving would lose the pages: the console asks first.
     await page.getByRole('link', { name: text('imports.back') }).click();

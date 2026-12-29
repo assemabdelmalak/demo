@@ -9,8 +9,8 @@ import {
   text,
 } from './console-helpers';
 import { expect, test } from './fixtures';
-import { ownerWrites, pick } from './group-helpers';
-import { openImport } from './import-helpers';
+import { demoShot, ownerWrites, pick } from './group-helpers';
+import { DEMO_PHASE, openImport } from './import-helpers';
 
 /**
  * Translations on the menu page (P6-T04.b, ADR-079), at 360 px in English and Arabic and on a tablet. The
@@ -123,6 +123,7 @@ test.describe('translations @smoke', () => {
     );
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'translations-to-check', { fullPage: true });
 
     // The category's is right: its mark goes, also after a reload, and the focus moves on.
     await looksRight(toCheck(page).first()).focus();

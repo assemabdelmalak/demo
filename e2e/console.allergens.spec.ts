@@ -10,7 +10,8 @@ import {
 } from './console-helpers';
 import { dinerText } from './diner-helpers';
 import { expect, test } from './fixtures';
-import { ownerWrites } from './group-helpers';
+import { demoShot, ownerWrites } from './group-helpers';
+import { DEMO_PHASE } from './import-helpers';
 
 /**
  * A dish's allergens (P2-T07.b, ALLERGEN_SAFETY §3) on a 360 px phone, in English (phone-console)
@@ -365,6 +366,7 @@ test.describe('allergens @smoke', () => {
     await expect(chosen(shrimp, CRUSTACEANS)).toHaveCount(0);
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'allergen-suggestions', { fullPage: true });
 
     // A tap uses one; the focus moves to the one that is left.
     let done = answered(page, 'PUT', /\/items\/[0-9a-f-]{36}\/allergens$/);
@@ -394,6 +396,7 @@ test.describe('allergens @smoke', () => {
     await expect(drawer.getByRole('radio', { checked: true })).toHaveCount(0);
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'allergen-suggestion-in-a-dish');
     done = answered(page, 'PUT', /\/items\/[0-9a-f-]{36}\/allergens$/);
     await chip.click();
     expect((await done).status()).toBe(200);

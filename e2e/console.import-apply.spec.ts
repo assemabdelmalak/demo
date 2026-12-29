@@ -12,7 +12,16 @@ import {
   text,
 } from './console-helpers';
 import { expect, test } from './fixtures';
-import { chooser, openImport, photo, read, startButton } from './import-helpers';
+import { demoShot } from './group-helpers';
+import {
+  chooser,
+  DEMO_PHASE,
+  MENU_LINES,
+  openImport,
+  photo,
+  read,
+  startButton,
+} from './import-helpers';
 
 /**
  * From a photo to the published menu (P6-T03.c, ADR-078), at 360 px in English and Arabic and on a tablet.
@@ -72,7 +81,7 @@ test.describe('adding an imported menu @smoke', () => {
     await first.getByRole('link', { name: text('imports.link') }).click();
     await expect(page).toHaveURL(new RegExp(`/r/${rid}/menu/import$`));
 
-    await chooser(page).setInputFiles(await photo(page, 'menu.jpg'));
+    await chooser(page).setInputFiles(await photo(page, 'menu.jpg', { lines: MENU_LINES }));
     await startButton(page).click();
     await expect(read(page)).toBeVisible({ timeout: 60_000 });
     // Nothing is accepted, so there is nothing to add.
@@ -119,6 +128,7 @@ test.describe('adding an imported menu @smoke', () => {
     await expect(question).toContainText(formatCount('imports.review.add.pending', 2));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'add-to-the-menu-question');
     await question.getByRole('button', { name: review('add.cancel') }).click();
     await expect(question).toBeHidden();
 
@@ -153,6 +163,7 @@ test.describe('adding an imported menu @smoke', () => {
     await expect(applied(page)).toContainText(formatCount('imports.applied.allergens', 5));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'added-and-hidden', { fullPage: true });
     const menu = async () => {
       const answer = (await (await page.request.get(`${api}/menu`)).json()) as {
         items: { name: { en: string }; isVisible: boolean }[];
@@ -216,6 +227,7 @@ test.describe('adding an imported menu @smoke', () => {
         phone.getByTestId('menu-dish').getByRole('link', { name, exact: true });
       for (const name of dishes) await expect(dish(name)).toHaveCount(1);
       await expect(phone.getByText('Labneh')).toHaveCount(0);
+      await demoShot(phone, DEMO_PHASE, `diner-menu-${locale}`);
       await dish(dishes[0]).click();
       await expect(phone.getByTestId('dish-details')).toContainText(dinerText(locale, 'never'));
       await diner.close();

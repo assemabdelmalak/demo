@@ -4,7 +4,18 @@ import { type Locator, type Page } from '@playwright/test';
 
 import { API_URL, expectNoHorizontalScroll, format, localeOf, text } from './console-helpers';
 import { expect, test } from './fixtures';
-import { chooser, csv, openImport, pageName, photo, read, startButton } from './import-helpers';
+import { demoShot } from './group-helpers';
+import {
+  chooser,
+  csv,
+  DEMO_PHASE,
+  MENU_LINES,
+  openImport,
+  pageName,
+  photo,
+  read,
+  startButton,
+} from './import-helpers';
 
 /**
  * Checking an import's draft beside its photos (P6-T03.b, ADR-078), at 360 px in English and Arabic and on
@@ -67,7 +78,7 @@ test.describe('checking an imported menu @smoke', () => {
     allowFailedRequests(429);
     const rid = await openImport(page, 'Check');
     await chooser(page).setInputFiles([
-      await photo(page, 'mezza.jpg'),
+      await photo(page, 'mezza.jpg', { lines: MENU_LINES }),
       csv('grills.csv', [`${POUNDS},1`]),
     ]);
     await startButton(page).click();
@@ -101,6 +112,7 @@ test.describe('checking an imported menu @smoke', () => {
     await expect(dish(page, 'Hummus')).toContainText(text('translation.machine'));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'review-beside-the-photo', { fullPage: true });
 
     // The page's button takes the clear ones and leaves the flagged ones.
     await acceptPage(page).click();
@@ -117,6 +129,7 @@ test.describe('checking an imported menu @smoke', () => {
     await expect(form.getByRole('heading')).toBeFocused();
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'review-correct-a-price', { fullPage: true });
     await priceField(form).fill('four');
     await priceField(form).press('Enter');
     await expect(form.getByText(text('validation.price.invalid'))).toBeVisible();
@@ -161,6 +174,7 @@ test.describe('checking an imported menu @smoke', () => {
     await expect(kafta).toContainText('1,790');
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'review-prices-in-pounds', { fullPage: true });
 
     // One left out and taken in again, the other accepted.
     await act(kafta, 'leaveOut').click();
