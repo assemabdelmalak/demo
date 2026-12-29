@@ -81,6 +81,7 @@ task that builds it. One sub-task per session.
 | P6-T04.b Translation screens | ✅ CI green ([CI 663](https://github.com/assemabdelmalak/demo/actions/runs/52448343772), [Docker 601](https://github.com/assemabdelmalak/demo/actions/runs/52448343842), [Lighthouse 226](https://github.com/assemabdelmalak/demo/actions/runs/52446608520)) | Done 2026-12-29, see §12; ADR-079 (P6-T04.b section); no migration, no new dependency; one new route; no real AI call yet |
 | Security review of Phase 6 | ✅ CI green ([CI 669](https://github.com/assemabdelmalak/demo/actions/runs/52456348607), [Docker 607](https://github.com/assemabdelmalak/demo/actions/runs/52456348608), [Lighthouse 228](https://github.com/assemabdelmalak/demo/actions/runs/52456348628)) | Done 2026-12-29, see §12; report `docs/SECURITY_REVIEW_P6.md`; one High, three Medium and four Low found and fixed; no migration, no new dependency; no real AI call |
 | Docs pass, acceptance audit, Phase 6 PR | ✅ CI green ([CI 675](https://github.com/assemabdelmalak/demo/actions/runs/52462671804), [Docker 613](https://github.com/assemabdelmalak/demo/actions/runs/52462671853), [CodeQL 119](https://github.com/assemabdelmalak/demo/actions/runs/52462671809)) | Done 2026-12-29, see §12; audit `docs/ACCEPTANCE_P6.md`; [PR #18](https://github.com/assemabdelmalak/demo/pull/18), not merged; the console's browser tests in two parts; one small fix in the console |
+| An AI limit for each restaurant (the owner, 2026-12-29) | ✅ CI green ([CI 692](https://github.com/assemabdelmalak/demo/actions/runs/52500042058), [Docker 629](https://github.com/assemabdelmalak/demo/actions/runs/52500042034)) | Done 2026-12-29, see §12; ADR-075 (its last section); at most $5 of the $20 a month for one organisation; one new setting, no migration, no new dependency |
 
 ### Phase 5 tasks
 
@@ -285,7 +286,7 @@ are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kep
    > ask for the key in a chat.
    >
    > 1. **On GitHub:** the secret `ANTHROPIC_API_KEY` is in place, and `.github/workflows/eval-import.yml` is on
-   >    `master` (GitHub shows no "Run workflow" button before; a small PR with that one file, when the owner says so).
+   >    `master` since [PR #19](https://github.com/assemabdelmalak/demo/pull/19), 2026-12-29, so GitHub shows its "Run workflow" button.
    >    Then Actions → **Import accuracy** → **Run workflow** → branch `phase/06-ai-import` → `live`. A session may start
    >    it with `gh api -X POST repos/assemabdelmalak/demo/actions/workflows/eval-import.yml/dispatches -f
    >    ref=phase/06-ai-import -f 'inputs[reader]=live'`, on the owner's word only.
@@ -348,8 +349,8 @@ its own plan once the owner describes it.
    - ~~**Docs pass:**~~ (done) list the review in the PR's checklist and in `ACCEPTANCE_P6.md`. The specs the fixes touch are already corrected
      (SECURITY T11, §2 and §3; API §1 and the draft route; ADR-015, ADR-076 to ADR-079). Its L1 (values in the queue) is on
      `master` until the PR merges: say so in the PR.
-   - **One point was put to the owner in this session's report** and is not written here, since the repository is public. Ask the
-     owner what they decided before the phase's PR is merged.
+   - ~~**One point was put to the owner in this session's report**~~: answered 2026-12-29 ("Yes to both"): each restaurant's account may
+     use at most $5 of the $20 a month for AI. Built the same day (ADR-075, its last section).
    - **A new step that goes over a whole menu** (Phase 7's chat, Phase 8's insights) is written so that its time grows with the
      menu and not with its square, with a timed test: the worker also passes on every restaurant's live events.
    - **A route whose answer is large** uses `@Idempotent({ readAgain: true })` (ADR-015), so that Valkey keeps no copy of it.
@@ -1313,7 +1314,7 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b, P6-T03.c, P6-T04.b, the security review and the docs pass; its one PR to `master` is [PR #18](https://github.com/assemabdelmalak/demo/pull/18), open. Until it is merged, a session starts from this branch. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b, P6-T03.c, P6-T04.b, the security review, the docs pass and the AI limit for each restaurant; its one PR to `master` is [PR #18](https://github.com/assemabdelmalak/demo/pull/18), open. Until it is merged, a session starts from this branch. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
   2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
   ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28).
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
@@ -1584,6 +1585,11 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New with the AI limit for each restaurant** (ADR-075, its last section):
+  - **The $5 are for an organisation:** branches of one owner share them.
+  - **The $20 for all suit a few restaurants.** Raise `AI_MONTHLY_BUDGET_USD` as restaurants join.
+  - **A long handwritten menu may not fit** (about 20 such pages by estimate). An import that meets the limit half way ends, and the
+    pages it had read are not used. Look at the measured cost after the paid run, and at keeping what was read if it happens in the pilot.
 - **New in the docs pass of Phase 6** (from `docs/ACCEPTANCE_P6.md`):
   - **No real AI call has been made in the whole phase.** How well AI reads, translates and finds allergens, how long a page takes
     and what it costs are unknown until the paid run and the owner's first real menu.
@@ -2675,9 +2681,8 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   account with a card, its monthly spend limit, and an API key saved as the GitHub secret `ANTHROPIC_API_KEY`. Never
   paste the key in a chat or a file of the repository. Before the key goes in the `.env` of your own computer, set
   `AI_MONTHLY_BUDGET_USD=20` there: a file made before 2026-12-28 still says 100. Then say that the run may start.
-- **May a small pull request put the "Import accuracy" button on `master` before Phase 6 is merged?** It would hold one
-  file, `.github/workflows/eval-import.yml`; GitHub shows the button only from there. The other way is to run it on
-  your own computer.
+- ~~**May a small pull request put the "Import accuracy" button on `master` before Phase 6 is merged?**~~ Yes (the owner,
+  2026-12-29): merged as [PR #19](https://github.com/assemabdelmalak/demo/pull/19), 2026-12-29.
 - **Helpful for Phase 6:** photos of real menus, with the restaurant's permission, two of them
   handwritten or on a chalkboard. The repository is public: attach them in the chat, never put them in it.
 - ~~**Review and merge PR #16**~~ (Phase 5): merged 2026-12-26. Its script, `OWNER_CHECKLIST.md` §8, P5,
@@ -2764,6 +2769,18 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-29 — An AI limit for each restaurant · branch `claude/p6-restaurant-ai-limit`
+- **Result:** one restaurant's account uses at most $5 of the $20 a month for AI (the owner, 2026-12-29: "Yes to both"; ADR-075, its last
+  section). At its limit AI stops for that account alone until the next month, with the words the screens had already; everything done by hand
+  goes on. No real AI call. On `phase/06-ai-import`, in PR #18.
+- **Decided here, changeable:** the $5 are for an organisation, so branches of one owner share them; the same message for both limits.
+- **New setting:** `AI_MONTHLY_BUDGET_PER_ORG_USD`, 5 when it is not set. No migration, no new dependency, no API change.
+- **How it was checked:** every gate of §6 in the container, except the 42 integration tests that need the file store, which ran in CI. Three
+  faults put in by hand (no lock, running calls not counted, spent money not counted) were each caught.
+- **Tests:** unit 3365 (+1), integration 721 (+9), e2e-smoke 258, e2e-group 6.
+- **CI:** [CI 692](https://github.com/assemabdelmalak/demo/actions/runs/52500042058), [Docker 629](https://github.com/assemabdelmalak/demo/actions/runs/52500042034), on `bd5cf84`, the final code, with no second tries. The checks after it are on the pull request.
+- **Open for the owner:** nothing new.
 
 ### 2026-12-29 — Phase 6 docs pass, acceptance audit, PR #18 · branch `claude/p6-docs-pr`
 - **Result:** Phase 6 is ready for the owner: [PR #18](https://github.com/assemabdelmalak/demo/pull/18) from `phase/06-ai-import` to `master`, open and not merged. The
