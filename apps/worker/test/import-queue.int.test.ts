@@ -78,27 +78,52 @@ describe.skipIf(!runtime.ready)('import.extract through the queue, on the stand-
     await Promise.all([postgres.stop(), valkey.stop()]);
   });
 
-  it('reads a page end to end, within the month’s limit', async () => {
-    const org = await createOrganization(admin.db);
-    const restaurant = await createRestaurant(admin.db, org.id);
+  /** An import of one photo, as the API leaves it. */
+  async function onePage(orgId: string, restaurantId: string) {
     const [importId, pageId, assetId] = [uuidv7(), uuidv7(), uuidv7()];
-    const key = menuPageKey(org.id, assetId);
+    const key = menuPageKey(orgId, assetId);
     storage.store('radd-private', key, new Uint8Array([0xff, 0xd8, 0xff]), 'image/jpeg');
     await admin.pool.query(
       `insert into assets (id, organization_id, kind, bucket, storage_key, mime, bytes, status, page_count)
        values ($1, $2, 'menu_page', 'radd-private', $3, 'image/jpeg', 3, 'ready', 1)`,
-      [assetId, org.id, key],
+      [assetId, orgId, key],
     );
     await admin.pool.query(
       `insert into import_jobs (id, organization_id, restaurant_id, source_asset_ids, options)
        values ($1, $2, $3, $4, '{"targetLocales":["ar","en"]}')`,
-      [importId, org.id, restaurant.id, [assetId]],
+      [importId, orgId, restaurantId, [assetId]],
     );
     await admin.pool.query(
       `insert into import_job_pages (id, organization_id, restaurant_id, import_job_id, asset_id, page_index)
        values ($1, $2, $3, $4, $5, 0)`,
-      [pageId, org.id, restaurant.id, importId, assetId],
+      [pageId, orgId, restaurantId, importId, assetId],
     );
+    return { importId, pageId };
+  }
+
+  it('keeps no word of a menu when a job fails (security review of Phase 6)', async () => {
+    const org = await createOrganization(admin.db);
+    const restaurant = await createRestaurant(admin.db, org.id);
+    const { importId, pageId } = await onePage(org.id, restaurant.id);
+    // As Drizzle words a statement that failed, with every value it was sent.
+    const get = vi
+      .spyOn(storage, 'get')
+      .mockRejectedValue(new Error('Failed query: update "x"\nparams: {"name":"Hummus Beiruti"}'));
+    try {
+      const job = await queue.add('import.extract', { organizationId: org.id, importId, pageId });
+      await expect(job.waitUntilFinished(events, 20_000)).rejects.toThrow('Failed query');
+      const kept = JSON.stringify((await queue.getJob(job.id ?? ''))?.toJSON());
+      expect(kept).toContain('params: [redacted]');
+      expect(kept).not.toContain('Beiruti');
+    } finally {
+      get.mockRestore();
+    }
+  });
+
+  it('reads a page end to end, within the month’s limit', async () => {
+    const org = await createOrganization(admin.db);
+    const restaurant = await createRestaurant(admin.db, org.id);
+    const { importId, pageId } = await onePage(org.id, restaurant.id);
 
     const job = await queue.add('import.extract', { organizationId: org.id, importId, pageId });
     await expect(job.waitUntilFinished(events, 20_000)).resolves.toEqual({
