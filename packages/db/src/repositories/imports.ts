@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 
 import {
   type AssetKind,
@@ -275,6 +275,11 @@ export class ImportsRepository extends BaseTenantRepository {
         target: [usageCounters.organizationId, usageCounters.period],
         set: { importPages: sql`${usageCounters.importPages} + ${pages}` },
       });
+    return this.pagesOfTheDay();
+  }
+
+  /** Pages the organisation had read in the last 24 hours, cancelled imports included. */
+  async pagesOfTheDay(): Promise<number> {
     const day = sql`now() - interval '24 hours'`;
     const [row] = await this.tx
       .select({
@@ -343,6 +348,23 @@ export class ImportsRepository extends BaseTenantRepository {
       .select(jobColumns)
       .from(importJobs)
       .where(this.byId(restaurantId, importId));
+    return row;
+  }
+
+  /** The restaurant's last import whose files are still there. An open one is always the last. */
+  async findNewest(restaurantId: string): Promise<ImportJobRow | undefined> {
+    const [row] = await this.tx
+      .select(jobColumns)
+      .from(importJobs)
+      .where(
+        and(
+          eq(importJobs.organizationId, this.organizationId),
+          eq(importJobs.restaurantId, restaurantId),
+          isNull(importJobs.filesDeletedAt),
+        ),
+      )
+      .orderBy(desc(importJobs.createdAt), desc(importJobs.id))
+      .limit(1);
     return row;
   }
 

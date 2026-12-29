@@ -2,6 +2,7 @@ import { Body, Controller, Get, Header, HttpCode, Param, Patch, Post } from '@ne
 import { ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
 import {
+  type CurrentImport,
   type ImportDraftView,
   type ImportPageLink,
   type ImportView,
@@ -13,6 +14,7 @@ import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decora
 import { RestaurantParamsDto } from '../restaurants/restaurants.dto';
 import {
   CreateImportDto,
+  CurrentImportDto,
   EditImportDraftDto,
   ImportDraftDto,
   ImportDto,
@@ -45,6 +47,20 @@ export class ImportsController {
     @Body() body: CreateImportDto,
   ): Promise<ImportView> {
     return this.service.create(actor, params.rid, body);
+  }
+
+  /**
+   * What the import page opens with (owner or manager): the import that is going on or waits for
+   * review, or the last one when it failed; whether AI is on; the pages left today.
+   */
+  @Get('current')
+  @RequirePermission('import.run')
+  @ApiOkResponse({ type: CurrentImportDto })
+  current(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantParamsDto,
+  ): Promise<CurrentImport> {
+    return this.service.current(actor, params.rid);
   }
 
   /** An import, its pages and how far it is (owner or manager). */

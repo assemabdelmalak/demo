@@ -133,6 +133,17 @@ export const importSchema = z.object({
 });
 export type ImportView = z.infer<typeof importSchema>;
 
+/** `GET …/imports/current`: what the import page opens with. */
+export const currentImportSchema = z.object({
+  /** False while AI is switched off, for everyone or for this organisation. */
+  aiOn: z.boolean(),
+  /** Pages the organisation can still have read before the day's limit. */
+  pagesLeft: z.int(),
+  /** The newest import, unless it was applied or cancelled or its files are deleted. */
+  import: importSchema.nullable(),
+});
+export type CurrentImport = z.infer<typeof currentImportSchema>;
+
 export const importParamsSchema = z.strictObject({ rid: z.uuid(), id: z.uuid() });
 export const importPageParamsSchema = z.strictObject({
   rid: z.uuid(),

@@ -16,6 +16,7 @@ import {
   assertCan,
   CANCELLABLE_IMPORT_STATUSES,
   type CreateImportInput,
+  type CurrentImport,
   DomainError,
   type DraftEditResult,
   draftDishes,
@@ -42,7 +43,7 @@ import {
 } from '@radd/shared';
 import { type ObjectStorage } from '@radd/storage';
 
-import { assertAiOn } from '../ai/ai-switch';
+import { assertAiOn, isAiOn } from '../ai/ai-switch';
 import { AuditService } from '../audit/audit.service';
 import { API_ENV, type ApiEnv } from '../config/env.module';
 import { QueueProducer } from '../queues/queue-producer';
@@ -266,6 +267,18 @@ export class ImportsService {
       }
       return { id: file.id, pageCount: file.pageCount };
     });
+  }
+
+  async current(actor: MemberActor, restaurantId: string): Promise<CurrentImport> {
+    assertCan(actor, 'import.run');
+    await this.restaurant(restaurantId);
+    const job = await this.imports.findNewest(restaurantId);
+    const over = !job || job.status === 'applied' || job.status === 'cancelled';
+    return {
+      aiOn: await isAiOn(this.env),
+      pagesLeft: Math.max(0, IMPORT_DAILY_PAGES - (await this.imports.pagesOfTheDay())),
+      import: over ? null : toImportView(job, await this.imports.pages(job.id)),
+    };
   }
 
   async read(actor: MemberActor, restaurantId: string, importId: string): Promise<ImportView> {

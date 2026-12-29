@@ -1860,6 +1860,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/imports/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/imports/{id}": {
         parameters: {
             query?: never;
@@ -6375,6 +6391,54 @@ export interface components {
             /** Format: date-time */
             deleteFilesAt: string;
             filesDeleted: boolean;
+        };
+        CurrentImportDto: {
+            aiOn: boolean;
+            pagesLeft: number;
+            import: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "queued" | "processing" | "needs_review" | "applying" | "applied" | "failed" | "cancelled";
+                options: {
+                    sourceLocales?: ("en" | "ar" | "fr")[];
+                    /**
+                     * @default [
+                     *       "ar",
+                     *       "en"
+                     *     ]
+                     */
+                    targetLocales: ("en" | "ar" | "fr")[];
+                    /** @enum {string} */
+                    currencyHint?: "USD" | "LBP";
+                };
+                progress: {
+                    pagesTotal: number;
+                    pagesDone: number;
+                };
+                stage: ("reading" | "merging" | "translating" | "suggesting") | null;
+                failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "no_page_read" | "no_dishes" | "internal") | null;
+                pages: {
+                    /** Format: uuid */
+                    id: string;
+                    number: number;
+                    /** @enum {string} */
+                    status: "queued" | "processing" | "done" | "failed";
+                    /** @enum {string} */
+                    source: "photo" | "table";
+                    failure: ("unreadable" | "ai_unavailable" | "file_missing" | "internal" | "ai_off" | "ai_not_set_up" | "ai_limit_reached") | null;
+                    filename: string | null;
+                    width: number | null;
+                    height: number | null;
+                }[];
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                /** Format: date-time */
+                deleteFilesAt: string;
+                filesDeleted: boolean;
+            } | null;
         };
         ImportPageLinkDto: {
             /** Format: uri */
@@ -12723,6 +12787,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentImportDto"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */

@@ -14,6 +14,7 @@ import {
   type AssetFailureReason,
   type AssetKind,
   type Currency,
+  type CurrentImport,
   IMPORT_DAILY_PAGES,
   IMPORT_KEEP_DAYS,
   IMPORT_MAX_PAGES,
@@ -432,6 +433,55 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
     }
     const read = await a.client.get(base(a, view.id));
     expect(read.json()).toMatchObject({ status: 'queued' });
+  });
+
+  it('says what the import page opens with: the open import, the pages left, whether AI is on', async () => {
+    const a = await owner('current');
+    const b = await owner('current-other');
+    const current = async (who: Owner = a, rid = who.rid) => {
+      const res = await who.client.get(`/v1/restaurants/${rid}/imports/current`);
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json<CurrentImport>();
+    };
+    expect(await current()).toEqual({ aiOn: true, pagesLeft: IMPORT_DAILY_PAGES, import: null });
+
+    const view = await started(a, [await csv(a, 4)]);
+    expect(await current()).toEqual({ aiOn: true, pagesLeft: 56, import: view });
+    // The day's pages are the organisation's, the import is the restaurant's.
+    const sibling = await restaurant(a.client);
+    expect(await current(a, sibling)).toMatchObject({ pagesLeft: 56, import: null });
+    expect(await current(b)).toMatchObject({ pagesLeft: IMPORT_DAILY_PAGES, import: null });
+    expect((await b.client.get(`/v1/restaurants/${a.rid}/imports/current`)).statusCode).toBe(404);
+
+    // One that failed stays, to say why; one that is applied, cancelled or deleted does not.
+    await query(`update import_jobs set status = 'failed', error = $2 where id = $1`, [
+      view.id,
+      { reason: 'no_page_read' },
+    ]);
+    expect((await current()).import).toMatchObject({ status: 'failed', failure: 'no_page_read' });
+    await setStatus(view.id, 'applied');
+    expect((await current()).import).toBeNull();
+    await setStatus(view.id, 'needs_review');
+    expect((await current()).import).toMatchObject({ id: view.id, status: 'needs_review' });
+    await query('update import_jobs set files_deleted_at = now() where id = $1', [view.id]);
+    expect((await current()).import).toBeNull();
+
+    // A cancelled import after a failed one: the old failure is not told again.
+    await query(`update import_jobs set status = 'failed', files_deleted_at = null where id = $1`, [
+      view.id,
+    ]);
+    const second = await started(a, [await file(a)]);
+    expect((await current()).import?.id).toBe(second.id);
+    expect((await cancel(a, second.id)).statusCode).toBe(200);
+    expect(await current()).toMatchObject({ pagesLeft: 55, import: null });
+
+    await query(
+      `insert into feature_flags (id, key, organization_id, enabled)
+       values (gen_random_uuid(), 'ai', $1, false)`,
+      [a.orgId],
+    );
+    expect(await current()).toMatchObject({ aiOn: false });
+    expect(await current(b)).toMatchObject({ aiOn: true });
   });
 
   it('links to the clean copy of a photo for ten minutes, and to nothing else', async () => {

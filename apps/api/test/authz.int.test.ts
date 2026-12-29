@@ -562,6 +562,8 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/restaurants/:rid/imports', method: 'POST', url: () => `${menuBase}/imports`,
           body: () => ({ assetIds: [uuidv7()] }),
           expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/imports/current', method: 'GET', url: () => `${menuBase}/imports/current`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/imports/:id', method: 'GET', url: () => `${menuBase}/imports/${importId}`,
           expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/imports/:id/pages/:pageId/link', method: 'GET', url: () => `${menuBase}/imports/${importId}/pages/${importPageId}/link`,
