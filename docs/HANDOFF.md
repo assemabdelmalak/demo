@@ -80,7 +80,7 @@ task that builds it. One sub-task per session.
 | P6-T03.c Apply | ✅ CI green ([CI 658](https://github.com/assemabdelmalak/demo/actions/runs/52442377136), [Docker 596](https://github.com/assemabdelmalak/demo/actions/runs/52442377031), [Lighthouse 224](https://github.com/assemabdelmalak/demo/actions/runs/52435507715)) | Done 2026-12-29, see §12; ADR-078 (P6-T03.c section); no migration, no new dependency; two new routes; no real AI call yet |
 | P6-T04.b Translation screens | ✅ CI green ([CI 663](https://github.com/assemabdelmalak/demo/actions/runs/52448343772), [Docker 601](https://github.com/assemabdelmalak/demo/actions/runs/52448343842), [Lighthouse 226](https://github.com/assemabdelmalak/demo/actions/runs/52446608520)) | Done 2026-12-29, see §12; ADR-079 (P6-T04.b section); no migration, no new dependency; one new route; no real AI call yet |
 | Security review of Phase 6 | ✅ CI green ([CI 669](https://github.com/assemabdelmalak/demo/actions/runs/52456348607), [Docker 607](https://github.com/assemabdelmalak/demo/actions/runs/52456348608), [Lighthouse 228](https://github.com/assemabdelmalak/demo/actions/runs/52456348628)) | Done 2026-12-29, see §12; report `docs/SECURITY_REVIEW_P6.md`; one High, three Medium and four Low found and fixed; no migration, no new dependency; no real AI call |
-| Docs pass, acceptance audit, Phase 6 PR | ✅ CI green ([CI 675](https://github.com/assemabdelmalak/demo/actions/runs/52462671804), [Docker 613](https://github.com/assemabdelmalak/demo/actions/runs/52462671853), [CodeQL 119](https://github.com/assemabdelmalak/demo/actions/runs/52462671809)) | Done 2026-12-29, see §12; audit `docs/ACCEPTANCE_P6.md`; [PR #18](https://github.com/assemabdelmalak/demo/pull/18), not merged; the console's browser tests in two parts; no app change |
+| Docs pass, acceptance audit, Phase 6 PR | ✅ CI green ([CI 675](https://github.com/assemabdelmalak/demo/actions/runs/52462671804), [Docker 613](https://github.com/assemabdelmalak/demo/actions/runs/52462671853), [CodeQL 119](https://github.com/assemabdelmalak/demo/actions/runs/52462671809)) | Done 2026-12-29, see §12; audit `docs/ACCEPTANCE_P6.md`; [PR #18](https://github.com/assemabdelmalak/demo/pull/18), not merged; the console's browser tests in two parts; one small fix in the console |
 
 ### Phase 5 tasks
 
@@ -2769,7 +2769,7 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - **Result:** Phase 6 is ready for the owner: [PR #18](https://github.com/assemabdelmalak/demo/pull/18) from `phase/06-ai-import` to `master`, open and not merged. The
   **paid accuracy run is owed before the merge**, on the owner's word. No real AI call.
 - **Acceptance audit** (`docs/ACCEPTANCE_P6.md`): 88 lines, 67 met, 11 met differently with a recorded decision, 10 not met or later: four
-  wait for the paid run or the owner's key, two for the owner's own hands or menus, four belong to later phases. Nothing needed fixing in the code.
+  wait for the paid run or the owner's key, two for the owner's own hands or menus, four belong to later phases. The audit itself found nothing to fix in the code.
 - **CI:** the console's browser tests run in two parts, so `e2e-smoke` has three (`diner`, `console-menu`, `console-service`), with the same
   258 tests. The guard in `lint` fails when a spec file is in none or in two. Pictures of Phase 6's screens are taken by the tests that open them.
 - **A timed test** of the security review (M3) failed twice on busy machines, once on that session's last push (CI 670; CI 671 on the same
@@ -2778,9 +2778,13 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
   §PHASE 6, OWNER_CHECKLIST (the P6 script, keys, the lawyer's line about menu photos).
 - **How it was checked:** lint, types, unit tests, build, format, the i18n check, the CI guard, `pnpm audit`, the simulated accuracy run and the
   integration tests in the container; the browser tests in CI.
-- **Dependencies:** none. No migration, no app change.
+- **Fixed:** after **Looks right** in the list of translations, the focus could fall to the page instead of moving to the next entry, when the
+  browser drew a frame before the list was updated (`69e624a`, from P6-T04.b). `suggestion-list.tsx`, `allergen-matrix.tsx` and `dish-allergens.tsx`
+  move the focus on the next frame too; they were never seen to fail.
+- **Dependencies:** none. No migration.
 - **Tests:** unit 3364, integration 712, e2e-smoke 258, e2e-group 6.
-- **CI:** [CI 675](https://github.com/assemabdelmalak/demo/actions/runs/52462671804), [Docker 613](https://github.com/assemabdelmalak/demo/actions/runs/52462671853), [CodeQL 119](https://github.com/assemabdelmalak/demo/actions/runs/52462671809) on the pull request, all green on `a64ebac`, with no test on a second try; only documents changed since. The demo pictures were taken and uploaded,
+- **CI:** [CI 675](https://github.com/assemabdelmalak/demo/actions/runs/52462671804), [Docker 613](https://github.com/assemabdelmalak/demo/actions/runs/52462671853), [CodeQL 119](https://github.com/assemabdelmalak/demo/actions/runs/52462671809) on the pull request, all green on `a64ebac`; one browser test needed a second try there, which led to
+  the fix below. The runs after it are the checks on the pull request. The demo pictures were taken and uploaded,
   but a session cannot open them (GitHub's file store is closed to the container): nobody has looked at them yet.
 - **Open for the owner:** the review, and the paid run (key, word, its button).
 

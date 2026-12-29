@@ -12,7 +12,7 @@ scripted answers. So this audit says that what was asked for is built and holds 
 reads, translates or finds allergens.
 
 **Result:** 88 lines. 67 met; 11 met differently, each with a recorded decision; 10 not met or later, with a
-reason. **One of these is owed before the phase is merged: the paid accuracy run.** Nothing needed fixing in the
+reason. **One of these is owed before the phase is merged: the paid accuracy run.** The audit found nothing to fix in the
 code. The audit corrected places where the specs still said what was planned in October (AI_ARCHITECTURE part A, §B7.4
 and §B9, ARCHITECTURE §4 and §12, UX_SPEC §7, SECURITY §2, PRD R2).
 
