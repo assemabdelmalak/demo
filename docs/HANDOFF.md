@@ -1594,8 +1594,8 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **Three tests hold a time limit on purpose** (`csv.test.ts`, `merge.test.ts`, `translate-texts.test.ts`: code that must not hold the
     worker up). The last one failed twice on busy CI machines (CI 670 and 672, 3.0 and 2.6 s of 2.5 s) and has 5 s now; the slow code it guards against takes
     over 8 s. If one fails again, compare with the old code before giving it more.
-  - **CodeQL's six warnings on the pull request** (five patterns in `packages/ai`, one temporary file in a script) were measured and left as they
-    are: `docs/SECURITY_REVIEW_P6.md`, "Slow patterns". Look again if one of those texts may ever be longer.
+  - **The code scan has two checks on a pull request:** `analyze` says that it ran, `CodeQL` whether it found anything new. The second is
+    not in the list of workflow runs: read it with `gh api repos/assemabdelmalak/demo/commits/<sha>/check-runs`.
 - **New in the security review of Phase 6** (details in `docs/SECURITY_REVIEW_P6.md`):
   - **One worker process does the heavy work and passes on live events.** The three ways found to hold it up are closed, but a new
     slow step would stop every restaurant's live orders again. P10: a second process for the outbox, or a watch on how long the
@@ -2781,6 +2781,7 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - **Fixed:** after **Looks right** in the list of translations, the focus could fall to the page instead of moving to the next entry, when the
   browser drew a frame before the list was updated (`69e624a`, from P6-T04.b). `suggestion-list.tsx`, `allergen-matrix.tsx` and `dish-allergens.tsx`
   move the focus on the next frame too; they were never seen to fail.
+- **Code scan:** CodeQL failed the pull request with six alerts in Phase 6's code; all are fixed (`1d4961e`).
 - **Dependencies:** none. No migration.
 - **Tests:** unit 3364, integration 712, e2e-smoke 258, e2e-group 6.
 - **CI:** [CI 675](https://github.com/assemabdelmalak/demo/actions/runs/52462671804), [Docker 613](https://github.com/assemabdelmalak/demo/actions/runs/52462671853), [CodeQL 119](https://github.com/assemabdelmalak/demo/actions/runs/52462671809) on the pull request, all green on `a64ebac`; one browser test needed a second try there, which led to
