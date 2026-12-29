@@ -29,6 +29,15 @@ interface Draft {
   categories: { dishes: DraftDish[] }[];
 }
 
+/** Temporary: printed into the job's log, to be looked at (scripts/visual-references.mjs). */
+async function shot(page: Page, name: string, fullPage = true): Promise<void> {
+  await page.waitForTimeout(400);
+  await page.screenshot({
+    fullPage,
+    path: `test-results/new-references/e2e/${test.info().project.name}-${name}.png`,
+  });
+}
+
 const review = (key: string) => text(`imports.review.${key}`);
 
 async function draftOf(page: Page, rid: string): Promise<Draft> {
@@ -102,6 +111,10 @@ test.describe('checking an imported menu @smoke', () => {
     await expectAccessible();
     await expectNoHorizontalScroll(page);
 
+    await shot(page, '1-review');
+    await dish(page, 'Labneh').scrollIntoViewIfNeeded();
+    await shot(page, '2-scrolled', false);
+
     // The page's button takes the clear ones and leaves the flagged ones.
     await acceptPage(page).click();
     await expect(inState(page, 'accepted')).toHaveCount(6);
@@ -117,6 +130,7 @@ test.describe('checking an imported menu @smoke', () => {
     await expect(form.getByRole('heading')).toBeFocused();
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await shot(page, '3-form');
     await priceField(form).fill('four');
     await priceField(form).press('Enter');
     await expect(form.getByText(text('validation.price.invalid'))).toBeVisible();
@@ -148,6 +162,7 @@ test.describe('checking an imported menu @smoke', () => {
     const kafta = dish(page, 'Kafta');
     await expect(kafta).toContainText('1,790');
     await expect(act(kafta, 'accept')).toBeHidden();
+    await shot(page, '4-questions');
     for (const answer of [
       text('currency.LBP'),
       review('questions.thousands.yes'),
@@ -236,6 +251,8 @@ test.describe('checking an imported menu @smoke', () => {
       })
       .fill('Kibbeh');
     await priceField(form).fill('7.50');
+
+    await shot(page, '5-missing');
 
     // Leaving it for another dish asks first.
     await act(dish(page, 'Ayran'), 'edit').click();
