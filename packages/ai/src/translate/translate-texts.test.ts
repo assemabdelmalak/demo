@@ -232,9 +232,10 @@ describe('translateTexts (P6-T04.a, ADR-079)', () => {
       );
       const start = performance.now();
       const result = await translate(texts, undefined, terms);
-      expect(performance.now() - start).toBeLessThan(2_500);
+      // Preparing every word again for every text took over 8 s; a busy CI machine needs up to 3 s for this.
+      expect(performance.now() - start).toBeLessThan(5_000);
       expect(result.count).toBe(200);
-    });
+    }, 60_000);
   });
 
   describe('a long menu', () => {
