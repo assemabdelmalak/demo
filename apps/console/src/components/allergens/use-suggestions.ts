@@ -6,15 +6,9 @@ import { MAX_ORDERED_IDS } from '@radd/shared';
 
 import { useLoadSuggestionRun, useStartSuggestions } from './use-allergens-api';
 
+import { followRun } from '@/components/ai/follow-run';
 import { addResults, type SuggestionResult } from '@/lib/allergens';
 import { type Failure, type Result } from '@/lib/auth-errors';
-
-const POLL_MS = 1_500;
-/** A minute without an answer about a run: the owner is told, and the run goes on without us. */
-const MAX_MISSED = 40;
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const mayPass = ({ kind }: Failure) => kind === 'network' || kind === 'rate-limited';
 
 /**
  * Asks AI for allergen suggestions and follows the run until it ends (ADR-080). The run is the
@@ -40,24 +34,16 @@ export function useSuggestions(rid: string): {
       const started = await start(itemIds);
       if (!started.ok) return started;
       const { id } = started.data;
-      for (let missed = 0; here.current;) {
-        await wait(POLL_MS);
-        const run = await load(id);
-        if (!run.ok) {
-          missed += 1;
-          if (!mayPass(run.failure) || missed > MAX_MISSED) return run;
-          continue;
-        }
-        missed = 0;
-        if (run.data.result) return { ok: true, data: run.data.result };
-        if (run.data.status === 'failed') {
-          return {
-            ok: true,
-            data: { dishes: 0, suggestions: 0, left: itemIds.length, failure: 'internal' },
-          };
-        }
-      }
-      return null;
+      const run = await followRun(
+        () => load(id),
+        () => here.current,
+      );
+      if (!run?.ok) return run;
+      const { data } = run;
+      return {
+        ok: true,
+        data: data ?? { dishes: 0, suggestions: 0, left: itemIds.length, failure: 'internal' },
+      };
     },
     [start, load],
   );

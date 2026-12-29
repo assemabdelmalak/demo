@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale } from 'next-intl';
 
 import {
   type Locale,
@@ -11,6 +11,8 @@ import {
   type TranslationMeta,
 } from '@radd/shared';
 import { cn } from '@radd/ui';
+
+import { MachineMark } from '@/components/translation/machine-mark';
 
 /** A text of the draft in every language it has, the reader's first, saying which AI translated. */
 export function DraftTexts({
@@ -40,9 +42,4 @@ export function DraftTexts({
 export function textLocales(text: LocalizedText, reader: string, first: Locale): Locale[] {
   const rank = (locale: Locale) => (locale === reader ? 0 : locale === first ? 1 : 2);
   return LOCALES.filter((locale) => text[locale]?.trim()).sort((a, b) => rank(a) - rank(b));
-}
-
-export function MachineMark() {
-  const t = useTranslations('imports.review');
-  return <span className="text-caption font-normal text-muted italic">{t('machine')}</span>;
 }

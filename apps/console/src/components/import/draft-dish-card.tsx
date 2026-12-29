@@ -14,8 +14,9 @@ import {
 } from '@radd/shared';
 import { Button, cn, StatusChip, type StatusTone } from '@radd/ui';
 
-import { DraftTexts, MachineMark, textLocales } from './draft-texts';
+import { DraftTexts, textLocales } from './draft-texts';
 
+import { MachineMark } from '@/components/translation/machine-mark';
 import { consoleLocale } from '@/lib/allergens';
 import { dishNeeds, type DishState, printedPrices, type ReviewRules } from '@/lib/import-review';
 import { localizedName } from '@/lib/menu-categories';

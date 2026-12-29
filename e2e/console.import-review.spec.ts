@@ -98,7 +98,7 @@ test.describe('checking an imported menu @smoke', () => {
     await expect(dish(page, 'Labneh')).toContainText(text('imports.flags.dish.readers_disagree'));
     await expect(dish(page, 'Labneh')).toContainText('$4.00');
     await expect(dish(page, 'Vine leaves')).toContainText(text('imports.flags.dish.diet_label'));
-    await expect(dish(page, 'Hummus')).toContainText(review('machine'));
+    await expect(dish(page, 'Hummus')).toContainText(text('translation.machine'));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
 

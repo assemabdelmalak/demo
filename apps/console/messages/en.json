@@ -2294,7 +2294,6 @@
       "summary": "{dishes, plural, one {# dish} other {# dishes}}: {accepted} accepted, {leftOut} left out, {pending} to check.",
       "progressLabel": "Dishes checked",
       "allDone": "Every dish is checked. Nothing is on your menu until you add the accepted ones.",
-      "machine": "Machine translation, check it",
       "comma": ", ",
       "photo": {
         "frame": "Photo of {page}, scrollable",
@@ -2540,5 +2539,8 @@
     "ai_unavailable": "The AI service didn't answer. Try again later, or choose the statuses yourself.",
     "unusable_answer": "Its answer couldn't be used. Try again, or choose the statuses yourself.",
     "internal": "Something went wrong. Try again, or choose the statuses yourself."
+  },
+  "translation": {
+    "machine": "Machine translation, check it"
   }
 }
