@@ -411,7 +411,7 @@ As built (P6-T04.a, ADR-079): `translateTexts()` in `packages/ai/src/translate/`
 - **Output:** `{ translations: [{ id, lang, text }] }`. Code checks each one and refuses, never repairs: allergen-free claims, diet labels the original does not have, lost warnings, wrong script, added numbers, contact details, too long.
 - **Never sent:** a text that says it is free of an allergen, and allergen notes.
 - **Exact glossary words** are used without asking a model.
-- Results are marked `machine` in `translation_meta`.
+- Results are marked `machine` in `translation_meta`, until a person edits them or presses **Looks right** (P6-T04.b).
 
 ### B7.5 Allergen suggestions (Sonnet 5.6, structured)
 

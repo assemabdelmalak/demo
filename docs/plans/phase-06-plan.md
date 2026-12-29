@@ -398,6 +398,8 @@ change.
 - **Translate missing** for a dish, a category or the menu; the "Machine translation, check it" badge,
   cleared by an edit or by **Looks right**; the glossary editor; the warning before confirmations clear.
   - Tests: E2E (en and ar).
+  - As built (2026-12-29, ADR-079, P6-T04.b section): one route (`translate/accept`), no migration; a section on the menu
+    page lists what AI wrote, and an open drawer takes in translations that arrive meanwhile.
 
 ### Security review of Phase 6
 
