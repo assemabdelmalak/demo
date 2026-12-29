@@ -1569,8 +1569,11 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - **Two people who save the glossary at the same moment:** the later list stands, without a word to the first.
   - **A text that says "nut-free" stays in the count of missing ones** until somebody types it; the message after a run says why.
   - **Not tried on a real phone.**
-  - **Scenario 9 of the group suite** (an old tab of a closed table, tablet in Arabic) needed a second try again in CI 663, as in
-    P6-T05: if it does so once more, look for the reason instead of living with the retry.
+  - **Scenario 9 of the group suite came back** (an old tab of a closed table, tablet in Arabic; CI 663, first in CI 644): the first
+    try saw the same `400 (Bad Request)` in a phone's console, and the second passed. Everything on the screen was right. The log does not
+    name the address that answered; a guess, not checked: Socket.IO's polling, which answers `400` to a connection id the server has
+    let go of. The next session that touches the group suite should make the helper record it, then find the
+    reason; do not allow the `400`.
 - **New in P6-T03.c:**
   - **No undo.** Dishes added by mistake are deleted one by one on the menu page. They are hidden until somebody shows them.
   - **"Spicy" is written as 2 of 3,** whatever the kitchen means by it, and every group of extras is called **Extras**. The owner
