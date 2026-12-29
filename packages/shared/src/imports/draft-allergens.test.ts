@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { type AiAllergenSuggestion } from '../allergen-suggestions.js';
-import { draftDishesToCheck, withSuggestions } from './draft-allergens.js';
+import { draftAllergenHints, draftDishesToCheck, withSuggestions } from './draft-allergens.js';
 import { draftDishes, type ImportDraft, importDraftSchema } from './draft.js';
 import { mergePages, type PageToMerge } from './merge.js';
 import { type ImportedDish } from './page.js';
@@ -116,5 +116,37 @@ describe('allergen suggestions in a draft (P6-T05, ADR-080)', () => {
     const parsed = importDraftSchema.parse(old);
     expect(parsed.suggestionFailure).toBeNull();
     expect(names(parsed)).toEqual(['Hummus', 'Fattoush']);
+  });
+});
+
+describe('what an imported dish will suggest (P6-T03.b)', () => {
+  const name = { en: 'Baklava' };
+  const ai = (allergen: 'tree_nuts' | 'sesame', status: 'contains' | 'may_contain') => ({
+    allergen,
+    status,
+    reason: { en: 'Because' },
+  });
+
+  it('says each allergen once: the stricter status, and the printed words when both agree', () => {
+    const hints = draftAllergenHints({
+      name,
+      allergens: [
+        { allergen: 'tree_nuts', status: 'may_contain', words: 'may contain nuts' },
+        { allergen: 'sesame', status: 'contains', words: 'سمسم' },
+      ],
+      suggestions: [ai('tree_nuts', 'contains'), ai('sesame', 'contains')],
+    });
+    expect(hints).toHaveLength(2);
+    expect(hints).toContainEqual({ ...ai('tree_nuts', 'contains'), source: 'ai' });
+    expect(hints).toContainEqual({
+      allergen: 'sesame',
+      status: 'contains',
+      source: 'import_text',
+      reason: { ar: 'سمسم' },
+    });
+  });
+
+  it('has nothing to say when nothing is printed and AI was not asked', () => {
+    expect(draftAllergenHints({ name, allergens: [], suggestions: null })).toEqual([]);
   });
 });
