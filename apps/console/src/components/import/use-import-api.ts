@@ -5,13 +5,19 @@ import { useCallback } from 'react';
 
 import { useApiClient } from '@radd/api-client/react';
 import {
+  type ApplyImportInput,
   type EditImportDraftInput,
   IMPORT_PAGE_LINK_TTL_SECONDS,
   type ImportDraftView,
 } from '@radd/shared';
 
 import { type Result, runApi } from '@/lib/auth-errors';
-import { type CurrentImport, importScreen, type MenuImport } from '@/lib/menu-import';
+import {
+  type CurrentImport,
+  type ImportedDishes,
+  importScreen,
+  type MenuImport,
+} from '@/lib/menu-import';
 import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
 
 /** The live channel says at once when a page is read; this is for when it does not (CLAUDE §3.6). */
@@ -32,6 +38,8 @@ export function useCurrentImport(rid: string, initial: CurrentImport) {
     },
     initialData: initial,
     staleTime: Number.POSITIVE_INFINITY,
+    // Imported dishes can be shown or deleted on the menu page, and somebody comes back from there.
+    refetchOnMount: 'always',
     refetchInterval: ({ state }) =>
       importScreen(state.data?.import ?? null) === 'working' ? POLL_MS : false,
     retry: 1,
@@ -53,7 +61,21 @@ export function useShowImport(rid: string): (next: MenuImport | null) => void {
   return useCallback(
     (next: MenuImport | null) => {
       client.setQueryData<CurrentImport>(currentImportKey(rid), (now) =>
-        now ? { ...now, import: next } : now,
+        // Another import takes the place of what the last one added.
+        now ? { ...now, import: next, applied: null } : now,
+      );
+    },
+    [client, rid],
+  );
+}
+
+/** Shows what an import added, once it is applied. */
+export function useShowApplied(rid: string): (applied: ImportedDishes) => void {
+  const client = useQueryClient();
+  return useCallback(
+    (applied: ImportedDishes) => {
+      client.setQueryData<CurrentImport>(currentImportKey(rid), (now) =>
+        now ? { ...now, import: null, applied } : now,
       );
     },
     [client, rid],
@@ -150,6 +172,33 @@ export function useTranslateDraft(rid: string, id: string) {
       api.POST('/v1/restaurants/{rid}/imports/{id}/draft/translate', {
         params: { path: { rid, id }, header: { 'idempotency-key': key } },
         body: { version },
+      }),
+    ),
+  );
+}
+
+// ── On the menu (P6-T03.c) ──────────────────────────────────────────────────────────────────
+
+/** Adds the accepted dishes: `dishes` is how many the owner sees as accepted. */
+export function useApplyImport(rid: string, id: string) {
+  const api = useApiClient();
+  return useIdempotentMutation((body: ApplyImportInput, key): Promise<Result<ImportedDishes>> =>
+    runApi(() =>
+      api.POST('/v1/restaurants/{rid}/imports/{id}/apply', {
+        params: { path: { rid, id }, header: { 'idempotency-key': key } },
+        body,
+      }),
+    ),
+  );
+}
+
+/** Shows the dishes of an applied import that are still hidden. */
+export function useShowImported(rid: string) {
+  const api = useApiClient();
+  return useIdempotentMutation((id: string, key): Promise<Result<ImportedDishes>> =>
+    runApi(() =>
+      api.POST('/v1/restaurants/{rid}/imports/{id}/show', {
+        params: { path: { rid, id }, header: { 'idempotency-key': key } },
       }),
     ),
   );

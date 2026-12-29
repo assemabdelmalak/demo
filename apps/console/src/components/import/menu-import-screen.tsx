@@ -19,11 +19,13 @@ import {
 import { ImportCompose } from './import-compose';
 import { ImportProgress } from './import-progress';
 import { ImportReview, type ReviewRestaurant } from './import-review';
+import { ImportedDishesSummary } from './imported-dishes';
 import {
   useCancelImport,
   useCurrentImport,
   useReadPageAgain,
   useRefreshImport,
+  useShowApplied,
   useShowImport,
 } from './use-import-api';
 import { useMenuPages } from './use-menu-pages';
@@ -32,6 +34,7 @@ import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
 import { type Failure, failureMessage } from '@/lib/auth-errors';
 import {
   type CurrentImport,
+  type ImportedDishes,
   type ImportPage,
   importRefusal,
   importScreen,
@@ -42,7 +45,8 @@ import { restaurantPath } from '@/lib/navigation';
 /**
  * Menu → Import (P6-T03.a, ADR-076 to ADR-078): put the pages together and send them, then follow the
  * reading until there is a draft. The API's import decides what shows, so leaving, reloading or opening the
- * page on another phone lands in the same place. Then the draft is checked (P6-T03.b).
+ * page on another phone lands in the same place. Then the draft is checked (P6-T03.b), and its accepted
+ * dishes are added to the menu (P6-T03.c).
  */
 export function MenuImportScreen({
   restaurant,
@@ -61,6 +65,7 @@ export function MenuImportScreen({
   const query = useCurrentImport(restaurantId, initial);
   const refresh = useRefreshImport(restaurantId);
   const show = useShowImport(restaurantId);
+  const showApplied = useShowApplied(restaurantId);
   const cancelImport = useCancelImport(restaurantId);
   const readPageAgain = useReadPageAgain(restaurantId);
   const menu = useMenuPages();
@@ -70,7 +75,8 @@ export function MenuImportScreen({
   /** The page of the draft that shows, also after one was read again. */
   const [pageId, setPageId] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const { import: current, aiOn, pagesLeft } = query.data;
+  const appliedHeading = useRef<HTMLHeadingElement>(null);
+  const { import: current, applied, aiOn, pagesLeft } = query.data;
   const screen = importScreen(current);
 
   // The button that was pressed is gone: a reader and the keyboard go on at what replaced it.
@@ -78,7 +84,7 @@ export function MenuImportScreen({
   useEffect(() => {
     if (shown.current === screen) return;
     shown.current = screen;
-    heading.current?.focus();
+    (appliedHeading.current ?? heading.current)?.focus();
   }, [screen]);
 
   const started = (next: MenuImport) => {
@@ -124,6 +130,12 @@ export function MenuImportScreen({
     await refresh();
   };
 
+  const added = (dishes: ImportedDishes) => {
+    // Its pages are on the menu: another import is of another menu.
+    menu.dispatch({ type: 'clear' });
+    showApplied(dishes);
+  };
+
   const again = async (importId: string, page: ImportPage) => {
     setSending(true);
     setMessage(null);
@@ -136,6 +148,15 @@ export function MenuImportScreen({
   if (!current || screen === 'compose') {
     return (
       <div className="flex max-w-3xl flex-col gap-6">
+        {applied && applied.dishes > 0 ? (
+          <ImportedDishesSummary
+            restaurantId={restaurantId}
+            applied={applied}
+            onChanged={showApplied}
+            onFailed={failed}
+            headingRef={appliedHeading}
+          />
+        ) : null}
         {current?.failure ? (
           <Alert tone="danger" title={t('lastFailed')}>
             {t(`failure.${current.failure}`)}
@@ -189,6 +210,7 @@ export function MenuImportScreen({
           }}
           busy={sending}
           onShow={show}
+          onAdded={added}
           onFailed={failed}
           headingRef={heading}
         />

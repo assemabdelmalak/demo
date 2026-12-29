@@ -6,6 +6,8 @@ import { type Failure } from './auth-errors';
 
 export type CurrentImport = components['schemas']['CurrentImportDto'];
 export type MenuImport = components['schemas']['ImportDto'];
+/** What an applied import added to the menu (P6-T03.c). */
+export type ImportedDishes = components['schemas']['ImportedDishesDto'];
 export type ImportPage = MenuImport['pages'][number];
 
 /** Events of the `/staff` channel about an import. */

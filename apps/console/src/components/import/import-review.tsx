@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type RefObject, useRef, useState } from 'react';
 
 import {
+  categoriesToName,
   type ImportDraftChange,
   type ImportDraftDish,
   type ImportDraftView,
@@ -24,6 +25,7 @@ import {
   useToast,
 } from '@radd/ui';
 
+import { AddToMenu, AddToMenuDialog } from './add-to-menu';
 import { categoryAnchor, DraftCategoryForm, DraftCategoryHeading } from './draft-category';
 import { dishAnchor, DishFlags, DraftDishCard, Printed } from './draft-dish-card';
 import { DraftDishForm, type SaveOutcome } from './draft-dish-form';
@@ -32,7 +34,13 @@ import { PageStates } from './import-progress';
 import { usePageName } from './page-list';
 import { PagePhoto } from './page-photo';
 import { ProgressBar } from './progress-bar';
-import { useEditDraft, useImportDraft, useShowDraft, useTranslateDraft } from './use-import-api';
+import {
+  useApplyImport,
+  useEditDraft,
+  useImportDraft,
+  useShowDraft,
+  useTranslateDraft,
+} from './use-import-api';
 import { useRefocus } from './use-refocus';
 
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
@@ -51,7 +59,12 @@ import {
   type ReviewRules,
 } from '@/lib/import-review';
 import { localizedName } from '@/lib/menu-categories';
-import { type ImportPage, importRefusal, type MenuImport } from '@/lib/menu-import';
+import {
+  type ImportedDishes,
+  type ImportPage,
+  importRefusal,
+  type MenuImport,
+} from '@/lib/menu-import';
 import { formatNumber } from '@/lib/numbers';
 
 export interface ReviewRestaurant {
@@ -73,6 +86,8 @@ interface ReviewProps {
   busy: boolean;
   /** The import moved on: show it. */
   onShow: (next: MenuImport) => void;
+  /** Its dishes are on the menu, and it is over. */
+  onAdded: (dishes: ImportedDishes) => void;
   /** Says what to do about a refusal, and reads the import again where that helps. */
   onFailed: (failure: Failure) => Promise<void>;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -81,7 +96,8 @@ interface ReviewProps {
 /**
  * Checking an import's draft (P6-T03.b, ADR-078): one page of the menu at a time, its photo beside its
  * dishes. A person corrects and accepts them; clear ones a page at a time, flagged ones one by one, beside
- * what is odd about them. Every tap is saved at once, to the version that shows. Nothing reaches the menu.
+ * what is odd about them. Every tap is saved at once, to the version that shows. Nothing reaches the menu
+ * until its button adds the accepted ones, hidden (P6-T03.c).
  */
 export function ImportReview(props: ReviewProps) {
   const { restaurant, current, onReadAgain, busy, headingRef } = props;
@@ -181,6 +197,7 @@ function DraftReview({
   onReadAgain,
   busy,
   onShow,
+  onAdded,
   onFailed,
   draft,
   reload,
@@ -196,6 +213,7 @@ function DraftReview({
   const signedOut = useSignedOutRedirect();
   const editDraft = useEditDraft(restaurant.id, current.id);
   const translateDraft = useTranslateDraft(restaurant.id, current.id);
+  const applyImport = useApplyImport(restaurant.id, current.id);
   const showDraft = useShowDraft(restaurant.id, current.id);
   const [saving, setSaving] = useState(false);
   const savingNow = useRef(false);
@@ -203,6 +221,7 @@ function DraftReview({
   const [editing, setEditing] = useState<Editing | null>(null);
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const [asking, setAsking] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [said, setSaid] = useState('');
   const dirty = useRef(false);
   const pageHeading = useRef<HTMLHeadingElement>(null);
@@ -306,6 +325,22 @@ function DraftReview({
     } else await onFailed(result.failure);
   };
 
+  /** The accepted dishes go on the menu, as many as show here. */
+  const addToMenu = async () => {
+    if (savingNow.current) return;
+    savingNow.current = true;
+    setSaving(true);
+    const result = await applyImport({ version: draft.version, dishes: summary.accepted });
+    savingNow.current = false;
+    setSaving(false);
+    setAdding(false);
+    if (result.ok) onAdded(result.data);
+    else if (isCode(result.failure, 'DRAFT_OUT_OF_DATE')) {
+      toast({ title: t('add.changed'), tone: 'neutral' });
+      await reload();
+    } else await onFailed(result.failure);
+  };
+
   // ── Typing ────────────────────────────────────────────────────────────────────────────────
 
   /** Does it now, or after asking when a form has changes that are not saved. */
@@ -339,6 +374,25 @@ function DraftReview({
       if (focus) requestAnimationFrame(() => pageHeading.current?.focus());
     });
   };
+
+  /** Opens the form of a category's name, on the first page that has a dish of it. */
+  const nameCategory = ({ id, dishes }: ImportDraftView['categories'][number]) => {
+    const on = dishes.find(({ decision }) => decision === 'accepted')?.pageId;
+    leave(() => {
+      dirty.current = false;
+      setOnlyLook(false);
+      setEditing({ kind: 'category', id });
+      if (on !== undefined && on !== page.id) onPage(on);
+    });
+  };
+  const askToAdd = () => {
+    leave(() => {
+      dirty.current = false;
+      setEditing(null);
+      setAdding(true);
+    });
+  };
+  const unnamed = categoriesToName(draft.categories, rules.defaultLocale);
 
   const session: Session = {
     draft,
@@ -387,7 +441,14 @@ function DraftReview({
         <p role="status" className="sr-only">
           {said}
         </p>
-        {summary.pending === 0 ? <Alert tone="success">{t('allDone')}</Alert> : null}
+        <AddToMenu
+          accepted={summary.accepted}
+          pending={summary.pending}
+          unnamed={unnamed}
+          rules={rules}
+          onName={nameCategory}
+          onAdd={askToAdd}
+        />
         {translation.missing > 0 ? (
           <Alert tone="info">
             <p>{t('translate.missing', { count: translation.missing })}</p>
@@ -683,6 +744,9 @@ function DraftReview({
                 >
                   {t('nextPage', { page: pageName(numbers.get(nextPage) ?? 0) })}
                 </Button>
+              ) : summary.pending === 0 && summary.accepted > 0 && unnamed.length === 0 ? (
+                // The last dish is far below the summary.
+                <Button onClick={askToAdd}>{t('add.action', { count: summary.accepted })}</Button>
               ) : null}
               {editing?.kind === 'missing' ? null : (
                 <Button
@@ -713,6 +777,14 @@ function DraftReview({
         </div>
       </section>
 
+      <AddToMenuDialog
+        open={adding}
+        onOpenChange={setAdding}
+        accepted={summary.accepted}
+        pending={summary.pending}
+        saving={saving}
+        onConfirm={() => void addToMenu()}
+      />
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>
           <AlertDialogTitle>{t('again.title', { page: pageName(page.number) })}</AlertDialogTitle>

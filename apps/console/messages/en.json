@@ -2198,6 +2198,10 @@
     "intro": "Photograph your paper menu, or choose a PDF or CSV file. AI reads the dishes and prices into a draft for you to check. Nothing goes on your menu by itself.",
     "lastFailed": "Your last import didn't finish",
     "byHand": "Add dishes by hand",
+    "start": {
+      "title": "Next: add your menu",
+      "body": "Your restaurant has no dishes yet. Photograph your paper menu and AI reads it into a draft for you to check, or add the dishes by hand."
+    },
     "note": {
       "title": "Before you take photos",
       "ai": "An AI service (Claude, by Anthropic) reads the pages. It may process them outside Lebanon.",
@@ -2289,7 +2293,7 @@
       "outOfDate": "Someone else changed this draft. Here is how it stands now. Check it and try again.",
       "summary": "{dishes, plural, one {# dish} other {# dishes}}: {accepted} accepted, {leftOut} left out, {pending} to check.",
       "progressLabel": "Dishes checked",
-      "allDone": "Every dish is checked. They are kept in this draft, and nothing is on your menu yet.",
+      "allDone": "Every dish is checked. Nothing is on your menu until you add the accepted ones.",
       "machine": "Machine translation, check it",
       "comma": ", ",
       "photo": {
@@ -2426,7 +2430,30 @@
         "page": "{accepted, plural, one {# dish} other {# dishes}} accepted. {count, plural, =0 {All dishes are checked.} one {# dish left to check.} other {# dishes left to check.}}",
         "answered": "The prices follow your answer.",
         "category": "Category saved."
+      },
+      "add": {
+        "none": "Every dish is left out, so there is nothing to add to your menu.",
+        "action": "{count, plural, one {Add the accepted dish} other {Add the # accepted dishes}} to your menu",
+        "needsNames": "{count, plural, one {One category needs} other {# categories need}} a name in {language} before the dishes can be added.",
+        "name": "Give it a name",
+        "title": "{count, plural, one {Add # dish} other {Add # dishes}} to your menu?",
+        "pending": "{count, plural, one {# dish isn't checked yet. It won't be added, and you can't come back to it.} other {# dishes aren't checked yet. They won't be added, and you can't come back to them.}}",
+        "description": "The dishes are added hidden, so diners see nothing new until you show them and publish. This import ends then.",
+        "cancel": "Not yet",
+        "confirm": "Add to the menu",
+        "adding": "Adding…",
+        "changed": "Your menu or this draft has changed. Here is how it stands now. Check it and try again."
       }
+    },
+    "applied": {
+      "title": "{count, plural, one {# dish} other {# dishes}} added to your menu",
+      "hidden": "{count, plural, one {# of them is hidden. Diners can't see it} other {# of them are hidden. Diners can't see them}} until you show and publish.",
+      "visible": "None of them is hidden any more. Diners see them once you publish your menu.",
+      "allergens": "The allergens of {count, plural, one {# dish} other {# dishes}} aren't confirmed yet. Diners will read \"Not confirmed, ask staff\" there.",
+      "show": "Show the imported dishes",
+      "shown": "{count, plural, one {# dish is} other {# dishes are}} shown now. Publish your menu when you're ready.",
+      "toAllergens": "Check allergens",
+      "toMenu": "Go to the menu to publish"
     },
     "cancel": {
       "stop": "Stop this import",
