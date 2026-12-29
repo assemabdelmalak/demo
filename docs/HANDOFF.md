@@ -53,7 +53,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
 | P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
-| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 13 of 14 sessions done: every task is built and the security review is done (`docs/SECURITY_REVIEW_P6.md`); the docs pass, acceptance audit and the phase's PR are next. The paid accuracy run is owed before the PR is merged. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
+| **P6** | **AI menu import and translation** | **🟨 built, waiting for the owner: [PR #18](https://github.com/assemabdelmalak/demo/pull/18) from `phase/06-ai-import` to `master`, not merged. All 14 sessions are done; the acceptance audit is `docs/ACCEPTANCE_P6.md`, the security review `docs/SECURITY_REVIEW_P6.md`. The paid accuracy run is owed before the merge (§3). Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
@@ -80,6 +80,7 @@ task that builds it. One sub-task per session.
 | P6-T03.c Apply | ✅ CI green ([CI 658](https://github.com/assemabdelmalak/demo/actions/runs/52442377136), [Docker 596](https://github.com/assemabdelmalak/demo/actions/runs/52442377031), [Lighthouse 224](https://github.com/assemabdelmalak/demo/actions/runs/52435507715)) | Done 2026-12-29, see §12; ADR-078 (P6-T03.c section); no migration, no new dependency; two new routes; no real AI call yet |
 | P6-T04.b Translation screens | ✅ CI green ([CI 663](https://github.com/assemabdelmalak/demo/actions/runs/52448343772), [Docker 601](https://github.com/assemabdelmalak/demo/actions/runs/52448343842), [Lighthouse 226](https://github.com/assemabdelmalak/demo/actions/runs/52446608520)) | Done 2026-12-29, see §12; ADR-079 (P6-T04.b section); no migration, no new dependency; one new route; no real AI call yet |
 | Security review of Phase 6 | ✅ CI green ([CI 669](https://github.com/assemabdelmalak/demo/actions/runs/52456348607), [Docker 607](https://github.com/assemabdelmalak/demo/actions/runs/52456348608), [Lighthouse 228](https://github.com/assemabdelmalak/demo/actions/runs/52456348628)) | Done 2026-12-29, see §12; report `docs/SECURITY_REVIEW_P6.md`; one High, three Medium and four Low found and fixed; no migration, no new dependency; no real AI call |
+| Docs pass, acceptance audit, Phase 6 PR | ✅ CI green ([CI 675](https://github.com/assemabdelmalak/demo/actions/runs/52462671804), [Docker 613](https://github.com/assemabdelmalak/demo/actions/runs/52462671853), [CodeQL 119](https://github.com/assemabdelmalak/demo/actions/runs/52462671809)) | Done 2026-12-29, see §12; audit `docs/ACCEPTANCE_P6.md`; [PR #18](https://github.com/assemabdelmalak/demo/pull/18), not merged; the console's browser tests in two parts; no app change |
 
 ### Phase 5 tasks
 
@@ -217,11 +218,11 @@ The owner approved the plan in `docs/plans/phase-01-plan.md` on 2026-11-11; its 
 | Security review of Phase 1 | ✅ CI green ([CI 78](https://github.com/assemabdelmalak/demo/actions/runs/45838997014), [Docker 47](https://github.com/assemabdelmalak/demo/actions/runs/45838996851)) | Done 2026-11-26, see §12; report `docs/SECURITY_REVIEW_P1.md` |
 | Docs pass, Phase 1 PR, demo checkpoint | ✅ CI green ([CI 97](https://github.com/assemabdelmalak/demo/actions/runs/45857596317), [Docker 66](https://github.com/assemabdelmalak/demo/actions/runs/45857596246), [CodeQL 24](https://github.com/assemabdelmalak/demo/actions/runs/45857606988)) | Done 2026-11-26, see §12; [PR #2](https://github.com/assemabdelmalak/demo/pull/2) waits for the owner |
 
-**Last verified numbers (2026-12-28, P6-T01.b, all in CI):** lint, typecheck, format and build pass. Unit
-tests: 2702. Integration: 584 (the two PostgreSQL-17 checks in config fail in a local container by
-design). Playwright, in CI only: e2e-smoke 235 (diner 142, console 93) and e2e-group 6 (scenarios 5, 6
-and 7, en and ar), and the demo screens on pull requests. Images: worker 226 MB, API 247 MB of 250.
-Latest migration `0026`.
+**Last verified numbers (2026-12-29, the docs pass of Phase 6, all in CI):** lint, typecheck, format and build pass. Unit
+tests: 3364. Integration: 712 (the two PostgreSQL-17 checks in config fail in a local container by
+design). Playwright, in CI only: e2e-smoke 258 (diner 142, console-menu 40, console-service 76) and e2e-group 6
+(scenarios 5, 6 and 7, en and ar), and the demo screens on pull requests. Images: API 248 MB of 250, worker 228, console
+219, diner 207. Latest migration `0030`.
 
 ---
 
@@ -230,10 +231,12 @@ Latest migration `0026`.
 Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kept).
 
-1. **The docs pass of Phase 6, its acceptance audit (`docs/ACCEPTANCE_P6.md`) and the phase's PR to `master`** (plan, "Docs
-   pass, acceptance audit, Phase 6 PR, Demo checkpoint P6"). **First give the console's browser tests a third part** in `ci.yml`
-   (§10): a pull request takes demo pictures in the same job. No key needed for any of it; the paid accuracy run in the box below is
-   owed before the PR is merged, on the owner's word only. Do not merge: the owner does.
+1. **Owner: the paid accuracy run, then review and merge [PR #18](https://github.com/assemabdelmalak/demo/pull/18)** (Phase 6). The run is in the box
+   below and starts on the owner's word only. A session that runs it commits its report to `phase/06-ai-import`, corrects the
+   estimates in the specs and the pull request, and tells the owner the figures. Do not merge: the owner does.
+   **After the merge and the owner's go: the Phase 7 plan** (the diner's AI assistant), as a pull request of its own. It has to
+   make room in the API's image first (2 MB left, §10).
+   ~~The docs pass of Phase 6, its acceptance audit and the phase's PR to `master`~~: done 2026-12-29 (`docs/ACCEPTANCE_P6.md`).
    ~~The security review of Phase 6~~: done 2026-12-29 (`docs/SECURITY_REVIEW_P6.md`).
    ~~P6-T04.b~~ (**Translate missing**, checking what AI wrote, the owner's own words): done 2026-12-29 (ADR-079,
    P6-T04.b section).
@@ -334,8 +337,15 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from the docs pass of Phase 6 for the next tasks:**
+   - **A new browser test file** goes into one of the three `specs` patterns of `e2e-smoke` in `ci.yml`; `lint` fails until it does.
+   - **Demo pictures of a phase:** `demoShot(page, DEMO_PHASE, 'name')` in the test that already opens the screen; CI uploads them on
+     pull requests. `photo()` in `e2e/import-helpers.ts` draws a menu when it is given `lines`.
+   - **The first real drafts** (the paid run, the owner's demo) are read in full before Phase 7 uses the same models: prices nobody
+     flagged first, then allergens nobody suggested, then the wording of translations.
+
 0. **Notes from the security review of Phase 6 (`docs/SECURITY_REVIEW_P6.md`) for the next tasks:**
-   - **Docs pass:** list the review in the PR's checklist and in `ACCEPTANCE_P6.md`. The specs the fixes touch are already corrected
+   - ~~**Docs pass:**~~ (done) list the review in the PR's checklist and in `ACCEPTANCE_P6.md`. The specs the fixes touch are already corrected
      (SECURITY T11, §2 and §3; API §1 and the draft route; ADR-015, ADR-076 to ADR-079). Its L1 (values in the queue) is on
      `master` until the PR merges: say so in the PR.
    - **One point was put to the owner in this session's report** and is not written here, since the repository is public. Ask the
@@ -348,12 +358,12 @@ its own plan once the owner describes it.
    - **Security review:** `translate/accept` takes words from the request only to compare them; nothing of them is written. The
      glossary's words and notes go to the model as the owner typed them: look at them as at any other text that could try to
      instruct it. `clearConfirmations: true` is refused to nobody who may edit the menu; the question is the console's.
-   - **Docs pass, demo steps:** the menu page's **Translations** section: **Translate missing**, **Looks right**, **Edit**, then
+   - ~~**Docs pass, demo steps:**~~ (done, `OWNER_CHECKLIST.md` §8, P6) the menu page's **Translations** section: **Translate missing**, **Looks right**, **Edit**, then
      **Your own words**. After an import only gaps the import left are missing, so type a dish in one language first.
    - **A drawer that stays open while its dish changes on the server** follows it now (`useRebasedForm`), for dishes,
      categories and groups. A new drawer that edits something AI or a second person can change should use it too.
    - **Anything new that AI runs for the console** can use `followRun`.
-   - **Before the Phase 6 PR, split the console's browser tests:** they take 24 of their 30 minutes, and a pull request takes
+   - ~~**Before the Phase 6 PR, split the console's browser tests:**~~ (done) they took 24 of their 30 minutes, and a pull request takes
      demo pictures in the same job on top. Give them a third part in `ci.yml` (`specs`) first (§10).
 
 0. **Notes from P6-T03.c (adding the dishes, ADR-078) for the next tasks:**
@@ -365,7 +375,7 @@ its own plan once the owner describes it.
    - **Security review:** `apply` trusts nothing of the request but a version and a number; what is written comes from the
      draft in the database. Look at who can call `show` and at the reasons of suggestions, which now stand in
      `menu_item_allergens` after the draft is deleted (the printed words, or AI's).
-   - **Docs pass, demo steps:** after **Apply** come **Show the imported dishes**, **Check allergens**, and **Go to the menu to
+   - ~~**Docs pass, demo steps:**~~ (done) after **Apply** come **Show the imported dishes**, **Check allergens**, and **Go to the menu to
      publish**. A new restaurant's settings page has **Import a menu** at the top.
 
 0. **Notes from P6-T03.b (checking the draft, ADR-078) for the next tasks:**
@@ -1303,7 +1313,7 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b, P6-T03.c, P6-T04.b and the security review; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b, P6-T03.c, P6-T04.b, the security review and the docs pass; its one PR to `master` is [PR #18](https://github.com/assemabdelmalak/demo/pull/18), open. Until it is merged, a session starts from this branch. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
   2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
   ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28).
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
@@ -1574,6 +1584,18 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in the docs pass of Phase 6** (from `docs/ACCEPTANCE_P6.md`):
+  - **No real AI call has been made in the whole phase.** How well AI reads, translates and finds allergens, how long a page takes
+    and what it costs are unknown until the paid run and the owner's first real menu.
+  - **The API image is at 248 MB of 250.** The Phase 7 plan must make room before the chat's library goes in.
+  - **A phone cannot upload to a local demo:** `pnpm dev:infra` opens the file storage to the computer itself only, and takes uploads
+    from `localhost` pages only. So photos go to the computer first (`OWNER_CHECKLIST.md` §8, P6). Staging will have neither limit.
+    If the owner wants to import from the phone before staging, make both settings of `infra/docker-compose.dev.yml` configurable.
+  - **Three tests hold a time limit on purpose** (`csv.test.ts`, `merge.test.ts`, `translate-texts.test.ts`: code that must not hold the
+    worker up). The last one failed twice on busy CI machines (CI 670 and 672, 3.0 and 2.6 s of 2.5 s) and has 5 s now; the slow code it guards against takes
+    over 8 s. If one fails again, compare with the old code before giving it more.
+  - **CodeQL's six warnings on the pull request** (five patterns in `packages/ai`, one temporary file in a script) were measured and left as they
+    are: `docs/SECURITY_REVIEW_P6.md`, "Slow patterns". Look again if one of those texts may ever be longer.
 - **New in the security review of Phase 6** (details in `docs/SECURITY_REVIEW_P6.md`):
   - **One worker process does the heavy work and passes on live events.** The three ways found to hold it up are closed, but a new
     slow step would stop every restaurant's live orders again. P10: a second process for the outbox, or a watch on how long the
@@ -1690,10 +1712,10 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - ~~**Nothing limits the spending yet**~~: the monthly limit is in since P6-T01.b.
   - **A request sent again after a broken connection may be billed twice** and is counted once: the library
     resends it by itself. The spend limit in the Anthropic Console is the backstop.
-  - **`e2e-smoke (console)` is the longer half** (24 of its 30 minutes since P6-T04.b, the diner's 9), and Phase 6's
-    tests join it. When it nears 25, give it a third half in `ci.yml` (`specs`).
+  - ~~**`e2e-smoke (console)` is the longer half**~~ (it took 24 of its 30 minutes): two parts since the docs pass of Phase 6,
+    `console-menu` 13 minutes and `console-service` 12. When one nears 25, move a spec file to the other or make a new part.
 - **New in the Phase 6 plan:**
-  - **The API image has 3 MB left (247 of 250).** Phase 6 keeps the AI library (about 23 MB unpacked) in
+  - **The API image has little room left** (2 MB since the security review of Phase 6). Phase 6 keeps the AI library (about 23 MB unpacked) in
     the worker. Phase 7's chat runs in the API, so its plan must make room first.
 - **New in the Phase 5 docs pass** (from `docs/ACCEPTANCE_P5.md`):
   - **A closed table stays closed.** Nobody can correct a payment recorded wrongly once its table is closed:
@@ -2647,6 +2669,8 @@ The full list with explanations is "Needs owner" in `docs/PROGRESS.md`; the per-
 scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 
 - ~~**Approve the Phase 6 plan**~~ ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)): approved 2026-12-28 with all nine defaults.
+- **Review [PR #18](https://github.com/assemabdelmalak/demo/pull/18) (Phase 6, Demo checkpoint P6)** and say "merge" or what to change, after the paid accuracy
+  run below. It has the pictures and the demo steps; the script is `OWNER_CHECKLIST.md` §8, P6.
 - **For the paid accuracy run, before Phase 6 can be merged** (about $3.60, never over $5): an Anthropic Console
   account with a card, its monthly spend limit, and an API key saved as the GitHub secret `ANTHROPIC_API_KEY`. Never
   paste the key in a chat or a file of the repository. Before the key goes in the `.env` of your own computer, set
@@ -2740,6 +2764,25 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-29 — Phase 6 docs pass, acceptance audit, PR #18 · branch `claude/p6-docs-pr`
+- **Result:** Phase 6 is ready for the owner: [PR #18](https://github.com/assemabdelmalak/demo/pull/18) from `phase/06-ai-import` to `master`, open and not merged. The
+  **paid accuracy run is owed before the merge**, on the owner's word. No real AI call.
+- **Acceptance audit** (`docs/ACCEPTANCE_P6.md`): 88 lines, 67 met, 11 met differently with a recorded decision, 10 not met or later: four
+  wait for the paid run or the owner's key, two for the owner's own hands or menus, four belong to later phases. Nothing needed fixing in the code.
+- **CI:** the console's browser tests run in two parts, so `e2e-smoke` has three (`diner`, `console-menu`, `console-service`), with the same
+  258 tests. The guard in `lint` fails when a spec file is in none or in two. Pictures of Phase 6's screens are taken by the tests that open them.
+- **A timed test** of the security review (M3) failed twice on busy machines, once on that session's last push (CI 670; CI 671 on the same
+  commit is green). It has more room now, and the old code still fails it.
+- **Specs as built:** AI_ARCHITECTURE (part A, §B7.4, §B9), ARCHITECTURE §4 and §12, UX_SPEC §7, SECURITY §2, PRD R2, TESTING §6, IMPLEMENTATION_PLAN
+  §PHASE 6, OWNER_CHECKLIST (the P6 script, keys, the lawyer's line about menu photos).
+- **How it was checked:** lint, types, unit tests, build, format, the i18n check, the CI guard, `pnpm audit`, the simulated accuracy run and the
+  integration tests in the container; the browser tests in CI.
+- **Dependencies:** none. No migration, no app change.
+- **Tests:** unit 3364, integration 712, e2e-smoke 258, e2e-group 6.
+- **CI:** [CI 675](https://github.com/assemabdelmalak/demo/actions/runs/52462671804), [Docker 613](https://github.com/assemabdelmalak/demo/actions/runs/52462671853), [CodeQL 119](https://github.com/assemabdelmalak/demo/actions/runs/52462671809) on the pull request, all green on `a64ebac`, with no test on a second try; only documents changed since. The demo pictures were taken and uploaded,
+  but a session cannot open them (GitHub's file store is closed to the container): nobody has looked at them yet.
+- **Open for the owner:** the review, and the paid run (key, word, its button).
 
 ### 2026-12-29 — Security review of Phase 6 · branch `claude/p6-security-review`
 - **Result:** one High, three Medium and four Low findings, all fixed, each with a test that failed before. Nobody reached another
