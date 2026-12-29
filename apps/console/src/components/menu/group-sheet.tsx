@@ -51,6 +51,8 @@ import { FailureAlert, useFieldMessage } from '@/components/auth/form-messages';
 import { SubmitButton } from '@/components/auth/submit-button';
 import { SwitchField } from '@/components/settings/settings-section';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
+import { TranslationNotes } from '@/components/translation/translation-notes';
+import { useRebasedForm } from '@/components/translation/use-rebased-form';
 import {
   useGuardedClose,
   useReportChanges,
@@ -184,9 +186,8 @@ function GroupFormBody({
   const defaultLocale = draft.defaultLocale;
   const currency = draft.baseCurrency;
   const resolver = useMemo(() => groupResolver(defaultLocale, currency), [defaultLocale, currency]);
-  // The form starts from the group as the page showed it when the drawer opened; a confirmation
-  // meanwhile changes only the option's status, which is read from `group`, not the form.
-  const [initial] = useState(() => groupToForm(group, currency));
+  // A confirmation meanwhile changes only the option's status, which is read from `group`, not the form.
+  const initial = useMemo(() => groupToForm(group, currency), [group, currency]);
   const form = useForm<GroupForm, unknown, GroupInput>({ resolver, defaultValues: initial });
   const {
     control,
@@ -196,6 +197,7 @@ function GroupFormBody({
   } = form;
   useUnsavedChanges(isDirty);
   useReportChanges(form.subscribe, onDirtyChange);
+  useRebasedForm(form, initial);
   const rows = useFieldArray({ control, name: 'options' });
   const [names, minSelect, maxSelect, options] = useWatch({
     control,
@@ -262,6 +264,7 @@ function GroupFormBody({
         label={(language) => t('name', { language })}
         messageField="groupName"
       />
+      {group ? <TranslationNotes of="group" entity={group} /> : null}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
           label={t('minSelect')}

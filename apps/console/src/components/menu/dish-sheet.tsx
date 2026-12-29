@@ -1,6 +1,6 @@
 'use client';
 
-import { Trash2, X } from 'lucide-react';
+import { Languages, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
@@ -51,6 +51,9 @@ import { FailureAlert, useFieldMessage } from '@/components/auth/form-messages';
 import { SubmitButton } from '@/components/auth/submit-button';
 import { ChoiceField, SwitchField } from '@/components/settings/settings-section';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
+import { TranslateMissing } from '@/components/translation/translate-missing';
+import { OutdatedTranslations, TranslationNotes } from '@/components/translation/translation-notes';
+import { useRebasedForm } from '@/components/translation/use-rebased-form';
 import {
   useGuardedClose,
   useReportChanges,
@@ -77,6 +80,7 @@ import {
   toggleTag,
 } from '@/lib/menu-items';
 import { serverFieldErrors } from '@/lib/restaurant-settings';
+import { localesToCheck, outdatedTranslations } from '@/lib/translations';
 
 /** Radix Select keeps an empty value for "nothing chosen", so these have their own. */
 const SAME_AS_CATEGORY = 'category';
@@ -204,6 +208,7 @@ function DishFormBody({
   const t = useTranslations('menu.dish');
   const tLanguage = useTranslations('contentLanguage');
   const tAllergens = useTranslations('allergens');
+  const tTranslation = useTranslations('translation');
   const message = useFieldMessage();
   const { toast } = useToast();
   const signedOut = useSignedOutRedirect();
@@ -234,6 +239,7 @@ function DishFormBody({
   } = form;
   useUnsavedChanges(isDirty);
   useReportChanges(form.subscribe, onDirtyChange);
+  useRebasedForm(form, initial);
   // Radix mounts a tab's content one render after the tab is chosen, so the field exists only
   // from the next frame. Each request is a new object: the same field twice is focused twice.
   useEffect(() => {
@@ -271,6 +277,7 @@ function DishFormBody({
   };
   const allergenWarnings = allergenChanges(item, watched);
   const unsavedBasis = basisChanges(item, watched);
+  const toCheck = item ? localesToCheck(item, draft.enabledLocales).length > 0 : false;
 
   const showFirst = (paths: readonly string[]) => {
     const [first] = paths;
@@ -341,6 +348,12 @@ function DishFormBody({
                     •
                   </span>
                   <span className="sr-only">{t('tabHasErrors')}</span>
+                </>
+              ) : null}
+              {name === 'translations' && toCheck ? (
+                <>
+                  <Languages aria-hidden="true" className="ms-1 inline size-4" />
+                  <span className="sr-only">{tTranslation('tabToCheck')}</span>
                 </>
               ) : null}
             </TabsTrigger>
@@ -622,6 +635,18 @@ function DishFormBody({
             {t('translationsHint', { language: tLanguage(defaultLocale) })}
           </p>
           <p className="text-small text-muted">{t('allergenHint')}</p>
+          {item ? (
+            <>
+              <TranslationNotes of="item" entity={item} />
+              <TranslateMissing
+                place={item.id}
+                part={{ itemIds: [item.id] }}
+                blocked={isDirty ? tTranslation('missing.saveFirst') : null}
+              />
+            </>
+          ) : (
+            <p className="text-small">{tTranslation('missing.newDish')}</p>
+          )}
           {otherLocales.length === 0 ? (
             <p className="text-small">{t('noOtherLanguages')}</p>
           ) : (
@@ -644,6 +669,13 @@ function DishFormBody({
         </TabsContent>
       </Tabs>
 
+      <OutdatedTranslations
+        outdated={outdatedTranslations(item, { name: names, description: descriptions })}
+        mayEmpty={({ field, locale }) => field === 'description' || locale !== defaultLocale}
+        onEmpty={({ field, locale }) => {
+          setValue(`${field}.${locale}`, '', { shouldDirty: true });
+        }}
+      />
       {allergenWarnings.length > 0 ? (
         <Alert tone="info">
           {t('allergenWarning', {

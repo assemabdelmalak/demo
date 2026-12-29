@@ -29,6 +29,9 @@ import { FailureAlert } from '@/components/auth/form-messages';
 import { SubmitButton } from '@/components/auth/submit-button';
 import { ChoiceField, SwitchField } from '@/components/settings/settings-section';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
+import { TranslateMissing } from '@/components/translation/translate-missing';
+import { TranslationNotes } from '@/components/translation/translation-notes';
+import { useRebasedForm } from '@/components/translation/use-rebased-form';
 import {
   useGuardedClose,
   useReportChanges,
@@ -137,6 +140,7 @@ function CategoryFormBody({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const t = useTranslations('menu.category');
+  const tTranslation = useTranslations('translation.missing');
   const { toast } = useToast();
   const signedOut = useSignedOutRedirect();
   const create = useCreateCategory(draft.restaurantId);
@@ -154,6 +158,7 @@ function CategoryFormBody({
   } = form;
   useUnsavedChanges(isDirty);
   useReportChanges(form.subscribe, onDirtyChange);
+  useRebasedForm(form, initial);
   const [names, limited] = useWatch({ control, name: ['name', 'limited'] });
   const locales = shownLocales(draft.enabledLocales, initial.name, names);
 
@@ -191,6 +196,19 @@ function CategoryFormBody({
         label={(language) => t('name', { language })}
         messageField="categoryName"
       />
+      {category ? (
+        <>
+          <TranslationNotes of="category" entity={category} />
+          <div className="flex flex-col gap-2">
+            <h3 className="text-small font-semibold">{tTranslation('inCategory')}</h3>
+            <TranslateMissing
+              place={category.id}
+              part={{ categoryIds: [category.id] }}
+              blocked={isDirty ? tTranslation('saveFirst') : null}
+            />
+          </div>
+        </>
+      ) : null}
       <Controller
         control={control}
         name="isVisible"

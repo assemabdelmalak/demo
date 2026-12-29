@@ -34,6 +34,7 @@ import {
   DropdownMenuTrigger,
 } from '@radd/ui';
 
+import { MachineMark } from '@/components/translation/machine-mark';
 import {
   dayRuns,
   type KitchenStation,
@@ -42,6 +43,7 @@ import {
   moveCategory,
   weekdayName,
 } from '@/lib/menu-categories';
+import { localesToCheck } from '@/lib/translations';
 
 interface ListProps {
   categories: readonly MenuCategory[];
@@ -203,6 +205,7 @@ function CategoryRow({
               {t('station', { name: localizedName(station.name, locale, defaultLocale) })}
             </span>
           ) : null}
+          {localesToCheck(category, enabledLocales).length > 0 ? <MachineMark /> : null}
           {missing.map((language) => (
             <span key={language} className="inline-flex items-center gap-1">
               <Languages aria-hidden="true" className="size-3.5" />

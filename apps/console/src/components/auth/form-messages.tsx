@@ -65,7 +65,11 @@ export type ValidationField =
   // Team (P2-T11.b)
   | 'displayName'
   | 'pin'
-  | 'deviceName';
+  | 'deviceName'
+  // Glossary (P6-T04.b)
+  | 'glossaryTerm'
+  | 'glossaryEmpty'
+  | 'glossaryNotes';
 
 /**
  * Translates a react-hook-form error. The zod resolver puts the issue code (`too_small`,
