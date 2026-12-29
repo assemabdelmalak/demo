@@ -57,11 +57,26 @@ function lowest(prices: readonly ImportedPrice[]): Map<Currency | null, number> 
 /** For each dish of a category, whether its price is far from the others'. */
 export function unusualPrices(dishes: readonly (readonly ImportedPrice[])[]): boolean[] {
   const values = dishes.map(lowest);
+  const byCurrency = new Map<Currency | null, number[]>();
+  for (const own of values) {
+    for (const [currency, value] of own) {
+      const all = byCurrency.get(currency);
+      if (all) all.push(value);
+      else byCurrency.set(currency, [value]);
+    }
+  }
+  const middles = new Map(
+    [...byCurrency].flatMap(([currency, all]) => {
+      const middle = all.sort((a, b) => a - b)[Math.floor((all.length - 1) / 2)];
+      return all.length < UNUSUAL_MIN_DISHES || middle === undefined
+        ? []
+        : [[currency, middle] as const];
+    }),
+  );
   return values.map((own) =>
     [...own].some(([currency, value]) => {
-      const others = values.flatMap((prices) => prices.get(currency) ?? []).sort((a, b) => a - b);
-      if (others.length < UNUSUAL_MIN_DISHES) return false;
-      const middle = others[Math.floor((others.length - 1) / 2)] ?? value;
+      const middle = middles.get(currency);
+      if (middle === undefined) return false;
       return value > middle * UNUSUAL_FACTOR || value * UNUSUAL_FACTOR < middle;
     }),
   );

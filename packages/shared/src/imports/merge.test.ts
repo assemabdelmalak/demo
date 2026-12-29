@@ -313,3 +313,27 @@ describe('a menu that says "in thousands"', () => {
     expect(importQuestions(draft).thousands !== null).toBe(asks);
   });
 });
+
+describe('a very long menu (security review of Phase 6)', () => {
+  it('is put together in moments, also without a single heading', () => {
+    const pages = Array.from({ length: 10 }, () => uuidv7());
+    // The first dish of every page is the same one.
+    const dishesOf = (at: number) =>
+      Array.from({ length: 100 }, (_, index) =>
+        dish(
+          index === 0 ? 'Hummus' : `Grilled dish ${String(at * 100 + index)}`,
+          `$${String(5 + index)}`,
+        ),
+      );
+    const started = performance.now();
+    const draft = mergePages(
+      null,
+      pages.map((id, at) => ({ id, attempt: 1, page: page([['', dishesOf(at)]]) })),
+      { restaurant: RESTAURANT, pageOrder: pages, onMenu: NOTHING },
+    );
+    expect(performance.now() - started).toBeLessThan(2_500);
+    expect(draft.categories).toHaveLength(1);
+    expect(draftDishes(draft)).toHaveLength(991);
+    expect(draftDishes(draft)[0]?.alsoOn).toEqual(pages.slice(1));
+  });
+});

@@ -213,6 +213,37 @@ function betterText(
   };
 }
 
+/**
+ * The dishes of a list by the names printed for them, so that a new one is compared with the few that can be
+ * the same. Comparing each with every other took minutes for a long menu (security review of Phase 6).
+ */
+class KnownNames {
+  private readonly ids = new Map<string, Set<string>>();
+
+  constructor(dishes: readonly ImportDraftDish[]) {
+    for (const dish of dishes) this.add(dish);
+  }
+
+  private static keys(dish: ImportDraftDish): string[] {
+    return Object.entries(printedName(dish)).map(
+      ([locale, text]) => `${locale}:${nameLetters(text)}`,
+    );
+  }
+
+  add(dish: ImportDraftDish): void {
+    for (const key of KnownNames.keys(dish)) {
+      const known = this.ids.get(key);
+      if (known) known.add(dish.id);
+      else this.ids.set(key, new Set([dish.id]));
+    }
+  }
+
+  /** IDs of the dishes that share a printed name with this one: `isSameDish` needs one. */
+  like(dish: ImportDraftDish): Set<string> {
+    return new Set(KnownNames.keys(dish).flatMap((key) => [...(this.ids.get(key) ?? [])]));
+  }
+}
+
 const union = <T>(a: readonly T[], b: readonly T[]): T[] => {
   const known = new Set(a.map((entry) => JSON.stringify(entry)));
   return [...a, ...b.filter((entry) => !known.has(JSON.stringify(entry)))];
@@ -321,12 +352,19 @@ function addPage(
       category.translationMeta = better.meta;
     }
     category.headings = union(known, headings);
+    const sameNames = new KnownNames(category.dishes);
     for (const read of dishes) {
       const dish = newDish(read, pageId, onMenu);
-      const same = category.dishes.findIndex((one) => isSameDish(one, dish));
+      const like = sameNames.like(dish);
+      const same =
+        like.size === 0
+          ? -1
+          : category.dishes.findIndex((one) => like.has(one.id) && isSameDish(one, dish));
       const first = category.dishes[same];
-      if (first) category.dishes[same] = joined(first, dish);
-      else category.dishes.splice(placeIn(category.dishes.map((one) => [one.pageId])), 0, dish);
+      const kept = first ? joined(first, dish) : dish;
+      if (first) category.dishes[same] = kept;
+      else category.dishes.splice(placeIn(category.dishes.map((one) => [one.pageId])), 0, kept);
+      sameNames.add(kept);
     }
   });
   return {
