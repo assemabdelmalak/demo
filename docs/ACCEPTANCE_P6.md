@@ -109,6 +109,7 @@ States: ✅ met · ↔ met differently (decision recorded) · ⏭ not met or lat
 |---|---|---|
 | 1. Claude: Sonnet reads, Opus reads difficult pages again, Haiku checks the prices | ✅ | `.env.example`, `routes.test.ts` |
 | 2. $20 a month for all restaurants, in Radd | ✅ | `AI_MONTHLY_BUDGET_USD=20`. The same limit in the Anthropic Console is the owner's to set |
+| At most $5 of it for one restaurant's account (the owner, 2026-12-29) | ✅ | `AI_MONTHLY_BUDGET_PER_ORG_USD=5`; `ai-spend.int.test.ts` |
 | 2. 30 pages an import | ✅ | As above |
 | 3. Photos, PDF and CSV; Excel saved as one of them | ✅ | An Excel file is refused with what to do |
 | 4. Two libraries, and no other | ✅ | `@anthropic-ai/sdk` in the worker, `pdfjs-dist` on the import screen |

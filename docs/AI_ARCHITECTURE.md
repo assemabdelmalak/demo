@@ -67,7 +67,7 @@ The **coding agent** that builds the app is **Claude Code** (also by Anthropic).
 Safety limits:
 - per-device and per-session message limits;
 - a monthly AI conversation quota per plan;
-- a global monthly budget kill switch (`AI_MONTHLY_BUDGET_USD`);
+- a global monthly budget kill switch (`AI_MONTHLY_BUDGET_USD`), and the most one organisation may use of it (`AI_MONTHLY_BUDGET_PER_ORG_USD`);
 - a spend limit set in the Anthropic Console.
 
 Note: the newest Claude models use a tokenizer that produces somewhat more tokens for the same text, so treat these numbers as rough.
@@ -132,8 +132,8 @@ export interface LlmAnswer<T> { data: T; model: string; usage: LlmUsage; attempt
 - **Timeouts.** `timeoutMs` covers one whole attempt, the SDK's waiting and the stream included; the SDK's own timeout ends with a stream's first byte. An import page has 120 s.
 - **Usage.** Input, output, cache-read and cache-write tokens of every attempt, also in the error; `null` when a call may have been billed and nothing says how much.
 - **Formats.** `answerSchema()` refuses, before any call, a schema the provider would refuse or quietly empty: a record, an optional field (use `null`), a shape inside itself. Limits the provider does not enforce (lengths, ranges, counts) are checked by zod on arrival.
-- **Money guard.** `BudgetedTransport` sets aside the most an attempt can cost before it is sent, and settles the real cost after. The month's total (`ai_spend`) and each organisation's (`usage_counters.ai_cost_micros`) are in PostgreSQL. Over `AI_MONTHLY_BUDGET_USD` nothing is sent. Prices: `packages/ai/src/cost/prices.ts`; a model that is not there is never called.
-- **Off is one error:** `AiDisabledError`, code `AI_DISABLED`, with the reason `switched_off` (`AI_ENABLED=false`), `no_key`, `organization_off` (the flag `ai`), `limit_reached`, `spend_unknown` or `no_price`. The feature says that AI is off; nothing else stops. Quotas per plan (`AI_QUOTA_EXCEEDED`) come with Phase 9.
+- **Money guard.** `BudgetedTransport` sets aside the most an attempt can cost before it is sent, and settles the real cost after. The month's total (`ai_spend`) and each organisation's (`usage_counters.ai_cost_micros`) are in PostgreSQL. Over `AI_MONTHLY_BUDGET_USD` nothing is sent, and over `AI_MONTHLY_BUDGET_PER_ORG_USD` nothing for that organisation. Prices: `packages/ai/src/cost/prices.ts`; a model that is not there is never called.
+- **Off is one error:** `AiDisabledError`, code `AI_DISABLED`, with the reason `switched_off` (`AI_ENABLED=false`), `no_key`, `organization_off` (the flag `ai`), `limit_reached`, `organization_limit_reached`, `spend_unknown` or `no_price`. The feature says that AI is off; nothing else stops. Quotas per plan (`AI_QUOTA_EXCEEDED`) come with Phase 9.
 - **`AI_PROVIDER=mock`** answers from the stand-in with no key, and is refused on staging and production.
 
 **Later phases** (October sketch, to be checked against the docs of the day):

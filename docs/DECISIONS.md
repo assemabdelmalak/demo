@@ -1387,6 +1387,17 @@ Supersedes ADR-023's origin bullet. Closes security review item L3.
 - **Consequences.** The limit is counted in each database by itself: a laptop, staging and production do not see each other, and the accuracy tests (P6-T06) have their own `EVAL_BUDGET_USD`. The spend limit in the Anthropic Console is the one over all of them. `AI_MONTHLY_BUDGET_USD` now defaults to 20; an older `.env` keeps its 100 until it is changed.
 - **Tests.** `prices.test.ts` (every kind of token of every model, the long prompt, no price), `budgeted-transport.test.ts` (each way a call ends, each reason nothing is sent), the environment's tests (the stand-in on a server, the 20), and on PostgreSQL the worker's `ai-spend.int.test.ts`: twenty calls at once under a $1 limit, the next month, a dead worker's hold, settling twice, both switches, an unreadable table.
 
+**One organisation's part of the limit (the owner, 2026-12-29).**
+
+- **Context.** The $20 a month are for all restaurants together. The owner: at most $5 of it for each restaurant.
+- **Decision.**
+  - **`AI_MONTHLY_BUDGET_PER_ORG_USD` (5)**, whole dollars for a calendar month in UTC, counted in the organisation's `usage_counters` plus its running calls in `ai_spend_holds`. It covers everything AI does for it: reading pages, translating, allergen suggestions.
+  - **For an organisation, not for each of its restaurants.** An organisation may open any number of restaurants, so branches of one owner share the $5. The spending was counted that way already, and so are the 60 pages a day (ADR-076).
+  - **Checked where the limit for all is checked,** before each attempt and in the same transaction: the month's row is locked first, so calls that start together queue for both limits and cannot pass either together. The organisation's own is looked at first.
+  - **A reason of its own in the log** (`organization_limit_reached`); the owner reads the same words as at the limit for all, "This month's limit for AI is reached", with what they can still do. Everything they can do by hand goes on.
+- **Consequences.** By the plan's estimate $5 is about 60 clear pages or 20 handwritten ones, so 30 handwritten pages do not fit in one month. An import that meets the limit half way ends as at the limit for all (ADR-077). Since the highest cost of the running calls is set aside, AI can stop some cents before the limit, up to about a dollar while several pages are read at once. The limit for all is raised as restaurants join. Limits by plan come with Phase 9.
+- **Tests.** `ai-spend.int.test.ts`: twenty calls at once under each of the two limits, one organisation stopped while another goes on, the next month, running and lost calls. The lock, the running calls and the spent money were each left out by hand, and each time a test failed.
+
 ## ADR-076 — Import files stay private · 2026-12-28 · Accepted (P6-T02.a)
 
 - **Context.** An owner uploads photos of a paper menu to have them read. Such a photo can hold where and when it was taken, a hand, a face or a paper beside the menu, and nobody but the owner's own managers needs it afterwards. Every other uploaded picture gets public copies (ADR-040). The owner's answers of 2026-12-28: photos, PDF and CSV; 30 pages an import; menu photos private, deleted 30 days after the import.

@@ -700,7 +700,7 @@ organization_id, period text ('YYYY-MM'), ai_conversations int, ai_messages int,
 import_pages int, whatsapp_messages int, PRIMARY KEY (organization_id, period)
 ```
 
-AI adds its cost here in the transaction that settles it in `ai_spend` (ADR-075).
+AI adds its cost here in the transaction that settles it in `ai_spend` (ADR-075). Before a call, the organisation's own limit is checked against this and its rows in `ai_spend_holds`.
 
 ### `ai_spend`
 
