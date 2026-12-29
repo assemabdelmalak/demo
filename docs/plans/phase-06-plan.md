@@ -369,6 +369,9 @@ change.
   the dish drawer, with the existing chips; ADR-080.
   - Tests: integration (the invariant of ADR-080, over random data); E2E (a suggestion shows its reason,
     nothing is chosen until the owner taps, diners still read "Not confirmed").
+  - As built (2026-12-28, ADR-080): migration `0030` (reasons in both languages, a check that no suggestion says
+    "not present", and the worker's database role can no longer write a status); one run at a time for a restaurant;
+    one route more (how a run is going); on the allergens page the suggestions are a list above the table.
 
 ### P6‑T03 The import screens (split .a upload · .b review · .c apply)
 

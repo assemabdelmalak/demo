@@ -52,6 +52,8 @@ These live in `packages/shared/allergens.ts` with icons. The icons must be reada
 1. **Default.** Every dish starts with all 14 allergens set to `unknown` and not confirmed.
 2. **Suggestions** (from AI or the import text) appear as highlighted chips: "AI suggests: contains sesame (tahini in description)".
    - A menu's own printed statement ("contains nuts") becomes a suggestion; a printed claim ("nut-free") never does: it is taken out of the description, flagged and shown as the menu's words (P6-T02.b, ADR-077).
+   - AI suggests only "contains" and "may contain traces", never that something is not present (P6-T05, ADR-080; a check in the database). No suggestion says nothing about the dish, and the screen says that beside **Suggest allergens**.
+   - AI's newer answer replaces its older one. What the menu prints stays, unless AI is stricter.
    - Suggestions are **never pre-selected**. The owner taps each one to accept it or sets the status manually.
 3. **Confirm allergens for this dish:**
    - The button is enabled only when all 14 allergens have an explicitly chosen status. `unknown` is allowed but must be chosen explicitly.
@@ -147,6 +149,7 @@ These live in `packages/shared/allergens.ts` with icons. The icons must be reada
 |---|---|---|
 | Diner status = confirmed ? status : unknown | `menu.publish` snapshot builder | Unit: unconfirmed rows never appear in the snapshot as non-unknown |
 | Snapshot excludes suggestions | snapshot builder | Unit: `suggested_*` keys absent |
+| No suggestion becomes a status, and nothing of AI can write one | the worker's database role (migration `0030`), `keepAiSuggestions` | Integration: random dishes and answers change no status, note or confirmation; the role is refused; a suggested "not present" is refused |
 | AI context excludes allergen statuses | `buildAiContext` | Unit: no status words in the context text |
 | Allergen pre-router | `safety/preRoute` | ≥ 200 labelled messages; recall ≥ 99% on allergen messages |
 | Forced `check_allergens` in allergen mode | orchestrator | Integration with a mocked LLM: first call has `tool_choice` set |

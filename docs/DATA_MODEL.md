@@ -287,15 +287,16 @@ status               allergen_status not null default 'unknown'   -- the OWNER-S
 status_set_at        timestamptz null      -- when the owner explicitly set it (ADR-039, migration 0009)
 confirmed_at         timestamptz null      -- set when owner confirms (null ⇒ diners see 'unknown')
 confirmed_by_user_id uuid null
-suggested_status     allergen_status null  -- AI / import suggestion, never shown to diners
+suggested_status     allergen_status null  -- AI / import suggestion, contains or may_contain only, never shown to diners
 suggestion_source    suggestion_source null
-suggestion_reason    text null             -- short evidence, e.g. "tahini (sesame) in description"
-suggestion_confidence real null
+suggestion_reason    jsonb LocalizedText null  -- short evidence, e.g. "The description names tahini" (migration 0030)
+suggestion_confidence real null            -- unused by AI (ADR-080)
 notes                jsonb LocalizedText null  -- optional owner note shown to diners
 updated_at
 PRIMARY KEY (item_id, allergen)
 CHECK (status = 'unknown' OR status_set_at IS NOT NULL)          -- a set status says when
 CHECK (confirmed_at IS NULL OR status_set_at IS NOT NULL)         -- only a set status is confirmed
+CHECK (a suggestion is 'contains' or 'may_contain', and has a source exactly when it has a status)   -- migration 0030
 ```
 
 A confirmation is cleared, on the dish and its 14 rows, by `reconcileAllergenConfirmation` whenever its basis changes (ADR-039).
@@ -595,6 +596,8 @@ As built (P6-T02.b, ADR-077, no migration): `result` is `importedPageSchema` (`p
 As built (P6-T02.c, ADR-078, migration `0028`: `retries`): `import_jobs.draft` is `importDraftSchema` (`packages/shared/src/imports/draft.ts`): the printed prices, the owner's answers, the dishes with their flags and decisions. `draft_version` is 1 for the first draft and goes up with every change and every page read again. A page whose second reading failed keeps the `result` of the first. `warnings` stays empty: the flags are in the draft and in the pages' results.
 
 As built (P6-T04.a, ADR-079, migration `0029`: `modifier_groups.translation_meta`): `import_jobs.progress.stage` can also be `translating`. The draft keeps `translationMeta` for each dish and category, and `translationFailure`. The cost of translating is added to `import_jobs.usage`; the menu's own translations are only in the month's spending (ADR-075).
+
+As built (P6-T05, ADR-080, migration `0030`): `import_jobs.progress.stage` can also be `suggesting` (translating done, suggesting not). A draft dish keeps `suggestions` (null: AI did not look at it, or its words changed since) and the draft `suggestionFailure`. On `menu_item_allergens` the worker's role may only change the `suggested_*` columns, `confirmed_at` and `confirmed_by_user_id`.
 
 ### `chat_conversations`
 

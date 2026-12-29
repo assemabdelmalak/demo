@@ -174,9 +174,9 @@ As built in Phase 4 (ADR-060, ADR-064, ADR-065): `(staff)` holds the live floor 
 | `image.logo_png` | PNG copy of a restaurant logo for the printed table tents (ADR-043) | 2 |
 | `menu.publish` | declared but unused: publishing runs in the request (§6.5, ADR-041); may carry cache warm-up later | 2 |
 | `import.extract` | per-page extraction via Claude; two readers and a stronger one for difficult pages (P6-T02.b, ADR-077); four attempts, 10 s apart and doubling | 3 (rate-limited per org) |
-| `import.finalize` | the pages read become one draft menu (P6-T02.c, ADR-078) with its missing language filled (P6-T04.a, ADR-079); allergen suggestions to come | 4 |
+| `import.finalize` | the pages read become one draft menu (P6-T02.c, ADR-078) with its missing language filled (P6-T04.a, ADR-079) and allergens suggested (P6-T05, ADR-080) | 4 |
 | `ai.translate` | fills the empty languages of a menu on demand, one job at a time for a restaurant (P6-T04.a, ADR-079) | 2 |
-| `ai.allergen_suggest` | on-demand allergen suggestions | 2 |
+| `ai.allergen_suggest` | suggests allergens for dishes on demand, one job at a time for a restaurant; writes suggestions only (P6-T05, ADR-080) | 2 |
 | `events.flush` | batch-insert analytics events from a Valkey stream | 1 |
 | `chat.classify` | nightly: submit and poll a Message Batch | 1 |
 | `insights.daily` | nightly rollups | 1 |
@@ -266,7 +266,7 @@ In short:
 ### 6.4 Menu import
 
 1. Console uploads the pages (presigned, kind `menu_page`; the browser turns a PDF into pictures) or a CSV file; the worker keeps one clean private copy of each and deletes the original → `POST /v1/restaurants/{rid}/imports` → `import.extract` jobs, one per page or CSV part (ADR-076).
-2. The last page's job queues `import.finalize`, which merges the pages into the draft (✅ P6-T02.c, ADR-078), has the missing language translated with no transaction open, and sets the job to `needs_review` whatever became of that (✅ P6-T04.a, ADR-079); allergen suggestions join it in P6-T05.
+2. The last page's job queues `import.finalize`, which merges the pages into the draft (✅ P6-T02.c, ADR-078), has the missing language translated (✅ P6-T04.a, ADR-079) and allergens suggested (✅ P6-T05, ADR-080), side by side and with no transaction open, and sets the job to `needs_review` whatever became of either.
 3. Progress events go over `/staff` socket room `org:{orgId}:imports`: `import.progress`, `import.failed`, `import.ready`.
 4. The owner reviews and applies. Draft items are created; allergen rows are created as suggestions only.
 

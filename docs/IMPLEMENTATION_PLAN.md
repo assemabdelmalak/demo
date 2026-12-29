@@ -1010,6 +1010,8 @@ Spec: AI §B1–B3, B7.
 
 **Accept:** suggestions never change `status` or `confirmed_at`.
 
+- *As built (ADR-080):* a queued job, and a step of the import beside the translation; only "contains" and "may contain"; the worker's database role cannot write a status; the matrix lists its suggestions above the grid.
+
 **Test:** integration (invariant).
 
 ### P6-T06 Import evals

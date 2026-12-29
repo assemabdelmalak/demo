@@ -23,7 +23,7 @@ None of them can change data without a human or deterministic code approving it.
 |---|---|---|---|---|---|---|
 | 1 | **Menu Import** | Owner | Claude Sonnet 5.5 (Anthropic). Falls back to Claude Opus 5.5 for hard pages. | When an owner uploads photos, PDFs or Excel | Reads uploaded files. Writes a *draft* for review. | Publish anything. Confirm allergens. |
 | 2 | **Translation** | Owner | Claude Sonnet 5.5 | During import, or when the owner taps "Translate missing" | Writes translations marked "machine" | Overwrite the owner's own wording |
-| 3 | **Allergen & Ingredient Suggestions** | Owner | Claude Sonnet 5.5 | During import, or on request | Writes *suggestions* (never shown to diners) | Confirm anything |
+| 3 | **Allergen Suggestions** | Owner | Claude Sonnet 5.6 | During import, or on request | Writes *suggestions* (never shown to diners) | Confirm anything |
 | 4 | **Diner Assistant** ("Ask the menu") | Diner | Claude Haiku 5.5 | When a diner asks a question | Reads the published menu through 6 tools. Proposes cart additions. | State allergen facts. Add to the cart by itself. Discuss off-topic things. |
 | 5 | **Insights** | Owner | Claude Haiku 5.5 to classify questions (overnight batch). Claude Sonnet 5.5 to write the weekly summary. | Nightly and weekly | Reads anonymous chat logs and metrics. Writes labels and reports. | See diner identities (there are none) |
 | 6 | **Owner WhatsApp commands** *(Phase 9, optional)* | Owner | Claude Haiku 5.5 | When the owner texts "86 fattoush" | Toggle availability. Read today's summary. Every change asks for confirmation. | Change prices or allergens over WhatsApp |
@@ -99,7 +99,8 @@ packages/ai/
 │  │                     propose_cart_addition, offer_staff_help  (pure handlers + tests)
 │  ├─ chat/              ChatOrchestrator (tool loop, streaming, sentence gate, persistence hooks)
 │  ├─ safety/            built for imports: allergen words, allergen claims (P6-T02.b), claims a translation added or lost (P6-T04.a); Phase 7: lexicons (ar/en/fr/arabizi), preRouter, outputGuard, templates
-│  ├─ import/            built: reading a page, comparing two readings, flags, the stand-in's page; later: allergen suggestions
+│  ├─ import/            built: reading a page, comparing two readings, flags, the stand-in's page
+│  ├─ allergens/         built: dishes in, suggestions with reasons out, the stand-in's answers (P6-T05)
 │  ├─ translate/          built: texts in, checked translations out, the stand-in's words (P6-T04.a)
 │  ├─ insights/          batch classification, weekly summary
 │  └─ evals/             datasets (jsonl), runners, scorers, reports
@@ -412,15 +413,14 @@ As built (P6-T04.a, ADR-079): `translateTexts()` in `packages/ai/src/translate/`
 - **Exact glossary words** are used without asking a model.
 - Results are marked `machine` in `translation_meta`.
 
-### B7.5 Allergen and ingredient suggestions (Sonnet 5.5, structured)
+### B7.5 Allergen suggestions (Sonnet 5.6, structured)
 
-- Input per dish: name, description, ingredients mentioned, cuisine context ("Lebanese restaurant"), plus a list of common Lebanese preparations and their typical allergens. For example:
-  - tahini → sesame
-  - bulgur → gluten
-  - toum → sometimes egg
-  - knefeh → milk, gluten, tree nuts
-- Output: `{ temp_id, suggestions: [{ allergen, suggested_status: 'contains'|'may_contain'|'free'|'unknown', confidence, reason }], likely_ingredients: string[] }`.
-- **Rule:** the model may suggest `free` only when its confidence is ≥ 0.9 **and** the dish is simple. These are stored as `suggested_status` only. The UI never pre-confirms anything.
+As built (P6-T05, ADR-080): `suggestAllergens()` in `packages/ai/src/allergens/`, prompt `prompts/allergens.v1.ts`, used by the worker's `import.finalize` and `ai.allergen_suggest`.
+
+- **Input** per dish: a number, its category, name, description and ingredients, in the languages there are. At most 25 dishes or 8,000 characters a request, three requests at a time. The prompt explains the 14 allergens and the usual preparations of the region (tahini → sesame, bulgur → gluten, toum → sometimes egg, knefeh → milk, gluten and often nuts).
+- **Output:** `{ dishes: [{ id, suggestions: [{ allergen, status: 'contains'|'may_contain', reason_en, reason_ar }] }] }`. There is no value for "not present", no confidence number and no list of likely ingredients.
+- **Checked by code:** each allergen once, the more careful status counts; a reason with an allergen-free claim, contact details, the wrong script or too much text is dropped, its suggestion is not; a dish missing from the answer was not looked at.
+- Stored in `suggested_*` only. The owner taps each one, then confirms all 14.
 
 ### B7.6 Output
 
