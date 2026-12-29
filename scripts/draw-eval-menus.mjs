@@ -6,7 +6,7 @@
 // License, from the @fontsource packages) of the families named below; they are not in the
 // repository, and neither is anything drawn by hand: every line comes from here.
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,11 +19,14 @@ if (!fonts) {
   process.exit(1);
 }
 // Read by the text renderer inside sharp when it is loaded, so before the import below.
-const fontConfig = join(tmpdir(), 'radd-eval-fonts.conf');
+// In a new folder of its own, which nobody else on the machine can have put a file in.
+const scratch = mkdtempSync(join(tmpdir(), 'radd-eval-'));
+process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
+const fontConfig = join(scratch, 'fonts.conf');
 writeFileSync(
   fontConfig,
   `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>` +
-    `<dir>${resolve(fonts)}</dir><cachedir>${join(tmpdir(), 'radd-eval-fonts')}</cachedir></fontconfig>`,
+    `<dir>${resolve(fonts)}</dir><cachedir>${join(scratch, 'cache')}</cachedir></fontconfig>`,
 );
 process.env.FONTCONFIG_FILE = fontConfig;
 const sharp = createRequire(join(root, 'apps/worker/package.json'))('sharp');

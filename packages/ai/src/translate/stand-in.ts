@@ -1,7 +1,7 @@
 import { type Locale } from '@radd/shared';
 
 import { type LlmRequest } from '../client/llm-client.js';
-import { type MockAnswers } from '../client/mock.js';
+import { betweenTags, type MockAnswers } from '../client/mock.js';
 import { type TextQuestion } from '../prompts/translate.v1.js';
 import { type TranslationAnswer } from './translation-answer.js';
 
@@ -34,11 +34,8 @@ const SAMPLE: Record<Locale, string> = {
   fr: 'Exemple de traduction',
 };
 
-export function questionsIn({ content }: LlmRequest): TextQuestion[] {
-  const [part] = content;
-  const json =
-    part?.type === 'text' ? /<texts>\n(.*)\n<\/texts>/su.exec(part.text)?.[1] : undefined;
-  return JSON.parse(json ?? '[]') as TextQuestion[];
+export function questionsIn(request: LlmRequest): TextQuestion[] {
+  return JSON.parse(betweenTags(request, 'texts') ?? '[]') as TextQuestion[];
 }
 
 export const STAND_IN_TRANSLATION: MockAnswers = {

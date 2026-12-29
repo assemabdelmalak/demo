@@ -1,16 +1,13 @@
 import { ALLERGEN_CODES, allergenName } from '@radd/shared';
 
 import { type LlmRequest } from '../client/llm-client.js';
-import { type MockAnswers } from '../client/mock.js';
+import { betweenTags, type MockAnswers } from '../client/mock.js';
 import { type DishQuestion } from '../prompts/allergens.v1.js';
 import { namedAllergens } from '../safety/translated-claims.js';
 import { type AllergenAnswer } from './allergen-answer.js';
 
-export function dishesIn({ content }: LlmRequest): DishQuestion[] {
-  const [part] = content;
-  const json =
-    part?.type === 'text' ? /<dishes>\n(.*)\n<\/dishes>/su.exec(part.text)?.[1] : undefined;
-  return JSON.parse(json ?? '[]') as DishQuestion[];
+export function dishesIn(request: LlmRequest): DishQuestion[] {
+  return JSON.parse(betweenTags(request, 'dishes') ?? '[]') as DishQuestion[];
 }
 
 /** What the stand-in suggests when `AI_PROVIDER=mock`: the allergens that the dish's own words name. */

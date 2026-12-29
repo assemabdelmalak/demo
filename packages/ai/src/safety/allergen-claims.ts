@@ -60,20 +60,27 @@ export function holdsAllergenClaim(text: string): boolean {
   );
 }
 
+/** One look at each character: a pattern that ends in `$` starts again at every mark (CodeQL, PR 18). */
+function withoutMarksAtTheEnd(text: string): string {
+  let end = text.length;
+  while (end > 0 && /[\s;,،؛•|-]/u.test(text.charAt(end - 1))) end -= 1;
+  return text.slice(0, end);
+}
+
 /**
  * The text without its allergen claims, and the claims. "Without nuts, dairy or eggs" goes as one,
  * so that what is left never reads as if the dish had dairy and eggs.
  */
 export function splitAllergenClaims(text: string): { text: string; claims: string[] } {
   if (!holdsAllergenClaim(text)) return { text, claims: [] };
-  // Each phrase with the mark that ends it.
-  const phrases = [...text.matchAll(/[^.;!?؟؛,،\n•|()[\]]*(?:[.;!?؟؛,،\n•|()[\]]+|$)/gu)];
+  // Each phrase, its words alone, and the marks that end it.
+  const phrases = [...text.matchAll(/([^.;!?؟؛,،\n•|()[\]]*)(?:[.;!?؟؛,،\n•|()[\]]+|$)/gu)];
   const kept: string[] = [];
   const claims: string[][] = [];
   // The claim that the phrase before belongs to.
   let claim: string[] | undefined;
-  for (const [phrase] of phrases) {
-    const words = phrase.replace(/[.;!?؟؛,،\n•|()[\]]+$/u, '').trim();
+  for (const [phrase, own = ''] of phrases) {
+    const words = own.trim();
     if (words === '') continue;
     if (claim && ONLY_TERMS.test(normalizeSearchText(words))) claim.push(words);
     else if (holdsAllergenClaim(words)) {
@@ -84,12 +91,14 @@ export function splitAllergenClaims(text: string): { text: string; claims: strin
       kept.push(phrase);
     }
   }
-  const rest = kept
-    .join('')
-    // "Pancakes (GF)" leaves its bracket behind.
-    .replace(/[()[\]]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/^[\s.;,،؛•|-]+|[\s;,،؛•|-]+$/gu, '');
+  const rest = withoutMarksAtTheEnd(
+    kept
+      .join('')
+      // "Pancakes (GF)" leaves its bracket behind.
+      .replace(/[()[\]]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s.;,،؛•|-]+/u, ''),
+  );
   // "Free from: colours, gluten" is a claim in none of its phrases: then nothing is kept.
   if (holdsAllergenClaim(rest)) return { text: '', claims: [text.trim()] };
   return { text: rest, claims: claims.map((words) => words.join(', ')) };

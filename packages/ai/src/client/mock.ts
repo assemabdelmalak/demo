@@ -61,3 +61,14 @@ export class MockTransport implements LlmTransport {
     return { ...reply, stopReason: given.fail, text: '' };
   }
 }
+
+/** What stands between a request's own `<tag>` lines, for a stand-in that answers from it. */
+export function betweenTags({ content: [part] }: LlmRequest, tag: string): string | undefined {
+  if (part?.type !== 'text') return undefined;
+  const open = `<${tag}>\n`;
+  const start = part.text.indexOf(open);
+  const end = part.text.lastIndexOf(`\n</${tag}>`);
+  return start < 0 || end < start + open.length
+    ? undefined
+    : part.text.slice(start + open.length, end);
+}
