@@ -53,7 +53,7 @@ together and see a per-person tab; restaurants import menus with AI, confirm all
 | P3 | Diner menu PWA | ✅ merged to `master` ([PR #6](https://github.com/assemabdelmalak/demo/pull/6)), owner sign-off 2026-12-17; the owner noted at the merge that the whole UI, theme, fonts and design need an overhaul (§3, §11) |
 | P4 | Table sessions and group ordering | ✅ merged to `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10), `ceb103c`), owner sign-off 2026-12-22 |
 | P5 | Bill and per-person tab | ✅ merged to `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16), `94b6cff`), owner sign-off 2026-12-26 ("Also merge radd"); plan `docs/plans/phase-05-plan.md`, security review `docs/SECURITY_REVIEW_P5.md`, acceptance audit `docs/ACCEPTANCE_P5.md` |
-| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 10 of 14 sessions done (P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b); P6-T03.c is next. The paid accuracy run is owed before the phase's PR. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
+| **P6** | **AI menu import and translation** | **🟨 in progress on `phase/06-ai-import`: 11 of 14 sessions done (P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b, P6-T03.c); P6-T04.b is next. The paid accuracy run is owed before the phase's PR. Plan `docs/plans/phase-06-plan.md`, approved 2026-12-28 ([PR #17](https://github.com/assemabdelmalak/demo/pull/17)), all nine defaults kept** |
 | P7 | Diner AI assistant | ⬜ |
 | P8 | Insights | ⬜ |
 | P9 | Platform: plans, admin, notifications, WhatsApp | ⬜ |
@@ -77,6 +77,7 @@ task that builds it. One sub-task per session.
 | P6-T05 Allergen suggestions | ✅ CI green ([CI 644](https://github.com/assemabdelmalak/demo/actions/runs/52410880979), [Docker 582](https://github.com/assemabdelmalak/demo/actions/runs/52410881050), [Lighthouse 218](https://github.com/assemabdelmalak/demo/actions/runs/52408272481)) | Done 2026-12-28, see §12; ADR-080; migration `0030`; no new library; the first screens that use AI; no real AI call yet |
 | P6-T03.a Upload and progress | ✅ CI green ([CI 648](https://github.com/assemabdelmalak/demo/actions/runs/52419352822), [Docker 586](https://github.com/assemabdelmalak/demo/actions/runs/52419352811), [Lighthouse 220](https://github.com/assemabdelmalak/demo/actions/runs/52416377565)) | Done 2026-12-29, see §12; ADR-076 (P6-T03.a section); no migration; new dependency `pdfjs-dist` 6.5.438 (console only); one new read route; no real AI call yet |
 | P6-T03.b Review | ✅ CI green ([CI 653](https://github.com/assemabdelmalak/demo/actions/runs/52430844633), [Docker 591](https://github.com/assemabdelmalak/demo/actions/runs/52430844671), [Lighthouse 222](https://github.com/assemabdelmalak/demo/actions/runs/52424678090)) | Done 2026-12-29, see §12; ADR-078 (P6-T03.b section); no migration, no new dependency, no API route change; no real AI call yet |
+| P6-T03.c Apply | ✅ CI green ([CI 658](https://github.com/assemabdelmalak/demo/actions/runs/52442377136), [Docker 596](https://github.com/assemabdelmalak/demo/actions/runs/52442377031), [Lighthouse 224](https://github.com/assemabdelmalak/demo/actions/runs/52435507715)) | Done 2026-12-29, see §12; ADR-078 (P6-T03.c section); no migration, no new dependency; two new routes; no real AI call yet |
 
 ### Phase 5 tasks
 
@@ -227,10 +228,10 @@ Latest migration `0026`.
 Use the universal prompt in §0; Phase 6 tasks have no per-task prompt file. Details for each task
 are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kept).
 
-1. **P6-T03.c Apply** (plan, "P6-T03", part .c): the accepted dishes go on the menu, hidden. The API route and the button,
-   once and in one transaction; the summary ("38 dishes added, hidden"); **Show the imported dishes**; links to allergens
-   and publish; the same way in after "Create your restaurant". Read the notes for P6-T03.c of P6-T03.b, P6-T03.a, P6-T05,
-   P6-T04.a and P6-T02.c below first. No key needed.
+1. **P6-T04.b Translation screens** (plan, "P6-T04.b"): **Translate missing** for a dish, a category or the menu; the badge
+   "Machine translation, check it", cleared by an edit or by **Looks right**; the glossary editor; the warning before
+   confirmations clear. Read the notes for P6-T04.b of P6-T03.c, P6-T03.b, P6-T05 and P6-T04.a below first. No key needed.
+   ~~P6-T03.c~~ (adding the accepted dishes to the menu, showing them): done 2026-12-29 (ADR-078, P6-T03.c section).
    ~~P6-T03.b~~ (checking the draft beside its photos): done 2026-12-29 (ADR-078, P6-T03.b section).
    ~~P6-T03.a~~ (**Menu → Import**: upload and progress): done 2026-12-29 (ADR-076, P6-T03.a section).
    ~~P6-T05~~ (suggesting allergens in the import, on the allergens page and in the dish drawer): done 2026-12-28
@@ -240,7 +241,7 @@ are in `docs/plans/phase-06-plan.md` (approved 2026-12-28, all nine defaults kep
    2026-12-28 (ADR-078).
    ~~P6-T06~~ (accuracy tests): built 2026-12-28 on the simulated reader (ADR-081). **Owed: its paid run**, see the
    box below.
-   After it, one per session: P6-T04.b →
+   After it, one per session:
    security review of Phase 6 → docs pass, acceptance audit and the Phase 6 PR.
    ~~P6-T02.b~~ (reading a page: exact prices, two readers, flags, the stronger model, progress): done 2026-12-28
    (ADR-077).
@@ -329,15 +330,20 @@ its own plan once the owner describes it.
 
 **Earlier items and notes:**
 
+0. **Notes from P6-T03.c (adding the dishes, ADR-078) for the next tasks:**
+   - **P6-T04.b:** imported dishes, categories and groups carry `translationMeta` on the menu now, so a menu with machine
+     translations is one import away in a browser test: `e2e/console.import-apply.spec.ts` goes from a photo to the menu.
+     Hummus' description there is a machine translation in Arabic. The group **Extras** has names in three languages and no
+     mark: people wrote them.
+   - **Many audit entries at once:** `AuditService.recordAll`, one statement for all of them.
+   - **Security review:** `apply` trusts nothing of the request but a version and a number; what is written comes from the
+     draft in the database. Look at who can call `show` and at the reasons of suggestions, which now stand in
+     `menu_item_allergens` after the draft is deleted (the printed words, or AI's).
+   - **Docs pass, demo steps:** after **Apply** come **Show the imported dishes**, **Check allergens**, and **Go to the menu to
+     publish**. A new restaurant's settings page has **Import a menu** at the top.
+
 0. **Notes from P6-T03.b (checking the draft, ADR-078) for the next tasks:**
-   - **P6-T03.c, the button** goes in `DraftReview` (`apps/console/src/components/import/import-review.tsx`), at the summary:
-     today the page says "Every dish is checked … nothing is on your menu yet" (`imports.review.allDone`) and nothing more.
-     Decide whether dishes may still wait when the owner applies; if so, say how many stay behind. `importScreen` shows
-     `applying` as work in progress already, and an applied import as none: the summary needs a state of its own.
-   - **P6-T03.c, allergens:** `draftAllergenHints` (`packages/shared/src/imports/draft-allergens.ts`) already picks, for each
-     allergen, the stricter of printed and suggested, printed first when equal, with its `source` and `reason`: write that.
-   - **P6-T03.c, a category without a name** in the main language shows "This category needs a name in …" and stops no dish:
-     Apply has to refuse it, or ask.
+   - ~~**P6-T03.c**~~ (the button, allergens, a category without a name): done.
    - **P6-T04.b:** "Machine translation, check it" is `MachineMark` in `draft-texts.tsx`; the draft has it already, the menu not.
    - **Other pages for a browser test:** a CSV file with `stand-in: handwritten` or `stand-in: pounds` in it (prices like
      "895" without a currency). Dishes of the same menu on two pages become one, so do not mix those with a photo of the
@@ -351,7 +357,7 @@ its own plan once the owner describes it.
      cannot fail there.
    - **The picture of a page** comes through its signed link: see `keptPicture` in
      `e2e/console.import.spec.ts`. The console has no `img-src` rule yet (P10-T01), so it needs no change to show it.
-   - **P6-T03.c:** "the same way in after Create your restaurant" is a link to `/r/{rid}/menu/import`.
+   - ~~**P6-T03.c:** the same way in after "Create your restaurant"~~: done, `FirstMenu` on the settings page.
    - **Security review:** PDF.js opens a file the owner chose, in their browser; its scripts never run. Look at its
      advisories then, and at every update (Renovate proposes them).
 
@@ -361,7 +367,7 @@ its own plan once the owner describes it.
    - **P6-T03.b:** a draft dish has `suggestions`: a list, or null when AI did not look at it; `suggestions.missing` and
      `.failure` of the draft say how many and why, with words in `suggestionFailure.*`. Show them together with the printed
      `allergens` as "to check after the import"; nothing of either is a status, and accepting a dish accepts no allergen.
-   - **P6-T03.c, Apply:** write both to `suggested_*` of the new dish: a printed one with source `import_text`, AI's with
+   - ~~**P6-T03.c, Apply:**~~ (done) write both to `suggested_*` of the new dish: a printed one with source `import_text`, AI's with
      `ai`; where both name an allergen, the stricter status wins, and the printed one when they are equal. Every row stays
      `unknown`, not chosen, not confirmed. The API's role writes them: the worker's cannot add rows. A row's suggestion can
      only be `contains` or `may_contain` (a check).
@@ -382,7 +388,7 @@ its own plan once the owner describes it.
      console's messages (`translationFailure.*`, en and ar). `translationMeta` on a dish or category marks a language as the
      machine's. The button is `POST …/draft/translate`; the import is `processing` with stage `translating` until
      `import.ready` arrives.
-   - **P6-T03.c, Apply:** copy `translationMeta` to the menu: `name`, `description`, `variants` (the labels of the prices) and
+   - ~~**P6-T03.c, Apply:**~~ (done) copy `translationMeta` to the menu: `name`, `description`, `variants` (the labels of the prices) and
      `ingredients` to the dish, `options` to its group.
    - **P6-T04.b:** count the confirmed dishes first (`confirmedDishes` of a run without `clearConfirmations`) and say the
      number before sending `true`. "Looks right" (clearing a mark without an edit) needs a route. When the original changes
@@ -396,7 +402,7 @@ its own plan once the owner describes it.
      the console can call it. Send `checked: true` only from a tap beside the flags. After `409 DRAFT_OUT_OF_DATE` read the
      draft again. While a page is read again the draft shows and cannot be changed. `questions` replace the page flags
      `currency_unknown` and `maybe_thousands`.
-   - **P6-T03.c, Apply:** call `settleDraft` with the restaurant as it is then, and look again whether a name came onto the
+   - ~~**P6-T03.c, Apply:**~~ (done) call `settleDraft` with the restaurant as it is then, and look again whether a name came onto the
      menu meanwhile. One price is the dish's own price: decide what becomes of its label ("kg"). `spicy` becomes a spice
      level. `claims` are for the owner's note, never a status.
 
@@ -1271,7 +1277,7 @@ demo checkpoint (CLAUDE §2.5).
   branch, fast-forward it to your work (`git push origin HEAD:<phase-branch>`; never
   force). If not, say in your report that the phase branch needs fast-forwarding, and record your
   branch in §12.
-- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a and P6-T03.b; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
+- **Right now:** `phase/06-ai-import` holds P6-T01.a, P6-T01.b, P6-T02.a, P6-T02.b, P6-T06, P6-T02.c, P6-T04.a, P6-T05, P6-T03.a, P6-T03.b and P6-T03.c; the next session starts from it. Phase 5 is merged into `master` ([PR #16](https://github.com/assemabdelmalak/demo/pull/16),
   2026-12-26, `94b6cff`). The Phase 6 plan is approved and merged
   ([PR #17](https://github.com/assemabdelmalak/demo/pull/17), 2026-12-28).
 - **Before that:** Phase 4 is merged into `master` ([PR #10](https://github.com/assemabdelmalak/demo/pull/10),
@@ -1454,6 +1460,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 | Translating (ADR-079, P6-T04.a) | what misses a language, marks, filling `packages/shared/src/translation/`, for a draft `imports/draft-translate.ts`, answers `dto/translate.ts`; the model, its checks and stand-in `packages/ai/src/translate/`, `safety/translated-claims.ts`, prompt `prompts/translate.v1.ts`; one way to ask a model `client/ask.ts`; `packages/db/src/repositories/menu-translations.ts`, `glossary.ts`, migration `0029_modifier_group_translation_meta.sql`; worker `apps/worker/src/translation/`, `src/ai/ai-calls.ts`, `imports/import-finalize.processor.ts`; API `apps/api/src/translation/`; words `translationFailure.*` in the console's messages; tests beside them, `apps/worker/test/menu-translate.int.test.ts`, `apps/api/test/translation.int.test.ts` |
 | The import page (ADR-076, P6-T03.a) | page `apps/console/src/app/(owner)/r/[rid]/menu/import/`; screens `apps/console/src/components/import/` (`menu-import-screen.tsx` decides which, `import-compose.tsx` and `page-list.tsx` before the start, `import-progress.tsx` after it, `use-menu-pages.ts` opens files, `use-import-api.ts` the calls); pure rules `apps/console/src/lib/import-pages.ts`, `import-upload.ts`, `menu-import.ts`; drawing `page-picture.ts`, `pdf-pages.ts`; PDF.js's files `apps/console/scripts/pdfjs-assets.mjs`; words `imports.*`; route `current` in `apps/api/src/imports/`; tests beside them, `apps/api/test/imports.int.test.ts`, `e2e/console.import.spec.ts` |
 | Checking an import's draft (ADR-078, P6-T03.b) | `apps/console/src/components/import/import-review.tsx` (what shows, saving, focus), `page-photo.tsx`, `draft-dish-card.tsx`, `draft-dish-form.tsx`, `draft-category.tsx`, `draft-questions.tsx`, `draft-texts.tsx`, `use-refocus.ts`; pure rules `apps/console/src/lib/import-review.ts`; words `imports.review.*`; tests beside them and `e2e/console.import-review.spec.ts` (helpers `e2e/import-helpers.ts`) |
+| Adding an import's dishes (ADR-078, P6-T03.c) | what becomes of a draft `packages/shared/src/imports/draft-apply.ts` (`planImport`, `withMenuNow`, `categoriesToName`); written by `packages/db/src/repositories/imported-dishes.ts`; `apply` and `show` in `apps/api/src/imports/imports.service.ts`; console `apps/console/src/components/import/add-to-menu.tsx` (the button and its question), `imported-dishes.tsx` (the summary), `first-menu.tsx` (on the settings page); words `imports.review.add.*`, `imports.applied.*`, `imports.start.*`; tests beside them, `apps/api/test/imports.int.test.ts`, `e2e/console.import-apply.spec.ts` |
 | Allergen suggestions (ADR-080, P6-T05) | what is asked and kept `packages/shared/src/allergen-suggestions.ts`, for a draft `imports/draft-allergens.ts`, answers `dto/allergens.ts`; the model, its checks and stand-in `packages/ai/src/allergens/`, prompt `prompts/allergens.v1.ts`; `keepAiSuggestions` in `packages/db/src/repositories/menu-allergens.ts`, migration `0030_allergen_suggestions.sql`; worker `apps/worker/src/allergens/`, `imports/import-finalize.processor.ts`; API `apps/api/src/menu/menu-allergens.service.ts`, `src/ai/ai-run.ts`; console `apps/console/src/components/allergens/` (`suggest-allergens.tsx`, `suggestion-chip.tsx`, `suggestion-list.tsx`, `use-suggestions.ts`), `lib/allergens.ts`, words `allergens.suggest.*` and `suggestionFailure.*`; tests beside them, `apps/worker/test/allergen-suggest.int.test.ts`, `apps/api/test/menu-allergens.int.test.ts`, `packages/db/src/rls.int.test.ts`, `e2e/console.allergens.spec.ts` |
 | Accuracy tests for reading menus (ADR-081, P6-T06) | how to use them `packages/ai/evals/README.md`; the samples `packages/ai/evals/import/`; the code `packages/ai/src/evals/` (`score.ts`, `bars.ts`, `run-import-eval.ts`, `report.ts`, `client.ts`: the one place that reaches the real service), the command `scripts/eval-import.mjs`, the pictures `scripts/draw-eval-menus.mjs`, the workflow `.github/workflows/eval-import.yml`, the lock `scripts/check-ci-guards.mjs` |
 | Live timers ("seated for 12 min") | `useNow(renderedAt)` in `apps/console/src/lib/use-now.ts`, `renderClock()` in `lib/floor.server.ts` |
@@ -1539,6 +1546,11 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
 
 ## 10. Known risks, not yet addressed
 
+- **New in P6-T03.c:**
+  - **No undo.** Dishes added by mistake are deleted one by one on the menu page. They are hidden until somebody shows them.
+  - **"Spicy" is written as 2 of 3,** whatever the kitchen means by it, and every group of extras is called **Extras**. The owner
+    can change both; nothing on the summary says so.
+  - **The settings page asks for the whole menu** to know whether it is empty. With a very large menu, ask for less.
 - **New in P6-T03.b:**
   - **Not tried on a real phone, nor with a real menu's photo.** The stand-in's photos are two colours. Look on the S24
     whether small print can be read at 200 to 400 %, whether pinching feels right (the page zooms, not the photo), and
@@ -1630,7 +1642,7 @@ depends on Docker is ✅ only when CI is green. Fix a red run before starting an
   - ~~**Nothing limits the spending yet**~~: the monthly limit is in since P6-T01.b.
   - **A request sent again after a broken connection may be billed twice** and is counted once: the library
     resends it by itself. The spend limit in the Anthropic Console is the backstop.
-  - **`e2e-smoke (console)` is the longer half** (21 of its 30 minutes since P6-T03.b, the diner's 9), and Phase 6's
+  - **`e2e-smoke (console)` is the longer half** (22 of its 30 minutes since P6-T03.c, the diner's 9), and Phase 6's
     tests join it. When it nears 25, give it a third half in `ci.yml` (`specs`).
 - **New in the Phase 6 plan:**
   - **The API image has 3 MB left (247 of 250).** Phase 6 keeps the AI library (about 23 MB unpacked) in
@@ -2680,6 +2692,24 @@ scripts are in `OWNER_CHECKLIST.md` §8. Open items, most urgent first:
 - Later: pricing and pilot restaurants (`OWNER_CHECKLIST.md` §1).
 
 ## 12. Session log
+
+### 2026-12-29 — P6-T03.c adding the dishes · branch `claude/p6-t03c-apply`
+- **Result:** an import ends on the menu (ADR-078, P6-T03.c section). **Add the accepted dishes to your menu** asks once and adds
+  them hidden, in one transaction and once, however often it is pressed. Allergens stay unknown, with the printed and suggested ones
+  beside them for the owner. The summary says how many were added, are hidden and have no confirmed allergens, and has **Show the
+  imported dishes**, **Check allergens** and the way to publishing. A new restaurant's settings page leads to the import.
+  No real AI call. `phase/06-ai-import` fast-forwarded.
+- **Decided here, changeable:** dishes nobody checked may stay behind, after a question that says so; "spicy" is level 2 of 3; extras
+  are a group named **Extras**; one price with words ("the kilo") is a size; a printed "nut-free" is not carried over.
+- **Changed from earlier tasks:** an open draft marks and leaves out a dish that came onto the menu since it was read; a single price
+  with words needs them in the first language before the dish is accepted.
+- **Dependencies:** none.
+- **How it was checked:** lint, types, unit tests, build, format, the i18n check and every integration test in the container (only the
+  2 PostgreSQL 17 checks fail there, as always); eight faults put in by hand, all caught. The browser tests ran only in CI (no Playwright
+  browser in the container); the screens were looked at in pictures printed by CI 657 (the settings card, the unnamed category, the question and the summary, in English, Arabic and on the tablet; the Arabic picture of the question was damaged in the log and was not seen).
+- **Tests:** unit 3344 (+9), integration 706 (+7), e2e-smoke 255 (+3), e2e-group 6.
+- **CI:** 656 and 657 were red only on the new browser test's own mistakes (it compared unformatted plural messages; it matched "حمّص" inside "محمّص"); 658 is green on the final code.
+- **Open for the owner:** nothing new. The key and a word for the paid accuracy run, and its button, are still open (§11).
 
 ### 2026-12-29 — P6-T03.b checking the draft · branch `claude/p6-t03b-review-screen`
 - **Result:** the owner checks an imported menu beside its photos (ADR-078, P6-T03.b section). One page of the menu at a time:

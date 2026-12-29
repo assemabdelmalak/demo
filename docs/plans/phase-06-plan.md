@@ -390,6 +390,8 @@ change.
   dishes**, links to allergens and publish; the same way in after "Create your restaurant".
   - Tests: integration (applied twice adds once; a failure adds nothing; nothing reaches the published
     menu); E2E (photo to published menu, en and ar).
+  - As built (2026-12-29, ADR-078, P6-T03.c section): two routes (`apply`, `show`), no migration; dishes nobody checked may
+    stay behind, after a question that says so.
 
 ### P6‑T04.b Translation screens
 

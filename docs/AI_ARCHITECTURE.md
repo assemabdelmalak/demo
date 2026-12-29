@@ -425,7 +425,7 @@ As built (P6-T05, ADR-080): `suggestAllergens()` in `packages/ai/src/allergens/`
 ### B7.6 Output
 
 - The import job's `draft` = merged categories and items + translations + suggestions + warnings.
-- The review UI edits the draft. "Apply" creates DB rows (items `is_visible=false` until the owner publishes) and allergen rows with `status='unknown'`, `suggested_status=…`, `confirmed_at=null`.
+- The review UI edits the draft. "Apply" (ADR-078, P6-T03.c section; no model is asked) creates DB rows (items `is_visible=false` until the owner shows them) and allergen rows with `status='unknown'`, `suggested_status=…`, `confirmed_at=null`.
 
 ## B8. Insights
 

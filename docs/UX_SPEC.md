@@ -245,7 +245,7 @@ Allergen states always pair colour with an icon and text.
 | Onboarding wizard | 6 steps: Restaurant → Currency & charges → Import menu → Review → Allergens → Tables & QR → Publish. Progress saved. |
 | Menu editor | Category list (drag), item list (drag, quick 86 switch, price inline edit), item drawer with tabs (Basics · Prices · Ingredients · Allergens · Options · Visibility · Translations) |
 | Allergen matrix | Sticky first column (dish), 14 columns with status cycle on tap, row "Confirm" button, filters, legend, counters ("38 of 52 confirmed") |
-| Import review | Pages rail (thumbnails, status), extracted tree with inline editing, flags panel, Apply |
+| Import review | Pages as numbers with how many dishes wait, a page's photo beside its dishes, edited in place, reasons to look in words; **Add the accepted dishes** with a question; then the summary: added, hidden, allergens not confirmed, **Show the imported dishes**, links to allergens and publishing (ADR-078) |
 | Tables & QR | Areas, tables grid, "Print table tents" (layout picker + preview) |
 | AI settings | Toggle, name, tone, upsell, FAQ editor, test chat panel side-by-side |
 | Live floor (staff) | Table tiles coloured by state; side panel with pending rounds & calls; sound toggle; works in portrait on phones |
