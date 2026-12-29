@@ -12,14 +12,14 @@ import { requireRestaurant } from '@/lib/restaurant.server';
 
 export const generateMetadata = () => pageMetadata('imports.title');
 
-/** Reading a paper menu with AI (P6-T03.a): owners and managers (`import.run`); the API checks. */
+/** Reading a paper menu with AI (P6-T03): owners and managers (`import.run`); the API checks. */
 export default async function ImportPage({ params }: { params: Promise<{ rid: string }> }) {
   const { rid } = await params;
   const restaurant = await requireRestaurant(rid);
   const [current, t] = await Promise.all([loadCurrentImport(rid), getTranslations('imports')]);
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
+    <div className="flex flex-col gap-6">
+      <header className="flex max-w-3xl flex-col gap-2">
         <Link
           href={restaurantPath(restaurant.id)}
           className="inline-flex min-h-11 items-center gap-1.5 self-start text-small font-semibold text-muted hover:text-ink"
@@ -31,7 +31,11 @@ export default async function ImportPage({ params }: { params: Promise<{ rid: st
         <p className="text-body text-muted">{t('intro')}</p>
       </header>
       <MenuImportScreen
-        restaurantId={restaurant.id}
+        restaurant={{
+          id: restaurant.id,
+          defaultLocale: restaurant.defaultLocale,
+          enabledLocales: restaurant.enabledLocales,
+        }}
         initial={current}
         apiUrl={loadPublicEnv('console').NEXT_PUBLIC_API_URL}
       />

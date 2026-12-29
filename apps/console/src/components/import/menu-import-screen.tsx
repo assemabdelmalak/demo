@@ -17,7 +17,8 @@ import {
 } from '@radd/ui';
 
 import { ImportCompose } from './import-compose';
-import { ImportProgress, ImportRead } from './import-progress';
+import { ImportProgress } from './import-progress';
+import { ImportReview, type ReviewRestaurant } from './import-review';
 import {
   useCancelImport,
   useCurrentImport,
@@ -41,17 +42,18 @@ import { restaurantPath } from '@/lib/navigation';
 /**
  * Menu → Import (P6-T03.a, ADR-076 to ADR-078): put the pages together and send them, then follow the
  * reading until there is a draft. The API's import decides what shows, so leaving, reloading or opening the
- * page on another phone lands in the same place. Checking the draft is P6-T03.b.
+ * page on another phone lands in the same place. Then the draft is checked (P6-T03.b).
  */
 export function MenuImportScreen({
-  restaurantId,
+  restaurant,
   initial,
   apiUrl,
 }: {
-  restaurantId: string;
+  restaurant: ReviewRestaurant;
   initial: CurrentImport;
   apiUrl: string;
 }) {
+  const restaurantId = restaurant.id;
   const t = useTranslations('imports');
   const tErrors = useTranslations('errors');
   const { toast } = useToast();
@@ -65,6 +67,8 @@ export function MenuImportScreen({
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** The page of the draft that shows, also after one was read again. */
+  const [pageId, setPageId] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const { import: current, aiOn, pagesLeft } = query.data;
   const screen = importScreen(current);
@@ -84,16 +88,22 @@ export function MenuImportScreen({
     show(next);
   };
 
+  // The review is long, and what was pressed can be far from its top.
+  const say = (problem: string) => {
+    if (screen === 'read') toast({ title: problem, tone: 'danger' });
+    else setMessage(problem);
+  };
+
   const failed = async (failure: Failure) => {
     const refusal = importRefusal(failure);
     if (refusal && 'reread' in refusal) {
       toast({ title: t(`refused.${refusal.reread}`), tone: 'neutral' });
       await refresh();
     } else if (refusal) {
-      setMessage(t(`refused.${refusal.say}`));
+      say(t(`refused.${refusal.say}`));
     } else if (!signedOut(failure)) {
       const { key, values } = failureMessage(failure);
-      setMessage(tErrors(key, values));
+      say(tErrors(key, values));
     }
   };
 
@@ -125,7 +135,7 @@ export function MenuImportScreen({
 
   if (!current || screen === 'compose') {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex max-w-3xl flex-col gap-6">
         {current?.failure ? (
           <Alert tone="danger" title={t('lastFailed')}>
             {t(`failure.${current.failure}`)}
@@ -155,7 +165,7 @@ export function MenuImportScreen({
   return (
     <div className="flex flex-col gap-6">
       {screen === 'working' ? (
-        <>
+        <div className="flex max-w-3xl flex-col gap-6">
           <ImportProgress
             restaurantId={restaurantId}
             current={current}
@@ -165,13 +175,21 @@ export function MenuImportScreen({
             headingRef={heading}
           />
           {message ? <Alert tone="danger">{message}</Alert> : null}
-        </>
+        </div>
       ) : (
-        <ImportRead
+        <ImportReview
+          restaurant={restaurant}
           current={current}
-          onReadAgain={(page) => void again(current.id, page)}
-          readingAgain={sending}
-          message={message}
+          pagesLeft={pagesLeft}
+          pageId={pageId}
+          onPage={setPageId}
+          onReadAgain={(page) => {
+            setPageId(page.id);
+            void again(current.id, page);
+          }}
+          busy={sending}
+          onShow={show}
+          onFailed={failed}
           headingRef={heading}
         />
       )}

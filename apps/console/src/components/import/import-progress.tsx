@@ -82,46 +82,6 @@ export function ImportProgress({
   );
 }
 
-/** An import whose pages were read: which could not be, and what to do about those. */
-export function ImportRead({
-  current,
-  onReadAgain,
-  readingAgain,
-  message,
-  headingRef,
-}: {
-  current: MenuImport;
-  onReadAgain: (page: ImportPage) => void;
-  readingAgain: boolean;
-  message: string | null;
-  headingRef: RefObject<HTMLHeadingElement | null>;
-}) {
-  const t = useTranslations('imports');
-  const failed = current.pages.filter(({ status }) => status === 'failed').length;
-  return (
-    <section
-      aria-labelledby="import-read"
-      className="flex flex-col gap-4"
-      data-testid="import-read"
-    >
-      <h2
-        id="import-read"
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-body font-semibold outline-none"
-      >
-        {t('progress.read')}
-      </h2>
-      <Alert tone="success">{t('progress.draft')}</Alert>
-      {failed > 0 ? (
-        <Alert tone="info">{t('progress.failedPages', { count: failed })}</Alert>
-      ) : null}
-      {message ? <Alert tone="danger">{message}</Alert> : null}
-      <PageStates pages={current.pages} onReadAgain={onReadAgain} disabled={readingAgain} />
-    </section>
-  );
-}
-
 const ICONS = {
   queued: Clock,
   processing: LoaderCircle,
@@ -129,7 +89,8 @@ const ICONS = {
   failed: TriangleAlert,
 } as const;
 
-function PageStates({
+/** Each page with how it went; one that could not be read says why, and can be tried again. */
+export function PageStates({
   pages,
   onReadAgain,
   disabled = false,

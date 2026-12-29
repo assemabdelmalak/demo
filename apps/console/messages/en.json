@@ -2265,12 +2265,10 @@
     },
     "progress": {
       "working": "Reading your menu",
-      "read": "Your menu has been read",
       "count": "{done} of {total} pages done",
       "progressLabel": "Reading progress",
       "leave": "You can leave this page. The reading goes on, and you can come back at any time.",
       "offline": "We can't reach Radd Menu right now. The reading goes on, and this page catches up when you're back online.",
-      "draft": "The dishes are kept as a draft for you to check. Nothing is on your menu yet.",
       "failedPages": "{count, plural, one {# page couldn't be read. Its dishes aren't in the draft.} other {# pages couldn't be read. Their dishes aren't in the draft.}}",
       "again": "Read again",
       "againName": "Read again: {name}",
@@ -2282,6 +2280,153 @@
       },
       "table": "Part of a CSV file",
       "tableUnreadable": "This part of the file couldn't be read. Check it, or add its dishes by hand."
+    },
+    "review": {
+      "title": "Check your menu",
+      "intro": "Compare each dish with the photo of its page, correct what is wrong, then accept it or leave it out. Every tap is saved. Nothing is on your menu yet.",
+      "loading": "Opening the draft…",
+      "loadFailed": "The draft couldn't be opened. Check your connection and try again.",
+      "outOfDate": "Someone else changed this draft. Here is how it stands now. Check it and try again.",
+      "summary": "{dishes, plural, one {# dish} other {# dishes}}: {accepted} accepted, {leftOut} left out, {pending} to check.",
+      "progressLabel": "Dishes checked",
+      "allDone": "Every dish is checked. They are kept in this draft, and nothing is on your menu yet.",
+      "machine": "Machine translation, check it",
+      "comma": ", ",
+      "photo": {
+        "frame": "Photo of {page}, scrollable",
+        "alt": "Photo of {page} of your menu",
+        "loading": "Loading the photo…",
+        "failed": "The photo couldn't be loaded.",
+        "retry": "Try again",
+        "table": "These dishes come from a CSV file, so there is no photo. Compare them with your file.",
+        "zoom": "Zoom",
+        "in": "Zoom in",
+        "out": "Zoom out",
+        "percent": "{percent}%"
+      },
+      "questions": {
+        "title": "About the whole menu",
+        "currency": {
+          "ask": "{count, plural, one {# price has} other {# prices have}} no currency printed. Which currency is it?"
+        },
+        "thousands": {
+          "ask": "{count, plural, one {# price in pounds looks} other {# prices in pounds look}} too low. Does this menu leave out three zeros, so that 450 means 450,000?",
+          "yes": "Yes, add the zeros",
+          "no": "No, as printed"
+        },
+        "convert": {
+          "ask": "{count, plural, one {# price is} other {# prices are}} in {from}, and your menu is in {to}. Convert at your rate of {rate} pounds for $1?",
+          "yes": "Yes, convert",
+          "no": "No, I'll type them"
+        }
+      },
+      "pages": {
+        "label": "Pages of the menu",
+        "waitingShort": "{count} left",
+        "waiting": "{page}: {count, plural, one {# dish} other {# dishes}} to check",
+        "done": "{page}: all checked"
+      },
+      "againFailed": "This page couldn't be read again. Its dishes are as they were.",
+      "priceNotes": "Printed about the prices:",
+      "unreadLines": "Lines on this page that couldn't be placed:",
+      "show": "Dishes to show",
+      "filter": {
+        "all": "All ({count})",
+        "look": "Needs a look ({count})",
+        "none": "Nothing on this page needs a look."
+      },
+      "noDishes": "There are no dishes from this page in the draft.",
+      "acceptPage": "{count, plural, one {Accept the clear dish} other {Accept the # clear dishes}} on this page",
+      "acceptPageHint": "Look at them beside the photo first. Dishes that need a look are not included.",
+      "state": {
+        "accepted": "Accepted",
+        "left_out": "Left out",
+        "look": "Needs a look",
+        "clear": "To check"
+      },
+      "actionFor": "{action}: {name}",
+      "accept": "Accept",
+      "acceptChecked": "I've checked it, accept",
+      "edit": "Edit",
+      "leaveOut": "Leave out",
+      "undo": "Undo",
+      "takeIn": "Take it in",
+      "onMenu": "Your menu already has a dish with this name. Accepting it adds a second one.",
+      "onMenuLeftOut": "Your menu already has a dish with this name.",
+      "noPrice": "No price yet",
+      "printed": "Printed:",
+      "ingredients": "Ingredients:",
+      "options": "Options:",
+      "labels": "Labels:",
+      "dietPrinted": "{diet} (printed: {words})",
+      "spicy": "Spicy",
+      "claims": "Printed claim, kept out of the description:",
+      "allergens": "Allergens to check after the import, nothing is set yet:",
+      "alsoOn": "Also on: {pages}",
+      "noHeading": "No heading",
+      "categoryNeedsName": "This category needs a name in {language}.",
+      "renameCategory": "Change the name of the category: {name}",
+      "secondReading": "It read:",
+      "unsureOf": "Look at: {fields}.",
+      "field": {
+        "name": "the name",
+        "price": "the price",
+        "description": "the description",
+        "options": "the options"
+      },
+      "needs": {
+        "name": "It needs a name in {language}.",
+        "price": "It needs a price. Answer the question about the whole menu, or edit the dish.",
+        "priceOrFree": "It needs a price above 0, or the tag Free.",
+        "freePriced": "It is tagged Free, so its price must be 0.",
+        "sizeName": "Each size needs its own name in {language}.",
+        "optionName": "Each option needs its own name in {language}.",
+        "optionPrice": "An option needs a price, or 0 for no extra.",
+        "ingredientName": "Each ingredient needs its own name in {language}.",
+        "other": "Something in it still needs fixing. Edit it to see what."
+      },
+      "nextPage": "Go on to {page}",
+      "missing": {
+        "seen": "Seen by the second check, and not in this list:",
+        "add": "Add it",
+        "action": "Add a missing dish",
+        "title": "A dish missing from {page}",
+        "save": "Add to the draft",
+        "saved": "Dish added to the draft."
+      },
+      "form": {
+        "title": "Edit {name}",
+        "prices": "Prices",
+        "ingredients": "Ingredients",
+        "options": "Options",
+        "optionPriceHint": "Added to the dish's price. Type 0 for no extra.",
+        "dietsHint": "Only what the menu says, or what you know for sure.",
+        "save": "Save",
+        "saveAccept": "Save and accept",
+        "cancel": "Cancel",
+        "moved": "This dish changed while you were editing it. Save your changes, then check it again."
+      },
+      "again": {
+        "action": "Read this page again",
+        "title": "Read {page} again?",
+        "description": "A stronger AI model reads it. The dishes of this page are replaced, with the changes you made to them. The rest of the draft stays. {left, plural, =0 {Your restaurants have no pages left today.} one {Your restaurants have # page left today, and this uses it.} other {Your restaurants have # pages left today, and this uses one.}}",
+        "keep": "Keep the dishes",
+        "confirm": "Read it again"
+      },
+      "translate": {
+        "missing": "{count, plural, one {# text is} other {# texts are}} missing a language.",
+        "action": "Fill in with AI"
+      },
+      "suggestionsMissing": "AI hasn't looked for allergens in {count, plural, one {# dish} other {# dishes}}. You can ask for that on the allergens page after the import.",
+      "said": {
+        "accepted": "{name} accepted. {count, plural, =0 {All dishes are checked.} one {# dish left to check.} other {# dishes left to check.}}",
+        "left_out": "{name} left out. {count, plural, =0 {All dishes are checked.} one {# dish left to check.} other {# dishes left to check.}}",
+        "pending": "{name} is to be checked again. {count, plural, one {# dish left to check.} other {# dishes left to check.}}",
+        "saved": "{name} saved.",
+        "page": "{accepted, plural, one {# dish} other {# dishes}} accepted. {count, plural, =0 {All dishes are checked.} one {# dish left to check.} other {# dishes left to check.}}",
+        "answered": "The prices follow your answer.",
+        "category": "Category saved."
+      }
     },
     "cancel": {
       "stop": "Stop this import",
