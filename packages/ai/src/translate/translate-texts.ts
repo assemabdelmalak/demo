@@ -47,36 +47,50 @@ const ENTRY_CHARACTERS = 40;
 const keyOf = ({ kind, source, max }: TextToTranslate) =>
   JSON.stringify([kind, max, LOCALES.map((locale) => source[locale] ?? '')]);
 
-/** What the glossary itself says about a text that is one of its words. */
-function fromGlossary(
-  { source, into }: TextToTranslate,
-  glossary: readonly GlossaryTerm[],
-): LocalizedText {
-  const same = (locale: Locale, term: LocalizedText) => {
-    const letters = nameLetters(source[locale] ?? '');
-    return letters !== '' && letters === nameLetters(term[locale] ?? '');
-  };
-  const entry = glossary.find(({ term }) => LOCALES.some((locale) => same(locale, term)));
-  if (!entry) return {};
-  return Object.fromEntries(
-    into.flatMap((locale) => {
-      const text = entry.term[locale];
-      return text === undefined ? [] : [[locale, text]];
-    }),
-  );
-}
+/**
+ * The glossary, its words made comparable once: doing that for every text of a menu held the worker up for
+ * many seconds (security review of Phase 6).
+ */
+class Glossary {
+  /** The first entry with these letters in this language. */
+  private readonly byLetters = new Map<string, number>();
+  private readonly normalized: string[][];
 
-/** The words of the glossary that these texts use. */
-function relevantTerms(
-  questions: readonly TextQuestion[],
-  glossary: readonly GlossaryTerm[],
-): GlossaryTerm[] {
-  const words = normalizeSearchText(
-    questions.flatMap(({ text }) => Object.values(text)).join('\n'),
-  );
-  return glossary.filter(({ term }) =>
-    Object.values(term).some((text) => words.includes(normalizeSearchText(text))),
-  );
+  constructor(private readonly terms: readonly GlossaryTerm[]) {
+    this.normalized = terms.map(({ term }) => Object.values(term).map(normalizeSearchText));
+    terms.forEach(({ term }, index) => {
+      for (const locale of LOCALES) {
+        const letters = nameLetters(term[locale] ?? '');
+        const key = `${locale}:${letters}`;
+        if (letters !== '' && !this.byLetters.has(key)) this.byLetters.set(key, index);
+      }
+    });
+  }
+
+  /** What the glossary itself says about a text that is one of its words. */
+  says({ source, into }: TextToTranslate): LocalizedText {
+    const found = LOCALES.flatMap(
+      (locale) => this.byLetters.get(`${locale}:${nameLetters(source[locale] ?? '')}`) ?? [],
+    );
+    const entry = this.terms[Math.min(...found)];
+    if (!entry) return {};
+    return Object.fromEntries(
+      into.flatMap((locale) => {
+        const text = entry.term[locale];
+        return text === undefined ? [] : [[locale, text]];
+      }),
+    );
+  }
+
+  /** The words of the glossary that these texts use. */
+  usedIn(questions: readonly TextQuestion[]): GlossaryTerm[] {
+    const words = normalizeSearchText(
+      questions.flatMap(({ text }) => Object.values(text)).join('\n'),
+    );
+    return this.terms.filter((_, index) =>
+      this.normalized[index]?.some((text) => words.includes(text)),
+    );
+  }
 }
 
 function inBatches(questions: readonly TextQuestion[]): TextQuestion[][] {
@@ -106,7 +120,8 @@ function inBatches(questions: readonly TextQuestion[]): TextQuestion[][] {
 export async function translateTexts<Place>(
   options: TranslateOptions<Place>,
 ): Promise<TranslationOutcome<Place>> {
-  const { texts, glossary } = options;
+  const { texts } = options;
+  const glossary = new Glossary(options.glossary);
   const asker = new Asker(options);
   const answers = new Map<string, LocalizedText>();
   const open = new Map<string, { text: TextToTranslate; question: TextQuestion }>();
@@ -119,7 +134,7 @@ export async function translateTexts<Place>(
 
   for (const text of texts) {
     const key = keyOf(text);
-    for (const [locale, own] of Object.entries(fromGlossary(text, glossary))) {
+    for (const [locale, own] of Object.entries(glossary.says(text))) {
       keep(key, text, locale as Locale, own);
     }
     if (Object.values(text.source).some(holdsAllergenClaim)) continue;
@@ -148,7 +163,7 @@ export async function translateTexts<Place>(
     const asked = await asker.ask(
       'translate',
       TRANSLATE_SYSTEM,
-      [{ type: 'text', text: translateRequest(batch, relevantTerms(batch, glossary)) }],
+      [{ type: 'text', text: translateRequest(batch, glossary.usedIn(batch)) }],
       translationAnswer,
     );
     if ('error' in asked) return failed(asked.error);

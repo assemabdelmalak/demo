@@ -212,6 +212,29 @@ describe('translateTexts (P6-T04.a, ADR-079)', () => {
       const result = await translate([text('a', { en: 'GF pancakes' }, ['ar'])], undefined, TERMS);
       expect(result.found).toEqual({});
     });
+
+    it('goes by the first of two entries, whichever language matches it', async () => {
+      const result = await translate([text('a', { en: 'Toum', ar: 'ثوم' }, ['fr'])], undefined, [
+        { term: { ar: 'ثوم', fr: 'Crème d’ail' }, notes: null },
+        { term: { en: 'Toum', fr: 'Toum' }, notes: null },
+      ]);
+      expect(result.found).toEqual({ a: { fr: 'Crème d’ail' } });
+    });
+
+    it('does not hold the worker up on a long menu with a full glossary', async () => {
+      const long = 'grilled chicken with garlic lemon and parsley ';
+      const terms = Array.from({ length: 200 }, (_, index) => ({
+        term: { en: `${long}${String(index)}`, ar: `${'كلمة '.repeat(12)}${String(index)}` },
+        notes: null,
+      }));
+      const texts = Array.from({ length: 2_000 }, (_, index) =>
+        text(String(index), { en: `${long}${String(index)}` }, ['ar']),
+      );
+      const start = performance.now();
+      const result = await translate(texts, undefined, terms);
+      expect(performance.now() - start).toBeLessThan(2_500);
+      expect(result.count).toBe(200);
+    });
   });
 
   describe('a long menu', () => {
