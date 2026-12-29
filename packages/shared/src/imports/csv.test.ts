@@ -41,6 +41,20 @@ describe('csvRows', () => {
   });
 });
 
+describe('a file made to be slow (security review of Phase 6)', () => {
+  it('reads quotes inside a cell in one pass, and as before', () => {
+    expect(csvRows('5" pizza,"9"\n  "Soup",4\n" "x" ",1')).toEqual([
+      ['5" pizza', '9'],
+      ['Soup', '4'],
+      ['x" "', '1'],
+    ]);
+    const started = performance.now();
+    const text = `x${'"'.repeat(300_000)}`;
+    expect(csvRows(text)).toEqual([[text]]);
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+});
+
 describe('csvParts', () => {
   it('cuts a file into parts of 100 rows and repeats its header', () => {
     const parts = csvParts(`Name,Price\n${dishes(250)}`);

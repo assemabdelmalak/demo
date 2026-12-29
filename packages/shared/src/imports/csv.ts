@@ -46,9 +46,16 @@ export function csvRows(text: string): string[][] {
   let row: string[] = [];
   let cell = '';
   let quoted = false;
+  // Counted while reading: looking at the whole cell again at each quote would take hours for one file.
+  let printed = 0;
+  const add = (char: string) => {
+    cell += char;
+    if (char.trim() !== '') printed += 1;
+  };
   const endCell = () => {
     row.push(cell.trim());
     cell = '';
+    printed = 0;
   };
   const endRow = () => {
     endCell();
@@ -58,17 +65,17 @@ export function csvRows(text: string): string[][] {
   for (let index = 0; index < text.length; index += 1) {
     const char = text.charAt(index);
     if (quoted) {
-      if (char !== '"') cell += char;
+      if (char !== '"') add(char);
       else if (text.charAt(index + 1) === '"') {
-        cell += '"';
+        add('"');
         index += 1;
       } else quoted = false;
-    } else if (char === '"' && cell.trim() === '') {
+    } else if (char === '"' && printed === 0) {
       cell = '';
       quoted = true;
     } else if (char === delimiter) endCell();
     else if (char === '\n' || char === '\r') endRow();
-    else cell += char;
+    else add(char);
   }
   endRow();
   return rows;
