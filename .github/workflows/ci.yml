@@ -102,7 +102,7 @@ jobs:
   # The tests tagged @smoke in three parts side by side, each on a stack of its own (P6-T01.a, the
   # console's in two since the docs pass of Phase 6): in one job they would take over 35 minutes. A part is
   # the spec files its pattern matches; scripts/check-ci-guards.mjs fails when a spec file is in no part or
-  # in two. "console-menu" is the menu and its import, "console-service" everything else in the console.
+  # in two. "console-menu" is editing the menu and importing one, "console-service" the rest of the console.
   e2e-smoke:
     name: e2e-smoke (${{ matrix.part }})
     runs-on: ubuntu-24.04
@@ -115,9 +115,9 @@ jobs:
             specs: e2e/(diner|stack)\.
             demo-projects: --project mobile-en --project mobile-ar
           - part: console-menu
-            specs: e2e/console\.(allergens|dishes|import|import-apply|import-review|menu|options|publish|settings|translations|uploads)\.
+            specs: e2e/console\.(allergens|dishes|import|import-apply|import-review|menu|options|translations)\.
           - part: console-service
-            specs: e2e/console\.(auth|bill|bill-changes|demo|floor|floor-table|group|group-bill|kitchen|report|roles|smoke|staff-entry|tables|team)\.
+            specs: e2e/console\.(auth|bill|bill-changes|demo|floor|floor-table|group|group-bill|kitchen|publish|report|roles|settings|smoke|staff-entry|tables|team|uploads)\.
             demo-projects: --project phone-console --project phone-console-ar
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
