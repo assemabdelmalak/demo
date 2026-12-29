@@ -956,7 +956,7 @@ Spec: AI §B1–B3, B7.
 ### P6-T02 Import pipeline (worker)
 
 **Do:**
-- *As built (ADR-076, P6-T02.a):* uploading private menu pages and CSV files, starting, reading and cancelling an import, page links, the limits (30 pages an import, 60 a day for an organisation, one import at a time) and the deletion job. *(ADR-077, P6-T02.b)* reading a page: exact prices, a second reader, flags, the stronger model, progress events, failures. *(ADR-078, P6-T02.c)* one draft from the pages, three questions for the whole menu, reading and changing the draft, reading a page again.
+- *As built (ADR-076, P6-T02.a):* uploading private menu pages and CSV files, starting, reading and cancelling an import, page links, the limits (30 pages an import, 60 a day for an organisation, one import at a time) and the deletion job. *(ADR-077, P6-T02.b)* reading a page: exact prices, a second reader, flags, the stronger model, progress events, failures. *(ADR-078, P6-T02.c)* one draft from the pages, three questions for the whole menu, reading and changing the draft, reading a page again. The models are Sonnet 5.6, Opus 5.6 and Haiku 5.5; the daily limit is the same for every organisation until plans exist (Phase 9).
 - Create an import job → preprocess files (AI §B7.1) → `import.extract` per page (structured output schema §B7.2, Sonnet 5.5, Opus 5.5 fallback rules) → `import.finalize` (merge §B7.3, translate §B7.4, allergen suggestions §B7.5, validation) → `needs_review`.
 - Progress events on `org:{oid}:imports`.
 - Limits: 30 pages per import; per-org daily page quota by plan.
@@ -988,7 +988,7 @@ Spec: AI §B1–B3, B7.
 - No item is visible to diners until the owner publishes.
 - No allergen is confirmed by import.
 
-- *As built (ADR-076, P6-T03.a section):* upload and progress. *(ADR-078, P6-T03.b section):* the review. *(ADR-078, P6-T03.c section):* Apply and **Show the imported dishes**.
+- *As built (ADR-076, P6-T03.a section):* upload and progress. *(ADR-078, P6-T03.b section):* the review. *(ADR-078, P6-T03.c section):* Apply and **Show the imported dishes**. No options before the start and no wizard step: a new restaurant's settings page leads to the import.
 
 **Test:** E2E with the mock LLM. Integration on apply.
 

@@ -108,7 +108,7 @@ Each story ID is referenced by the implementation plan.
 | ID | Story | Key acceptance |
 |---|---|---|
 | R1 | I sign up, create my restaurant and finish setup in under 30 minutes. | Onboarding wizard with progress. Skip and resume allowed. |
-| R2 | I upload photos or a PDF of my menu (or an Excel file) and get a structured bilingual draft. | 6-page menu processed in < 3 min. Review screen with flags. Nothing goes live without my approval. |
+| R2 | I upload photos or a PDF of my menu (or a CSV file; Excel is saved as one of these) and get a structured bilingual draft. | 6-page menu processed in < 3 min. Review screen with flags. Nothing goes live without my approval. |
 | R3 | I edit categories, dishes, sizes, options, prices, photos and availability easily from my phone. | Mobile-first editor. Drag to reorder. Quick "86" toggle. |
 | R4 | I confirm allergens per dish, with AI suggestions I can accept or change, and see what still needs confirming. | Explicit confirmation required. Matrix view. Confirmation expires when ingredients change. Audit trail. |
 | R5 | I control the assistant: on/off, name, tone, upsell, my own FAQ answers, and I can test it before diners do. | Test console. Settings apply to the next conversation. |

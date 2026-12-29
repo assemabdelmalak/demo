@@ -34,7 +34,7 @@ Baseline is OWASP ASVS L1 for the whole system, with L2 for authentication, sess
   - `script-src 'self'` with nonces
   - `frame-ancestors 'none'`
 - `Referrer-Policy: strict-origin-when-cross-origin`.
-- `Permissions-Policy` minimal; camera only on the console import page.
+- `Permissions-Policy` minimal: camera, microphone, location and payment are off everywhere. The import page needs none of them: **Take a photo** opens the phone's own camera through a file field (P6-T03.a).
 
 **AuthN / AuthZ**
 - Better Auth configured with trusted origins, secure cookies on the parent domain, and session expiry of 7 days (sliding) for the console. Staff device sessions last 12 h.

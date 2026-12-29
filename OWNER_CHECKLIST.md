@@ -47,8 +47,8 @@ This file lists all of it, in the order you'll need it. Tick items as you go.
 | P0 | **GitHub** | Private repo; enable Actions and GHCR (packages) | Repo access (Claude Code connects) |
 | P0 (optional until staging) | **Sentry** (free tier) | Create org + 4 projects (api, worker, diner, console). Create an org auth token for source-map upload. | DSNs → Coolify env when you deploy. For browser source maps: GitHub secret `SENTRY_AUTH_TOKEN` and GitHub variables `SENTRY_ORG`, `SENTRY_PROJECT_DINER`, `SENTRY_PROJECT_CONSOLE` |
 | P1 (local: Mailpit) / P9 (real) | **Resend** | Sign up; verify your domain (SPF, DKIM, DMARC records in Cloudflare) | `RESEND_API_KEY`, sender address |
-| P6 | **Anthropic Console** (platform.claude.com) | Create an org, add billing, create **two API keys** (staging, production), set a **monthly spend limit**. If you have a Max/Team Claude plan, check whether your plan's monthly API credits apply. | `ANTHROPIC_API_KEY` (staging) → GitHub secret for evals + Coolify staging |
-| P6 | **Langfuse Cloud** (free Hobby tier; EU region) | Create a project per environment | Public/secret keys + host |
+| P6 | **Anthropic Console** (platform.claude.com) | Create an org, add billing, set a **monthly spend limit** ($20), then create a key for the accuracy run and your own computer; staging and production get their own keys when they exist. If you have a Max/Team Claude plan, check whether your plan's monthly API credits apply. | Nothing in a chat. You save it as `ANTHROPIC_API_KEY`: a GitHub secret of the repository (Settings → Secrets and variables → Actions) for the accuracy run, and in the `.env` file of your computer for the demo; later Coolify |
+| P7 | **Langfuse Cloud** (free Hobby tier; EU region) | Create a project per environment | Public/secret keys + host |
 | P10 (start earlier for staging) | **Hetzner Cloud** | Account (may require ID verification), project, SSH key, create the server (section 4) | Nothing directly. You install Coolify, then give the agent a Coolify API token and webhook URLs if you want CI to deploy |
 | P10 (start at P3 for staging) | **Cloudflare** | Add your domain (or buy it via Cloudflare Registrar), enable R2, create buckets and scoped tokens, Zero Trust for the Coolify dashboard | R2 keys, zone ID, API token (cache purge) |
 | P9 | **Meta (WhatsApp Cloud API)** | Business Manager → WhatsApp Business Platform → dedicated phone number (not your personal WhatsApp) → business verification → create message templates | Phone number ID, WABA ID, permanent access token, app secret, verify token |
@@ -95,6 +95,7 @@ This file lists all of it, in the order you'll need it. Tick items as you go.
 - [ ] **Lebanese lawyer** to draft:
   - **Restaurant Terms of Service.** Must state that the restaurant is responsible for the accuracy of menu, allergen and ingredient data, and that Radd displays it faithfully with timestamps. Also: limitation of liability, data processing terms, plan/payment terms.
   - **Diner Privacy Notice** (Arabic, English, French). Must cover: anonymous device ID, chat processing by an AI provider (Anthropic) abroad, retention periods, contact.
+  - **For restaurants, in the terms:** photos of their menu are read by an AI provider (Anthropic), which may process them outside Lebanon and normally deletes them within 30 days; Radd deletes its own copy about 30 days after the import. A photo should show the menu only, no people or papers.
   - **Allergen notice text** shown on menus. Have the lawyer review the templates in docs/ALLERGEN_SAFETY.md §5.
   - Advice on Lebanon's e-transactions and personal data law (Law 81/2018), and on hosting data in the EU.
 - [ ] **Trademark check** for "Radd" / your chosen name.
@@ -112,7 +113,7 @@ This file lists all of it, in the order you'll need it. Tick items as you go.
   - bilingual;
   - two-column;
   - a chalkboard;
-  - an Excel export.
+  - a CSV export.
 
   Attach them in the chat for the accuracy tests (P6-T06). The repository is public, so they never go into it.
 - [ ] **Two or three dish photos per pilot restaurant**, or plan a quick photo session. Dishes with photos sell better.
@@ -203,7 +204,21 @@ Use your S24 plus 2–3 friends' phones (at least one iPhone, one older Android)
 13. **Each phone on its own:** in Settings → Ordering turn group ordering off, and sit two phones at a new table. When one asks for its bill, only that phone stops, and neither sees the other's part. Turn group ordering back on after.
 14. On the pull request, check that every CI job is green, `e2e-group` included.
 
-**P6** — Photograph a real menu (with permission). Import it. Check prices and Arabic names carefully. Fix, apply, publish.
+**P6** — Staging does not exist yet, so run it locally (the commands are in the pull request) or look at the pictures on the pull request (CI's `demo-screens-console-menu` file, English and Arabic). There are two ways to run it:
+- **Free, no key:** set `AI_PROVIDER=mock` in `.env`. Everything works, but a stand-in answers: every photo reads as the same small menu of 8 dishes. Good for trying the screens.
+- **For real:** put your key in `.env` as `ANTHROPIC_API_KEY`, check that `AI_MONTHLY_BUDGET_USD=20` stands there and leave `AI_PROVIDER=anthropic`. A 6-page menu costs about $1 by our estimate.
+
+Restart `pnpm dev` after a change of `.env`. Take the photos with your S24 and send them to the computer: the local version's file storage only takes uploads from the computer itself, so importing straight from the phone waits for staging.
+1. **A new restaurant:** sign up with a new email (the code is in the local mail inbox, http://localhost:8025) and create a restaurant. At the top of its settings page tap **Import a menu**. In Beit Tayta, dishes the menu has already are left out, so a new restaurant shows more.
+2. **Choose the pages:** read what happens to the photos, then **Choose files**. Put the pages in order, turn one that is sideways, and tap **Read … pages**. Time it: for a real menu the draft should be there within about 2 to 3 minutes.
+3. **Check beside the photo:** answer the questions about the whole menu if there are any (which currency, "in thousands?"). Go through a page: every price against the photo, every Arabic name. Correct two dishes with **Edit**, leave one out, then tap **Accept the clear dishes on this page**. A dish with a reason to look needs its own tap.
+4. **Look for what it got wrong:** a price that is wrong and was **not** flagged is the most important thing to tell the agent, with a picture. Then missing dishes and strange translations.
+5. **Add them:** tap **Add the … accepted dishes to your menu**. They arrive hidden. Tap **Show the imported dishes**.
+6. **Allergens:** tap **Check allergens**. What AI suggests or the menu prints stands above the table, and nothing is chosen until you tap it. Set and confirm all 14 for three dishes. Look for allergens it did **not** suggest: no suggestion does not mean that it is not there.
+7. **Translations:** on the menu page, **Translations** lists what AI translated. Use **Looks right** and **Edit**, and put a word of your own in **Your own words**.
+8. **Publish,** print or open a table's code and look at the menu in English and Arabic: your dishes are there, three with confirmed allergens, the others "Not confirmed, ask staff".
+9. **AI off:** set `AI_ENABLED=false` in `.env`, restart, and open the import: it says that AI is off and offers adding dishes by hand. The menu, orders and bills work as before. Set it back.
+10. On the pull request, check that every CI job is green.
 
 **P7** — Ask the assistant at least these:
 - «شو في شي نباتي وما فيه جوز؟»

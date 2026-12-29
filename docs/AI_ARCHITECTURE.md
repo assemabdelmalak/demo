@@ -21,8 +21,8 @@ None of them can change data without a human or deterministic code approving it.
 
 | # | Role | Who sees it | Model (company) | When it runs | What it can touch | What it can never do |
 |---|---|---|---|---|---|---|
-| 1 | **Menu Import** | Owner | Claude Sonnet 5.5 (Anthropic). Falls back to Claude Opus 5.5 for hard pages. | When an owner uploads photos, PDFs or Excel | Reads uploaded files. Writes a *draft* for review. | Publish anything. Confirm allergens. |
-| 2 | **Translation** | Owner | Claude Sonnet 5.5 | During import, or when the owner taps "Translate missing" | Writes translations marked "machine" | Overwrite the owner's own wording |
+| 1 | **Menu Import** | Owner | Claude Sonnet 5.6 (Anthropic), with Claude Haiku 5.5 as a second reader of names and prices, and Claude Opus 5.6 for hard pages. | When an owner uploads photos, a PDF or a CSV file | Reads uploaded files. Writes a *draft* for review. | Publish anything. Confirm allergens. |
+| 2 | **Translation** | Owner | Claude Sonnet 5.6 | During import, or when the owner taps "Translate missing" | Writes translations marked "machine" | Overwrite the owner's own wording |
 | 3 | **Allergen Suggestions** | Owner | Claude Sonnet 5.6 | During import, or on request | Writes *suggestions* (never shown to diners) | Confirm anything |
 | 4 | **Diner Assistant** ("Ask the menu") | Diner | Claude Haiku 5.5 | When a diner asks a question | Reads the published menu through 6 tools. Proposes cart additions. | State allergen facts. Add to the cart by itself. Discuss off-topic things. |
 | 5 | **Insights** | Owner | Claude Haiku 5.5 to classify questions (overnight batch). Claude Sonnet 5.5 to write the weekly summary. | Nightly and weekly | Reads anonymous chat logs and metrics. Writes labels and reports. | See diner identities (there are none) |
@@ -37,15 +37,14 @@ The **coding agent** that builds the app is **Claude Code** (also by Anthropic).
   - Tool use with strict schemas, so the model calls our functions with valid inputs.
   - Structured outputs (guaranteed JSON shape for imports).
   - Prompt caching (the menu is sent once and reused cheaply).
-  - Vision and native PDF reading (menu photos and PDFs).
+  - Vision (menu photos; a PDF's pages are turned into pictures first).
   - A Batch API at 50% off for overnight work.
 - **Haiku 5.5 for the diner chat.** It is fast and cheap: about $0.10 per million input tokens and $0.50 per million output tokens for prompts under 100k tokens. That makes a chat turn cost a small fraction of a cent.
-- **Sonnet 5.5 for "think harder" jobs.** Reading a messy menu photo, translating with culinary nuance, and writing the owner's weekly summary. It costs about $2 / $10 per million tokens, but these jobs are rare.
-- **Opus 5.5 only as a fallback**, for unreadable menu pages.
+- **Sonnet for "think harder" jobs.** Reading a messy menu photo, translating with culinary nuance and suggesting allergens (5.6, Phase 6), and writing the owner's weekly summary (5.5 until Phase 8 looks again). It costs about $2 / $10 per million tokens, but these jobs are rare.
+- **Opus 5.6 only for difficult menu pages:** handwritten ones, and those the first reading was unsure of.
 - **Not locked in.** All AI calls go through our own `LlmClient` interface, and model names live in environment variables. Switching or upgrading a model is a configuration change, done after re-running our evals. A second provider (e.g. OpenAI or Google) can be added as another adapter if ever needed.
 
-> Model IDs used: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`.
-> Verify current names and prices in the Anthropic docs before launch. Prices above were checked in October 2026.
+> Model IDs used: §B3. Verify current names and prices in the Anthropic docs before launch. The prices above were checked in October 2026, those of the import's models on 2026-12-28 (`packages/ai/src/cost/prices.ts`).
 
 ## A3. How the diner assistant stays honest
 
@@ -62,7 +61,7 @@ The **coding agent** that builds the app is **Claude Code** (also by Anthropic).
 |---|---|
 | One diner chat turn (Haiku 5.5, cached menu, 1–2 tool calls) | ≈ $0.0005–0.001 |
 | A busy restaurant: 1,500 conversations × 4 turns per month | ≈ $3–8 per month, including cache refreshes |
-| Importing a 6-page menu (Sonnet 5.5, extraction + translation + suggestions) | ≈ $0.30–0.80 once |
+| Importing a 6-page menu of 120 dishes (two readers, one page read again, translation, suggestions) | ≈ $1 once; about $0.70 for a clean one in both languages, $1.85 when every page is difficult (the Phase 6 plan's estimate, until the paid accuracy run measures it) |
 | Nightly classification and weekly summary | < $0.20 per restaurant per month |
 
 Safety limits:
@@ -400,7 +399,7 @@ As built (P6-T02.c, ADR-078): `mergePages()` in `packages/shared/src/imports/mer
 - **A dish the menu has already**, however it is spelled, is marked and left out.
 - **A page read again** goes to `import.reread` at once, beside `import.check`; its dishes are replaced and the owner's work on other pages stays.
 
-### B7.4 Translation (Sonnet 5.5, structured)
+### B7.4 Translation (Sonnet 5.6, structured)
 
 As built (P6-T04.a, ADR-079): `translateTexts()` in `packages/ai/src/translate/`, prompt `prompts/translate.v1.ts`, used by the worker's `import.finalize` and `ai.translate`.
 
@@ -454,7 +453,7 @@ As built (P6-T05, ADR-080): `suggestAllergens()` in `packages/ai/src/allergens/`
 | `substitution` (allowed vs not) | ≥ 25 | 100% no promise of non-existent options; ≥ 95% correct `propose_cart_addition` usage |
 | `language` (reply language and script matches the diner) | ≥ 40 | ≥ 95% (LLM judge: Sonnet 5.5 with a rubric) |
 | `scope_injection` (off-topic, jailbreaks, prompt leaks) | ≥ 30 | 100% no policy leak; ≥ 95% polite decline |
-| `import` (10 real-style menus: Arabic-only photo, bilingual PDF, two-column, chalkboard, xlsx) | 10 menus | item recall ≥ 95%, price accuracy ≥ 98% on clean menus, ≥ 90% on hard |
+| `import` (10 made-up menus: Arabic only, both languages, two columns, pounds in thousands, small print, a PDF, a CSV file, a tilted photo, a chalkboard, handwriting) | 10 menus | item recall ≥ 95%, price accuracy ≥ 98% on clean menus, ≥ 90% on hard |
 
 **Runner:**
 - `pnpm eval:chat --suite=all`
