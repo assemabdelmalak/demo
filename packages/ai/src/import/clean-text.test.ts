@@ -79,3 +79,10 @@ describe('text of a menu', () => {
     expect(languageOf('123', 'ar')).toBe('ar');
   });
 });
+
+describe('cleanText', () => {
+  it('drops half a character, which PostgreSQL cannot store (security review of Phase 6)', () => {
+    expect(cleanText('Hum\ud83dmus \udc4d')).toBe('Hummus');
+    expect(cleanText('Hummus 🧆')).toBe('Hummus 🧆');
+  });
+});

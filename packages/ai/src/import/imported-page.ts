@@ -152,7 +152,11 @@ function toDish(
     .map((ingredient) => shown(ingredient, ITEM_NAME_MAX))
     .filter((ingredient) => ingredient !== '');
 
-  const inOtherText = [...Object.values(names.texts), ...options.map(({ name }) => name)];
+  const inOtherText = [
+    ...Object.values(names.texts),
+    ...options.map(({ name }) => name),
+    ...prices.flatMap(({ label }) => label ?? []),
+  ];
   if (claims.length > 0 || [...inOtherText, ...ingredients].some(holdsAllergenClaim)) {
     flags.add('allergen_claim');
   }
@@ -227,15 +231,21 @@ export function toImportedPage(
   const currency = printed ?? context.currencyHint ?? null;
   const unreadLines = [...answer.unread_lines];
 
-  const categories = answer.categories.map((category) => ({
-    names: byLanguage(category.names, CATEGORY_NAME_MAX, ' / ').texts,
-    dishes: category.dishes.flatMap((dish) => {
-      const built = toDish(dish, answer, currency);
-      // A price whose dish has no name is not lost.
-      if (!built) unreadLines.push(...dish.prices.map((price) => price.price_text));
-      return built ?? [];
-    }),
-  }));
+  const categories = answer.categories.map((category) => {
+    const names = byLanguage(category.names, CATEGORY_NAME_MAX, ' / ').texts;
+    // "Gluten-free desserts" speaks for every dish under it.
+    const claimed = Object.values(names).some(holdsAllergenClaim);
+    return {
+      names,
+      dishes: category.dishes.flatMap((dish) => {
+        const built = toDish(dish, answer, currency);
+        // A price whose dish has no name is not lost.
+        if (!built) unreadLines.push(...dish.prices.map((price) => price.price_text));
+        else if (claimed) built.flags.add('allergen_claim');
+        return built ?? [];
+      }),
+    };
+  });
   for (const { dishes } of categories) {
     unusualPrices(dishes.map(({ dish }) => dish.prices)).forEach((unusual, index) => {
       if (unusual) dishes[index]?.flags.add('price_unusual');

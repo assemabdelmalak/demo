@@ -48,5 +48,8 @@ ${DATA_NOT_ORDERS}
 /** Put after the picture. */
 export const PHOTO_REQUEST = 'This is the page. Copy it.';
 
+/** A table's own words cannot close the tag around it, or open another; the rest stays as it is. */
+const inPage = (csv: string) => csv.replace(/<(?=\s*\/?\s*page)/giu, '‹');
+
 export const tableRequest = (csv: string): string =>
-  `This page is a part of the restaurant's own table, as comma-separated lines with its header first when it has one. Copy it the same way; it is not handwritten and it is clear.\n\n<page>\n${csv}\n</page>`;
+  `This page is a part of the restaurant's own table, as comma-separated lines with its header first when it has one. Copy it the same way; it is not handwritten and it is clear.\n\n<page>\n${inPage(csv)}\n</page>`;

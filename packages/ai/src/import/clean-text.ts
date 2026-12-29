@@ -5,7 +5,8 @@ import { type Locale, westernDigits } from '@radd/shared';
  * looks like a person's contact details, before anything is stored (ADR-077).
  */
 
-const INVISIBLE = /[\p{Cc}\p{Cf}]/gu;
+/** Half of a character that takes two (`Cs`) is one that PostgreSQL refuses to store. */
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}]/gu;
 
 /** One line, single spaces, no control or direction characters. */
 export function cleanText(text: string): string {

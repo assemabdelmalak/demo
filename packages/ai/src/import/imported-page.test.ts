@@ -222,6 +222,29 @@ describe('toImportedPage: text', () => {
     });
   });
 
+  it('flags every dish that a heading or a size makes an allergen claim about', () => {
+    const under = (heading: string) =>
+      built(
+        pageAnswerOf([], {
+          categories: [
+            {
+              names: [{ lang: 'en', text: heading }],
+              dishes: [dishAnswerOf('Brownie', '5'), dishAnswerOf('Cookie', '3')],
+            },
+          ],
+        }),
+      ).categories.flatMap(({ dishes }) => dishes.map(({ flags }) => flags));
+    expect(under('Gluten-free desserts')).toEqual([['allergen_claim'], ['allergen_claim']]);
+    expect(under('حلويات خالية من المكسرات')).toEqual([['allergen_claim'], ['allergen_claim']]);
+    expect(under('Desserts')).toEqual([[], []]);
+
+    const sizes = [
+      printedPrice('9', { label: 'Regular' }),
+      printedPrice('11', { label: 'Gluten-free base' }),
+    ];
+    expect(only(dishAnswerOf('Margherita', sizes)).flags).toEqual(['allergen_claim']);
+  });
+
   it('stores no phone number, address or account, wherever the model put it', () => {
     const phone = '03/123456';
     const dishes = [
