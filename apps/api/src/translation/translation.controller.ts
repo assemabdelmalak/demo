@@ -1,13 +1,20 @@
 import { Body, Controller, Get, Header, HttpCode, Param, Post, Put } from '@nestjs/common';
 import { ApiAcceptedResponse, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
-import { type Glossary, type MemberActor, type TranslationRun } from '@radd/shared';
+import {
+  type AcceptedTranslation,
+  type Glossary,
+  type MemberActor,
+  type TranslationRun,
+} from '@radd/shared';
 
 import { CurrentActor, RequirePermission } from '../authz/access.decorators';
 import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
 import { RestaurantChildParamsDto } from '../menu/menu.dto';
 import { RestaurantParamsDto } from '../restaurants/restaurants.dto';
 import {
+  AcceptedTranslationDto,
+  AcceptTranslationDto,
   GlossaryDto,
   GlossaryInputDto,
   TranslateMenuDto,
@@ -62,6 +69,25 @@ export class TranslationController {
     @Body() body: TranslateMenuDto,
   ): Promise<TranslationRun> {
     return this.service.translate(actor, params.rid, body);
+  }
+
+  /**
+   * "Looks right": a person read what AI wrote in one language of a dish, a category or a group of options,
+   * and its mark goes. No text changes. `409 TRANSLATION_OUT_OF_DATE` when the words are not the ones
+   * they read any more; asked again, it answers the same.
+   */
+  @Post('translate/accept')
+  @HttpCode(200)
+  @RequirePermission('menu.edit')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: AcceptedTranslationDto })
+  accept(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantParamsDto,
+    @Body() body: AcceptTranslationDto,
+  ): Promise<AcceptedTranslation> {
+    return this.service.accept(actor, params.rid, body);
   }
 
   /** How a translation is going, and what came of it; `404` a day after it ended. */

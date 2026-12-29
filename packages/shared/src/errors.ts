@@ -251,6 +251,8 @@ export const ERROR_CATALOGUE = {
   // Translation (P6-T04.a, ADR-079)
   /** One translation at a time for a restaurant; carries `translationId`. */
   TRANSLATION_IN_PROGRESS: { status: 409, title: 'This menu is being translated already' },
+  /** The words somebody called right are not the ones on the menu any more. */
+  TRANSLATION_OUT_OF_DATE: { status: 409, title: 'These words changed; read them again' },
 
   // Allergen suggestions (P6-T05, ADR-080)
   /** One run at a time for a restaurant; carries `suggestionId`. */

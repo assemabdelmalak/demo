@@ -1,6 +1,8 @@
 import { createZodDto } from 'nestjs-zod';
 
 import {
+  acceptedTranslationSchema,
+  acceptTranslationSchema,
   glossaryInputSchema,
   glossarySchema,
   translateMenuSchema,
@@ -12,3 +14,5 @@ export class GlossaryDto extends createZodDto(glossarySchema) {}
 export class GlossaryInputDto extends createZodDto(glossaryInputSchema) {}
 export class TranslateMenuDto extends createZodDto(translateMenuSchema) {}
 export class TranslationRunDto extends createZodDto(translationRunSchema) {}
+export class AcceptTranslationDto extends createZodDto(acceptTranslationSchema) {}
+export class AcceptedTranslationDto extends createZodDto(acceptedTranslationSchema) {}

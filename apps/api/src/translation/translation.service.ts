@@ -6,14 +6,24 @@ import {
   GlossaryRepository,
   MenuCategoriesRepository,
   MenuItemsRepository,
+  MenuTranslationsRepository,
+  ModifierGroupsRepository,
   RestaurantsRepository,
 } from '@radd/db';
 import {
+  type AcceptedTranslation,
+  type AcceptTranslationInput,
   assertCan,
+  cleanMeta,
   DomainError,
   type Glossary,
   type GlossaryInput,
+  machineLocales,
+  type MarkedTexts,
   type MemberActor,
+  sameWords,
+  TRANSLATED_FIELDS,
+  type TranslatedEntityKind,
   type TranslateMenuInput,
   translationResultSchema,
   type TranslationRun,
@@ -32,6 +42,12 @@ function invalid(path: string, message: string): DomainError {
   return new DomainError('VALIDATION_FAILED', { errors: [{ path, message }] });
 }
 
+const AUDITED = {
+  category: { entityType: 'menu_category', action: 'menu.category.translation_accept' },
+  item: { entityType: 'menu_item', action: 'menu.item.translation_accept' },
+  group: { entityType: 'modifier_group', action: 'menu.modifier_group.translation_accept' },
+} as const satisfies Record<TranslatedEntityKind, { entityType: string; action: string }>;
+
 /**
  * "Translate missing" and the restaurant's glossary (P6-T04.a, ADR-079). The API checks and queues;
  * the worker translates and writes. How far a translation is comes from its job, which the queue
@@ -44,6 +60,8 @@ export class TranslationService {
     private readonly restaurants: RestaurantsRepository,
     private readonly categories: MenuCategoriesRepository,
     private readonly items: MenuItemsRepository,
+    private readonly groups: ModifierGroupsRepository,
+    private readonly translations: MenuTranslationsRepository,
     @Inject(API_ENV) private readonly env: ApiEnv,
     private readonly audit: AuditService,
     private readonly queues: QueueProducer,
@@ -153,6 +171,59 @@ export class TranslationService {
     categoryIds.forEach((id, index) => {
       if (!categories.has(id)) throw invalid(`categoryIds.${String(index)}`, 'Category not found');
     });
+  }
+
+  /**
+   * "Looks right" (P6-T04.b). The restaurant is locked, as it is while a translation is written, so the
+   * words compared here are the ones the mark goes from. A field that somebody else vouched for already
+   * is no problem as long as it still says the same.
+   */
+  async accept(
+    actor: MemberActor,
+    restaurantId: string,
+    { of, id, locale, seen }: AcceptTranslationInput,
+  ): Promise<AcceptedTranslation> {
+    assertCan(actor, 'menu.edit');
+    if (!(await this.categories.lockRestaurant(restaurantId))) throw restaurantNotFound();
+    const current = await this.marked(of, restaurantId, id);
+    if (!current) throw new DomainError('NOT_FOUND', { detail: 'Nothing with this ID' });
+    if (!sameWords(current, locale, seen)) throw new DomainError('TRANSLATION_OUT_OF_DATE');
+    const before = cleanMeta(current.translationMeta);
+    const fields = TRANSLATED_FIELDS.filter(
+      (field) => seen[field] !== undefined && machineLocales(before, field).includes(locale),
+    );
+    if (fields.length === 0) return { translationMeta: before };
+    await this.translations.dropMarks(of, restaurantId, id, fields, locale);
+    const after = cleanMeta(
+      Object.fromEntries(
+        Object.entries(before).map(([field, marks]) => [
+          field,
+          fields.some((one) => one === field)
+            ? Object.fromEntries(Object.entries(marks).filter(([marked]) => marked !== locale))
+            : marks,
+        ]),
+      ),
+    );
+    await this.audit.record(
+      {
+        ...AUDITED[of],
+        entityId: id,
+        before: { translationMeta: before },
+        after: { translationMeta: after },
+      },
+      { restaurantId },
+    );
+    return { translationMeta: after };
+  }
+
+  private marked(
+    of: TranslatedEntityKind,
+    restaurantId: string,
+    id: string,
+  ): Promise<MarkedTexts | undefined> {
+    if (of === 'category') return this.categories.find(restaurantId, id);
+    if (of === 'item') return this.items.find(restaurantId, id);
+    return this.groups.find(restaurantId, id);
   }
 
   async readTranslation(

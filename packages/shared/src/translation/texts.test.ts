@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LOCALES } from '../i18n.js';
 import { type LocalizedText } from '../localized-text.js';
-import { menuTexts, type MenuTexts } from './menu-texts.js';
+import { menuPart, menuTexts, type MenuTexts } from './menu-texts.js';
 import { fillTexts, sameText, textToTranslate } from './texts.js';
 
 const NO_MARKS = { meta: {}, field: 'name' } as const;
@@ -126,5 +126,29 @@ describe('menuTexts', () => {
         }),
       )[1],
     ).toBe(0);
+  });
+});
+
+describe('menuPart', () => {
+  const menu = {
+    categories: [{ id: 'mezza' }, { id: 'grills' }],
+    items: [
+      { id: 'hummus', categoryId: 'mezza', modifierGroupIds: ['bread'] },
+      { id: 'labneh', categoryId: 'mezza', modifierGroupIds: [] },
+      { id: 'kafta', categoryId: 'grills', modifierGroupIds: ['sides'] },
+    ],
+    groups: [{ id: 'bread' }, { id: 'sides' }, { id: 'unused' }],
+  };
+  const ids = (part: ReturnType<typeof menuPart>) =>
+    [part.categories, part.items, part.groups].map((list) => list.map(({ id }) => id));
+
+  it('is the named dishes and categories, with the options they use', () => {
+    expect(menuPart(menu, {})).toBe(menu);
+    expect(ids(menuPart(menu, { itemIds: ['hummus'] }))).toEqual([[], ['hummus'], ['bread']]);
+    expect(ids(menuPart(menu, { categoryIds: ['mezza'], itemIds: ['kafta'] }))).toEqual([
+      ['mezza'],
+      ['hummus', 'labneh', 'kafta'],
+      ['bread', 'sides'],
+    ]);
   });
 });

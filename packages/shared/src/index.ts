@@ -23,6 +23,7 @@ export * from './imports/draft-translate.js';
 export * from './imports/merge.js';
 export * from './imports/page.js';
 export * from './imports/price-rules.js';
+export * from './translation/machine-words.js';
 export * from './translation/meta.js';
 export * from './translation/menu-texts.js';
 export * from './translation/texts.js';

@@ -4,6 +4,8 @@ import {
   GlossaryRepository,
   MenuCategoriesRepository,
   MenuItemsRepository,
+  MenuTranslationsRepository,
+  ModifierGroupsRepository,
   RestaurantsRepository,
 } from '@radd/db';
 
@@ -19,6 +21,8 @@ import { TranslationService } from './translation.service';
     { provide: GlossaryRepository, useValue: new GlossaryRepository() },
     { provide: MenuCategoriesRepository, useValue: new MenuCategoriesRepository() },
     { provide: MenuItemsRepository, useValue: new MenuItemsRepository() },
+    { provide: MenuTranslationsRepository, useValue: new MenuTranslationsRepository() },
+    { provide: ModifierGroupsRepository, useValue: new ModifierGroupsRepository() },
     { provide: RestaurantsRepository, useValue: new RestaurantsRepository() },
   ],
 })

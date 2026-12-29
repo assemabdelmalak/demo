@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { AI_RUN_FAILURES, AI_RUN_STATUSES } from '../enums.js';
 import { LOCALES } from '../i18n.js';
 import { localeListSchema, localizedTextSchema } from '../localized-text.js';
-import { ITEM_NAME_MAX, MAX_ORDERED_IDS } from './menu.js';
+import { TRANSLATED_FIELDS, translationMetaSchema } from '../translation/meta.js';
+import { ITEM_DESCRIPTION_MAX, ITEM_NAME_MAX, MAX_ORDERED_IDS } from './menu.js';
 import { localizedTextViewSchema } from './restaurants.js';
 import { nullableText } from './view.js';
 
@@ -53,6 +54,35 @@ export const translationRunSchema = z.object({
   result: translationResultSchema.nullable(),
 });
 export type TranslationRun = z.infer<typeof translationRunSchema>;
+
+/** What carries marks: a category, a dish, or a group of options. */
+export const TRANSLATED_ENTITIES = ['category', 'item', 'group'] as const;
+export type TranslatedEntityKind = (typeof TRANSLATED_ENTITIES)[number];
+
+/** More than any list of sizes, ingredients or options holds. */
+const MAX_SEEN_WORDS = 100;
+
+/**
+ * `POST /v1/restaurants/{rid}/translate/accept`, "Looks right" (P6-T04.b): a person read what AI wrote in one
+ * language, and it is theirs from now on. `seen` holds the words they read, field by field: a list
+ * whole, in its order, with an empty text where a name is missing.
+ */
+export const acceptTranslationSchema = z.strictObject({
+  of: z.enum(TRANSLATED_ENTITIES),
+  id: z.uuid(),
+  locale: z.enum(LOCALES),
+  seen: z
+    .partialRecord(
+      z.enum(TRANSLATED_FIELDS),
+      z.array(z.string().max(ITEM_DESCRIPTION_MAX)).min(1).max(MAX_SEEN_WORDS),
+    )
+    .refine((seen) => Object.keys(seen).length > 0, { error: 'Name at least one text' }),
+});
+export type AcceptTranslationInput = z.infer<typeof acceptTranslationSchema>;
+
+/** The marks that are left. */
+export const acceptedTranslationSchema = z.object({ translationMeta: translationMetaSchema });
+export type AcceptedTranslation = z.infer<typeof acceptedTranslationSchema>;
 
 export const GLOSSARY_MAX_TERMS = 200;
 export const GLOSSARY_NOTES_MAX = 200;

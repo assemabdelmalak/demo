@@ -28,11 +28,40 @@ export interface MenuTexts {
   items: readonly (Named & {
     description: LocalizedText | null;
     translationMeta: TranslationMeta;
-    allergensConfirmedAt: Date | null;
+    /** Null while nothing vouches for the dish; the console has it as text. */
+    allergensConfirmedAt: Date | string | null;
     variants: readonly Named[];
     ingredients: readonly Named[];
   })[];
   groups: readonly (Named & { translationMeta: TranslationMeta; options: readonly Named[] })[];
+}
+
+/** What to translate: dishes, categories with their dishes, or the whole menu when neither is named. */
+export interface MenuPart {
+  itemIds?: readonly string[] | undefined;
+  categoryIds?: readonly string[] | undefined;
+}
+
+/** That part of a menu, with the groups of options its dishes use. */
+export function menuPart<
+  C extends { id: string },
+  I extends { id: string; categoryId: string; modifierGroupIds: readonly string[] },
+  G extends { id: string },
+>(
+  menu: { categories: readonly C[]; items: readonly I[]; groups: readonly G[] },
+  { itemIds, categoryIds }: MenuPart,
+): { categories: readonly C[]; items: readonly I[]; groups: readonly G[] } {
+  if (!itemIds && !categoryIds) return menu;
+  const [ofItems, ofCategories] = [new Set(itemIds), new Set(categoryIds)];
+  const items = menu.items.filter(
+    ({ id, categoryId }) => ofItems.has(id) || ofCategories.has(categoryId),
+  );
+  const used = new Set(items.flatMap(({ modifierGroupIds }) => modifierGroupIds));
+  return {
+    categories: menu.categories.filter(({ id }) => ofCategories.has(id)),
+    items,
+    groups: menu.groups.filter(({ id }) => used.has(id)),
+  };
 }
 
 /**

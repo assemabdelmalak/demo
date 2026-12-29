@@ -4,9 +4,12 @@ import {
   fillTexts,
   type Locale,
   type LocalizedText,
+  type MenuPart,
+  menuPart,
   type MenuTextPlace,
   type MenuTexts,
   sameText,
+  type TranslatedEntityKind,
   type TranslatedField,
   type TranslatedText,
   type TranslationMeta,
@@ -139,26 +142,13 @@ export class MenuTranslationsRepository extends BaseTenantRepository {
    * The live menu, or the part that was named: dishes, categories with their dishes, and the groups
    * of options those dishes use.
    */
-  async read(
-    restaurantId: string,
-    scope: { itemIds?: readonly string[] | undefined; categoryIds?: readonly string[] | undefined },
-  ): Promise<MenuTexts> {
-    const { itemIds, categoryIds } = scope;
+  async read(restaurantId: string, part: MenuPart): Promise<MenuTexts> {
     const [categories, items, groups] = [
       await this.categories.list(restaurantId),
       await this.items.list(restaurantId),
       await this.groups.list(restaurantId),
     ];
-    if (!itemIds && !categoryIds) return { categories, items, groups };
-    const named = items.filter(
-      ({ id, categoryId }) => itemIds?.includes(id) === true || categoryIds?.includes(categoryId),
-    );
-    const used = new Set(named.flatMap(({ modifierGroupIds }) => modifierGroupIds));
-    return {
-      categories: categories.filter(({ id }) => categoryIds?.includes(id)),
-      items: named,
-      groups: groups.filter(({ id }) => used.has(id)),
-    };
+    return menuPart({ categories, items, groups }, part);
   }
 
   /**
@@ -182,6 +172,34 @@ export class MenuTranslationsRepository extends BaseTenantRepository {
     );
     await this.writeGroups(restaurantId, byParent(translated, ['group', 'option']), result);
     return result;
+  }
+
+  /**
+   * Takes this language's marks off these fields: a person vouches for the words (P6-T04.b). It takes only
+   * those off, whatever else is written meanwhile, and changes nothing a diner sees.
+   */
+  async dropMarks(
+    of: TranslatedEntityKind,
+    restaurantId: string,
+    id: string,
+    fields: readonly TranslatedField[],
+    locale: Locale,
+  ): Promise<void> {
+    const table = { category: menuCategories, item: menuItems, group: modifierGroups }[of];
+    const marks = fields.reduce(
+      (meta, field) => sql`${meta} #- array[${field}, ${locale}]::text[]`,
+      sql`${table.translationMeta}`,
+    );
+    await this.tx
+      .update(table)
+      .set({ translationMeta: marks })
+      .where(
+        and(
+          eq(table.organizationId, this.organizationId),
+          eq(table.restaurantId, restaurantId),
+          eq(table.id, id),
+        ),
+      );
   }
 
   private async writeCategories(

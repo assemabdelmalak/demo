@@ -596,6 +596,10 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         { name: 'POST /v1/restaurants/:rid/translate', method: 'POST', url: () => `${menuBase}/translate`,
           body: () => ({ targetLocales: ['ar'] }),
           expected: [202, 409, 403, 403, 404, 404, 401] },
+        // A dish nobody has translated: the words the matrix sends are not there.
+        { name: 'POST /v1/restaurants/:rid/translate/accept', method: 'POST', url: () => `${menuBase}/translate/accept`,
+          body: () => ({ of: 'category', id: categoryId, locale: 'ar', seen: { name: ['مازة', ''] } }),
+          expected: [409, 409, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/translate/:id', method: 'GET', url: () => `${menuBase}/translate/${uuidv7()}`,
           expected: [404, 404, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/menu', method: 'GET', url: () => `${menuBase}/menu`,

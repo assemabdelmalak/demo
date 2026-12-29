@@ -12,6 +12,7 @@ import { createDb, type DbHandle } from '@radd/db';
 import { createTestDatabase, type TestDatabase } from '@radd/db/testing';
 import { MemoryMailer } from '@radd/mail';
 import {
+  type AcceptedTranslation,
   type Glossary,
   type MenuCategoryView,
   type MenuItemView,
@@ -348,6 +349,146 @@ describe.skipIf(!runtime.ready)('translating a menu and the glossary (P6-T04.a, 
           options: [option('حبّ الصنوبر')],
         }),
       ).toEqual({});
+    });
+  });
+
+  describe('“Looks right”', () => {
+    const accept = (a: Owner, body: object, client = a.client) =>
+      client.post(`${base(a)}/translate/accept`, body, key());
+    const marksOf = async (table: string, id: string) =>
+      (
+        await query<{ m: unknown }>(`select translation_meta as m from ${table} where id = $1`, [
+          id,
+        ])
+      )[0]?.m;
+
+    /** A dish whose Arabic and French a machine wrote, two sizes included. */
+    async function translated(label: string) {
+      const a = await owner(label);
+      const res = await a.client.put(
+        `${base(a)}/items/${a.item.id}/variants`,
+        {
+          variants: [
+            { name: { en: 'Small', ar: 'صغير' }, priceMinor: 300, isDefault: true },
+            { name: { en: 'Large' }, priceMinor: 500, isDefault: false },
+          ],
+        },
+        key(),
+      );
+      expect(res.statusCode, res.body).toBe(200);
+      await query(
+        `update menu_items set name = '{"en":"Hummus","ar":"حمص","fr":"Houmous"}',
+                description = '{"en":"With tahini","ar":"مع طحينة"}',
+                translation_meta = '{"name":{"ar":"machine","fr":"machine"},
+                  "description":{"ar":"machine"},"variants":{"ar":"machine"}}'
+          where id = $1`,
+        [a.item.id],
+      );
+      return a;
+    }
+    const DISH = { of: 'item', locale: 'ar' };
+    const SEEN = { name: ['حمص'], description: ['مع طحينة'], variants: ['صغير', ''] };
+
+    it('takes the mark off what was read, and touches no word', async () => {
+      const a = await translated('right');
+      const read = async () =>
+        (await a.client.get(`${base(a)}/items/${a.item.id}`)).json<MenuItemView>();
+      const { translationMeta: _, updatedAt: __, ...before } = await read();
+      const some = { ...DISH, id: a.item.id, seen: { name: SEEN.name } };
+      const first = await accept(a, some);
+      expect(first.statusCode, first.body).toBe(200);
+      const left = {
+        name: { fr: 'machine' },
+        description: { ar: 'machine' },
+        variants: { ar: 'machine' },
+      };
+      expect(first.json<AcceptedTranslation>()).toEqual({ translationMeta: left });
+      const rest = await accept(a, { ...DISH, id: a.item.id, seen: SEEN });
+      expect(rest.json()).toEqual({ translationMeta: { name: { fr: 'machine' } } });
+      const { translationMeta, updatedAt: ___, ...after } = await read();
+      expect(translationMeta).toEqual({ name: { fr: 'machine' } });
+      // Nor its version: a diner sees no difference.
+      expect(after).toEqual(before);
+      // Somebody else pressed it too.
+      const again = await accept(a, { ...DISH, id: a.item.id, seen: SEEN });
+      expect(again.statusCode).toBe(200);
+      expect(await audits(a, 'menu.item.translation_accept')).toEqual([
+        {
+          before: { translationMeta: { ...left, name: { ar: 'machine', fr: 'machine' } } },
+          after: { translationMeta: left },
+        },
+        {
+          before: { translationMeta: left },
+          after: { translationMeta: { name: { fr: 'machine' } } },
+        },
+      ]);
+    });
+
+    it('refuses words that are not on the menu any more, and then takes no mark off', async () => {
+      const a = await translated('changed');
+      const marks = await marksOf('menu_items', a.item.id);
+      for (const seen of [
+        { ...SEEN, name: ['حمّص'] },
+        { ...SEEN, variants: ['صغير'] },
+        { ...SEEN, variants: ['', 'صغير'] },
+        { ingredients: ['حمص'] },
+      ]) {
+        const res = await accept(a, { ...DISH, id: a.item.id, seen });
+        expect(res.statusCode, res.body).toBe(409);
+        expect(res.json()).toMatchObject({ code: 'TRANSLATION_OUT_OF_DATE' });
+      }
+      for (const seen of [{}, { name: [] }, { price: ['1'] }]) {
+        expect((await accept(a, { ...DISH, id: a.item.id, seen })).statusCode).toBe(400);
+      }
+      expect(await marksOf('menu_items', a.item.id)).toEqual(marks);
+      expect(await audits(a, 'menu.item.translation_accept')).toEqual([]);
+    });
+
+    it('works for categories and option groups, each in its own restaurant only', async () => {
+      const a = await translated('right-more');
+      const group = await a.make<ModifierGroupView>('modifier-groups', {
+        name: { en: 'Extras' },
+        minSelect: 0,
+        maxSelect: 1,
+        options: [
+          {
+            name: { en: 'Pine nuts', ar: 'صنوبر' },
+            priceDeltaMinor: 100,
+            isDefault: false,
+            isAvailable: true,
+            addsAllergens: [],
+          },
+        ],
+      });
+      await query('update modifier_groups set translation_meta = $2 where id = $1', [
+        group.id,
+        { options: { ar: 'machine' } },
+      ]);
+      await query(
+        `update menu_categories set name = '{"en":"Mezza","ar":"مازة"}', translation_meta = $2
+          where id = $1`,
+        [a.category.id, { name: { ar: 'machine' } }],
+      );
+      const bodies = [
+        { of: 'category', id: a.category.id, locale: 'ar', seen: { name: ['مازة'] } },
+        { of: 'group', id: group.id, locale: 'ar', seen: { options: ['صنوبر'] } },
+      ];
+      const b = await owner('right-other');
+      for (const body of [...bodies, { ...DISH, id: a.item.id, seen: SEEN }]) {
+        expect((await accept(b, body)).statusCode).toBe(404);
+        expect((await accept(a, body, b.client)).statusCode).toBe(404);
+        // An ID of another kind is nothing either.
+        const of = body.of === 'item' ? 'group' : 'item';
+        expect((await accept(a, { ...body, of })).statusCode).toBe(404);
+      }
+      for (const body of bodies) {
+        const res = await accept(a, body);
+        expect(res.statusCode, res.body).toBe(200);
+        expect(res.json()).toEqual({ translationMeta: {} });
+      }
+      expect(await marksOf('modifier_groups', group.id)).toEqual({ options: {} });
+      expect(await audits(a, 'menu.category.translation_accept')).toHaveLength(1);
+      expect(await audits(a, 'menu.modifier_group.translation_accept')).toHaveLength(1);
     });
   });
 });
