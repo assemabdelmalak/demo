@@ -21,6 +21,15 @@ interface Draft {
   categories: { id: string; name: Record<string, string> }[];
 }
 
+/** Temporary: printed into the job's log, to be looked at (scripts/visual-references.mjs). */
+async function shot(page: Page, name: string): Promise<void> {
+  await page.waitForTimeout(400);
+  await page.screenshot({
+    fullPage: true,
+    path: `test-results/new-references/e2e/${test.info().project.name}-${name}.png`,
+  });
+}
+
 const review = (key: string) => text(`imports.review.${key}`);
 const applied = (page: Page) => page.getByTestId('import-applied');
 const headers = (page: Page) => ({
@@ -62,6 +71,7 @@ test.describe('adding an imported menu @smoke', () => {
     await expect(first).toContainText(text('imports.start.title'));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await shot(page, '1-first-menu');
     await first.getByRole('link', { name: text('imports.link') }).click();
     await expect(page).toHaveURL(new RegExp(`/r/${rid}/menu/import$`));
 
@@ -92,6 +102,7 @@ test.describe('adding an imported menu @smoke', () => {
     expect(unnamed.status()).toBe(200);
     await page.reload();
     await expect(addButton(page)).toBeHidden();
+    await shot(page, '2-unnamed');
     await read(page)
       .getByRole('button', { name: `${review('add.name')}: ` })
       .click();
@@ -109,6 +120,7 @@ test.describe('adding an imported menu @smoke', () => {
     await expect(question).toContainText(format('imports.review.add.pending', { count: 2 }));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await shot(page, '3-question');
     await question.getByRole('button', { name: review('add.cancel') }).click();
     await expect(question).toBeHidden();
 
@@ -143,6 +155,7 @@ test.describe('adding an imported menu @smoke', () => {
     await expect(applied(page)).toContainText(format('imports.applied.allergens', { count: 5 }));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+    await shot(page, '4-applied');
     const menu = async () => {
       const answer = (await (await page.request.get(`${api}/menu`)).json()) as {
         items: { name: { en: string }; isVisible: boolean }[];
