@@ -16,6 +16,7 @@ import {
   type ConfirmModifierOptionAllergensInput,
   type CreateModifierGroupInput,
   DomainError,
+  marksAfterEdit,
   type MemberActor,
   type MenuRuleIssue,
   type ModifierOptionAvailabilityInput,
@@ -275,6 +276,19 @@ export class ModifierGroupsService {
       await this.groups.replaceOptions(restaurantId, groupId, nextOptions);
       if (keys.length === 0) await this.groups.touch(restaurantId, groupId);
     }
+    await this.groups.mark(restaurantId, groupId, {
+      ...(changes.name
+        ? marksAfterEdit(current.translationMeta, 'name', [current.name], [changes.name])
+        : {}),
+      ...(optionsChanged
+        ? marksAfterEdit(
+            current.translationMeta,
+            'options',
+            current.options.map(({ name }) => name),
+            nextOptions.map(({ name }) => name),
+          )
+        : {}),
+    });
     await this.items.bumpContent(restaurantId, itemIds);
     const invalidated = optionsChanged ? await this.allergens.reconcile(itemIds) : [];
 

@@ -45,6 +45,8 @@ export const assets = pgTable(
     height: integer('height'),
     thumbhash: text('thumbhash'),
     variants: jsonb('variants').$type<AssetVariant[]>().notNull().default([]),
+    /** How many pages an import reads from the file: 1 for a menu page, a CSV file's parts. */
+    pageCount: integer('page_count'),
     status: text('status').notNull().default('pending'),
     /** Why the worker failed the asset (ADR-040); set exactly when `status` is `failed`. */
     failureReason: text('failure_reason'),
@@ -61,13 +63,14 @@ export const assets = pgTable(
     check('assets_status_check', sql`${t.status} in ('pending', 'ready', 'failed')`),
     check(
       'assets_failure_reason_check',
-      sql`${t.failureReason} in ('missing', 'size_mismatch', 'type_mismatch', 'too_large', 'unreadable', 'processing_failed')`,
+      sql`${t.failureReason} in ('missing', 'size_mismatch', 'type_mismatch', 'too_large', 'unreadable', 'processing_failed', 'too_small')`,
     ),
     check(
       'assets_failed_has_reason_check',
       sql`(${t.status} = 'failed') = (${t.failureReason} is not null)`,
     ),
     check('assets_bytes_check', sql`${t.bytes} >= 0`),
+    check('assets_page_count_check', sql`${t.pageCount} >= 1`),
   ],
 );
 

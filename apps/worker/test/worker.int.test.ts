@@ -28,6 +28,7 @@ async function startWorker(redisUrl: string): Promise<INestApplicationContext> {
       outbox: false,
       eventsFlush: false,
       housekeeping: false,
+      maintenance: false,
     }),
     {
       logger: false,

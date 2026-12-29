@@ -20,9 +20,11 @@ import { useDeleteGroup } from './use-menu-api';
 import { FailureAlert } from '@/components/auth/form-messages';
 import { SettingsSection } from '@/components/settings/settings-section';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
+import { MachineMark } from '@/components/translation/machine-mark';
 import { type Failure, isCode } from '@/lib/auth-errors';
 import { localizedName, type MenuDraft } from '@/lib/menu-categories';
 import { groupRule, type ModifierGroup, unconfirmedOptions } from '@/lib/modifier-groups';
+import { localesToCheck } from '@/lib/translations';
 
 /**
  * Groups of options (P2-T05): choices a diner makes for a dish, such as a side or an extra, made
@@ -65,6 +67,7 @@ export function OptionsSection({
                     {t('optionCount', { count: group.options.length })} ·{' '}
                     {t('dishCount', { count: group.itemCount })}
                   </span>
+                  {localesToCheck(group, draft.enabledLocales).length > 0 ? <MachineMark /> : null}
                   {unconfirmed > 0 ? (
                     <span className="inline-flex items-center gap-1 text-caption font-semibold text-danger-text">
                       <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />

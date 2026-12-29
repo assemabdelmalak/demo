@@ -113,6 +113,19 @@ function safeStack({ stack, message }: Error): string | undefined {
 }
 
 /**
+ * Cuts those values out of the error itself, for whoever keeps its message and stack as they are: the
+ * queue does, for days (security review of Phase 6). The same error, so its class and cause stay.
+ */
+export function cutQueryValues(err: unknown): void {
+  if (!(err instanceof Error)) return;
+  const message = withoutQueryValues(err.message);
+  if (message === err.message) return;
+  const stack = safeStack(err);
+  err.message = message;
+  if (stack !== undefined) err.stack = stack;
+}
+
+/**
  * Name, message, code, stack and cause only. Client libraries attach extra properties to errors;
  * ioredis, for one, puts the full command (key and value) on `err.command`, which would put
  * stored response bodies, tokens included, into the logs.

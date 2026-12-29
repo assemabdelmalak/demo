@@ -32,6 +32,7 @@ const columns = {
   height: assets.height,
   thumbhash: assets.thumbhash,
   variants: assets.variants,
+  pageCount: assets.pageCount,
   status: assets.status,
   failureReason: assets.failureReason,
   originalFilename: assets.originalFilename,
@@ -47,6 +48,10 @@ export interface ProcessedAsset {
   height: number | null;
   thumbhash: string | null;
   variants: AssetVariant[];
+  /** Pages an import reads from it; null for a file that is not a menu. */
+  pageCount?: number | null;
+  /** The clean copy that takes the original's place (a menu page, ADR-076). */
+  copy?: Pick<AssetRow, 'storageKey' | 'mime' | 'bytes'>;
 }
 
 /**
@@ -105,10 +110,13 @@ export class AssetsRepository extends BaseTenantRepository {
    * Marks a pending asset processed. Only a `pending` row changes, so a late or repeated run can
    * never undo another outcome; `undefined` when there was nothing to change.
    */
-  async markReady(assetId: string, processed: ProcessedAsset): Promise<AssetRow | undefined> {
+  async markReady(
+    assetId: string,
+    { copy, ...processed }: ProcessedAsset,
+  ): Promise<AssetRow | undefined> {
     const [row] = await this.tx
       .update(assets)
-      .set({ ...processed, status: 'ready', failureReason: null })
+      .set({ ...processed, ...copy, status: 'ready', failureReason: null })
       .where(this.pending(assetId))
       .returning(columns);
     return row;

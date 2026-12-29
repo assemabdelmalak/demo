@@ -10,7 +10,7 @@ import { expect, test } from './fixtures';
  * the menu, a search, Fattoush's sheet with a protein chosen, Muhammara's confirmed allergens,
  * Vine leaves' "not confirmed" line and the tree-nut filter. It only reads the published menu.
  * CI runs it on pull requests only, beside the console's screens (`console.demo.spec.ts`), and
- * uploads the pictures (artifact `demo-screens`). Needs `pnpm db:seed` on the running stack.
+ * uploads the pictures (artifact `demo-screens-diner`). Needs `pnpm db:seed` on the running stack.
  */
 
 const SLUG = 'beit-tayta';

@@ -99,9 +99,26 @@ jobs:
         if: failure()
         run: docker compose -f infra/docker-compose.dev.yml logs --no-color
 
+  # The tests tagged @smoke in three parts side by side, each on a stack of its own (P6-T01.a, the
+  # console's in two since the docs pass of Phase 6): in one job they would take over 35 minutes. A part is
+  # the spec files its pattern matches; scripts/check-ci-guards.mjs fails when a spec file is in no part or
+  # in two. "console-menu" is editing the menu and importing one, "console-service" the rest of the console.
   e2e-smoke:
+    name: e2e-smoke (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: diner
+            specs: e2e/(diner|stack)\.
+            demo-projects: --project mobile-en --project mobile-ar
+          - part: console-menu
+            specs: e2e/console\.(allergens|dishes|import|import-apply|import-review|menu|options|translations)\.
+          - part: console-service
+            specs: e2e/console\.(auth|bill|bill-changes|demo|floor|floor-table|group|group-bill|kitchen|publish|report|roles|settings|smoke|staff-entry|tables|team|uploads)\.
+            demo-projects: --project phone-console --project phone-console-ar
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -126,6 +143,8 @@ jobs:
         env:
           # Every browser test is a fresh phone from one address (security review of Phase 3, M1).
           DINER_NEW_DEVICES_PER_MINUTE: '10000'
+          # The stand-in: no key, no request, no cost (ADR-075).
+          AI_PROVIDER: mock
         run: |
           (cd apps/api && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../api.log 2>&1 &)
           (cd apps/worker && nohup node --enable-source-maps --env-file=../../.env dist/main.js > ../../worker.log 2>&1 &)
@@ -137,7 +156,7 @@ jobs:
       - name: Smoke tests (@smoke)
         env:
           E2E_API_URL: http://localhost:4000
-        run: pnpm test:e2e:smoke
+        run: pnpm test:e2e:smoke '${{ matrix.specs }}'
       # Visual tests whose reference picture is missing keep the new picture; print it here so
       # it can be saved from this job's log (scripts/visual-references.mjs, HANDOFF §6).
       - name: Print new visual references
@@ -145,18 +164,18 @@ jobs:
         run: node scripts/visual-references.mjs print
       # Pictures of every console page and of the diner's menu for the owner's review of a phase's
       # pull request (e2e/console.demo.spec.ts, e2e/diner.demo.spec.ts); pull requests only, so a
-      # plain push does not pay for them. The group suite's scenario 1 already saved the phones,
-      # the floor and the kitchen of Phase 4 in the smoke run (demo-screens/phase-04/).
+      # plain push does not pay for them. The smoke tests already saved theirs under demo-screens/: the
+      # group suite's scenario 1 (Phase 4, console-service) and the import (Phase 6, console-menu).
       - name: Demo screens (pull requests)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && matrix.demo-projects
         env:
           E2E_API_URL: http://localhost:4000
-        run: pnpm exec playwright test --grep @demo-screens --project phone-console --project phone-console-ar --project mobile-en --project mobile-ar
+        run: pnpm exec playwright test --grep @demo-screens ${{ matrix.demo-projects }}
       - name: Upload the demo screens
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: demo-screens
+          name: demo-screens-${{ matrix.part }}
           path: |
             test-results/demo-screens/
             demo-screens/
@@ -165,7 +184,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-smoke
+          name: e2e-smoke-${{ matrix.part }}
           path: |
             playwright-report/
             test-results/

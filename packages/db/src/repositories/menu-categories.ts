@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 
-import { type AvailabilitySchedule, type LocalizedText } from '@radd/shared';
+import { type AvailabilitySchedule, type LocalizedText, type TranslationMeta } from '@radd/shared';
 
 import { menuCategories } from '../schema/menu.js';
 import { restaurants } from '../schema/restaurants.js';
@@ -16,6 +16,7 @@ export interface MenuCategoryRow {
   kitchenStationId: string | null;
   /** Live dishes in the category. */
   itemCount: number;
+  translationMeta: TranslationMeta;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,6 +43,7 @@ const columns = {
   availabilitySchedule: menuCategories.availabilitySchedule,
   kitchenStationId: menuCategories.kitchenStationId,
   itemCount,
+  translationMeta: menuCategories.translationMeta,
   createdAt: menuCategories.createdAt,
   updatedAt: menuCategories.updatedAt,
 };
@@ -135,6 +137,25 @@ export class MenuCategoriesRepository extends BaseTenantRepository {
       .where(and(this.live(restaurantId), eq(menuCategories.id, categoryId)))
       .returning({ id: menuCategories.id });
     return updated.length > 0 ? this.find(restaurantId, categoryId) : undefined;
+  }
+
+  /**
+   * Who wrote the languages of these fields, after an owner saved them (`marksAfterEdit`). Fields not
+   * named keep their marks, and one with none is left alone.
+   */
+  async mark(restaurantId: string, categoryId: string, marks: TranslationMeta): Promise<void> {
+    await this.tx
+      .update(menuCategories)
+      .set({
+        translationMeta: sql`${menuCategories.translationMeta} || ${JSON.stringify(marks)}::jsonb`,
+      })
+      .where(
+        and(
+          this.live(restaurantId),
+          eq(menuCategories.id, categoryId),
+          sql`${menuCategories.translationMeta} <> '{}'::jsonb`,
+        ),
+      );
   }
 
   /**

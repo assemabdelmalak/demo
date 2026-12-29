@@ -242,6 +242,15 @@ export async function createTenantFixture(db: DbExecutor): Promise<TenantFixture
     recordedByUserId: user.id,
   });
   await db.insert(schema.usageCounters).values({ organizationId, period: '2026-11' });
+  await db.insert(schema.aiSpend).values({ month: '2026-11' }).onConflictDoNothing();
+  await db.insert(schema.aiSpendHolds).values({
+    organizationId,
+    month: '2026-11',
+    feature: 'import.read',
+    model: 'claude-sonnet-5-6',
+    maxCostMicros: 0n,
+    expiresAt: new Date(Date.now() + 60_000),
+  });
   await db
     .insert(schema.featureFlags)
     .values({ key: `fixture.${key}`, organizationId, enabled: true });

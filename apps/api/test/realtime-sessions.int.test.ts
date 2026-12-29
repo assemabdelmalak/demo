@@ -426,7 +426,12 @@ describe.skipIf(!runtime.ready)('the live session channel (P4-T03.a, ADR-060)', 
       const socket = staffSocket(cookieHeader(r.owner.client), r.rid);
       expect(await connect(socket)).toEqual({ connected: true });
       expect(rooms('/staff', socket)).toEqual(
-        [realtimeRooms.restaurantKitchen(r.rid), realtimeRooms.restaurantStaff(r.rid)].sort(),
+        [
+          realtimeRooms.restaurantKitchen(r.rid),
+          realtimeRooms.restaurantStaff(r.rid),
+          // The owner also hears how the organisation's menu imports go (P6-T02.b).
+          realtimeRooms.organizationImports(r.org),
+        ].sort(),
       );
       const heard = received(socket);
       const rami = await phone();

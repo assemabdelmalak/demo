@@ -18,3 +18,11 @@ export async function loadMenuDraft(rid: string): Promise<MenuDraft> {
   if (response.status === 401) redirect(signInHref(await requestedPath()));
   throw new Error(`GET /v1/restaurants/{rid}/menu answered ${String(response.status)}`);
 }
+
+/** Whether the menu has no category yet. A page that only offers help goes on without an answer. */
+export async function menuIsEmpty(rid: string): Promise<boolean> {
+  const { data } = await (
+    await serverApiClient()
+  ).GET('/v1/restaurants/{rid}/menu', { params: { path: { rid } } });
+  return data?.categories.length === 0;
+}

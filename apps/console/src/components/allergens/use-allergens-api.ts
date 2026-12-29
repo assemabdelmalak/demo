@@ -5,7 +5,12 @@ import { useCallback } from 'react';
 import { type components } from '@radd/api-client';
 import { useApiClient } from '@radd/api-client/react';
 
-import { type AllergenMatrix, type DishAllergens, type SetAllergensBody } from '@/lib/allergens';
+import {
+  type AllergenMatrix,
+  type DishAllergens,
+  type SetAllergensBody,
+  type SuggestionRun,
+} from '@/lib/allergens';
 import { type Result, runApi } from '@/lib/auth-errors';
 import { type MenuItem } from '@/lib/menu-items';
 import { useIdempotentMutation } from '@/lib/use-idempotent-mutation';
@@ -74,6 +79,30 @@ export function useConfirmDishAllergens(rid: string) {
           body: { acknowledgement: true, basisHash },
         }),
       ),
+  );
+}
+
+/** Has AI suggest allergens for these dishes (ADR-080); the answer is the run to follow. */
+export function useStartSuggestions(rid: string) {
+  const api = useApiClient();
+  return useIdempotentMutation((itemIds: string[], key): Promise<Result<SuggestionRun>> =>
+    runApi(() =>
+      api.POST('/v1/restaurants/{rid}/allergens/suggest', {
+        params: { path: { rid }, header: { 'idempotency-key': key } },
+        body: { itemIds },
+      }),
+    ),
+  );
+}
+
+export function useLoadSuggestionRun(rid: string) {
+  const api = useApiClient();
+  return useCallback(
+    (id: string): Promise<Result<SuggestionRun>> =>
+      runApi(() =>
+        api.GET('/v1/restaurants/{rid}/allergens/suggest/{id}', { params: { path: { rid, id } } }),
+      ),
+    [api, rid],
   );
 }
 

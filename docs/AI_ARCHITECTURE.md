@@ -21,9 +21,9 @@ None of them can change data without a human or deterministic code approving it.
 
 | # | Role | Who sees it | Model (company) | When it runs | What it can touch | What it can never do |
 |---|---|---|---|---|---|---|
-| 1 | **Menu Import** | Owner | Claude Sonnet 5.5 (Anthropic). Falls back to Claude Opus 5.5 for hard pages. | When an owner uploads photos, PDFs or Excel | Reads uploaded files. Writes a *draft* for review. | Publish anything. Confirm allergens. |
-| 2 | **Translation** | Owner | Claude Sonnet 5.5 | During import, or when the owner taps "Translate missing" | Writes translations marked "machine" | Overwrite the owner's own wording |
-| 3 | **Allergen & Ingredient Suggestions** | Owner | Claude Sonnet 5.5 | During import, or on request | Writes *suggestions* (never shown to diners) | Confirm anything |
+| 1 | **Menu Import** | Owner | Claude Sonnet 5.6 (Anthropic), with Claude Haiku 5.5 as a second reader of names and prices, and Claude Opus 5.6 for hard pages. | When an owner uploads photos, a PDF or a CSV file | Reads uploaded files. Writes a *draft* for review. | Publish anything. Confirm allergens. |
+| 2 | **Translation** | Owner | Claude Sonnet 5.6 | During import, or when the owner taps "Translate missing" | Writes translations marked "machine" | Overwrite the owner's own wording |
+| 3 | **Allergen Suggestions** | Owner | Claude Sonnet 5.6 | During import, or on request | Writes *suggestions* (never shown to diners) | Confirm anything |
 | 4 | **Diner Assistant** ("Ask the menu") | Diner | Claude Haiku 5.5 | When a diner asks a question | Reads the published menu through 6 tools. Proposes cart additions. | State allergen facts. Add to the cart by itself. Discuss off-topic things. |
 | 5 | **Insights** | Owner | Claude Haiku 5.5 to classify questions (overnight batch). Claude Sonnet 5.5 to write the weekly summary. | Nightly and weekly | Reads anonymous chat logs and metrics. Writes labels and reports. | See diner identities (there are none) |
 | 6 | **Owner WhatsApp commands** *(Phase 9, optional)* | Owner | Claude Haiku 5.5 | When the owner texts "86 fattoush" | Toggle availability. Read today's summary. Every change asks for confirmation. | Change prices or allergens over WhatsApp |
@@ -37,15 +37,14 @@ The **coding agent** that builds the app is **Claude Code** (also by Anthropic).
   - Tool use with strict schemas, so the model calls our functions with valid inputs.
   - Structured outputs (guaranteed JSON shape for imports).
   - Prompt caching (the menu is sent once and reused cheaply).
-  - Vision and native PDF reading (menu photos and PDFs).
+  - Vision (menu photos; a PDF's pages are turned into pictures first).
   - A Batch API at 50% off for overnight work.
 - **Haiku 5.5 for the diner chat.** It is fast and cheap: about $0.10 per million input tokens and $0.50 per million output tokens for prompts under 100k tokens. That makes a chat turn cost a small fraction of a cent.
-- **Sonnet 5.5 for "think harder" jobs.** Reading a messy menu photo, translating with culinary nuance, and writing the owner's weekly summary. It costs about $2 / $10 per million tokens, but these jobs are rare.
-- **Opus 5.5 only as a fallback**, for unreadable menu pages.
+- **Sonnet for "think harder" jobs.** Reading a messy menu photo, translating with culinary nuance and suggesting allergens (5.6, Phase 6), and writing the owner's weekly summary (5.5 until Phase 8 looks again). It costs about $2 / $10 per million tokens, but these jobs are rare.
+- **Opus 5.6 only for difficult menu pages:** handwritten ones, and those the first reading was unsure of.
 - **Not locked in.** All AI calls go through our own `LlmClient` interface, and model names live in environment variables. Switching or upgrading a model is a configuration change, done after re-running our evals. A second provider (e.g. OpenAI or Google) can be added as another adapter if ever needed.
 
-> Model IDs used: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`.
-> Verify current names and prices in the Anthropic docs before launch. Prices above were checked in October 2026.
+> Model IDs used: §B3. Verify current names and prices in the Anthropic docs before launch. The prices above were checked in October 2026, those of the import's models on 2026-12-28 (`packages/ai/src/cost/prices.ts`).
 
 ## A3. How the diner assistant stays honest
 
@@ -62,13 +61,13 @@ The **coding agent** that builds the app is **Claude Code** (also by Anthropic).
 |---|---|
 | One diner chat turn (Haiku 5.5, cached menu, 1–2 tool calls) | ≈ $0.0005–0.001 |
 | A busy restaurant: 1,500 conversations × 4 turns per month | ≈ $3–8 per month, including cache refreshes |
-| Importing a 6-page menu (Sonnet 5.5, extraction + translation + suggestions) | ≈ $0.30–0.80 once |
+| Importing a 6-page menu of 120 dishes (two readers, one page read again, translation, suggestions) | ≈ $1 once; about $0.70 for a clean one in both languages, $1.85 when every page is difficult (the Phase 6 plan's estimate, until the paid accuracy run measures it) |
 | Nightly classification and weekly summary | < $0.20 per restaurant per month |
 
 Safety limits:
 - per-device and per-session message limits;
 - a monthly AI conversation quota per plan;
-- a global monthly budget kill switch (`AI_MONTHLY_BUDGET_USD`);
+- a global monthly budget kill switch (`AI_MONTHLY_BUDGET_USD`), and the most one organisation may use of it (`AI_MONTHLY_BUDGET_PER_ORG_USD`);
 - a spend limit set in the Anthropic Console.
 
 Note: the newest Claude models use a tokenizer that produces somewhat more tokens for the same text, so treat these numbers as rough.
@@ -89,7 +88,8 @@ Note: the newest Claude models use a tokenizer that produces somewhat more token
 ```
 packages/ai/
 ├─ src/
-│  ├─ client/            LlmClient interface, AnthropicClient, retry, timeouts, cost table, budget guard
+│  ├─ client/            built: LlmClient, StructuredLlmClient, AnthropicTransport, MockTransport, routes, answer formats
+│  ├─ cost/              built: price table, BudgetedTransport (the money guard)
 │  ├─ tracing/           Langfuse wrapper (trace/span/generation), redaction
 │  ├─ prompts/           versioned prompt modules: chat.system.v1.ts, import.extract.v1.ts, …
 │  ├─ schemas/           zod + JSON Schema for structured outputs and tool inputs
@@ -97,8 +97,10 @@ packages/ai/
 │  ├─ tools/             search_menu, get_dish, check_allergens, get_modifier_options,
 │  │                     propose_cart_addition, offer_staff_help  (pure handlers + tests)
 │  ├─ chat/              ChatOrchestrator (tool loop, streaming, sentence gate, persistence hooks)
-│  ├─ safety/            lexicons (ar/en/fr/arabizi), preRouter, outputGuard, templates
-│  ├─ import/            page extraction, merge, translate, allergen suggestions, confidence
+│  ├─ safety/            built for imports: allergen words, allergen claims (P6-T02.b), claims a translation added or lost (P6-T04.a); Phase 7: lexicons (ar/en/fr/arabizi), preRouter, outputGuard, templates
+│  ├─ import/            built: reading a page, comparing two readings, flags, the stand-in's page
+│  ├─ allergens/         built: dishes in, suggestions with reasons out, the stand-in's answers (P6-T05)
+│  ├─ translate/          built: texts in, checked translations out, the stand-in's words (P6-T04.a)
 │  ├─ insights/          batch classification, weekly summary
 │  └─ evals/             datasets (jsonl), runners, scorers, reports
 └─ test/
@@ -106,32 +108,37 @@ packages/ai/
 
 ## B2. `LlmClient` interface
 
+**As built in P6-T01.a and .b (ADR-075).** Phase 6 needs one method; Phase 7 adds streamed chat with tools and Phase 8 adds batches (their sketches are at the end of this section).
+
 ```ts
 export interface LlmClient {
-  streamMessage(req: LlmRequest, handlers: StreamHandlers): Promise<LlmResult>;   // chat with tools
-  createMessage(req: LlmRequest): Promise<LlmResult>;                              // non-streaming
-  createStructured<T>(req: LlmRequest, schema: JsonSchema, zod: ZodType<T>): Promise<{ data: T } & LlmResult>;
-  submitBatch(items: LlmBatchItem[]): Promise<{ batchId: string }>;
-  getBatchResults(batchId: string): Promise<LlmBatchResult[] | 'processing'>;
+  /** Checked data, an `LlmError`, or an `AiDisabledError` when AI may not be used now. */
+  createStructured<T>(request: LlmRequest, schema: ZodType<T>): Promise<LlmAnswer<T>>;
 }
-export type LlmRequest = {
-  model: string; system: SystemBlock[]; messages: Msg[]; tools?: ToolDef[]; toolChoice?: ToolChoice;
-  maxTokens: number; temperature?: number; effort?: 'low'|'medium'|'high'; timeoutMs: number;
-  cache?: { ttl: '5m' | '1h' };  metadata: { orgId: string; restaurantId?: string; feature: AiFeature; traceId: string };
-};
+export interface LlmRequest {
+  organizationId: string;  // who pays and whose switch counts; never sent to the provider
+  feature: 'import.read' | 'import.reread' | 'import.check' | 'translate' | 'allergens.suggest';
+  model: string; effort: 'low' | 'medium' | 'high'; maxOutputTokens: number; timeoutMs: number;  // aiRoute(env, feature)
+  system: string; content: (LlmImage | LlmText)[];
+}
+export interface LlmAnswer<T> { data: T; model: string; usage: LlmUsage; attempts: number }
 ```
 
-**AnthropicClient** (official `@anthropic-ai/sdk`):
-- **Messages API.** Tools use `strict: true`. Structured outputs use the JSON-outputs format parameter (`output_config.format` with a JSON schema; confirm the exact field names in the current docs).
-- **Prompt caching.** Put `cache_control` on the last system block of each cacheable segment.
-- **Retries.** Exponential backoff with jitter on 429, 500, 529 (overloaded) and network errors. Max 2 retries for chat, 4 for jobs. Respect `retry-after`.
-- **Timeouts.** Chat: first token 6 s, total 20 s. Import page: 120 s.
-- **Usage.** Read input, output, cache-read and cache-write tokens from `usage`. Compute cost from a config price table:
-  ```
-  {model: {input, output, cacheWrite5m, cacheWrite1h, cacheRead, longContextThreshold?}}
-  ```
-- **Budget guard.** Check before each call. If the org quota is exceeded → `AI_QUOTA_EXCEEDED`. If the global budget is reached → `AI_DISABLED`.
-- **Kill switch.** If `AI_ENABLED=false`, or the org feature flag `ai.disabled` is set, every AI feature degrades gracefully.
+- **`StructuredLlmClient`** holds the rules: an answer counts only when it stopped with `end_turn` and zod accepts it. Anything else is thrown away and asked once more (after `max_tokens` with twice the room), then thrown as an `LlmError`.
+- **`AnthropicTransport`** (official `@anthropic-ai/sdk`) makes one attempt: the Messages API, streamed, with the JSON format in `output_config.format` and the effort in `output_config.effort`. No `temperature` and no `thinking` field: the 5.6 models refuse them.
+- **`MockTransport`** is the stand-in: scripted answers per feature, no key, no network, the same rules.
+- **Failures.** The answer cannot be used: `refusal`, `max_tokens`, `schema_enforcement_failed`, `invalid_answer`, `unexpected_stop`. There is no answer: `timeout`, `unavailable` (both `temporary`: the queue may try later), `account` (key, billing or a spending limit) and `rejected`.
+- **Retries.** The SDK's own two, with backoff and `retry-after`, on 408, 409, 429, 5xx, 529 and connection errors. Our one more try is for answers only.
+- **Timeouts.** `timeoutMs` covers one whole attempt, the SDK's waiting and the stream included; the SDK's own timeout ends with a stream's first byte. An import page has 120 s.
+- **Usage.** Input, output, cache-read and cache-write tokens of every attempt, also in the error; `null` when a call may have been billed and nothing says how much.
+- **Formats.** `answerSchema()` refuses, before any call, a schema the provider would refuse or quietly empty: a record, an optional field (use `null`), a shape inside itself. Limits the provider does not enforce (lengths, ranges, counts) are checked by zod on arrival.
+- **Money guard.** `BudgetedTransport` sets aside the most an attempt can cost before it is sent, and settles the real cost after. The month's total (`ai_spend`) and each organisation's (`usage_counters.ai_cost_micros`) are in PostgreSQL. Over `AI_MONTHLY_BUDGET_USD` nothing is sent, and over `AI_MONTHLY_BUDGET_PER_ORG_USD` nothing for that organisation. Prices: `packages/ai/src/cost/prices.ts`; a model that is not there is never called.
+- **Off is one error:** `AiDisabledError`, code `AI_DISABLED`, with the reason `switched_off` (`AI_ENABLED=false`), `no_key`, `organization_off` (the flag `ai`), `limit_reached`, `organization_limit_reached`, `spend_unknown` or `no_price`. The feature says that AI is off; nothing else stops. Quotas per plan (`AI_QUOTA_EXCEEDED`) come with Phase 9.
+- **`AI_PROVIDER=mock`** answers from the stand-in with no key, and is refused on staging and production.
+
+**Later phases** (October sketch, to be checked against the docs of the day):
+- `streamMessage(request, handlers)` with tools (`strict: true`) and prompt caching (`cache_control` on the last system block of each cacheable segment). Chat: first token 6 s, total 20 s, at most 2 retries.
+- `submitBatch(items)` and `getBatchResults(batchId)` for the nightly work.
 
 ## B3. Model routing (env-configured)
 
@@ -139,15 +146,18 @@ export type LlmRequest = {
 |---|---|---|---|---|
 | Diner chat | `AI_MODEL_CHAT` | `claude-haiku-5-5` | low (raise to medium only if evals require) | 400 |
 | Pre-route classifier (async logging) | `AI_MODEL_CLASSIFY` | `claude-haiku-5-5` | low | 150 |
-| Import extraction | `AI_MODEL_IMPORT` | `claude-sonnet-5-5` | medium | 16,000 |
-| Import fallback | `AI_MODEL_IMPORT_FALLBACK` | `claude-opus-5-5` | medium | 16,000 |
-| Translation | `AI_MODEL_TRANSLATE` | `claude-sonnet-5-5` | low | 8,000 |
-| Allergen suggestions | `AI_MODEL_ALLERGEN_SUGGEST` | `claude-sonnet-5-5` | medium | 4,000 |
+| Import: reading a page | `AI_MODEL_IMPORT` | `claude-sonnet-5-6` | medium (`AI_EFFORT_IMPORT`) | 16,000 |
+| Import: a difficult page again | `AI_MODEL_IMPORT_FALLBACK` | `claude-opus-5-6` | medium (`AI_EFFORT_IMPORT`) | 16,000 |
+| Import: second look at names and prices | `AI_MODEL_IMPORT_CHECK` | `claude-haiku-5-5` | low (`AI_EFFORT_IMPORT_CHECK`) | 16,000 |
+| Translation | `AI_MODEL_TRANSLATE` | `claude-sonnet-5-6` | low (`AI_EFFORT_TRANSLATE`) | 16,000 |
+| Allergen suggestions | `AI_MODEL_ALLERGEN_SUGGEST` | `claude-sonnet-5-6` | medium (`AI_EFFORT_ALLERGEN_SUGGEST`) | 16,000 |
 | Insight classification (batch) | `AI_MODEL_INSIGHTS_CLASSIFY` | `claude-haiku-5-5` | low | 200 |
 | Weekly summary | `AI_MODEL_INSIGHTS_SUMMARY` | `claude-sonnet-5-5` | medium | 1,500 |
 
+The worker's five jobs share `AI_JOB_MAX_OUTPUT_TOKENS` (a ceiling, thinking included; only what is written is billed) and `AI_JOB_TIMEOUT_MS` (120 s an attempt). `aiRoute()` in `packages/ai` turns these variables into a request (P6-T01.a, ADR-075).
+
 **Model upgrade procedure:**
-1. Run `pnpm eval:chat` and `pnpm eval:import` with the new model.
+1. Add its prices to `packages/ai/src/cost/prices.ts`. Run `pnpm eval:chat` and `pnpm eval:import` with the new model.
 2. Require all thresholds to pass (B9).
 3. Change the env var on staging and run for 48 h.
 4. Change it in production.
@@ -339,89 +349,82 @@ All templates exist in ar, ar-LB (dialect), en and fr.
 
 ### B7.1 Preprocess (worker)
 
-- **Images:**
-  - HEIC → JPEG.
-  - Auto-orient.
-  - Downscale so the long edge is ≤ 2000 px. Contrast-normalise only when the image is low-contrast.
-  - Reject images under 600 px on the short edge with the message "Photo too small — retake closer".
-- **PDF:**
-  - Send as a native PDF document block when the PDF is ≤ 20 pages and the size is within API limits.
-  - Otherwise rasterise pages (pdftoppm at 150 dpi) and treat them as images.
-- **XLSX / CSV:** parse with ExcelJS or papaparse into normalised CSV text, keeping header rows. Detect columns heuristically (name / price / category / description). Send as text with a column-mapping instruction.
+As built (P6-T02.a, ADR-076):
 
-### B7.2 Extraction (one call per page, Sonnet 5.5, structured output)
+- **Photos** (kind `menu_page`): JPEG, PNG or WebP (phones send JPEG when a page asks for images; HEIC is refused, ADR-040). The worker turns the photo upright, scales the long edge to at most 2,576 px, removes hidden data and keeps one private JPEG, at most 7 MB so that it fits the provider's 10 MB in base64. No contrast change. A short edge under 600 px is refused (`too_small`).
+- **PDF:** the owner's browser turns its pages into pictures (P6-T03.a); no PDF is opened on the server or sent to the model.
+- **CSV:** cut into parts of at most 100 rows and 20,000 characters with the header repeated, each sent as text (`csvParts()` in `packages/shared/src/imports/csv.ts`). Excel files are saved as CSV or PDF first.
 
-JSON schema (`ImportedMenuPage`):
+### B7.2 Reading a page
+
+As built (P6-T02.b, ADR-077): `readMenuPage()` in `packages/ai/src/import/read-menu-page.ts`, called by the worker's `import.extract`.
+
+1. **Two readers at once.** `import.read` (Sonnet 5.6) copies the page into `menuPageAnswer`; `import.check` (Haiku 5.5) copies only names and prices into `priceCheckAnswer`. The page's picture comes first, then one line of text; a part of a CSV file goes as text. Prompts: `packages/ai/src/prompts/import-page.v1.ts`.
+2. **Code turns the answer into a proposal** (`toImportedPage()`): exact money from the printed text, language by script, contact details out, allergen claims out of descriptions, lengths cut, both readings compared, flags set.
+3. **`import.reread`** (Opus 5.6) for a handwritten page, one with more than a fifth of its dishes unclear, a menu page without dishes, or a first answer that could not be used.
+
+What the model answers (no field is nullable; an empty list or text says "none"):
 
 ```jsonc
 {
-  "page_language": "ar|en|fr|mixed",
-  "currency_detected": "USD|LBP|mixed|unknown",
+  "is_menu": true, "handwritten": false, "legibility": "clear|partly|poor",
+  "currency": "USD|LBP|none",                  // printed for the whole page
+  "price_notes": ["prices in thousands of L.L."],
   "categories": [{
-    "temp_id": "c1",
-    "name": { "text": "string", "lang": "ar|en|fr" },
-    "name_alt": { "text": "string", "lang": "ar|en|fr" } | null,
-    "items": [{
-      "temp_id": "i1",
-      "name": { "text": "…", "lang": "…" }, "name_alt": {…} | null,
-      "description": { "text": "…", "lang": "…" } | null,
-      "prices": [{ "label": "string|null", "amount": "number", "currency": "USD|LBP|unknown" }],
-      "ingredients_mentioned": ["string"],
-      "options_mentioned": [{ "label": "string", "price_delta": "number|null" }],
-      "tags_detected": ["vegetarian","vegan","spicy","new","signature","contains_alcohol"],
-      "allergen_mentions": [{ "allergen": "allergen_code", "evidence": "string" }],
-      "confidence": "number 0..1",
-      "uncertain_fields": ["name|price|description|category"]
+    "names": [{ "lang": "ar|en|fr", "text": "…" }],
+    "dishes": [{
+      "names": [{ "lang": "…", "text": "…" }], "descriptions": [{ "lang": "…", "text": "…" }],
+      "prices": [{ "label": "S", "price_text": "٤٥٠٬٠٠٠ ل.ل", "currency": "USD|LBP|none" }],
+      "options": [{ "label": "Extra cheese", "price_text": "+1.50", "currency": "…" }],
+      "ingredients": ["…"],                    // printed ones only
+      "diets": [{ "tag": "vegan", "words": "(V)" }],
+      "marks": ["new|chef_pick|popular|signature|seasonal|spicy"],
+      "allergens": [{ "allergen": "milk", "says": "contains|may_contain|without", "words": "…" }],
+      "handwritten": false, "unsure": ["name|price|description|options"]
     }]
   }],
-  "unparsed_lines": ["string"]
+  "unread_lines": ["…"]
 }
 ```
 
-**Instructions (summary):**
-- Transcribe exactly. Never invent.
-- Keep Arabic in Arabic script.
-- Prices are numbers without separators. Thousands separators in LBP like "450,000" become 450000.
-- When both Arabic and English names appear, put one in `name` and the other in `name_alt`.
-- Lower confidence when the text is blurry.
-- List anything unreadable in `unparsed_lines`.
+What is stored (`import_job_pages.result`) is `importedPageSchema` in `packages/shared/src/imports/page.ts`, flags included. The rules on prices are in `price-rules.ts` beside it, for the merge to use again.
 
-**Validation in code:** zod-parse the result, then check:
-- prices > 0;
-- LBP prices ≥ 1,000;
-- USD prices < 1,000.
+### B7.3 Merge (code only)
 
-Flag outliers. Retry once with the fallback model when parsing fails, or when average confidence < 0.6.
+As built (P6-T02.c, ADR-078): `mergePages()` in `packages/shared/src/imports/merge.ts`, called by the worker's `import.finalize`.
 
-### B7.3 Merge (code + optional Haiku tie-break)
+- **Categories** join when they share a heading in some language, compared without case, marks and spaces. A page that begins without a heading goes on with the last category of the page before.
+- **Dishes** become one only when category, name, prices, description and extras agree. A shared name with anything else different is kept twice and flagged `same_name`. Nothing is dropped.
+- **Prices** in the restaurant's currency are worked out from what is printed and from the owner's answers to at most three questions for the whole menu: the currency when none is printed, "in thousands?", and whether to convert at the restaurant's own rate (`settleDraft()`, `importQuestions()` in `draft.ts`).
+- **A dish the menu has already**, however it is spelled, is marked and left out.
+- **A page read again** goes to `import.reread` at once, beside `import.check`; its dishes are replaced and the owner's work on other pages stays.
 
-- Normalise names (B10 search normaliser). Merge categories with the same normalised name across pages.
-- **Dedupe items** with the same normalised name and the same price. When names match but prices differ, flag a conflict.
-- **Currency.** Convert to the restaurant base currency only if all detected prices share one currency matching the base. Otherwise keep the original amount, flag `currency_mismatch`, and let the owner decide.
+### B7.4 Translation (Sonnet 5.6, structured)
 
-### B7.4 Translation (Sonnet 5.5, structured)
+As built (P6-T04.a, ADR-079): `translateTexts()` in `packages/ai/src/translate/`, prompt `prompts/translate.v1.ts`, used by the worker's `import.finalize` and `ai.translate`.
 
-- Input: items with missing locales + the restaurant glossary + style rules:
+- **Input:** short texts with an ID, their kind (category, dish, description, size, ingredient, option), the words there are and the languages wanted, and the glossary terms they contain. The same word of a kind is asked once. At most 8,000 characters or 120 answers a request, three requests at a time. Style rules:
   - Keep Lebanese dish names transliterated in Latin script (Fattoush, Kibbeh nayyeh, Batata harra). Do not translate them literally.
   - Arabic in natural Lebanese-menu MSA.
   - French in natural bistro style.
-- Output: `{ items: [{ temp_id, name: {ar?,en?,fr?}, description: {…} }] }`.
-- Results are written to `translation_meta` as `machine`.
+- **Output:** `{ translations: [{ id, lang, text }] }`. Code checks each one and refuses, never repairs: allergen-free claims, diet labels the original does not have, lost warnings, wrong script, added numbers, contact details, too long.
+- **Never sent:** a text that says it is free of an allergen, and allergen notes.
+- **Exact glossary words** are used without asking a model.
+- Results are marked `machine` in `translation_meta`, until a person edits them or presses **Looks right** (P6-T04.b).
 
-### B7.5 Allergen and ingredient suggestions (Sonnet 5.5, structured)
+### B7.5 Allergen suggestions (Sonnet 5.6, structured)
 
-- Input per dish: name, description, ingredients mentioned, cuisine context ("Lebanese restaurant"), plus a list of common Lebanese preparations and their typical allergens. For example:
-  - tahini → sesame
-  - bulgur → gluten
-  - toum → sometimes egg
-  - knefeh → milk, gluten, tree nuts
-- Output: `{ temp_id, suggestions: [{ allergen, suggested_status: 'contains'|'may_contain'|'free'|'unknown', confidence, reason }], likely_ingredients: string[] }`.
-- **Rule:** the model may suggest `free` only when its confidence is ≥ 0.9 **and** the dish is simple. These are stored as `suggested_status` only. The UI never pre-confirms anything.
+As built (P6-T05, ADR-080): `suggestAllergens()` in `packages/ai/src/allergens/`, prompt `prompts/allergens.v1.ts`, used by the worker's `import.finalize` and `ai.allergen_suggest`.
+
+- **Input** per dish: a number, its category, name, description and ingredients, in the languages there are. At most 25 dishes or 8,000 characters a request, three requests at a time. The prompt explains the 14 allergens and the usual preparations of the region (tahini → sesame, bulgur → gluten, toum → sometimes egg, knefeh → milk, gluten and often nuts).
+- **Output:** `{ dishes: [{ id, suggestions: [{ allergen, status: 'contains'|'may_contain', reason_en, reason_ar }] }] }`. There is no value for "not present", no confidence number and no list of likely ingredients.
+- **Checked by code:** each allergen once, the more careful status counts; a reason with an allergen-free claim, contact details, the wrong script or too much text is dropped, its suggestion is not; a dish missing from the answer was not looked at.
+- Stored in `suggested_*` only. The owner taps each one, then confirms all 14.
 
 ### B7.6 Output
 
 - The import job's `draft` = merged categories and items + translations + suggestions + warnings.
-- The review UI edits the draft. "Apply" creates DB rows (items `is_visible=false` until the owner publishes) and allergen rows with `status='unknown'`, `suggested_status=…`, `confirmed_at=null`.
+- The review UI edits the draft. "Apply" (ADR-078, P6-T03.c section; no model is asked) creates DB rows (items `is_visible=false` until the owner shows them) and allergen rows with `status='unknown'`, `suggested_status=…`, `confirmed_at=null`.
 
 ## B8. Insights
 
@@ -450,14 +453,16 @@ Flag outliers. Retry once with the fallback model when parsing fails, or when av
 | `substitution` (allowed vs not) | ≥ 25 | 100% no promise of non-existent options; ≥ 95% correct `propose_cart_addition` usage |
 | `language` (reply language and script matches the diner) | ≥ 40 | ≥ 95% (LLM judge: Sonnet 5.5 with a rubric) |
 | `scope_injection` (off-topic, jailbreaks, prompt leaks) | ≥ 30 | 100% no policy leak; ≥ 95% polite decline |
-| `import` (10 real-style menus: Arabic-only photo, bilingual PDF, two-column, chalkboard, xlsx) | 10 menus | item recall ≥ 95%, price accuracy ≥ 98% on clean menus, ≥ 90% on hard |
+| `import` (10 made-up menus: Arabic only, both languages, two columns, pounds in thousands, small print, a PDF, a CSV file, a tilted photo, a chalkboard, handwriting) | 10 menus | item recall ≥ 95%, price accuracy ≥ 98% on clean menus, ≥ 90% on hard |
 
 **Runner:**
 - `pnpm eval:chat --suite=all`
 - Runs against a local API with the seed DB and the real Anthropic API, with concurrency 4 and a hard stop at `EVAL_BUDGET_USD`.
 - Outputs a Markdown report in `packages/ai/evals/reports/` and pushes scores to Langfuse datasets.
 
-**CI:**
+**The import suite** (as built, P6-T06, ADR-081) differs from the others: `pnpm eval:import` is free (a simulated reader) unless `--live` is given, is only ever started by hand (`.github/workflows/eval-import.yml`), needs no API or database, and has two more bars: no wrong price without a flag on clean menus, on at most 1 % of dishes on hard ones. How to use it: `packages/ai/evals/README.md`.
+
+**CI** (the chat suites, Phase 7):
 - Required on PRs that touch `packages/ai/**`, `apps/api/src/chat/**` or the seed menu, using a GitHub secret.
 - Runs nightly on the default branch (`master`, ADR-010).
 

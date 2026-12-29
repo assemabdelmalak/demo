@@ -335,6 +335,7 @@ describe('uploadProblemKey', () => {
       [{ kind: 'failed', reason: 'type_mismatch' }, 'notImage'],
       [{ kind: 'failed', reason: 'unreadable' }, 'unreadable'],
       [{ kind: 'failed', reason: 'too_large' }, 'tooManyPixels'],
+      [{ kind: 'failed', reason: 'too_small' }, 'tooSmall'],
       [{ kind: 'failed', reason: 'missing' }, 'retry'],
       [{ kind: 'failed', reason: 'size_mismatch' }, 'retry'],
       [{ kind: 'failed', reason: 'processing_failed' }, 'retry'],

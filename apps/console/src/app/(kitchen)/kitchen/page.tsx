@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { loadPublicEnv } from '@radd/config/env';
 
 import { KitchenScreen } from '@/components/kitchen/kitchen-screen';
-import { floorRestaurant, loadKitchenBoard } from '@/lib/floor.server';
+import { floorRestaurant, loadKitchenBoard, renderClock } from '@/lib/floor.server';
 import { pageMetadata } from '@/lib/metadata';
 import { restaurantName } from '@/lib/restaurant-name';
 import { loadMe } from '@/lib/session.server';
@@ -64,6 +64,7 @@ export default async function KitchenPage({
       <KitchenScreen
         restaurantId={restaurant.id}
         initial={board}
+        renderedAt={renderClock()}
         apiUrl={loadPublicEnv('console').NEXT_PUBLIC_API_URL}
         pinSession={me?.session.pinSession ?? false}
       />

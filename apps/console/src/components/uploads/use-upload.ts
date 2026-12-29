@@ -55,7 +55,7 @@ function putWithProgress(
   });
 }
 
-function sleep(ms: number, signal: AbortSignal): Promise<void> {
+export function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, ms);
     signal.addEventListener('abort', () => {
@@ -66,7 +66,7 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /** The API and storage calls of an upload, through the console's typed client. */
-function useUploadDeps(): UploadDeps {
+export function useUploadDeps(): UploadDeps {
   const api = useApiClient();
   return useMemo(
     () => ({

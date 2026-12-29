@@ -34,6 +34,8 @@ const runtime = await detectIntegrationRuntime(['postgres']);
  */
 const GLOBAL_TABLES = [
   'account',
+  // The platform's AI budget: one row a month for all organisations, worker only (ADR-075).
+  'ai_spend',
   'diner_devices',
   'invitation',
   'member',
@@ -146,7 +148,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
     // The allowlist itself must not go stale.
     const names = tables.map((table) => table.name);
     expect(GLOBAL_TABLES.filter((name) => !names.includes(name))).toEqual([]);
-    expect(tenantTables).toHaveLength(44);
+    expect(tenantTables).toHaveLength(45);
   });
 
   it('keys every reference between tenant tables on the organisation as well', async () => {
@@ -720,7 +722,7 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
     const CRUD = 'DELETE,INSERT,SELECT,UPDATE';
     const fullTenant = [
       'assets', 'chat_conversations', 'chat_messages', 'dining_areas', 'dining_tables', 'glossary_terms',
-      'import_job_pages', 'import_jobs', 'kitchen_stations', 'menu_categories', 'menu_item_allergens',
+      'import_job_pages', 'import_jobs', 'kitchen_stations', 'menu_categories',
       'menu_item_ingredients', 'menu_item_modifier_groups', 'menu_item_variants', 'menu_items',
       'modifier_groups', 'modifier_options', 'notification_optins', 'order_rounds', 'restaurant_faq',
       'restaurants', 'session_item_shares', 'session_items', 'session_participants', 'staff_devices',
@@ -744,6 +746,8 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       ),
       diner_devices: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: '' },
       exchange_rate_history: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
+      // The worker, where every AI job runs, sets single columns (`0030`; tested below).
+      menu_item_allergens: { app_runtime: CRUD, app_worker: 'SELECT' },
       menu_versions: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       bill_snapshots: { app_runtime: 'INSERT,SELECT', app_worker: 'INSERT,SELECT' },
       // The API sets the columns that void one, and no other (`0025`; tested below).
@@ -760,6 +764,8 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       subscriptions: { app_runtime: 'SELECT', app_worker: 'SELECT' },
       subscription_payments: { app_runtime: 'SELECT', app_worker: 'SELECT' },
       feature_flags: { app_runtime: 'SELECT', app_worker: 'SELECT' },
+      ai_spend: { app_runtime: '', app_worker: 'INSERT,SELECT,UPDATE' },
+      ai_spend_holds: { app_runtime: 'SELECT', app_worker: 'DELETE,INSERT,SELECT' },
       usage_counters: { app_runtime: 'INSERT,SELECT,UPDATE', app_worker: 'INSERT,SELECT,UPDATE' },
     };
 
@@ -822,6 +828,62 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
       }
     });
 
+    it('lets the worker suggest an allergen and clear a confirmation, and never set a status (ADR-080)', async () => {
+      const set = (assignment: string) =>
+        pgCode(
+          probe(worker.db, orgA.organizationId, (tx) =>
+            tx.execute(sql.raw(`update menu_item_allergens set ${assignment}`)),
+          ),
+        );
+      expect(
+        await set(
+          `suggested_status = 'contains', suggestion_source = 'ai', suggestion_confidence = null,
+           suggestion_reason = '{"en":"The menu names tahini"}'`,
+        ),
+      ).toBeUndefined();
+      expect(await set('confirmed_at = null, confirmed_by_user_id = null')).toBeUndefined();
+      for (const assignment of [
+        "status = 'free'",
+        "status = 'contains'",
+        'status = suggested_status',
+        'status_set_at = now()',
+        "notes = '{}'",
+        'allergen = allergen',
+        'item_id = item_id',
+      ]) {
+        expect(await set(assignment), assignment).toBe(INSUFFICIENT_PRIVILEGE);
+      }
+      for (const statement of [
+        `insert into menu_item_allergens (item_id, allergen, organization_id, restaurant_id, status, status_set_at)
+           select item_id, allergen, organization_id, restaurant_id, 'free', now() from menu_item_allergens`,
+        'delete from menu_item_allergens',
+      ]) {
+        expect(
+          await pgCode(
+            probe(worker.db, orgA.organizationId, (tx) => tx.execute(sql.raw(statement))),
+          ),
+        ).toBe(INSUFFICIENT_PRIVILEGE);
+      }
+    });
+
+    it('takes no suggestion that a dish is without an allergen, from anyone (ADR-080)', async () => {
+      const suggest = (assignment: string) =>
+        pgCode(
+          probe(app.db, orgA.organizationId, (tx) =>
+            tx.execute(sql.raw(`update menu_item_allergens set ${assignment}`)),
+          ),
+        );
+      const CHECK_VIOLATION = '23514';
+      for (const status of ['free', 'unknown']) {
+        expect(await suggest(`suggested_status = '${status}', suggestion_source = 'ai'`)).toBe(
+          CHECK_VIOLATION,
+        );
+      }
+      expect(await suggest("suggested_status = 'contains', suggestion_source = null")).toBe(
+        CHECK_VIOLATION,
+      );
+    });
+
     it('lets the worker append an outbox event for its tenant only (ADR-059)', async () => {
       const add = (organizationId: string) =>
         sql`insert into outbox_events (organization_id, aggregate_type, aggregate_id, type, payload, room)
@@ -880,9 +942,53 @@ describe.skipIf(!runtime.ready)('tenant isolation (SECURITY §3, ADR-022)', () =
         'restaurant_slug_available',
         'staff_device_by_token_hash',
         'worker_ensure_menu_events_partitions',
+        'worker_expired_ai_spend_holds',
         'worker_idle_table_sessions',
+        'worker_imports_past_keeping',
+        'worker_unused_menu_files',
       ]);
       expect(rows.filter((row) => !row.pinned || row.public)).toEqual([]);
+    });
+
+    it('lets only the worker look for AI calls that never ended, by ID (ADR-075)', async () => {
+      const { rows } = await catalog.query<{ role: string; allowed: boolean }>(`
+        select r.rolname::text as role,
+               has_function_privilege(r.oid, 'worker_expired_ai_spend_holds(integer)', 'EXECUTE') as allowed
+          from pg_roles r
+         where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+         order by 1`);
+      expect(rows).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: false },
+        { role: 'app_worker', allowed: true },
+      ]);
+      // The fixture's hold still runs, so there is nothing to name, and only IDs would be.
+      const found = await worker.db.execute(sql`select * from worker_expired_ai_spend_holds(10)`);
+      expect(found.fields.map((field) => field.name)).toEqual(['organization_id', 'hold_id']);
+    });
+
+    it.each([
+      ['worker_imports_past_keeping(integer)', ['organization_id', 'import_job_id']],
+      ['worker_unused_menu_files(timestamptz, integer)', ['organization_id', 'asset_id']],
+    ])('lets only the worker find old menu files, by ID: %s (ADR-076)', async (fn, columns) => {
+      const { rows } = await catalog.query<{ role: string; allowed: boolean }>(
+        `select r.rolname::text as role, has_function_privilege(r.oid, $1, 'EXECUTE') as allowed
+           from pg_roles r
+          where r.rolname in ('app_runtime', 'app_worker', 'app_admin')
+          order by 1`,
+        [fn],
+      );
+      expect(rows).toEqual([
+        { role: 'app_admin', allowed: false },
+        { role: 'app_runtime', allowed: false },
+        { role: 'app_worker', allowed: true },
+      ]);
+      const call = fn.includes('timestamptz')
+        ? sql`select * from worker_unused_menu_files(now() - interval '7 days', 10)`
+        : sql`select * from worker_imports_past_keeping(10)`;
+      const found = await worker.db.execute(call);
+      expect(found.fields.map((field) => field.name)).toEqual(columns);
+      expect(await pgCode(app.db.execute(call))).toBe(INSUFFICIENT_PRIVILEGE);
     });
 
     it('lets only the worker keep the analytics partitions ahead (ADR-056)', async () => {

@@ -1,0 +1,1 @@
+ALTER TABLE "import_job_pages" ADD COLUMN "retries" smallint DEFAULT 0 NOT NULL;

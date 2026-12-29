@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import {
+  type AiAllergenSuggestion,
   ALLERGEN_CODES,
   type AllergenBasisInput,
   type AllergenCode,
@@ -224,7 +225,7 @@ export interface DishAllergenRow extends AllergenRow {
   notes: LocalizedText | null;
   suggestedStatus: AllergenStatus | null;
   suggestionSource: SuggestionSource | null;
-  suggestionReason: string | null;
+  suggestionReason: LocalizedText | null;
   suggestionConfidence: number | null;
 }
 
@@ -254,15 +255,6 @@ export interface AllergenRowChange {
   status?: AllergenStatus;
   /** A new note; null removes it. */
   notes?: LocalizedText | null;
-}
-
-/** A suggestion for one allergen (P6-T05). Never touches the status or a confirmation. */
-export interface AllergenSuggestionInput {
-  allergen: AllergenCode;
-  status: AllergenStatus;
-  source: SuggestionSource;
-  reason: string | null;
-  confidence: number | null;
 }
 
 const ALLERGEN_ORDER = new Map(ALLERGEN_CODES.map((code, index) => [code, index]));
@@ -485,30 +477,43 @@ export class MenuAllergensRepository extends BaseTenantRepository {
   }
 
   /**
-   * Stores suggestions beside the owner's statuses. Only the `suggested_*` columns change: a
-   * suggestion never sets a status, marks one chosen or touches a confirmation.
+   * Keeps what AI suggests for these dishes beside the owner's statuses (ADR-080), in place of what it
+   * suggested before. Only the `suggested_*` columns change: a suggestion never sets a status, marks
+   * one chosen or touches a confirmation. What the menu itself prints stays, unless AI is stricter.
+   * Returns how many suggestions there are.
    */
-  async storeSuggestions(
-    itemId: string,
-    suggestions: readonly AllergenSuggestionInput[],
-  ): Promise<void> {
-    for (const suggestion of suggestions) {
-      await this.tx
-        .update(menuItemAllergens)
-        .set({
-          suggestedStatus: suggestion.status,
-          suggestionSource: suggestion.source,
-          suggestionReason: suggestion.reason,
-          suggestionConfidence: suggestion.confidence,
-        })
-        .where(
-          and(
-            eq(menuItemAllergens.organizationId, this.organizationId),
-            eq(menuItemAllergens.itemId, itemId),
-            eq(menuItemAllergens.allergen, suggestion.allergen),
-          ),
-        );
-    }
+  async keepAiSuggestions(
+    answered: ReadonlyMap<string, readonly AiAllergenSuggestion[]>,
+  ): Promise<number> {
+    if (answered.size === 0) return 0;
+    const rows = [...answered].flatMap(([itemId, suggestions]) =>
+      suggestions.map(({ allergen, status, reason }) => ({ itemId, allergen, status, reason })),
+    );
+    await this.tx.execute(sql`
+      with suggested as (
+        select "itemId" as item_id, allergen, status, reason
+          from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb)
+               as r("itemId" uuid, allergen allergen_code, status allergen_status, reason jsonb)
+      ), changes as (
+        select a.item_id, a.allergen, s.status, nullif(s.reason, 'null'::jsonb) as reason
+          from menu_item_allergens a
+          left join suggested s on s.item_id = a.item_id and s.allergen = a.allergen
+         where a.organization_id = ${this.organizationId}
+           and a.item_id = any(${sql.param([...answered.keys()])}::uuid[])
+           and case when s.status is null then a.suggestion_source = 'ai'
+                    else a.suggestion_source is null or a.suggestion_source = 'ai'
+                         or (s.status = 'contains' and a.suggested_status = 'may_contain') end
+      )
+      update menu_item_allergens a
+         set suggested_status = c.status,
+             suggestion_source = case when c.status is null then null
+                                      else 'ai'::suggestion_source end,
+             suggestion_reason = c.reason,
+             suggestion_confidence = null
+        from changes c
+       where a.item_id = c.item_id and a.allergen = c.allergen
+         and a.organization_id = ${this.organizationId}`);
+    return rows.length;
   }
 
   /** `reconcileAllergenConfirmation` in the current tenant transaction. */

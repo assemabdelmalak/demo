@@ -116,12 +116,24 @@ describe('parseEnv', () => {
       DATABASE_POOL_MAX: '',
       WORKER_HEALTH_PORT: '',
       AI_ENABLED: '',
+      AI_PROVIDER: '',
+      AI_MONTHLY_BUDGET_USD: '',
+      AI_MONTHLY_BUDGET_PER_ORG_USD: '',
+      AI_MODEL_IMPORT_CHECK: '',
+      AI_EFFORT_TRANSLATE: '',
+      AI_JOB_TIMEOUT_MS: '',
       APP_ENV: '',
     });
     if (!result.ok) throw new Error(`expected valid env: ${JSON.stringify(result.issues)}`);
     expect(result.env.DATABASE_POOL_MAX).toBe(20);
     expect(result.env.WORKER_HEALTH_PORT).toBe(4100);
     expect(result.env.AI_ENABLED).toBe(true);
+    expect(result.env.AI_PROVIDER).toBe('anthropic');
+    expect(result.env.AI_MONTHLY_BUDGET_USD).toBe(20);
+    expect(result.env.AI_MONTHLY_BUDGET_PER_ORG_USD).toBe(5);
+    expect(result.env.AI_MODEL_IMPORT_CHECK).toBe('claude-haiku-5-5');
+    expect(result.env.AI_EFFORT_TRANSLATE).toBe('low');
+    expect(result.env.AI_JOB_TIMEOUT_MS).toBe(120_000);
     expect(result.env.APP_ENV).toBe('local');
   });
 
@@ -257,5 +269,38 @@ describe('public (browser) env', () => {
     for (const key of Object.keys(publicEnvSchemas[app].shape)) {
       expect(['APP_ENV', 'GIT_SHA'].includes(key) || key.startsWith('NEXT_PUBLIC_')).toBe(true);
     }
+  });
+});
+
+describe("the AI's stand-in (ADR-075)", () => {
+  const secrets = Object.fromEntries(
+    Object.keys(example)
+      .filter((key) => key.endsWith('_SECRET'))
+      .map((key) => [key, REAL_SECRET]),
+  );
+
+  it.each(['staging', 'production'])('is refused in %s, by the API and the worker', (appEnv) => {
+    for (const app of ['api', 'worker'] as const) {
+      const server = { ...example, ...secrets, APP_ENV: appEnv };
+      expect(parseEnv(app, server)).toMatchObject({ ok: true });
+      expect(issuesFor(app, { ...server, AI_PROVIDER: 'mock' })).toEqual([
+        expect.objectContaining({ key: 'AI_PROVIDER' }),
+      ]);
+    }
+  });
+
+  it('may answer on a laptop and in tests', () => {
+    for (const appEnv of ['local', 'test']) {
+      const result = parseEnv('worker', { ...example, APP_ENV: appEnv, AI_PROVIDER: 'mock' });
+      expect(result.ok && result.env.AI_PROVIDER).toBe('mock');
+    }
+    expect(issuesFor('worker', { ...example, AI_PROVIDER: 'other' })).toEqual([
+      expect.objectContaining({ key: 'AI_PROVIDER' }),
+    ]);
+  });
+
+  it("starts from the owner's limits in the example file", () => {
+    expect(example.AI_MONTHLY_BUDGET_USD).toBe('20');
+    expect(example.AI_MONTHLY_BUDGET_PER_ORG_USD).toBe('5');
   });
 });

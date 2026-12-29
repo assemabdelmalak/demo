@@ -2,7 +2,9 @@ import {
   type ObjectInfo,
   type ObjectStorage,
   ObjectTooLargeError,
+  type PresignedGet,
   type PresignedPut,
+  type PresignGetInput,
   type PresignPutInput,
   type PutObjectInput,
 } from './storage.js';
@@ -31,6 +33,13 @@ export class MemoryObjectStorage implements ObjectStorage {
       method: 'PUT',
       headers: { 'content-type': input.contentType },
       expiresAt: new Date(expiresAt),
+    });
+  }
+
+  presignGet(input: PresignGetInput): Promise<PresignedGet> {
+    return Promise.resolve({
+      url: `memory://${input.bucket}/${input.key}`,
+      expiresAt: new Date(Date.now() + input.expiresInSeconds * 1000),
     });
   }
 

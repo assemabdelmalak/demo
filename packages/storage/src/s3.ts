@@ -12,7 +12,9 @@ import {
   type ObjectInfo,
   type ObjectStorage,
   ObjectTooLargeError,
+  type PresignedGet,
   type PresignedPut,
+  type PresignGetInput,
   type PresignPutInput,
   type PutObjectInput,
 } from './storage.js';
@@ -99,6 +101,18 @@ export class S3ObjectStorage implements ObjectStorage {
       headers: { 'content-type': input.contentType },
       expiresAt: new Date(Date.now() + input.expiresInSeconds * 1000),
     };
+  }
+
+  async presignGet(input: PresignGetInput): Promise<PresignedGet> {
+    const command = new GetObjectCommand({
+      Bucket: input.bucket,
+      Key: input.key,
+      ResponseContentType: input.contentType,
+      ResponseContentDisposition: 'inline',
+      ResponseCacheControl: 'private, no-store',
+    });
+    const url = await getSignedUrl(this.client, command, { expiresIn: input.expiresInSeconds });
+    return { url, expiresAt: new Date(Date.now() + input.expiresInSeconds * 1000) };
   }
 
   async head(bucket: string, key: string): Promise<ObjectInfo | null> {

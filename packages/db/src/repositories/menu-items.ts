@@ -5,6 +5,7 @@ import {
   type DietTag,
   type ItemTag,
   type LocalizedText,
+  type TranslationMeta,
 } from '@radd/shared';
 
 import {
@@ -56,6 +57,7 @@ export interface MenuItemRow {
   allergensConfirmedAt: Date | null;
   allergensNeedReview: boolean;
   allergensLastConfirmedAt: Date | null;
+  translationMeta: TranslationMeta;
   contentVersion: number;
   createdAt: Date;
   updatedAt: Date;
@@ -122,6 +124,7 @@ const columns = {
   allergensConfirmedAt: menuItems.allergensConfirmedAt,
   allergensNeedReview: menuItems.allergensNeedReview,
   allergensLastConfirmedAt: menuItems.allergensLastConfirmedAt,
+  translationMeta: menuItems.translationMeta,
   contentVersion: menuItems.contentVersion,
   createdAt: menuItems.createdAt,
   updatedAt: menuItems.updatedAt,
@@ -134,6 +137,21 @@ const columns = {
  * also names the organisation; RLS is the backstop.
  */
 export class MenuItemsRepository extends BaseTenantRepository {
+  /** The names of every live dish of the restaurant, hidden ones too. */
+  async names(restaurantId: string): Promise<{ id: string; name: LocalizedText }[]> {
+    return this.tx
+      .select({ id: menuItems.id, name: menuItems.name })
+      .from(menuItems)
+      .where(
+        and(
+          eq(menuItems.organizationId, this.organizationId),
+          eq(menuItems.restaurantId, restaurantId),
+          isNull(menuItems.deletedAt),
+        ),
+      )
+      .orderBy(asc(menuItems.id));
+  }
+
   private live(restaurantId: string) {
     return and(
       eq(menuItems.organizationId, this.organizationId),
@@ -303,6 +321,25 @@ export class MenuItemsRepository extends BaseTenantRepository {
       .where(and(this.live(restaurantId), eq(menuItems.id, itemId)))
       .returning({ id: menuItems.id });
     return updated.length > 0;
+  }
+
+  /**
+   * Who wrote the languages of these fields, after an owner saved them (`marksAfterEdit`). Fields not
+   * named keep their marks, and one with none is left alone.
+   */
+  async mark(restaurantId: string, itemId: string, marks: TranslationMeta): Promise<void> {
+    await this.tx
+      .update(menuItems)
+      .set({
+        translationMeta: sql`${menuItems.translationMeta} || ${JSON.stringify(marks)}::jsonb`,
+      })
+      .where(
+        and(
+          this.live(restaurantId),
+          eq(menuItems.id, itemId),
+          sql`${menuItems.translationMeta} <> '{}'::jsonb`,
+        ),
+      );
   }
 
   async softDelete(restaurantId: string, itemId: string): Promise<boolean> {

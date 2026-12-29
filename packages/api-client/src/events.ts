@@ -241,22 +241,65 @@ export interface DinerClientEvents {
   'presence.ping': () => void;
 }
 
-/** The floor's staff room: every table's session events, and tables opening. */
-export type StaffServerEvents = SessionEvents & {
-  'session.opened': (
-    event: EventEnvelope<'session.opened', SessionEventBase & { tableId: string }>,
-  ) => void;
-  /** A table asked for its bill (P5-T02.a); `participantId` is null when staff asked. */
-  'bill.requested': (
+/** Menu imports of the organisation (P6-T02.b, ADR-077), heard by owners and managers. */
+interface ImportEvents {
+  /** Pages were read or given up: read the import again for which ones. */
+  'import.progress': (
     event: EventEnvelope<
-      'bill.requested',
-      SessionEventBase & { tableId: string; participantId: string | null }
+      'import.progress',
+      {
+        importId: string;
+        restaurantId: string;
+        stage: 'reading' | 'merging';
+        pagesDone: number;
+        pagesTotal: number;
+      }
     >,
   ) => void;
-  'restaurant.settings_changed': PublicEvents['restaurant.settings_changed'];
-  /** A dish or option switched off or back on: the floor flags waiting lines again (P4-T09.a). */
-  'menu.availability_changed': PublicEvents['menu.availability_changed'];
-};
+  /** The import ended without a draft. */
+  'import.failed': (
+    event: EventEnvelope<
+      'import.failed',
+      {
+        importId: string;
+        restaurantId: string;
+        reason:
+          | 'ai_off'
+          | 'ai_not_set_up'
+          | 'ai_limit_reached'
+          | 'ai_unavailable'
+          | 'no_page_read'
+          | 'no_dishes'
+          | 'internal';
+      }
+    >,
+  ) => void;
+  /** There is a draft to review, or a page of it was read again: read the draft. */
+  'import.ready': (
+    event: EventEnvelope<
+      'import.ready',
+      { importId: string; restaurantId: string; version: number }
+    >,
+  ) => void;
+}
+
+/** The floor's staff room: every table's session events, and tables opening; and menu imports. */
+export type StaffServerEvents = SessionEvents &
+  ImportEvents & {
+    'session.opened': (
+      event: EventEnvelope<'session.opened', SessionEventBase & { tableId: string }>,
+    ) => void;
+    /** A table asked for its bill (P5-T02.a); `participantId` is null when staff asked. */
+    'bill.requested': (
+      event: EventEnvelope<
+        'bill.requested',
+        SessionEventBase & { tableId: string; participantId: string | null }
+      >,
+    ) => void;
+    'restaurant.settings_changed': PublicEvents['restaurant.settings_changed'];
+    /** A dish or option switched off or back on: the floor flags waiting lines again (P4-T09.a). */
+    'menu.availability_changed': PublicEvents['menu.availability_changed'];
+  };
 /* eslint-disable @typescript-eslint/no-generated-empty-object-type -- the console sends nothing */
 export type StaffClientEvents = Record<never, never>;
 /* eslint-enable @typescript-eslint/no-generated-empty-object-type */

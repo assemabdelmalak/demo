@@ -65,3 +65,16 @@ export function refineSecrets(
     }
   };
 }
+
+/** The AI's stand-in invents its answers, so no server may run on it (ADR-075). */
+export function refineAiProvider(
+  env: { APP_ENV: AppEnv; AI_PROVIDER: string },
+  ctx: z.RefinementCtx,
+): void {
+  if (env.AI_PROVIDER !== 'mock' || !DEPLOYED_ENVS.includes(env.APP_ENV)) return;
+  ctx.addIssue({
+    code: 'custom',
+    path: ['AI_PROVIDER'],
+    message: `must be "anthropic" in ${env.APP_ENV}: the stand-in invents its answers`,
+  });
+}

@@ -48,6 +48,7 @@ function dish(overrides: Partial<MenuItem> = {}): MenuItem {
     categoryId: CATEGORY,
     name: { en: 'Hummus', ar: 'حمص' },
     description: { en: 'Chickpeas and tahini' },
+    translationMeta: {},
     position: 0,
     basePriceMinor: 650,
     variants: [],

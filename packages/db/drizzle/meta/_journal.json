@@ -183,6 +183,41 @@
       "when": 1798120800000,
       "tag": "0025_payments_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798484203093,
+      "tag": "0026_ai_spend",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798485922780,
+      "tag": "0027_menu_import_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798493854705,
+      "tag": "0028_import_page_retries",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798496398689,
+      "tag": "0029_modifier_group_translation_meta",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798499421140,
+      "tag": "0030_allergen_suggestions",
+      "breakpoints": true
     }
   ]
 }

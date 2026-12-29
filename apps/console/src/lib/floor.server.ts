@@ -56,3 +56,9 @@ export async function loadKitchenBoard(rid: string): Promise<KitchenBoard> {
   if (response.status === 401) redirect(signInHref(await requestedPath()));
   throw new Error(`GET /v1/restaurants/{rid}/kitchen answered ${String(response.status)}`);
 }
+
+/**
+ * The clock a page's timers start from (`useNow` in `lib/use-now.ts`). A server component renders
+ * once for each visit, so reading the time there is safe; the browser gets this same value.
+ */
+export const renderClock = (): number => Date.now();

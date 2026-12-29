@@ -49,6 +49,12 @@ export type AllergenStatus = (typeof ALLERGEN_STATUSES)[number];
 
 export const SUGGESTION_SOURCES = ['ai', 'import_text', 'owner'] as const;
 export type SuggestionSource = (typeof SUGGESTION_SOURCES)[number];
+/** What may be suggested. Never `free`: that a dish is without something is the owner's to say (ADR-080). */
+export const SUGGESTED_STATUSES = [
+  'contains',
+  'may_contain',
+] as const satisfies readonly AllergenStatus[];
+export type SuggestedStatus = (typeof SUGGESTED_STATUSES)[number];
 
 export const DIET_TAGS = [
   'vegetarian',
@@ -64,7 +70,8 @@ export type DietTag = (typeof DIET_TAGS)[number];
 export const ITEM_TAGS = ['new', 'chef_pick', 'popular', 'signature', 'seasonal', 'free'] as const;
 export type ItemTag = (typeof ITEM_TAGS)[number];
 
-export const ASSET_KINDS = ['image', 'pdf', 'spreadsheet', 'export', 'other'] as const;
+/** `menu_page` is a photographed page of a paper menu: private, for an import only (ADR-076). */
+export const ASSET_KINDS = ['image', 'pdf', 'spreadsheet', 'export', 'other', 'menu_page'] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
 
 /** `assets.status` (DATA_MODEL §4): `pending` until the worker has checked and processed it. */
@@ -82,6 +89,8 @@ export const ASSET_FAILURE_REASONS = [
   'too_large',
   'unreadable',
   'processing_failed',
+  /** A menu page too small to be read: take the photo again, closer (ADR-076). */
+  'too_small',
 ] as const;
 export type AssetFailureReason = (typeof ASSET_FAILURE_REASONS)[number];
 
@@ -95,6 +104,82 @@ export const IMPORT_STATUSES = [
   'cancelled',
 ] as const;
 export type ImportStatus = (typeof IMPORT_STATUSES)[number];
+
+/** `import_job_pages.status`: a page that failed leaves the others usable. */
+export const IMPORT_PAGE_STATUSES = ['queued', 'processing', 'done', 'failed'] as const;
+export type ImportPageStatus = (typeof IMPORT_PAGE_STATUSES)[number];
+
+/**
+ * What an import is busy with while it is `processing` (`import_jobs.progress.stage`). Allergens are
+ * suggested while the draft is translated; `suggesting` is for a draft that needs no translation.
+ */
+export const IMPORT_STAGES = ['reading', 'merging', 'translating', 'suggesting'] as const;
+export type ImportStage = (typeof IMPORT_STAGES)[number];
+/** The draft is kept, and AI adds to it: no page can be read again and nothing changed meanwhile. */
+export const IMPORT_AI_STAGES = [
+  'translating',
+  'suggesting',
+] as const satisfies readonly ImportStage[];
+export type ImportAiStage = (typeof IMPORT_AI_STAGES)[number];
+export const isImportAiStage = (stage: ImportStage | null): stage is ImportAiStage =>
+  IMPORT_AI_STAGES.some((one) => one === stage);
+
+/** Why a page was given up (`import_job_pages.error.reason`, ADR-077). */
+export const IMPORT_PAGE_FAILURES = [
+  /** No model gave an answer that can be used: take the photo again. */
+  'unreadable',
+  /** The AI service did not answer, after the retries. */
+  'ai_unavailable',
+  /** The page's file is gone from storage. */
+  'file_missing',
+  /** A fault of ours. */
+  'internal',
+  // Only when a page of a draft is read again: otherwise these end the import (ADR-078).
+  'ai_off',
+  'ai_not_set_up',
+  'ai_limit_reached',
+] as const;
+export type ImportPageFailure = (typeof IMPORT_PAGE_FAILURES)[number];
+
+/** Why an import ended as `failed` (`import_jobs.error.reason`, ADR-077). */
+export const IMPORT_FAILURES = [
+  /** Switched off, for everyone or for this organisation. */
+  'ai_off',
+  /** No key, no price for the model, or the provider refuses the account. */
+  'ai_not_set_up',
+  /** The month's limit does not cover another page. */
+  'ai_limit_reached',
+  /** It could not be asked just now. */
+  'ai_unavailable',
+  /** Every page was given up. */
+  'no_page_read',
+  /** The pages were read and hold no dish. */
+  'no_dishes',
+  /** A fault of ours while the pages were put together. */
+  'internal',
+] as const;
+export type ImportFailure = (typeof IMPORT_FAILURES)[number];
+
+/** Why AI left out some of what it was asked for: a translation, suggestions (ADR-079). */
+export const AI_RUN_FAILURES = [
+  'ai_off',
+  'ai_not_set_up',
+  'ai_limit_reached',
+  'ai_unavailable',
+  /** The model answered, and nothing in it could be used. */
+  'unusable_answer',
+  /** A fault of ours. */
+  'internal',
+] as const;
+export type AiRunFailure = (typeof AI_RUN_FAILURES)[number];
+
+/** How far a piece of work is that an owner gave to AI. */
+export const AI_RUN_STATUSES = ['queued', 'running', 'done', 'failed'] as const;
+export type AiRunStatus = (typeof AI_RUN_STATUSES)[number];
+
+/** What the owner decided about a dish of an import's draft (ADR-078). */
+export const IMPORT_DISH_DECISIONS = ['pending', 'accepted', 'left_out'] as const;
+export type ImportDishDecision = (typeof IMPORT_DISH_DECISIONS)[number];
 
 export const SESSION_STATUSES = ['open', 'bill_requested', 'closed', 'abandoned'] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];

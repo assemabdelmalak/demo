@@ -82,6 +82,52 @@ export const usageCounters = pgTable(
 );
 
 /**
+ * What AI has cost all organisations together, a row for each calendar month in UTC (ADR-075).
+ * Not a tenant table: the budget is the platform's. Worker only.
+ */
+export const aiSpend = pgTable(
+  'ai_spend',
+  {
+    /** `YYYY-MM` */
+    month: text('month').primaryKey(),
+    /** The highest cost of the calls running now: the sum of the month's `ai_spend_holds`. */
+    reservedMicros: bigint('reserved_micros', { mode: 'bigint' })
+      .notNull()
+      .default(sql`0`),
+    spentMicros: bigint('spent_micros', { mode: 'bigint' })
+      .notNull()
+      .default(sql`0`),
+  },
+  (t) => [
+    check('ai_spend_month_check', sql`${t.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('ai_spend_amounts_check', sql`${t.reservedMicros} >= 0 and ${t.spentMicros} >= 0`),
+  ],
+);
+
+/** Money set aside for one call to a model, gone once the call is settled. Only the worker writes. */
+export const aiSpendHolds = pgTable(
+  'ai_spend_holds',
+  {
+    id: id(),
+    organizationId: organizationId().references(() => organization.id),
+    month: text('month')
+      .notNull()
+      .references(() => aiSpend.month),
+    feature: text('feature').notNull(),
+    model: text('model').notNull(),
+    maxCostMicros: bigint('max_cost_micros', { mode: 'bigint' }).notNull(),
+    createdAt: createdAt(),
+    /** A hold still here after this belongs to a call whose worker died. */
+    expiresAt: tstz('expires_at').notNull(),
+  },
+  (t) => [
+    index('ai_spend_holds_organization_id_idx').on(t.organizationId),
+    index('ai_spend_holds_expires_at_idx').on(t.expiresAt),
+    check('ai_spend_holds_max_cost_check', sql`${t.maxCostMicros} >= 0`),
+  ],
+);
+
+/**
  * A null `organization_id` is the global default for a flag. DATA_MODEL lists
  * `(key, organization_id)` as the primary key, which Postgres rejects for a nullable column, so
  * the pair is a `NULLS NOT DISTINCT` unique constraint instead.

@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
-import { ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { ApiAcceptedResponse, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 
 import {
   type AllergenMatrix,
+  type AllergenSuggestionRun,
   type DishAllergensList,
   type DishAllergensView,
   type MemberActor,
@@ -15,6 +16,7 @@ import { MenuAllergensService } from './menu-allergens.service';
 import {
   AllergenMatrixDto,
   AllergenMatrixQueryDto,
+  AllergenSuggestionRunDto,
   BulkSetAllergenDto,
   ConfirmDishAllergensDto,
   DishAllergensDto,
@@ -109,20 +111,33 @@ export class MenuAllergensController {
   }
 
   /**
-   * Stores suggestions for the dishes beside the owner's statuses, never in them. A stub that
-   * suggests nothing until AI suggestions arrive (P6-T05).
+   * Has AI suggest allergens for these dishes (ADR-080). A suggestion is kept beside the owner's
+   * status and never becomes one by itself. `409 AI_DISABLED`, `409 SUGGESTIONS_IN_PROGRESS`
+   * (`suggestionId`).
    */
   @Post('allergens/suggest')
   @RequirePermission('allergens.edit')
   @Idempotent()
-  @HttpCode(200)
+  @HttpCode(202)
   @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
-  @ApiOkResponse({ type: DishAllergensListDto })
+  @ApiAcceptedResponse({ type: AllergenSuggestionRunDto })
   suggest(
     @CurrentActor() actor: MemberActor,
     @Param() params: RestaurantParamsDto,
     @Body() body: SuggestAllergensDto,
-  ): Promise<DishAllergensList> {
+  ): Promise<AllergenSuggestionRun> {
     return this.allergens.suggest(actor, params.rid, body);
+  }
+
+  /** How a run of suggestions is going, and what came of it; `404` a day after it ended. */
+  @Get('allergens/suggest/:id')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermission('allergens.edit')
+  @ApiOkResponse({ type: AllergenSuggestionRunDto })
+  suggestions(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: RestaurantChildParamsDto,
+  ): Promise<AllergenSuggestionRun> {
+    return this.allergens.readSuggestions(actor, params.rid, params.id);
   }
 }

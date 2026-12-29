@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test';
  * owner opens each Phase 2 page of Beit Tayta at 360 px, in English (phone-console) and Arabic
  * (phone-console-ar), and a picture of each is saved under `test-results/demo-screens/<project>/`.
  * It changes nothing in the seed. CI runs it on pull requests only and uploads the pictures
- * (artifact `demo-screens`); the phase's docs pass copies them to `docs/demo/phase-NN/`.
+ * (artifact `demo-screens-console-service`); the phase's docs pass copies them to `docs/demo/phase-NN/`.
  * Needs `pnpm db:seed` on the running stack.
  */
 

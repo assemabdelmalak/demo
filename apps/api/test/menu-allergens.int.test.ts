@@ -1,4 +1,6 @@
+import { getQueueToken } from '@nestjs/bullmq';
 import { type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { type Job, type Queue, Worker } from 'bullmq';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -7,10 +9,11 @@ import {
   startValkey,
   type StartedService,
 } from '@radd/config/testing';
-import { type AllergenSuggestionInput, createDb, type DbHandle } from '@radd/db';
+import { createDb, type DbHandle, MenuAllergensRepository, withTenant } from '@radd/db';
 import { createTestDatabase, type TestDatabase } from '@radd/db/testing';
 import { MemoryMailer } from '@radd/mail';
 import {
+  type AiAllergenSuggestion,
   ALLERGEN_CODES,
   type AllergenCode,
   type AllergenMatrix,
@@ -23,7 +26,6 @@ import {
 } from '@radd/shared';
 
 import { createApp } from '../src/app.factory';
-import { AllergenSuggester, NoAllergenSuggestions } from '../src/menu/allergen-suggestions';
 import { latestCode, randomIp, TestBrowser, uniqueEmail } from './support/auth-client';
 import { testEnv } from './support/env';
 
@@ -38,21 +40,6 @@ const nextSlug = () => {
   return `allergens-${String(Date.now()).slice(-6)}-${String(slugCounter)}`;
 };
 
-/** Suggestions a test lines up per dish; any other dish gets none, like the stub. */
-class FixedSuggestions extends AllergenSuggester {
-  readonly byDish = new Map<string, AllergenSuggestionInput[]>();
-  suggest(_restaurantId: string, itemIds: readonly string[]) {
-    return Promise.resolve(
-      new Map(
-        itemIds.flatMap((id): [string, AllergenSuggestionInput[]][] => {
-          const suggestions = this.byDish.get(id);
-          return suggestions ? [[id, suggestions]] : [];
-        }),
-      ),
-    );
-  }
-}
-
 /** Every status `free` unless named. */
 const statuses = (overrides: Partial<Record<AllergenCode, AllergenStatus>> = {}) =>
   Object.fromEntries(ALLERGEN_CODES.map((code) => [code, overrides[code] ?? 'free']));
@@ -64,9 +51,10 @@ describe.skipIf(!runtime.ready)(
     let valkey: StartedService;
     let database: TestDatabase;
     let sql: DbHandle;
+    /** The worker's own role: it alone keeps suggestions. */
+    let worker: DbHandle;
     let app: NestFastifyApplication;
     const mailer = new MemoryMailer();
-    const suggester = new FixedSuggestions();
 
     const query = async <T>(text: string, values: unknown[] = []): Promise<T[]> =>
       (await sql.pool.query(text, values)).rows as T[];
@@ -175,6 +163,12 @@ describe.skipIf(!runtime.ready)(
       return res.json<MenuItemView>();
     }
 
+    /** As the worker keeps what AI answered. */
+    const suggest = (account: Owner, answered: Record<string, AiAllergenSuggestion[]>) =>
+      withTenant(worker.db, account.orgId, () =>
+        new MenuAllergensRepository().keepAiSuggestions(new Map(Object.entries(answered))),
+      );
+
     const audits = (action: string, entityId: string) =>
       query<{ before: Record<string, unknown>; after: Record<string, unknown> }>(
         `select before, after from audit_logs where action = $1 and entity_id = $2 order by id`,
@@ -211,6 +205,7 @@ describe.skipIf(!runtime.ready)(
       [postgres, valkey] = await Promise.all([startPostgres(), startValkey()]);
       database = await createTestDatabase(postgres.url);
       sql = createDb({ url: database.urls.superuser, max: 2 });
+      worker = createDb({ url: database.urls.worker, max: 1 });
       app = await createApp(
         testEnv({
           DATABASE_URL: database.urls.runtime,
@@ -221,7 +216,6 @@ describe.skipIf(!runtime.ready)(
         {
           mailer,
           auth: { rateLimit: false, codeRequestLimit: false },
-          allergenSuggester: suggester,
         },
       );
       await app.init();
@@ -231,6 +225,7 @@ describe.skipIf(!runtime.ready)(
     afterAll(async () => {
       await app.close();
       await sql.close();
+      await worker.close();
       await database.drop();
       await Promise.all([postgres.stop(), valkey.stop()]);
     });
@@ -722,10 +717,9 @@ describe.skipIf(!runtime.ready)(
       );
       // The same statuses and notes again, and a suggestion stored beside them.
       ok(await put(a, rid, item.id, { statuses: statuses({ sesame: 'contains' }) }));
-      suggester.byDish.set(item.id, [
-        { allergen: 'milk', status: 'contains', source: 'ai', reason: 'yoghurt', confidence: 0.6 },
-      ]);
-      ok(await a.client.post(`${base(rid)}/allergens/suggest`, { itemIds: [item.id] }, key()));
+      await suggest(a, {
+        [item.id]: [{ allergen: 'milk', status: 'contains', reason: { en: 'yoghurt' } }],
+      });
 
       const after = await allergens(a, rid, item.id);
       expect(after).toMatchObject({
@@ -819,43 +813,116 @@ describe.skipIf(!runtime.ready)(
       expect(await dbState(three.id)).toMatchObject({ rows_set: 0 });
     });
 
-    it('stores suggestions beside the statuses and never as one; the stub suggests nothing', async () => {
-      expect((await new NoAllergenSuggestions().suggest()).size).toBe(0);
+    it('keeps suggestions beside the statuses and never as one', async () => {
       const a = await owner('suggest');
       const { rid, categoryId } = await kitchen(a);
       const item = await dish(a, rid, categoryId);
       const quiet = await dish(a, rid, categoryId, { name: { en: 'Fattoush' } });
-      suggester.byDish.set(item.id, [
-        {
-          allergen: 'sesame',
-          status: 'contains',
-          source: 'ai',
-          reason: 'tahini (sesame) in description',
-          confidence: 0.95,
-        },
-      ]);
-      const res = await a.client.post(
-        `${base(rid)}/allergens/suggest`,
-        { itemIds: [item.id, quiet.id] },
-        key(),
-      );
-      expect(res.statusCode, res.body).toBe(200);
-      const [suggested, untouched] = res.json<DishAllergensList>().items;
-      expect(suggested?.allergens.find((row) => row.allergen === 'sesame')).toEqual({
+      const reason = { en: 'The description names tahini', ar: 'الوصف يذكر الطحينة' };
+      await suggest(a, {
+        [item.id]: [{ allergen: 'sesame', status: 'contains', reason }],
+        [quiet.id]: [],
+      });
+      const suggested = await allergens(a, rid, item.id);
+      expect(suggested.allergens.find((row) => row.allergen === 'sesame')).toEqual({
         allergen: 'sesame',
         status: 'unknown',
         statusSetAt: null,
         notes: null,
         confirmedAt: null,
-        suggestion: {
-          status: 'contains',
-          source: 'ai',
-          reason: 'tahini (sesame) in description',
-          confidence: 0.95,
-        },
+        suggestion: { status: 'contains', source: 'ai', reason, confidence: null },
       });
-      expect(untouched?.allergens.every((row) => row.suggestion === null)).toBe(true);
+      const untouched = await allergens(a, rid, quiet.id);
+      expect(untouched.allergens.every((row) => row.suggestion === null)).toBe(true);
       expect(await dbState(item.id)).toMatchObject({ rows_set: 0, rows_confirmed: 0 });
+      // Nor does it make the dish one that can be confirmed.
+      const refused = await confirm(a, rid, item.id, suggested.basisHash);
+      expect(refused.json()).toMatchObject({ code: 'ALLERGENS_INCOMPLETE' });
+    });
+
+    describe('asking AI for suggestions (P6-T05, ADR-080)', () => {
+      const ask = (account: Owner, rid: string, itemIds: string[]) =>
+        account.client.post(`${base(rid)}/allergens/suggest`, { itemIds }, key());
+      const read = (account: Owner, rid: string, id: string) =>
+        account.client.get(`${base(rid)}/allergens/suggest/${id}`);
+
+      it('queues one run at a time, and says how it goes', async () => {
+        const [a, b] = [await owner('ask'), await owner('ask-too')];
+        const { rid, categoryId } = await kitchen(a);
+        const item = await dish(a, rid, categoryId);
+        const res = await ask(a, rid, [item.id]);
+        expect(res.statusCode, res.body).toBe(202);
+        const { id } = res.json<{ id: string }>();
+        expect(res.json()).toEqual({ id, status: 'queued', result: null });
+        const queue = app.get<Queue>(getQueueToken('ai.allergen_suggest'), { strict: false });
+        const job = await queue.getJob(id);
+        expect(job?.data).toEqual({
+          organizationId: a.orgId,
+          restaurantId: rid,
+          itemIds: [item.id],
+        });
+        expect(await audits('allergens.suggest', rid)).toMatchObject([
+          { after: { suggestionId: id, items: 1 } },
+        ]);
+        const now = await read(a, rid, id);
+        expect(now.headers['cache-control']).toBe('no-store');
+        expect(now.json()).toEqual({ id, status: 'queued', result: null });
+
+        const second = await ask(a, rid, [item.id]);
+        expect(second.statusCode).toBe(409);
+        expect(second.json()).toMatchObject({ code: 'SUGGESTIONS_IN_PROGRESS', suggestionId: id });
+        // Another restaurant has its own turn, and shows nothing of this one.
+        const other = await kitchen(b);
+        const theirs = await dish(b, other.rid, other.categoryId);
+        expect((await ask(b, other.rid, [theirs.id])).statusCode).toBe(202);
+        expect((await read(b, rid, id)).statusCode).toBe(404);
+        expect((await read(b, other.rid, id)).statusCode).toBe(404);
+
+        const worker = new Worker(queue.name, null, {
+          connection: { url: valkey.url },
+          prefix: queue.opts.prefix,
+        });
+        try {
+          const take = (): Promise<Job | undefined> => worker.getNextJob('test', { block: false });
+          let taken = await take();
+          while (taken && taken.id !== id) taken = await take();
+          expect((await read(a, rid, id)).json()).toMatchObject({ status: 'running' });
+          const result = { dishes: 1, suggestions: 2, left: 0, failure: null };
+          await taken?.moveToCompleted(result, 'test', false);
+          expect((await read(a, rid, id)).json()).toEqual({ id, status: 'done', result });
+          expect((await ask(a, rid, [item.id])).statusCode).toBe(202);
+        } finally {
+          await worker.close();
+        }
+        // Asking alone changes nothing about the dish.
+        expect(await dbState(item.id)).toMatchObject({ rows_set: 0, rows_confirmed: 0 });
+      });
+
+      it('starts nothing for a dish that is not there, or while AI is switched off', async () => {
+        const [a, b] = [await owner('ask-off'), await owner('ask-off-b')];
+        const { rid, categoryId } = await kitchen(a);
+        const item = await dish(a, rid, categoryId);
+        const other = await kitchen(b);
+        const theirs = await dish(b, other.rid, other.categoryId);
+        for (const [ids, path] of [
+          [[item.id, theirs.id], 'itemIds.1'],
+          [[], 'itemIds'],
+          [[item.id, item.id], 'itemIds'],
+        ] as const) {
+          const res = await ask(a, rid, [...ids]);
+          expect(res.statusCode).toBe(400);
+          expect(res.json()).toMatchObject({ errors: [{ path }] });
+        }
+        await query(
+          `insert into feature_flags (id, key, organization_id, enabled)
+           values (gen_random_uuid(), 'ai', $1, false)`,
+          [a.orgId],
+        );
+        const off = await ask(a, rid, [item.id]);
+        expect(off.statusCode).toBe(409);
+        expect(off.json()).toMatchObject({ code: 'AI_DISABLED' });
+        expect(await audits('allergens.suggest', rid)).toEqual([]);
+      });
     });
 
     it('never lets an edit and a confirmation interleave into a stale confirmation', async () => {

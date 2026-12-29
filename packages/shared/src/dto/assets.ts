@@ -8,7 +8,7 @@ import { nullableInt, nullableText } from './view.js';
 const MB = 1024 * 1024;
 
 /** Kinds a member may upload. `export` and `other` are written by the platform itself. */
-export const UPLOADABLE_ASSET_KINDS = ['image', 'pdf', 'spreadsheet'] as const;
+export const UPLOADABLE_ASSET_KINDS = ['image', 'pdf', 'spreadsheet', 'menu_page'] as const;
 export type UploadableAssetKind = (typeof UPLOADABLE_ASSET_KINDS)[number];
 
 /**
@@ -24,6 +24,9 @@ export const ASSET_UPLOAD_RULES = {
     maxBytes: 5 * MB,
     mimes: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv'],
   },
+  // A page of a paper menu to import, photographed or drawn from a PDF by the browser. Unlike an
+  // `image` it never gets a public copy (ADR-076).
+  menu_page: { maxBytes: 10 * MB, mimes: ['image/jpeg', 'image/png', 'image/webp'] },
 } as const satisfies Record<UploadableAssetKind, { maxBytes: number; mimes: readonly string[] }>;
 
 /** HEIC and HEIF, refused with their own reason so the console can say what to do instead. */
@@ -52,6 +55,22 @@ export type ImageVariantFormat = (typeof IMAGE_VARIANT_FORMATS)[number];
  * for 50 MP modes while refusing a small file that decodes to an enormous canvas.
  */
 export const MAX_IMAGE_PIXELS = 100_000_000;
+
+/** The private copy of a menu page is at most this long: what the models read at full size. */
+export const MENU_PAGE_MAX_EDGE = 2_576;
+
+/** A menu page whose short edge is under this is refused (`too_small`): its print is unreadable. */
+export const MENU_PAGE_MIN_EDGE = 600;
+
+/** Where an upload waits in the private bucket: never public, a phone photo can carry a place. */
+export function uploadKey(organizationId: string, assetId: string): string {
+  return `uploads/${organizationId}/${assetId}`;
+}
+
+/** Where the worker keeps its clean copy of a menu page, in the private bucket. */
+export function menuPageKey(organizationId: string, assetId: string): string {
+  return `menu-pages/${organizationId}/${assetId}.jpg`;
+}
 
 /** The widths of an image `originalWidth` pixels wide, smallest first and without repeats. */
 export function imageVariantWidths(originalWidth: number): number[] {

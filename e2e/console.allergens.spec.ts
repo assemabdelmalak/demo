@@ -8,7 +8,10 @@ import {
   signUpOwner,
   text,
 } from './console-helpers';
+import { dinerText } from './diner-helpers';
 import { expect, test } from './fixtures';
+import { demoShot, ownerWrites } from './group-helpers';
+import { DEMO_PHASE } from './import-helpers';
 
 /**
  * A dish's allergens (P2-T07.b, ALLERGEN_SAFETY §3) on a 360 px phone, in English (phone-console)
@@ -16,7 +19,12 @@ import { expect, test } from './fixtures';
  * them with the acknowledgement, and sees a change to the ingredients ask for re-confirmation.
  * Then the matrix: a column set for the selected dish, cells changed from the keyboard, the row
  * confirmed again, and the filters.
+ *
+ * Then AI's suggestions (P6-T05, ADR-080), with the stand-in: asked for on the allergens page and in
+ * the drawer, they choose nothing until tapped, and a diner reads nothing of them.
  */
+
+const DINER_URL = process.env.E2E_DINER_URL ?? 'http://localhost:3000';
 
 const pick = (names: { en: string; ar: string }) => names[localeOf()];
 const languageLabel = (key: string, language: 'en' | 'ar') =>
@@ -284,5 +292,131 @@ test.describe('allergens @smoke', () => {
     await expect(grid).toContainText(dish);
     await expectAccessible();
     await expectNoHorizontalScroll(page);
+  });
+
+  test('AI suggests, the owner taps, and the diner still reads "not confirmed"', async ({
+    page,
+    context,
+    expectAccessible,
+    allowFailedRequests,
+  }) => {
+    test.setTimeout(240_000);
+    allowFailedRequests(429);
+    const stamp = `${localeOf()}-${String(Date.now())}`;
+    const slug = `e2e-sug-${stamp}`;
+    await signUpOwner(page, `E2E Suggestions ${stamp}`);
+    const { id: rid } = await ownerWrites<{ id: string }>(context, 'post', '/v1/restaurants', {
+      name: { en: `Suggestions ${stamp}` },
+      slug,
+    });
+    const base = `/v1/restaurants/${rid}`;
+    await ownerWrites(context, 'patch', base, {
+      defaultLocale: localeOf(),
+      enabledLocales: ['en', 'ar'],
+    });
+    const { id: categoryId } = await ownerWrites<{ id: string }>(
+      context,
+      'post',
+      `${base}/categories`,
+      { name: { en: 'Mezze', ar: 'مازة' } },
+    );
+    const hummus = { en: 'Hummus', ar: 'حمص' };
+    const shrimp = { en: 'Grilled shrimp', ar: 'قريدس مشوي' };
+    await ownerWrites(context, 'post', `${base}/items`, {
+      categoryId,
+      name: hummus,
+      description: { en: 'With tahini', ar: 'مع طحينة' },
+      basePriceMinor: 500,
+    });
+    await ownerWrites(context, 'post', `${base}/items`, {
+      categoryId,
+      name: shrimp,
+      basePriceMinor: 1_500,
+    });
+    const startsWith = (words: string) => new RegExp(`^${words}`);
+    const suggested = `${text('allergens.suggestionSource.ai')}: ${status('contains')}`;
+
+    // The allergens page: every dish that is not confirmed is asked about.
+    await page.goto(`/r/${rid}/allergens`);
+    const grid = page.getByRole('grid', { name: text('allergens.matrix.gridLabel') });
+    await expect(grid).toBeVisible();
+    await expect(page.getByText(text('allergens.suggest.hint'))).toBeVisible();
+    await page.getByRole('button', { name: startsWith(text('allergens.suggest.action')) }).click();
+    const list = page.locator('section').filter({ hasText: text('allergens.suggest.listIntro') });
+    await expect(list).toBeVisible({ timeout: 30_000 });
+    const sesame = list
+      .getByRole('group', { name: pick(hummus) })
+      .getByRole('button', { name: startsWith(pick(SESAME)) });
+    await expect(sesame).toContainText(suggested);
+    const crustaceans = list
+      .getByRole('group', { name: pick(shrimp) })
+      .getByRole('button', { name: startsWith(pick(CRUSTACEANS)) });
+    await expect(crustaceans).toContainText(suggested);
+    // Nothing is chosen: all 28 cells still wait for the owner.
+    const chosen = (dish: { en: string; ar: string }, allergen: { en: string; ar: string }) =>
+      grid.getByRole('button', {
+        name: format('allergens.matrix.cell', {
+          dish: pick(dish),
+          allergen: pick(allergen),
+          status: status('contains'),
+        }),
+        exact: true,
+      });
+    await expect(chosen(hummus, SESAME)).toHaveCount(0);
+    await expect(chosen(shrimp, CRUSTACEANS)).toHaveCount(0);
+    await expectAccessible();
+    await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'allergen-suggestions', { fullPage: true });
+
+    // A tap uses one; the focus moves to the one that is left.
+    let done = answered(page, 'PUT', /\/items\/[0-9a-f-]{36}\/allergens$/);
+    await crustaceans.click();
+    expect((await done).status()).toBe(200);
+    await expect(chosen(shrimp, CRUSTACEANS)).toHaveCount(1);
+    await expect(crustaceans).toHaveCount(0);
+    await expect(sesame).toBeFocused();
+
+    // The dish drawer: the same suggestion beside its row, and no status that looks chosen.
+    await page.goto(`/r/${rid}/menu`);
+    const drawer = await openDish(page, pick(hummus));
+    await showTab(drawer, 'allergens');
+    const row = drawer.getByRole('radiogroup', { name: startsWith(pick(SESAME)) });
+    await expect(drawer.getByRole('radio', { checked: true })).toHaveCount(0);
+    const chip = drawer.getByRole('button', {
+      name: format('allergens.useSuggestion', { allergen: pick(SESAME) }),
+      exact: true,
+    });
+    await expect(chip).toContainText(suggested);
+    // Asking for this dish alone brings the same answer, and still chooses nothing.
+    const ask = drawer.getByRole('button', { name: text('allergens.suggest.action'), exact: true });
+    await ask.click();
+    await expect(ask).toHaveAttribute('aria-disabled', 'true');
+    await expect(ask).toHaveAttribute('aria-disabled', 'false', { timeout: 30_000 });
+    await expect(chip).toBeVisible();
+    await expect(drawer.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expectAccessible();
+    await expectNoHorizontalScroll(page);
+    await demoShot(page, DEMO_PHASE, 'allergen-suggestion-in-a-dish');
+    done = answered(page, 'PUT', /\/items\/[0-9a-f-]{36}\/allergens$/);
+    await chip.click();
+    expect((await done).status()).toBe(200);
+    await expect(row.getByRole('radio', { name: status('contains'), exact: true })).toBeFocused();
+    await expect(drawer.getByRole('radio', { checked: true })).toHaveCount(1);
+    await expect(chip).toHaveCount(0);
+    // One accepted suggestion is not a confirmed dish.
+    await expect(drawer).toContainText(text('allergens.state.incomplete'));
+
+    // A diner reads only that the dish is not confirmed: no "contains", and no suggestion.
+    await ownerWrites(context, 'post', `${base}/menu/publish`, {});
+    await page.goto(`${DINER_URL}/r/${slug}`);
+    await page
+      .getByRole('link', { name: pick(hummus) })
+      .first()
+      .click();
+    const allergens = page.getByRole('dialog').getByTestId('dish-allergens');
+    await expect(allergens).toHaveAttribute('data-kind', 'never');
+    await expect(allergens.getByTestId('allergens-never')).toHaveText(dinerText('allergens.never'));
+    await expect(allergens.getByTestId('allergen-group')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).not.toContainText(pick(SESAME));
   });
 });

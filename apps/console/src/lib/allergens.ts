@@ -15,6 +15,8 @@ export type DishAllergens = components['schemas']['DishAllergensDto'];
 export type DishAllergen = DishAllergens['allergens'][number];
 export type AllergenMatrix = components['schemas']['AllergenMatrixDto'];
 export type AllergenSuggestion = NonNullable<DishAllergen['suggestion']>;
+export type SuggestionRun = components['schemas']['AllergenSuggestionRunDto'];
+export type SuggestionResult = NonNullable<SuggestionRun['result']>;
 export type SetAllergensBody = components['schemas']['SetDishAllergensDto'];
 export type MatrixFilter = 'needs_confirmation' | 'confirmed' | 'has_unknown';
 
@@ -176,6 +178,42 @@ export function suggestionFor(row: DishAllergen): AllergenSuggestion | null {
   const suggestion = row.suggestion;
   if (!suggestion) return null;
   return shownStatus(row) === suggestion.status ? null : suggestion;
+}
+
+/**
+ * The suggestions a dish still waits on, for the list above the matrix (ADR-080): for an allergen
+ * without a status, and for one the owner said is not present, which is worth a second look. Not once
+ * the dish is confirmed: the owner has vouched for all 14 then.
+ */
+export function openSuggestions(
+  dish: Pick<DishAllergens, 'allergens' | 'confirmed'>,
+): { allergen: AllergenCode; suggestion: AllergenSuggestion }[] {
+  if (dish.confirmed) return [];
+  return dish.allergens.flatMap((row) => {
+    const shown = shownStatus(row);
+    return row.suggestion && (shown === null || shown === 'free')
+      ? [{ allergen: row.allergen, suggestion: row.suggestion }]
+      : [];
+  });
+}
+
+/** What AI is asked about: the selected dishes, or else every dish that is not confirmed. */
+export function dishesToSuggest(
+  items: readonly DishAllergens[],
+  selected: readonly DishAllergens[],
+): string[] {
+  const dishes = selected.length > 0 ? selected : items.filter((dish) => !dish.confirmed);
+  return dishes.map((dish) => dish.itemId);
+}
+
+/** Two runs as one, when a menu needs several: the first reason something was left out is told. */
+export function addResults(a: SuggestionResult, b: SuggestionResult): SuggestionResult {
+  return {
+    dishes: a.dishes + b.dishes,
+    suggestions: a.suggestions + b.suggestions,
+    left: a.left + b.left,
+    failure: a.failure ?? b.failure,
+  };
 }
 
 /** The 14 grouped by status in AS §1 order, for the confirmation summary. */

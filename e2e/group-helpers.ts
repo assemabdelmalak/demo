@@ -224,7 +224,7 @@ export async function sendMine(page: Page) {
 /**
  * Review pictures for a phase's demo checkpoint (CLAUDE §2.5), not a check of behaviour: a
  * scenario saves its screens at each step under `demo-screens/<phase>/<project>/` (outside `test-results/`, which the next Playwright run in the
- * same CI job empties). CI uploads that folder with the `demo-screens` artifact on pull requests.
+ * same CI job empties). CI uploads that folder with its job's `demo-screens-…` artifact on pull requests.
  * A picture that cannot be taken is noted on the test and skipped, never a failure.
  */
 let demoShots = 0;

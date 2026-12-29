@@ -14,7 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { type AvailabilityWindow } from '@radd/shared';
+import { type AvailabilityWindow, type TranslationMeta } from '@radd/shared';
 
 import { createdAt, id, localizedText, money, softDelete, timestamps, tstz } from '../columns.js';
 import { importJobs } from './ai.js';
@@ -34,9 +34,6 @@ import {
   tenantFk,
   type TenantParent,
 } from './tenant.js';
-
-/** Per field and language: who wrote the text, e.g. `{ name: { ar: 'owner', en: 'machine' } }`. */
-export type TranslationMeta = Record<string, Partial<Record<string, 'owner' | 'machine'>>>;
 
 export const kitchenStations = pgTable(
   'kitchen_stations',
@@ -255,8 +252,8 @@ export const menuItemAllergens = pgTable(
     }),
     suggestedStatus: allergenStatusEnum('suggested_status'),
     suggestionSource: suggestionSourceEnum('suggestion_source'),
-    /** Short evidence, e.g. "tahini (sesame) in description". */
-    suggestionReason: text('suggestion_reason'),
+    /** Short evidence for the owner, in the console's languages. */
+    suggestionReason: localizedText('suggestion_reason'),
     suggestionConfidence: real('suggestion_confidence'),
     /** Optional owner note shown to diners. */
     notes: localizedText('notes'),
@@ -281,6 +278,11 @@ export const menuItemAllergens = pgTable(
       'menu_item_allergens_confirmed_set_check',
       sql`${t.confirmedAt} is null or ${t.statusSetAt} is not null`,
     ),
+    // Nobody suggests that a dish is without an allergen (ADR-080).
+    check(
+      'menu_item_allergens_suggestion_check',
+      sql`(${t.suggestedStatus} is null) = (${t.suggestionSource} is null) and (${t.suggestedStatus} is null or ${t.suggestedStatus} in ('contains', 'may_contain'))`,
+    ),
   ],
 );
 
@@ -294,6 +296,8 @@ export const modifierGroups = pgTable(
     minSelect: smallint('min_select').notNull().default(0),
     maxSelect: smallint('max_select').notNull().default(1),
     position: integer('position').notNull().default(0),
+    /** Who wrote the group's name and its options' names (ADR-079). */
+    translationMeta: jsonb('translation_meta').$type<TranslationMeta>().notNull().default({}),
     ...timestamps(),
     ...softDelete(),
   },

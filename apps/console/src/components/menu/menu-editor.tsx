@@ -19,18 +19,22 @@ import { useDeleteItem, useMenuReload, useReorderCategories } from './use-menu-a
 
 import { SettingsSection } from '@/components/settings/settings-section';
 import { useSignedOutRedirect } from '@/components/settings/use-settings-form';
+import { MenuTranslationProvider } from '@/components/translation/menu-translation';
+import { TranslationsSection } from '@/components/translation/translations-section';
 import { type Failure, failureMessage, isCode } from '@/lib/auth-errors';
 import { localizedName, type MenuCategory, type MenuDraft } from '@/lib/menu-categories';
 import { type DishTab, type MenuItem, upsertDish, withDishCounts } from '@/lib/menu-items';
 import { type ModifierGroup } from '@/lib/modifier-groups';
+import { withMarks } from '@/lib/translations';
 
 type Sheet = { categoryId: string | null } | null;
 type DishTarget = { dishId: string | null; categoryId: string; tab: DishTab } | null;
 type GroupTarget = { groupId: string | null } | null;
 
 /**
- * The menu editor (P2-T03, dishes from P2-T04.b, groups of options from P2-T05): categories in
- * menu order, each category's dishes, the groups of options, and the kitchen stations. What it shows is the API's draft; every change is saved at
+ * The menu editor (P2-T03, dishes from P2-T04.b, groups of options from P2-T05, translations from P6-T04.b):
+ * categories in menu order, each category's dishes, the groups of options, the translations, and the
+ * kitchen stations. What it shows is the API's draft; every change is saved at
  * once and the answer, or a reload, becomes what it shows next.
  */
 export function MenuEditor({ initial, timeZone }: { initial: MenuDraft; timeZone: string }) {
@@ -159,191 +163,207 @@ export function MenuEditor({ initial, timeZone }: { initial: MenuDraft; timeZone
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <SettingsSection id="categories" title={t('title')} description={t('hint')}>
-        <p className="sr-only" role="status" aria-live="polite">
-          {status}
-        </p>
-        {draft.categories.length === 0 ? (
-          <p className="text-small text-muted">{t('empty')}</p>
-        ) : (
-          <CategoryList
-            categories={categories}
-            stations={draft.kitchenStations}
-            enabledLocales={draft.enabledLocales}
-            locale={locale}
-            defaultLocale={draft.defaultLocale}
-            busy={busy}
-            onMove={(next, moved) => void move(next, moved)}
-            onEdit={(category) => {
-              setSheet({ categoryId: category.id });
+    <MenuTranslationProvider
+      draft={draft}
+      refresh={refresh}
+      onMarks={(of, id, marks) => {
+        setDraft((current) => withMarks(current, of, id, marks));
+      }}
+    >
+      <div className="flex flex-col gap-6">
+        <SettingsSection id="categories" title={t('title')} description={t('hint')}>
+          <p className="sr-only" role="status" aria-live="polite">
+            {status}
+          </p>
+          {draft.categories.length === 0 ? (
+            <p className="text-small text-muted">{t('empty')}</p>
+          ) : (
+            <CategoryList
+              categories={categories}
+              stations={draft.kitchenStations}
+              enabledLocales={draft.enabledLocales}
+              locale={locale}
+              defaultLocale={draft.defaultLocale}
+              busy={busy}
+              onMove={(next, moved) => void move(next, moved)}
+              onEdit={(category) => {
+                setSheet({ categoryId: category.id });
+              }}
+              onDelete={(category) => {
+                setDeletingId(category.id);
+              }}
+            />
+          )}
+          <Button
+            type="button"
+            className="self-start"
+            onClick={() => {
+              setSheet({ categoryId: null });
             }}
-            onDelete={(category) => {
-              setDeletingId(category.id);
-            }}
-          />
-        )}
-        <Button
-          type="button"
-          className="self-start"
-          onClick={() => {
-            setSheet({ categoryId: null });
+          >
+            <Plus aria-hidden="true" />
+            {t('add')}
+          </Button>
+        </SettingsSection>
+
+        <DishesSection
+          draft={draft}
+          locale={locale}
+          shownCategoryId={shownCategoryId}
+          onShowCategory={setShownCategoryId}
+          setItems={setItems}
+          onAdd={(categoryId) => {
+            setDish({ dishId: null, categoryId, tab: 'basics' });
           }}
-        >
-          <Plus aria-hidden="true" />
-          {t('add')}
-        </Button>
-      </SettingsSection>
+          onEdit={(item, tab = 'basics') => {
+            setDish({ dishId: item.id, categoryId: item.categoryId, tab });
+          }}
+          onDelete={(item) => {
+            setDeletingDishId(item.id);
+          }}
+          onFailure={showFailure}
+          onStale={refresh}
+        />
 
-      <DishesSection
-        draft={draft}
-        locale={locale}
-        shownCategoryId={shownCategoryId}
-        onShowCategory={setShownCategoryId}
-        setItems={setItems}
-        onAdd={(categoryId) => {
-          setDish({ dishId: null, categoryId, tab: 'basics' });
-        }}
-        onEdit={(item, tab = 'basics') => {
-          setDish({ dishId: item.id, categoryId: item.categoryId, tab });
-        }}
-        onDelete={(item) => {
-          setDeletingDishId(item.id);
-        }}
-        onFailure={showFailure}
-        onStale={refresh}
-      />
+        <OptionsSection
+          draft={draft}
+          locale={locale}
+          onAdd={() => {
+            setGroup({ groupId: null });
+          }}
+          onEdit={(target) => {
+            setGroup({ groupId: target.id });
+          }}
+          onDelete={(target) => {
+            setDeletingGroupId(target.id);
+          }}
+        />
 
-      <OptionsSection
-        draft={draft}
-        locale={locale}
-        onAdd={() => {
-          setGroup({ groupId: null });
-        }}
-        onEdit={(target) => {
-          setGroup({ groupId: target.id });
-        }}
-        onDelete={(target) => {
-          setDeletingGroupId(target.id);
-        }}
-      />
+        <TranslationsSection
+          onEdit={({ of, entity }) => {
+            if (of === 'category') setSheet({ categoryId: entity.id });
+            else if (of === 'group') setGroup({ groupId: entity.id });
+            else setDish({ dishId: entity.id, categoryId: entity.categoryId, tab: 'translations' });
+          }}
+        />
 
-      <StationsSection draft={draft} locale={locale} onChanged={refresh} />
+        <StationsSection draft={draft} locale={locale} onChanged={refresh} />
 
-      <GroupSheet
-        target={groupTarget}
-        onClose={() => {
-          setGroup(null);
-        }}
-        draft={draft}
-        onSaved={(saved) => {
-          setGroupInDraft(saved);
-          // Its dishes may need their allergens confirmed again.
-          void refresh();
-        }}
-        onConfirmed={setGroupInDraft}
-        onDelete={(target) => {
-          setGroup(null);
-          setDeletingGroupId(target.id);
-        }}
-        onGone={async () => {
-          setGroup(null);
-          await refresh();
-        }}
-      />
+        <GroupSheet
+          target={groupTarget}
+          onClose={() => {
+            setGroup(null);
+          }}
+          draft={draft}
+          onSaved={(saved) => {
+            setGroupInDraft(saved);
+            // Its dishes may need their allergens confirmed again.
+            void refresh();
+          }}
+          onConfirmed={setGroupInDraft}
+          onDelete={(target) => {
+            setGroup(null);
+            setDeletingGroupId(target.id);
+          }}
+          onGone={async () => {
+            setGroup(null);
+            await refresh();
+          }}
+        />
 
-      <DeleteGroupDialog
-        group={groupToDelete}
-        name={groupToDelete ? localizedName(groupToDelete.name, locale, draft.defaultLocale) : ''}
-        restaurantId={draft.restaurantId}
-        onClose={() => {
-          setDeletingGroupId(null);
-        }}
-        onDeleted={async () => {
-          setDeletingGroupId(null);
-          await refresh();
-        }}
-      />
+        <DeleteGroupDialog
+          group={groupToDelete}
+          name={groupToDelete ? localizedName(groupToDelete.name, locale, draft.defaultLocale) : ''}
+          restaurantId={draft.restaurantId}
+          onClose={() => {
+            setDeletingGroupId(null);
+          }}
+          onDeleted={async () => {
+            setDeletingGroupId(null);
+            await refresh();
+          }}
+        />
 
-      <CategorySheet
-        open={sheetOpen}
-        onOpenChange={(open) => {
-          if (!open) setSheet(null);
-        }}
-        category={editing}
-        draft={draft}
-        locale={locale}
-        onSaved={saved}
-        onDelete={(category) => {
-          setSheet(null);
-          setDeletingId(category.id);
-        }}
-        onGone={async () => {
-          setSheet(null);
-          await refresh();
-        }}
-      />
+        <CategorySheet
+          open={sheetOpen}
+          onOpenChange={(open) => {
+            if (!open) setSheet(null);
+          }}
+          category={editing}
+          draft={draft}
+          locale={locale}
+          onSaved={saved}
+          onDelete={(category) => {
+            setSheet(null);
+            setDeletingId(category.id);
+          }}
+          onGone={async () => {
+            setSheet(null);
+            await refresh();
+          }}
+        />
 
-      <DishSheet
-        target={dishTarget}
-        onClose={() => {
-          setDish(null);
-        }}
-        draft={draft}
-        locale={locale}
-        timeZone={timeZone}
-        onSaved={(item) => {
-          setItems((items) => upsertDish(items, item));
-          // Show where the dish now is, also when its category changed.
-          setShownCategoryId(item.categoryId);
-        }}
-        onAllergensChanged={(itemId, fields) => {
-          setItems((items) =>
-            items.map((candidate) =>
-              candidate.id === itemId ? { ...candidate, ...fields } : candidate,
-            ),
-          );
-        }}
-        onDelete={(item) => {
-          setDish(null);
-          setDeletingDishId(item.id);
-        }}
-        onGone={async () => {
-          setDish(null);
-          await refresh();
-        }}
-      />
+        <DishSheet
+          target={dishTarget}
+          onClose={() => {
+            setDish(null);
+          }}
+          draft={draft}
+          locale={locale}
+          timeZone={timeZone}
+          onSaved={(item) => {
+            setItems((items) => upsertDish(items, item));
+            // Show where the dish now is, also when its category changed.
+            setShownCategoryId(item.categoryId);
+          }}
+          onAllergensChanged={(itemId, fields) => {
+            setItems((items) =>
+              items.map((candidate) =>
+                candidate.id === itemId ? { ...candidate, ...fields } : candidate,
+              ),
+            );
+          }}
+          onDelete={(item) => {
+            setDish(null);
+            setDeletingDishId(item.id);
+          }}
+          onGone={async () => {
+            setDish(null);
+            await refresh();
+          }}
+        />
 
-      <DeleteDishDialog
-        item={dishToDelete}
-        name={dishToDelete ? localizedName(dishToDelete.name, locale, draft.defaultLocale) : ''}
-        busy={deletingDish}
-        onClose={() => {
-          setDeletingDishId(null);
-        }}
-        onDelete={(item) => void removeDish(item)}
-      />
+        <DeleteDishDialog
+          item={dishToDelete}
+          name={dishToDelete ? localizedName(dishToDelete.name, locale, draft.defaultLocale) : ''}
+          busy={deletingDish}
+          onClose={() => {
+            setDeletingDishId(null);
+          }}
+          onDelete={(item) => void removeDish(item)}
+        />
 
-      <DeleteCategoryDialog
-        category={categories.find((category) => category.id === deletingId) ?? null}
-        categories={categories}
-        restaurantId={draft.restaurantId}
-        locale={locale}
-        defaultLocale={draft.defaultLocale}
-        onClose={() => {
-          setDeletingId(null);
-        }}
-        onDeleted={(category) => {
-          setDeletingId(null);
-          setDraft((current) => ({
-            ...current,
-            categories: current.categories.filter((candidate) => candidate.id !== category.id),
-          }));
-          toast({ title: t('deleted', { name: nameOf(category) }), tone: 'success' });
-          void refresh();
-        }}
-        onStale={refresh}
-      />
-    </div>
+        <DeleteCategoryDialog
+          category={categories.find((category) => category.id === deletingId) ?? null}
+          categories={categories}
+          restaurantId={draft.restaurantId}
+          locale={locale}
+          defaultLocale={draft.defaultLocale}
+          onClose={() => {
+            setDeletingId(null);
+          }}
+          onDeleted={(category) => {
+            setDeletingId(null);
+            setDraft((current) => ({
+              ...current,
+              categories: current.categories.filter((candidate) => candidate.id !== category.id),
+            }));
+            toast({ title: t('deleted', { name: nameOf(category) }), tone: 'success' });
+            void refresh();
+          }}
+          onStale={refresh}
+        />
+      </div>
+    </MenuTranslationProvider>
   );
 }

@@ -1,6 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { currentTenantScope, type DbExecutor, type DbHandle, insertAuditLog } from '@radd/db';
+import {
+  type AuditLogInsert,
+  currentTenantScope,
+  type DbExecutor,
+  type DbHandle,
+  insertAuditLog,
+  insertAuditLogs,
+} from '@radd/db';
 import { type ActorType } from '@radd/shared';
 
 import { RequestContext, type RequestContextState } from '../authz/request-context';
@@ -77,6 +84,17 @@ export class AuditService {
     await this.write(scope.tx, scope.organizationId, entry, this.origin(overrides));
   }
 
+  /** As `record`, for one act on many things: an entry for each, so that each one's history is complete. */
+  async recordAll(entries: readonly AuditEntry[], overrides: AuditOverrides = {}): Promise<void> {
+    const scope = currentTenantScope();
+    if (!scope) throw new Error('audit entries need a tenant transaction');
+    const origin = this.origin(overrides);
+    await insertAuditLogs(
+      scope.tx,
+      entries.map((entry) => this.row(scope.organizationId, entry, origin)),
+    );
+  }
+
   /** In `tx`, which the caller holds and in which `organizationId` may be written. */
   async recordIn(
     tx: DbExecutor,
@@ -112,7 +130,15 @@ export class AuditService {
     entry: AuditEntry,
     origin: AuditOrigin,
   ): Promise<void> {
-    await insertAuditLog(tx, {
+    await insertAuditLog(tx, this.row(organizationId, entry, origin));
+  }
+
+  private row(
+    organizationId: string | null,
+    entry: AuditEntry,
+    origin: AuditOrigin,
+  ): AuditLogInsert {
+    return {
       organizationId,
       restaurantId: origin.restaurantId,
       actorType: origin.actor.type,
@@ -124,6 +150,6 @@ export class AuditService {
       after: sanitizeAuditState(entry.after, origin.clientIp),
       ipHash: origin.clientIp === null ? null : auditIpHash(this.secret, origin.clientIp),
       requestId: origin.requestId,
-    });
+    };
   }
 }

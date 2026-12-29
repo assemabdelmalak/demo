@@ -236,6 +236,7 @@ describe.skipIf(!runtime.ready)('outbox.dispatch (ADR-028)', () => {
           outbox: { dispatch: { everyMs: 200 } },
           eventsFlush: false,
           housekeeping: false,
+          maintenance: false,
         }),
         { logger: false },
       );

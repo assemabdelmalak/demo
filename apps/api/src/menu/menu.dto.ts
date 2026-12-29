@@ -1,6 +1,7 @@
 import { createZodDto } from 'nestjs-zod';
 
 import {
+  allergenSuggestionRunSchema,
   allergenMatrixQuerySchema,
   allergenMatrixSchema,
   bulkMenuItemsSchema,
@@ -81,3 +82,4 @@ export class SetDishAllergensDto extends createZodDto(setDishAllergensSchema) {}
 export class ConfirmDishAllergensDto extends createZodDto(confirmDishAllergensSchema) {}
 export class BulkSetAllergenDto extends createZodDto(bulkSetAllergenSchema) {}
 export class SuggestAllergensDto extends createZodDto(suggestAllergensSchema) {}
+export class AllergenSuggestionRunDto extends createZodDto(allergenSuggestionRunSchema) {}

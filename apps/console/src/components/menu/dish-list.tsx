@@ -52,6 +52,7 @@ import {
 import { useScheduleSummary } from './category-list';
 
 import { useFieldMessage } from '@/components/auth/form-messages';
+import { MachineMark } from '@/components/translation/machine-mark';
 import { AssetPicture } from '@/components/uploads/asset-picture';
 import { localizedName, type MenuCategory } from '@/lib/menu-categories';
 import {
@@ -63,6 +64,7 @@ import {
   quickEditLocale,
   quickEditPatch,
 } from '@/lib/menu-items';
+import { localesToCheck } from '@/lib/translations';
 
 /** The reader's language as a content language, for money formatting; English otherwise. */
 function contentLocale(locale: string): Locale {
@@ -350,6 +352,7 @@ function DishRow({
                 {item.allergensLastConfirmedAt ? t('needsReconfirmation') : t('needsReview')}
               </span>
             ) : null}
+            {localesToCheck(item, enabledLocales).length > 0 ? <MachineMark /> : null}
             {missing.map((language) => (
               <span key={language} className="inline-flex items-center gap-1">
                 <Languages aria-hidden="true" className="size-3.5" />
@@ -416,6 +419,13 @@ function DishRow({
               }}
             >
               {t('editAllergens')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                onEdit(item, 'translations');
+              }}
+            >
+              {t('editTranslations')}
             </DropdownMenuItem>
             <DropdownMenuItem
               className="text-danger-text"

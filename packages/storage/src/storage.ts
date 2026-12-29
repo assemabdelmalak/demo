@@ -25,6 +25,19 @@ export interface PresignedPut {
   expiresAt: Date;
 }
 
+export interface PresignGetInput {
+  bucket: string;
+  key: string;
+  expiresInSeconds: number;
+  /** Signed: the bucket answers with this type, whatever the object was stored as. */
+  contentType: string;
+}
+
+export interface PresignedGet {
+  url: string;
+  expiresAt: Date;
+}
+
 /** What the bucket says about a stored object. */
 export interface ObjectInfo {
   contentType: string | null;
@@ -41,6 +54,11 @@ export interface PutObjectInput {
 
 export interface ObjectStorage {
   presignPut(input: PresignPutInput): Promise<PresignedPut>;
+  /**
+   * A link that shows one private object to whoever holds it, until it expires. The answer is
+   * shown in the browser, never kept by it or by a proxy (`Cache-Control: private, no-store`).
+   */
+  presignGet(input: PresignGetInput): Promise<PresignedGet>;
   /** `null` when there is no such object. */
   head(bucket: string, key: string): Promise<ObjectInfo | null>;
   /**

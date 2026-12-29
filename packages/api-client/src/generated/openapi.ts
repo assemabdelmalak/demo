@@ -564,6 +564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/allergens/suggest/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MenuAllergensController_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/menu/publish": {
         parameters: {
             query?: never;
@@ -1828,6 +1844,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/restaurants/{rid}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}/pages/{pageId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_pageLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ImportsController_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ImportsController_editDraft"];
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}/draft/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_translateDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}/pages/{pageId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_retryPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/imports/{id}/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportsController_show"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/glossary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TranslationController_glossary"];
+        put: operations["TranslationController_replaceGlossary"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TranslationController_translate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/translate/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TranslationController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/restaurants/{rid}/translate/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TranslationController_translation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/restaurants/{rid}/staff-devices": {
         parameters: {
             query?: never;
@@ -2335,6 +2575,23 @@ export interface components {
                 }[] | null;
                 kitchenStationId: string | null;
                 itemCount: number;
+                translationMeta: {
+                    name?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    description?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    variants?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    ingredients?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    options?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                };
                 /** Format: date-time */
                 createdAt: string;
                 /** Format: date-time */
@@ -2407,6 +2664,23 @@ export interface components {
                 allergensConfirmedAt: string | null;
                 allergensNeedReview: boolean;
                 allergensLastConfirmedAt: string | null;
+                translationMeta: {
+                    name?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    description?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    variants?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    ingredients?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    options?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                };
                 contentVersion: number;
                 /** Format: date-time */
                 createdAt: string;
@@ -2448,6 +2722,23 @@ export interface components {
                     addsAllergensConfirmedAt: string | null;
                 }[];
                 itemCount: number;
+                translationMeta: {
+                    name?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    description?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    variants?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    ingredients?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    options?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                };
                 /** Format: date-time */
                 createdAt: string;
                 /** Format: date-time */
@@ -2485,6 +2776,23 @@ export interface components {
             }[] | null;
             kitchenStationId: string | null;
             itemCount: number;
+            translationMeta: {
+                name?: {
+                    [key: string]: "owner" | "machine";
+                };
+                description?: {
+                    [key: string]: "owner" | "machine";
+                };
+                variants?: {
+                    [key: string]: "owner" | "machine";
+                };
+                ingredients?: {
+                    [key: string]: "owner" | "machine";
+                };
+                options?: {
+                    [key: string]: "owner" | "machine";
+                };
+            };
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2511,6 +2819,23 @@ export interface components {
                 }[] | null;
                 kitchenStationId: string | null;
                 itemCount: number;
+                translationMeta: {
+                    name?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    description?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    variants?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    ingredients?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    options?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                };
                 /** Format: date-time */
                 createdAt: string;
                 /** Format: date-time */
@@ -2648,6 +2973,23 @@ export interface components {
             allergensConfirmedAt: string | null;
             allergensNeedReview: boolean;
             allergensLastConfirmedAt: string | null;
+            translationMeta: {
+                name?: {
+                    [key: string]: "owner" | "machine";
+                };
+                description?: {
+                    [key: string]: "owner" | "machine";
+                };
+                variants?: {
+                    [key: string]: "owner" | "machine";
+                };
+                ingredients?: {
+                    [key: string]: "owner" | "machine";
+                };
+                options?: {
+                    [key: string]: "owner" | "machine";
+                };
+            };
             contentVersion: number;
             /** Format: date-time */
             createdAt: string;
@@ -2729,6 +3071,23 @@ export interface components {
                 allergensConfirmedAt: string | null;
                 allergensNeedReview: boolean;
                 allergensLastConfirmedAt: string | null;
+                translationMeta: {
+                    name?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    description?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    variants?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    ingredients?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    options?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                };
                 contentVersion: number;
                 /** Format: date-time */
                 createdAt: string;
@@ -2852,6 +3211,23 @@ export interface components {
                     addsAllergensConfirmedAt: string | null;
                 }[];
                 itemCount: number;
+                translationMeta: {
+                    name?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    description?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    variants?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    ingredients?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    options?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                };
                 /** Format: date-time */
                 createdAt: string;
                 /** Format: date-time */
@@ -2904,6 +3280,23 @@ export interface components {
                 addsAllergensConfirmedAt: string | null;
             }[];
             itemCount: number;
+            translationMeta: {
+                name?: {
+                    [key: string]: "owner" | "machine";
+                };
+                description?: {
+                    [key: string]: "owner" | "machine";
+                };
+                variants?: {
+                    [key: string]: "owner" | "machine";
+                };
+                ingredients?: {
+                    [key: string]: "owner" | "machine";
+                };
+                options?: {
+                    [key: string]: "owner" | "machine";
+                };
+            };
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2987,9 +3380,11 @@ export interface components {
                 confirmedAt: string | null;
                 suggestion: {
                     /** @enum {string} */
-                    status: "contains" | "may_contain" | "free" | "unknown";
+                    status: "contains" | "may_contain";
                     source: ("ai" | "import_text" | "owner") | null;
-                    reason: string | null;
+                    reason: {
+                        [key: string]: string;
+                    } | null;
                     confidence: number | null;
                 } | null;
             }[];
@@ -3133,9 +3528,11 @@ export interface components {
                     confirmedAt: string | null;
                     suggestion: {
                         /** @enum {string} */
-                        status: "contains" | "may_contain" | "free" | "unknown";
+                        status: "contains" | "may_contain";
                         source: ("ai" | "import_text" | "owner") | null;
-                        reason: string | null;
+                        reason: {
+                            [key: string]: string;
+                        } | null;
                         confidence: number | null;
                     } | null;
                 }[];
@@ -3183,9 +3580,11 @@ export interface components {
                     confirmedAt: string | null;
                     suggestion: {
                         /** @enum {string} */
-                        status: "contains" | "may_contain" | "free" | "unknown";
+                        status: "contains" | "may_contain";
                         source: ("ai" | "import_text" | "owner") | null;
-                        reason: string | null;
+                        reason: {
+                            [key: string]: string;
+                        } | null;
                         confidence: number | null;
                     } | null;
                 }[];
@@ -3201,6 +3600,18 @@ export interface components {
         };
         SuggestAllergensDto: {
             itemIds: string[];
+        };
+        AllergenSuggestionRunDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "done" | "failed";
+            result: {
+                dishes: number;
+                suggestions: number;
+                left: number;
+                failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "unusable_answer" | "internal") | null;
+            } | null;
         };
         PublishMenuResultDto: {
             version: {
@@ -5920,7 +6331,7 @@ export interface components {
         };
         PresignAssetDto: {
             /** @enum {string} */
-            kind: "image" | "pdf" | "spreadsheet";
+            kind: "image" | "pdf" | "spreadsheet" | "menu_page";
             mime: string;
             bytes: number;
             filename: string;
@@ -5942,7 +6353,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "image" | "pdf" | "spreadsheet" | "export" | "other";
+            kind: "image" | "pdf" | "spreadsheet" | "export" | "other" | "menu_page";
             /** @enum {string} */
             status: "pending" | "ready" | "failed";
             mime: string;
@@ -5957,10 +6368,491 @@ export interface components {
                 /** Format: uri */
                 url: string;
             }[];
-            failureReason: ("missing" | "size_mismatch" | "type_mismatch" | "too_large" | "unreadable" | "processing_failed") | null;
+            failureReason: ("missing" | "size_mismatch" | "type_mismatch" | "too_large" | "unreadable" | "processing_failed" | "too_small") | null;
             originalFilename: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        CreateImportDto: {
+            assetIds: string[];
+            /**
+             * @default {
+             *       "targetLocales": [
+             *         "ar",
+             *         "en"
+             *       ]
+             *     }
+             */
+            options: {
+                sourceLocales?: ("en" | "ar" | "fr")[];
+                /**
+                 * @default [
+                 *       "ar",
+                 *       "en"
+                 *     ]
+                 */
+                targetLocales: ("en" | "ar" | "fr")[];
+                /** @enum {string} */
+                currencyHint?: "USD" | "LBP";
+            };
+        };
+        ImportDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "processing" | "needs_review" | "applying" | "applied" | "failed" | "cancelled";
+            options: {
+                sourceLocales?: ("en" | "ar" | "fr")[];
+                /**
+                 * @default [
+                 *       "ar",
+                 *       "en"
+                 *     ]
+                 */
+                targetLocales: ("en" | "ar" | "fr")[];
+                /** @enum {string} */
+                currencyHint?: "USD" | "LBP";
+            };
+            progress: {
+                pagesTotal: number;
+                pagesDone: number;
+            };
+            stage: ("reading" | "merging" | "translating" | "suggesting") | null;
+            failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "no_page_read" | "no_dishes" | "internal") | null;
+            pages: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** @enum {string} */
+                status: "queued" | "processing" | "done" | "failed";
+                /** @enum {string} */
+                source: "photo" | "table";
+                failure: ("unreadable" | "ai_unavailable" | "file_missing" | "internal" | "ai_off" | "ai_not_set_up" | "ai_limit_reached") | null;
+                filename: string | null;
+                width: number | null;
+                height: number | null;
+            }[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            deleteFilesAt: string;
+            filesDeleted: boolean;
+        };
+        CurrentImportDto: {
+            aiOn: boolean;
+            pagesLeft: number;
+            import: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "queued" | "processing" | "needs_review" | "applying" | "applied" | "failed" | "cancelled";
+                options: {
+                    sourceLocales?: ("en" | "ar" | "fr")[];
+                    /**
+                     * @default [
+                     *       "ar",
+                     *       "en"
+                     *     ]
+                     */
+                    targetLocales: ("en" | "ar" | "fr")[];
+                    /** @enum {string} */
+                    currencyHint?: "USD" | "LBP";
+                };
+                progress: {
+                    pagesTotal: number;
+                    pagesDone: number;
+                };
+                stage: ("reading" | "merging" | "translating" | "suggesting") | null;
+                failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "no_page_read" | "no_dishes" | "internal") | null;
+                pages: {
+                    /** Format: uuid */
+                    id: string;
+                    number: number;
+                    /** @enum {string} */
+                    status: "queued" | "processing" | "done" | "failed";
+                    /** @enum {string} */
+                    source: "photo" | "table";
+                    failure: ("unreadable" | "ai_unavailable" | "file_missing" | "internal" | "ai_off" | "ai_not_set_up" | "ai_limit_reached") | null;
+                    filename: string | null;
+                    width: number | null;
+                    height: number | null;
+                }[];
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                /** Format: date-time */
+                deleteFilesAt: string;
+                filesDeleted: boolean;
+            } | null;
+            applied: {
+                /** Format: uuid */
+                importId: string;
+                dishes: number;
+                hidden: number;
+                unconfirmed: number;
+            } | null;
+        };
+        ImportPageLinkDto: {
+            /** Format: uri */
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ImportDraftDto: {
+            /** Format: uuid */
+            importId: string;
+            /** @enum {string} */
+            status: "queued" | "processing" | "needs_review" | "applying" | "applied" | "failed" | "cancelled";
+            version: number;
+            /** @enum {string} */
+            currency: "USD" | "LBP";
+            questions: {
+                currency: {
+                    /** @description How many prices it is about */
+                    prices: number;
+                    answer: ("USD" | "LBP") | null;
+                } | null;
+                thousands: {
+                    /** @description How many prices it is about */
+                    prices: number;
+                    answer: boolean | null;
+                } | null;
+                convert: {
+                    /** @description How many prices it is about */
+                    prices: number;
+                    /** @enum {string} */
+                    from: "USD" | "LBP";
+                    answer: boolean | null;
+                    lbpPerUsd: number;
+                } | null;
+            };
+            summary: {
+                dishes: number;
+                accepted: number;
+                leftOut: number;
+                pending: number;
+                flagged: number;
+            };
+            translation: {
+                missing: number;
+                failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "unusable_answer" | "internal") | null;
+            };
+            suggestions: {
+                missing: number;
+                failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "unusable_answer" | "internal") | null;
+            };
+            pages: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                flags: ("no_dishes" | "handwritten" | "hard_to_read" | "currency_unknown" | "mixed_currency" | "maybe_thousands" | "dish_missed" | "not_double_checked")[];
+                priceNotes: string[];
+                missed: {
+                    name: string;
+                    price: string;
+                }[];
+                unreadLines: string[];
+            }[];
+            categories: {
+                /** Format: uuid */
+                id: string;
+                name: {
+                    [key: string]: string;
+                };
+                /** @default {} */
+                translationMeta: {
+                    name?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    description?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    variants?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    ingredients?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                    options?: {
+                        [key: string]: "owner" | "machine";
+                    };
+                };
+                dishes: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    alsoOn: string[];
+                    name: {
+                        [key: string]: string;
+                    };
+                    description: {
+                        [key: string]: string;
+                    };
+                    printed: {
+                        label: string | null;
+                        text: string;
+                        amount: string | null;
+                        currency: ("USD" | "LBP") | null;
+                        minor: number | null;
+                    }[];
+                    prices: {
+                        label: {
+                            [key: string]: string;
+                        };
+                        minor: number | null;
+                        printedIndex: number | null;
+                    }[];
+                    /** @enum {string} */
+                    pricesFrom: "menu" | "owner";
+                    options: {
+                        name: {
+                            [key: string]: string;
+                        };
+                        printed: {
+                            label: string | null;
+                            text: string;
+                            amount: string | null;
+                            currency: ("USD" | "LBP") | null;
+                            minor: number | null;
+                        } | null;
+                        minor: number | null;
+                    }[];
+                    /** @enum {string} */
+                    optionsFrom: "menu" | "owner";
+                    ingredients: {
+                        [key: string]: string;
+                    }[];
+                    diets: {
+                        /** @enum {string} */
+                        tag: "vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork";
+                        words: string;
+                    }[];
+                    tags: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+                    spicy: boolean;
+                    allergens: {
+                        /** @enum {string} */
+                        allergen: "gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs";
+                        /** @enum {string} */
+                        status: "contains" | "may_contain";
+                        words: string;
+                    }[];
+                    /** @default null */
+                    suggestions: {
+                        /** @enum {string} */
+                        allergen: "gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soybeans" | "milk" | "tree_nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs";
+                        /** @enum {string} */
+                        status: "contains" | "may_contain";
+                        reason: {
+                            [key: string]: string;
+                        } | null;
+                    }[] | null;
+                    claims: string[];
+                    flags: ("price_missing" | "price_unclear" | "price_zero" | "price_too_high" | "price_too_low" | "price_unusual" | "several_prices" | "mixed_currency" | "readers_disagree" | "seen_once" | "not_double_checked" | "handwritten" | "hard_to_read" | "unsure" | "option_price_high" | "option_price_unclear" | "allergen_claim" | "diet_label" | "text_cut" | "same_name")[];
+                    unsure: ("name" | "price" | "description" | "options")[];
+                    secondReading: string[] | null;
+                    menuItemId: string | null;
+                    /** @enum {string} */
+                    decision: "pending" | "accepted" | "left_out";
+                    edited: boolean;
+                    /** @default {} */
+                    translationMeta: {
+                        name?: {
+                            [key: string]: "owner" | "machine";
+                        };
+                        description?: {
+                            [key: string]: "owner" | "machine";
+                        };
+                        variants?: {
+                            [key: string]: "owner" | "machine";
+                        };
+                        ingredients?: {
+                            [key: string]: "owner" | "machine";
+                        };
+                        options?: {
+                            [key: string]: "owner" | "machine";
+                        };
+                    };
+                }[];
+            }[];
+        };
+        EditImportDraftDto: {
+            version: number;
+            change: {
+                /** @constant */
+                kind: "dish";
+                /** Format: uuid */
+                dishId: string;
+                set?: {
+                    /** Format: uuid */
+                    categoryId?: string;
+                    name?: {
+                        en?: string;
+                        ar?: string;
+                        fr?: string;
+                    };
+                    description?: {
+                        en?: string;
+                        ar?: string;
+                        fr?: string;
+                    } | null;
+                    prices?: {
+                        label: {
+                            en?: string;
+                            ar?: string;
+                            fr?: string;
+                        } | null;
+                        /** @description Minor units of the restaurant's base currency: USD cents or whole LBP */
+                        minor: number;
+                    }[];
+                    options?: {
+                        name: {
+                            en?: string;
+                            ar?: string;
+                            fr?: string;
+                        };
+                        /** @description Minor units of the restaurant's base currency: USD cents or whole LBP */
+                        minor: number;
+                    }[];
+                    ingredients?: {
+                        en?: string;
+                        ar?: string;
+                        fr?: string;
+                    }[];
+                    dietTags?: ("vegetarian" | "vegan" | "pescatarian" | "halal" | "alcohol" | "contains_pork")[];
+                    tags?: ("new" | "chef_pick" | "popular" | "signature" | "seasonal" | "free")[];
+                    spicy?: boolean;
+                };
+                /** @enum {string} */
+                decision?: "pending" | "accepted" | "left_out";
+                checked?: boolean;
+            } | {
+                /** @constant */
+                kind: "accept_page";
+                /** Format: uuid */
+                pageId: string;
+            } | {
+                /** @constant */
+                kind: "category";
+                /** Format: uuid */
+                categoryId: string;
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+            } | {
+                /** @constant */
+                kind: "answers";
+                currency?: ("USD" | "LBP") | null;
+                thousands?: boolean | null;
+                convert?: boolean | null;
+            } | {
+                /** @constant */
+                kind: "add_dish";
+                /** Format: uuid */
+                pageId: string;
+                /** Format: uuid */
+                categoryId: string;
+                name: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                prices: {
+                    label: {
+                        en?: string;
+                        ar?: string;
+                        fr?: string;
+                    } | null;
+                    /** @description Minor units of the restaurant's base currency: USD cents or whole LBP */
+                    minor: number;
+                }[];
+            };
+        };
+        TranslateImportDraftDto: {
+            version: number;
+        };
+        ApplyImportDto: {
+            version: number;
+            dishes: number;
+        };
+        ImportedDishesDto: {
+            /** Format: uuid */
+            importId: string;
+            dishes: number;
+            hidden: number;
+            unconfirmed: number;
+        };
+        GlossaryDto: {
+            terms: {
+                term: {
+                    [key: string]: string;
+                };
+                notes: string | null;
+            }[];
+        };
+        GlossaryInputDto: {
+            terms: {
+                term: {
+                    en?: string;
+                    ar?: string;
+                    fr?: string;
+                };
+                notes: string | null;
+            }[];
+        };
+        TranslateMenuDto: {
+            itemIds?: string[];
+            categoryIds?: string[];
+            targetLocales: ("en" | "ar" | "fr")[];
+            /** @default false */
+            clearConfirmations: boolean;
+        };
+        TranslationRunDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "done" | "failed";
+            result: {
+                translated: number;
+                left: number;
+                confirmedDishes: number;
+                failure: ("ai_off" | "ai_not_set_up" | "ai_limit_reached" | "ai_unavailable" | "unusable_answer" | "internal") | null;
+            } | null;
+        };
+        AcceptTranslationDto: {
+            /** @enum {string} */
+            of: "category" | "item" | "group";
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            locale: "en" | "ar" | "fr";
+            seen: {
+                [key: string]: string[];
+            };
+        };
+        AcceptedTranslationDto: {
+            translationMeta: {
+                name?: {
+                    [key: string]: "owner" | "machine";
+                };
+                description?: {
+                    [key: string]: "owner" | "machine";
+                };
+                variants?: {
+                    [key: string]: "owner" | "machine";
+                };
+                ingredients?: {
+                    [key: string]: "owner" | "machine";
+                };
+                options?: {
+                    [key: string]: "owner" | "machine";
+                };
+            };
         };
         CreateStaffDeviceDto: {
             name: string;
@@ -6082,7 +6974,7 @@ export interface components {
             title: string;
             status: number;
             /** @enum {string} */
-            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED" | "PARTICIPANT_HAS_ITEMS" | "ROUNDS_PENDING" | "SESSION_NOT_ENDED" | "NOTHING_TO_BILL" | "SPLIT_LOCKED" | "CUSTOM_SPLIT_TOTAL" | "BILL_PERSON_INVALID" | "PAYMENT_OVER_DUE" | "CASH_MISMATCH" | "DISCOUNT_TARGET_INVALID" | "BALANCE_DUE" | "MONEY_TO_RETURN";
+            code: "BAD_REQUEST" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "GONE" | "PAYLOAD_TOO_LARGE" | "URI_TOO_LONG" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_MISMATCH" | "ITEM_UNAVAILABLE" | "TABLE_NOT_FOUND" | "TABLE_INACTIVE" | "ORDERING_DISABLED" | "PRICE_CHANGED" | "SESSION_CLOSED" | "EMAIL_NOT_VERIFIED" | "NOT_A_MEMBER" | "ORG_SUSPENDED" | "ORG_LIMIT_REACHED" | "ALREADY_A_MEMBER" | "TWO_FACTOR_REQUIRED" | "DEVICE_REVOKED" | "PIN_LOCKED" | "SLUG_TAKEN" | "SLUG_LOCKED" | "UPLOAD_REJECTED" | "ASSET_NOT_READY" | "CATEGORY_NOT_EMPTY" | "ORDER_OUT_OF_DATE" | "ALLERGENS_OUT_OF_DATE" | "ALLERGENS_CHANGED" | "ALLERGENS_INCOMPLETE" | "MENU_EMPTY" | "NOTHING_TO_PUBLISH" | "PREVIEW_EXPIRED" | "PREVIEW_LIMIT" | "TABLE_LABEL_TAKEN" | "TABLE_HAS_LIVE_SESSION" | "DEVICE_REQUIRED" | "PARTICIPANT_TOKEN_REQUIRED" | "PARTICIPANT_NOT_ACTIVE" | "HOST_ONLY" | "SESSION_FULL" | "NOT_PENDING" | "OPTION_RULES" | "SCHEDULE_CLOSED" | "QTY_RANGE" | "NOTE_TOO_LONG" | "SESSION_NOT_OPEN" | "NOT_ITEM_OWNER" | "ITEM_NOT_DRAFT" | "MOVE_TARGET_INVALID" | "SHARE_OWNER_REQUIRED" | "SHARE_TARGET_INVALID" | "NOTHING_TO_SEND" | "GROUP_ORDERING_OFF" | "ROUND_ALREADY_DECIDED" | "ROUND_OUT_OF_DATE" | "ITEM_NOT_PENDING" | "ROUND_LAST_LINE" | "ITEM_NOT_LIVE" | "ITEM_NOT_VOIDABLE" | "VOID_NEEDS_MANAGER" | "TABLE_NOT_FREE" | "ITEM_STATUS_CHANGED" | "ITEM_NOT_IN_KITCHEN" | "NOTHING_TO_BUMP" | "ITEM_NOT_READY" | "CALL_CLOSED" | "PARTICIPANT_HAS_ITEMS" | "ROUNDS_PENDING" | "SESSION_NOT_ENDED" | "NOTHING_TO_BILL" | "SPLIT_LOCKED" | "CUSTOM_SPLIT_TOTAL" | "BILL_PERSON_INVALID" | "PAYMENT_OVER_DUE" | "CASH_MISMATCH" | "DISCOUNT_TARGET_INVALID" | "BALANCE_DUE" | "MONEY_TO_RETURN" | "AI_DISABLED" | "IMPORT_IN_PROGRESS" | "IMPORT_TOO_MANY_PAGES" | "IMPORT_DAILY_LIMIT" | "IMPORT_ENDED" | "IMPORT_NOT_READY" | "DRAFT_OUT_OF_DATE" | "TRANSLATION_IN_PROGRESS" | "TRANSLATION_OUT_OF_DATE" | "SUGGESTIONS_IN_PROGRESS";
             detail?: string;
             /** Format: uuid */
             requestId?: string;
@@ -7701,12 +8593,43 @@ export interface operations {
             };
         };
         responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllergenSuggestionRunDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MenuAllergensController_suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DishAllergensListDto"];
+                    "application/json": components["schemas"]["AllergenSuggestionRunDto"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */
@@ -11923,6 +12846,556 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateImportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_pageLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPageLinkDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDraftDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_editDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditImportDraftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDraftDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_translateDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateImportDraftDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_retryPage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_apply: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyImportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedDishesDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ImportsController_show: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportedDishesDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TranslationController_glossary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlossaryDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TranslationController_replaceGlossary: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GlossaryInputDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlossaryDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TranslationController_translate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateMenuDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationRunDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TranslationController_accept: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID */
+                "idempotency-key": string;
+            };
+            path: {
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptTranslationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedTranslationDto"];
+                };
+            };
+            /** @description Error (RFC 9457 problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    TranslationController_translation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationRunDto"];
                 };
             };
             /** @description Error (RFC 9457 problem details) */

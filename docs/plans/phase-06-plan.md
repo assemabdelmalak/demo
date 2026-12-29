@@ -315,12 +315,16 @@ change.
   - Tests: unit (cost of each kind of token, a price missing for a model stops the call); integration
     (twenty calls at once never pass the limit; a crashed call's reservation is released; an unreadable
     table sends nothing).
+  - As built (2026-12-28, ADR-075): a crashed call's reservation stops being held and counts as spent, since
+    it may have been billed.
 
 ### P6‑T02 The import (split .a files and jobs · .b reading · .c merge and draft)
 
 - **.a Files and jobs (API, worker).** The `menu_page` kind and its private processing, CSV parts,
   `POST /restaurants/{rid}/imports`, `GET /imports/{id}`, cancel, the signed page links, limits, the
   deletion job, audit, `pnpm openapi`, the authz matrix.
+  - As built (2026-12-28, ADR-076): migration `0027`; a photo no import used is deleted after 7 days; the
+    routes keep `/restaurants/{rid}` in front.
   - Tests: integration (no public copy of a page exists; hidden photo data is gone; the original is
     deleted; the 31st page and the 61st of a day are refused; another restaurant cannot read a page;
     everything is deleted at its date).
@@ -330,10 +334,14 @@ change.
     money; two readers that disagree give a flag; one failed page leaves the others usable.
   - Tests: unit and property (prices: at least 1,000 runs, never a float, never a guess); integration (a
     photo carrying an instruction changes nothing; phone numbers are not stored).
+  - As built (2026-12-28, ADR-077): no migration; no confidence number from the model; owners and managers
+    hear the import's news on their `/staff` connection.
 - **.c Merge and draft (API, worker).** `import.finalize`: merge, currency and thousands, dishes already
   on the menu; reading and editing the draft, reading a page again, `needs_review`.
   - Tests: integration (a 3-page bilingual menu gives the expected draft; duplicates, two currencies,
     thousands; two editors; a page read again keeps the owner's edits elsewhere).
+  - As built (2026-12-28, ADR-078): migration `0028`; two dishes join only when category, name, prices, description and
+    extras agree; a page read again goes to the stronger model and counts as a page of the day.
 
 ### P6‑T06 Accuracy tests
 
@@ -342,6 +350,9 @@ change.
   - Accept: the bars of ADR-081, with real cost and time per page replacing this plan's estimates.
   - **Needs the owner's key** (about $3 to $5). Without it the task builds everything on the stand-in,
     the plan goes on, and the live run is done when the key arrives. The phase's PR is not ready before.
+  - As built (2026-12-28, ADR-081): 18 pages, 343 dishes; built without the key, so **the live run is still owed**.
+    By the assumed tokens it costs about $3.60 with both comparisons. GitHub shows the workflow's button only once its
+    file is on `master`.
 
 ### P6‑T04.a Translation (API, worker)
 
@@ -349,6 +360,8 @@ change.
   - Tests: integration (the owner's text is never overwritten, also when typed while the job runs; a
     "nut-free" the source does not say is refused; a confirmed dish stays confirmed after its name is
     translated).
+  - As built (2026-12-28, ADR-079): migration `0029`; a text that itself says "nut-free" is not translated by AI at
+    all; one translation at a time for a restaurant; two routes more (a translation's state, translating a draft).
 
 ### P6‑T05 Allergen suggestions
 
@@ -356,6 +369,9 @@ change.
   the dish drawer, with the existing chips; ADR-080.
   - Tests: integration (the invariant of ADR-080, over random data); E2E (a suggestion shows its reason,
     nothing is chosen until the owner taps, diners still read "Not confirmed").
+  - As built (2026-12-28, ADR-080): migration `0030` (reasons in both languages, a check that no suggestion says
+    "not present", and the worker's database role can no longer write a status); one run at a time for a restaurant;
+    one route more (how a run is going); on the allergens page the suggestions are a list above the table.
 
 ### P6‑T03 The import screens (split .a upload · .b review · .c apply)
 
@@ -368,16 +384,22 @@ change.
   look"; the thousands and currency questions; read a page again.
   - Tests: E2E (a flagged price cannot be accepted by the page button; a handwritten page has no such
     button; keyboard only; Arabic at 360 px).
+  - As built (2026-12-29, ADR-078, P6-T03.b section): one page of the menu at a time; a dish is edited in its card's
+    place; no migration, no new route.
 - **.c Apply.** The API and the button, the summary ("38 dishes added, hidden"), **Show the imported
   dishes**, links to allergens and publish; the same way in after "Create your restaurant".
   - Tests: integration (applied twice adds once; a failure adds nothing; nothing reaches the published
     menu); E2E (photo to published menu, en and ar).
+  - As built (2026-12-29, ADR-078, P6-T03.c section): two routes (`apply`, `show`), no migration; dishes nobody checked may
+    stay behind, after a question that says so.
 
 ### P6‑T04.b Translation screens
 
 - **Translate missing** for a dish, a category or the menu; the "Machine translation, check it" badge,
   cleared by an edit or by **Looks right**; the glossary editor; the warning before confirmations clear.
   - Tests: E2E (en and ar).
+  - As built (2026-12-29, ADR-079, P6-T04.b section): one route (`translate/accept`), no migration; a section on the menu
+    page lists what AI wrote, and an open drawer takes in translations that arrive meanwhile.
 
 ### Security review of Phase 6
 

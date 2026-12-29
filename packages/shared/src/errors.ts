@@ -231,6 +231,35 @@ export const ERROR_CATALOGUE = {
    * `overpaidMinor`.
    */
   MONEY_TO_RETURN: { status: 409, title: 'Someone at this table is owed money back' },
+
+  // Menu import (P6-T02.a, ADR-075, ADR-076)
+  /** AI is switched off, for everyone or for this organisation; the menu can be typed by hand. */
+  AI_DISABLED: { status: 409, title: 'AI features are switched off' },
+  /** The restaurant has an import that is not applied or cancelled yet; carries `importId`. */
+  IMPORT_IN_PROGRESS: { status: 409, title: 'Finish or cancel the open import first' },
+  /** More pages than one import takes; carries `pages` and `limit`. */
+  IMPORT_TOO_MANY_PAGES: { status: 422, title: 'Too many pages for one import' },
+  /** More pages than an organisation imports in 24 hours; carries `usedPages` and `limit`. */
+  IMPORT_DAILY_LIMIT: { status: 409, title: 'The daily limit of imported pages is reached' },
+  /** Only an import that is still open can be cancelled; carries `importStatus`. */
+  IMPORT_ENDED: { status: 409, title: 'This import has already ended' },
+  /** The pages are still being read, or read again; carries `importStatus`. */
+  IMPORT_NOT_READY: { status: 409, title: 'This import is still being read' },
+  /** Somebody changed the draft since it was read; carries `version`. */
+  DRAFT_OUT_OF_DATE: { status: 409, title: 'This draft changed; reload it and try again' },
+
+  // Translation (P6-T04.a, ADR-079)
+  /** One translation at a time for a restaurant; carries `translationId`. */
+  TRANSLATION_IN_PROGRESS: { status: 409, title: 'This menu is being translated already' },
+  /** The words somebody called right are not the ones on the menu any more. */
+  TRANSLATION_OUT_OF_DATE: { status: 409, title: 'These words changed; read them again' },
+
+  // Allergen suggestions (P6-T05, ADR-080)
+  /** One run at a time for a restaurant; carries `suggestionId`. */
+  SUGGESTIONS_IN_PROGRESS: {
+    status: 409,
+    title: 'Allergens are being suggested for this menu already',
+  },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOGUE;

@@ -1,0 +1,221 @@
+{
+  "id": "csv-export",
+  "title": "A CSV file from a till",
+  "about": "A table with a column for each thing, both languages, prices in dollars by the name of their column.",
+  "difficulty": "clean",
+  "pages": [
+    {
+      "file": "menu.csv",
+      "currency": "USD",
+      "categories": [
+        {
+          "names": { "en": "Cold mezza", "ar": "مازة باردة" },
+          "dishes": [
+            {
+              "names": { "en": "Hummus", "ar": "حمّص بالطحينة" },
+              "descriptions": { "en": "Chickpeas, tahini, lemon" },
+              "prices": [{ "text": "4.25", "amount": "4.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Moutabal", "ar": "متبّل باذنجان" },
+              "descriptions": { "en": "Smoked eggplant, tahini, garlic" },
+              "prices": [{ "text": "4.50", "amount": "4.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Muhammara", "ar": "محمّرة" },
+              "descriptions": { "en": "Red pepper, walnuts, bread crumbs" },
+              "prices": [{ "text": "5.25", "amount": "5.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Tabbouleh", "ar": "تبّولة" },
+              "descriptions": { "en": "Parsley, bulgur, tomato, mint" },
+              "prices": [{ "text": "5.75", "amount": "5.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Fattoush", "ar": "فتّوش" },
+              "descriptions": { "en": "Garden vegetables, toasted bread, sumac" },
+              "prices": [{ "text": "6.00", "amount": "6.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Labneh with garlic", "ar": "لبنة بالتوم" },
+              "descriptions": { "en": "Strained yogurt, garlic, dried mint" },
+              "prices": [{ "text": "3.75", "amount": "3.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Stuffed vine leaves", "ar": "ورق عنب بالزيت" },
+              "descriptions": { "en": "Rice, tomato, parsley" },
+              "prices": [{ "text": "5.00", "amount": "5.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Shanklish", "ar": "شنكليش" },
+              "descriptions": { "en": "Aged cheese, onion, tomato" },
+              "prices": [{ "text": "5.25", "amount": "5.25", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Hot mezza", "ar": "مازة ساخنة" },
+          "dishes": [
+            {
+              "names": { "en": "Batata harra", "ar": "بطاطا حرّة" },
+              "descriptions": { "en": "Potato cubes, coriander, chili" },
+              "prices": [{ "text": "4.75", "amount": "4.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Cheese rakakat", "ar": "رقاقات جبنة" },
+              "descriptions": { "en": "Four pieces" },
+              "prices": [{ "text": "6.25", "amount": "6.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Meat sambousek", "ar": "سمبوسك لحمة" },
+              "descriptions": { "en": "Four pieces" },
+              "prices": [{ "text": "6.50", "amount": "6.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Fried kibbeh", "ar": "كبّة مقليّة" },
+              "descriptions": { "en": "Four pieces" },
+              "prices": [{ "text": "6.75", "amount": "6.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Falafel plate", "ar": "صحن فلافل" },
+              "descriptions": { "en": "Six pieces, tarator" },
+              "prices": [{ "text": "5.50", "amount": "5.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Makanek", "ar": "مقانق" },
+              "descriptions": { "en": "Small sausages, pomegranate molasses" },
+              "prices": [{ "text": "8.50", "amount": "8.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Soujok", "ar": "سجق" },
+              "descriptions": { "en": "Spicy sausage, tomato" },
+              "prices": [{ "text": "8.00", "amount": "8.00", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "From the grill", "ar": "مشاوي" },
+          "dishes": [
+            {
+              "names": { "en": "Shish taouk", "ar": "شيش طاووق" },
+              "descriptions": { "en": "Marinated chicken skewers, garlic" },
+              "prices": [{ "text": "13.25", "amount": "13.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Kafta skewers", "ar": "كفتة مشويّة" },
+              "descriptions": { "en": "Minced lamb, parsley, onion" },
+              "prices": [{ "text": "12.75", "amount": "12.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Grilled lamb cubes", "ar": "لحم مشوي" },
+              "descriptions": { "en": "Three skewers" },
+              "prices": [{ "text": "17.50", "amount": "17.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Mixed grill", "ar": "مشاوي مشكّلة" },
+              "descriptions": { "en": "Taouk, kafta, lamb cubes" },
+              "prices": [{ "text": "21.50", "amount": "21.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Lamb chops", "ar": "كستلاتة غنم" },
+              "descriptions": { "en": "Five pieces" },
+              "prices": [{ "text": "25.00", "amount": "25.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Half grilled chicken", "ar": "نص فرّوج مشوي" },
+              "descriptions": { "en": "Boneless, garlic dip" },
+              "prices": [{ "text": "14.50", "amount": "14.50", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Fish", "ar": "أسماك" },
+          "dishes": [
+            {
+              "names": { "en": "Grilled sea bass", "ar": "لقّز مشوي" },
+              "descriptions": { "en": "Tahini sauce, fried bread" },
+              "prices": [{ "text": "26.50", "amount": "26.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Fried shrimps", "ar": "قريدس مقلي" },
+              "descriptions": { "en": "Eight pieces" },
+              "prices": [{ "text": "19.75", "amount": "19.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Fried calamari", "ar": "كاليماري مقلي" },
+              "descriptions": { "en": "Tartar sauce" },
+              "prices": [{ "text": "15.25", "amount": "15.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Samke harra", "ar": "سمكة حرّة" },
+              "descriptions": { "en": "Fish, tahini, coriander, chili" },
+              "prices": [{ "text": "22.00", "amount": "22.00", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Desserts", "ar": "حلويات" },
+          "dishes": [
+            {
+              "names": { "en": "Knefeh", "ar": "كنافة بالجبنة" },
+              "descriptions": { "en": "Warm cheese, syrup" },
+              "prices": [{ "text": "5.75", "amount": "5.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Mixed baklava", "ar": "بقلاوة مشكّلة" },
+              "descriptions": { "en": "Four pieces" },
+              "prices": [{ "text": "5.25", "amount": "5.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Rice pudding", "ar": "رز بحليب" },
+              "prices": [{ "text": "3.50", "amount": "3.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Mouhalabieh", "ar": "مهلّبيّة" },
+              "descriptions": { "en": "Milk pudding, orange blossom" },
+              "prices": [{ "text": "3.75", "amount": "3.75", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Drinks", "ar": "مشروبات" },
+          "dishes": [
+            {
+              "names": { "en": "Mineral water", "ar": "مياه معدنيّة" },
+              "prices": [{ "text": "0.75", "amount": "0.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Sparkling water", "ar": "مياه غازيّة" },
+              "prices": [{ "text": "1.75", "amount": "1.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Soft drink", "ar": "مشروب غازي" },
+              "prices": [{ "text": "2.25", "amount": "2.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Ayran", "ar": "عيران" },
+              "prices": [{ "text": "1.50", "amount": "1.50", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Jallab", "ar": "جلّاب" },
+              "descriptions": { "en": "Pine nuts, raisins" },
+              "prices": [{ "text": "3.25", "amount": "3.25", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Mint lemonade", "ar": "ليموناضة بالنعناع" },
+              "prices": [{ "text": "4.00", "amount": "4.00", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Turkish coffee", "ar": "قهوة تركيّة" },
+              "prices": [{ "text": "1.75", "amount": "1.75", "currency": "USD" }]
+            },
+            {
+              "names": { "en": "Local beer", "ar": "بيرة محليّة" },
+              "prices": [{ "text": "4.25", "amount": "4.25", "currency": "USD" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -264,13 +264,12 @@ export class RealtimeGateway implements OnApplicationBootstrap, BeforeApplicatio
     });
     io.of('/staff').on('connection', (socket) => {
       const data = socket.data as StaffSocketData;
-      for (const kind of data.rooms) {
-        void socket.join(
-          kind === 'staff'
-            ? realtimeRooms.restaurantStaff(data.restaurantId)
-            : realtimeRooms.restaurantKitchen(data.restaurantId),
-        );
-      }
+      const roomOf: Record<StaffRoomKind, string> = {
+        staff: realtimeRooms.restaurantStaff(data.restaurantId),
+        kitchen: realtimeRooms.restaurantKitchen(data.restaurantId),
+        imports: realtimeRooms.organizationImports(data.organizationId),
+      };
+      for (const kind of data.rooms) void socket.join(roomOf[kind]);
       this.watch(socket, () => this.staffStillAllowed(socket.handshake.headers, data));
     });
   }

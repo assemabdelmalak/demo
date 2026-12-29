@@ -77,6 +77,7 @@ describe.skipIf(!runtime.ready)('notify.email: API producer → worker → maile
         outbox: false,
         eventsFlush: false,
         housekeeping: false,
+        maintenance: false,
       }),
       {
         logger: false,

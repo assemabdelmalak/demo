@@ -3,8 +3,10 @@ import { getTranslations } from 'next-intl/server';
 import { loadEnv } from '@radd/config/env';
 import { Alert } from '@radd/ui';
 
+import { FirstMenu } from '@/components/import/first-menu';
 import { RestaurantSettings } from '@/components/settings/restaurant-settings';
 import { menuLinkBase } from '@/lib/menu-link';
+import { menuIsEmpty } from '@/lib/menu.server';
 import { pageMetadata } from '@/lib/metadata';
 import { SETTINGS_SECTIONS } from '@/lib/restaurant-settings';
 import { requireRestaurant } from '@/lib/restaurant.server';
@@ -19,13 +21,18 @@ export const generateMetadata = () => pageMetadata('nav.settings');
  */
 export default async function SettingsPage({ params }: { params: Promise<{ rid: string }> }) {
   const { rid } = await params;
-  const [restaurant, t] = await Promise.all([requireRestaurant(rid), getTranslations()]);
+  const [restaurant, empty, t] = await Promise.all([
+    requireRestaurant(rid),
+    menuIsEmpty(rid),
+    getTranslations(),
+  ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <header className="flex flex-col gap-2">
         <h1 className="text-title font-semibold">{t('nav.settings')}</h1>
         <p className="text-body text-muted">{t('settings.intro')}</p>
       </header>
+      {empty ? <FirstMenu restaurantId={restaurant.id} /> : null}
       <Alert tone="info">{t('settings.publishNote')}</Alert>
       <nav aria-label={t('settings.sectionsNav')}>
         <ul className="flex flex-wrap gap-2">

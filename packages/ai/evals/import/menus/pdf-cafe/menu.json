@@ -1,0 +1,226 @@
+{
+  "id": "pdf-cafe",
+  "title": "A PDF from a printer",
+  "about": "Pages as a PDF shows them: French and English, a comma in the prices, extras, printed allergen warnings.",
+  "difficulty": "clean",
+  "pages": [
+    {
+      "file": "page-1.webp",
+      "currency": null,
+      "categories": [
+        {
+          "names": { "fr": "Petit déjeuner", "en": "Breakfast" },
+          "dishes": [
+            {
+              "names": { "fr": "Croissant au beurre", "en": "Butter croissant" },
+              "prices": [{ "text": "2,50 $", "amount": "2.50", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Pain au chocolat", "en": "Chocolate croissant" },
+              "prices": [{ "text": "3,00 $", "amount": "3.00", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Croissant aux amandes", "en": "Almond croissant" },
+              "prices": [{ "text": "3,75 $", "amount": "3.75", "currency": "USD" }],
+              "allergens": [
+                {
+                  "allergen": "tree_nuts",
+                  "status": "contains",
+                  "words": "Contient des amandes / contains almonds"
+                }
+              ]
+            },
+            {
+              "names": { "fr": "Omelette" },
+              "prices": [{ "text": "6,50 $", "amount": "6.50", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Œufs au plat", "en": "Fried eggs" },
+              "prices": [{ "text": "5,25 $", "amount": "5.25", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Toast à l'avocat", "en": "Avocado toast" },
+              "prices": [{ "text": "9,00 $", "amount": "9.00", "currency": "USD" }],
+              "options": [
+                {
+                  "name": "Extra egg / Œuf en plus",
+                  "price": { "text": "1,25 $", "amount": "1.25", "currency": "USD" }
+                },
+                {
+                  "name": "Smoked salmon / Saumon fumé",
+                  "price": { "text": "4,50 $", "amount": "4.50", "currency": "USD" }
+                }
+              ]
+            },
+            {
+              "names": { "fr": "Pancakes" },
+              "prices": [{ "text": "7,75 $", "amount": "7.75", "currency": "USD" }],
+              "options": [
+                {
+                  "name": "Chocolate / Chocolat",
+                  "price": { "text": "1,00 $", "amount": "1.00", "currency": "USD" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "names": { "fr": "Cafés et thés", "en": "Coffee and tea" },
+          "dishes": [
+            {
+              "names": { "fr": "Espresso" },
+              "prices": [{ "text": "2,00 $", "amount": "2.00", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Double espresso" },
+              "prices": [{ "text": "3,00 $", "amount": "3.00", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Americano" },
+              "prices": [{ "text": "2,75 $", "amount": "2.75", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Cappuccino" },
+              "prices": [{ "text": "3,50 $", "amount": "3.50", "currency": "USD" }],
+              "options": [
+                {
+                  "name": "Oat milk / Lait d’avoine",
+                  "price": { "text": "0,75 $", "amount": "0.75", "currency": "USD" }
+                }
+              ]
+            },
+            {
+              "names": { "fr": "Café latte", "en": "Latte" },
+              "prices": [{ "text": "3,75 $", "amount": "3.75", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Café glacé", "en": "Iced coffee" },
+              "prices": [{ "text": "4,25 $", "amount": "4.25", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Chocolat chaud", "en": "Hot chocolate" },
+              "prices": [{ "text": "4,00 $", "amount": "4.00", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Thé", "en": "Tea" },
+              "prices": [{ "text": "2,25 $", "amount": "2.25", "currency": "USD" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "page-2.webp",
+      "currency": null,
+      "categories": [
+        {
+          "names": { "fr": "Plats", "en": "Main dishes" },
+          "dishes": [
+            {
+              "names": { "fr": "Quiche aux poireaux", "en": "Leek quiche" },
+              "prices": [{ "text": "8,50 $", "amount": "8.50", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Croque-monsieur" },
+              "prices": [{ "text": "7,75 $", "amount": "7.75", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Soupe à l'oignon", "en": "Onion soup" },
+              "prices": [{ "text": "6,25 $", "amount": "6.25", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Salade César", "en": "Caesar salad" },
+              "prices": [{ "text": "10,50 $", "amount": "10.50", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Salade de quinoa", "en": "Quinoa salad" },
+              "prices": [{ "text": "11,25 $", "amount": "11.25", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Saumon grillé", "en": "Grilled salmon" },
+              "prices": [{ "text": "19,50 $", "amount": "19.50", "currency": "USD" }],
+              "allergens": [
+                {
+                  "allergen": "mustard",
+                  "status": "may_contain",
+                  "words": "Peut contenir de la moutarde / may contain mustard"
+                }
+              ]
+            },
+            {
+              "names": { "fr": "Steak grillé", "en": "Grilled steak" },
+              "prices": [{ "text": "23,00 $", "amount": "23.00", "currency": "USD" }],
+              "options": [
+                {
+                  "name": "Pepper sauce / Sauce au poivre",
+                  "price": { "text": "1,50 $", "amount": "1.50", "currency": "USD" }
+                },
+                {
+                  "name": "Mushroom sauce / Sauce aux champignons",
+                  "price": { "text": "1,75 $", "amount": "1.75", "currency": "USD" }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "names": { "fr": "Desserts" },
+          "dishes": [
+            {
+              "names": { "fr": "Moelleux au chocolat", "en": "Chocolate fondant" },
+              "prices": [{ "text": "6,75 $", "amount": "6.75", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Tiramisu" },
+              "prices": [{ "text": "6,25 $", "amount": "6.25", "currency": "USD" }],
+              "allergens": [
+                {
+                  "allergen": "eggs",
+                  "status": "contains",
+                  "words": "Contient des œufs crus / contains raw eggs"
+                }
+              ]
+            },
+            {
+              "names": { "fr": "Cheesecake" },
+              "prices": [{ "text": "6,50 $", "amount": "6.50", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Crêpe au chocolat", "en": "Chocolate crepe" },
+              "prices": [{ "text": "5,50 $", "amount": "5.50", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Glace", "en": "Ice cream" },
+              "prices": [{ "text": "3,50 $", "amount": "3.50", "currency": "USD" }]
+            }
+          ]
+        },
+        {
+          "names": { "fr": "Boissons", "en": "Drinks" },
+          "dishes": [
+            {
+              "names": { "fr": "Eau minérale", "en": "Mineral water" },
+              "prices": [{ "text": "1,25 $", "amount": "1.25", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Eau gazeuse", "en": "Sparkling water" },
+              "prices": [{ "text": "2,50 $", "amount": "2.50", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Soda", "en": "Soft drink" },
+              "prices": [{ "text": "2,75 $", "amount": "2.75", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Jus d'orange frais", "en": "Fresh orange juice" },
+              "prices": [{ "text": "4,50 $", "amount": "4.50", "currency": "USD" }]
+            },
+            {
+              "names": { "fr": "Bière locale", "en": "Local beer" },
+              "prices": [{ "text": "5,00 $", "amount": "5.00", "currency": "USD" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

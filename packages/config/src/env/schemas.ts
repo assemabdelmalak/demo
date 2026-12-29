@@ -8,6 +8,7 @@ import {
   optionalUrl,
   port,
   positiveInt,
+  refineAiProvider,
   refineSecrets,
   requiredString,
   sampleRate,
@@ -68,6 +69,8 @@ const storage = {
 
 const ai = {
   AI_ENABLED: bool.default(true),
+  /** `mock` answers in the model's place, for local work and browser tests (ADR-075). */
+  AI_PROVIDER: z.enum(['anthropic', 'mock']).default('anthropic'),
   ANTHROPIC_API_KEY: optionalString,
   AI_MODEL_CHAT: requiredString,
   AI_MODEL_CLASSIFY: requiredString,
@@ -79,10 +82,31 @@ const ai = {
   AI_MODEL_INSIGHTS_SUMMARY: requiredString,
   AI_CHAT_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
   AI_CACHE_TTL: z.enum(['5m', '1h']).default('5m'),
-  AI_MONTHLY_BUDGET_USD: positiveInt.default(100),
+  /** For every organisation together, each calendar month (UTC). The owner's limit, 2026-12-28. */
+  AI_MONTHLY_BUDGET_USD: positiveInt.default(20),
+  /** The most of it that one organisation may use. The owner's limit, 2026-12-29. */
+  AI_MONTHLY_BUDGET_PER_ORG_USD: positiveInt.default(5),
   LANGFUSE_PUBLIC_KEY: optionalString,
   LANGFUSE_SECRET_KEY: optionalString,
   LANGFUSE_HOST: optionalUrl,
+};
+
+const aiEffort = z.enum(['low', 'medium', 'high']);
+
+/** The worker's AI jobs (ADR-075, `aiRoute` in `@radd/ai`); the API only queues them. */
+const aiJobs = {
+  /**
+   * Reads the names and prices of a menu page a second time. It has a default, unlike the older
+   * model names, so that a worker with a `.env` from before Phase 6 still starts.
+   */
+  AI_MODEL_IMPORT_CHECK: requiredString.default('claude-haiku-5-5'),
+  AI_EFFORT_IMPORT: aiEffort.default('medium'),
+  AI_EFFORT_IMPORT_CHECK: aiEffort.default('low'),
+  AI_EFFORT_TRANSLATE: aiEffort.default('low'),
+  AI_EFFORT_ALLERGEN_SUGGEST: aiEffort.default('medium'),
+  AI_JOB_MAX_OUTPUT_TOKENS: positiveInt.default(16_000),
+  /** For one attempt of one job. */
+  AI_JOB_TIMEOUT_MS: positiveInt.default(120_000),
 };
 
 const mail = {
@@ -155,26 +179,30 @@ export const apiEnvSchema = z
     CLOUDFLARE_API_TOKEN: optionalString,
     CLOUDFLARE_ZONE_ID: optionalString,
   })
-  .superRefine(refineSecrets(API_SECRET_KEYS));
+  .superRefine(refineSecrets(API_SECRET_KEYS))
+  .superRefine(refineAiProvider);
 
-export const workerEnvSchema = z.object({
-  ...common,
-  ...publicUrls,
-  /**
-   * The worker connects as `app_worker` (ADR-021), the only role that may claim outbox events
-   * across organisations (ADR-028). Its own variable, not `DATABASE_URL`: locally one `.env`
-   * serves every app, and the worker must never hold the API's credential, nor the API its.
-   */
-  DATABASE_URL_WORKER: url,
-  DATABASE_POOL_MAX: database.DATABASE_POOL_MAX,
-  ...valkey,
-  ...storage,
-  ...ai,
-  ...mail,
-  ...whatsapp,
-  WORKER_HEALTH_PORT: port.default(4100),
-  SENTRY_DSN_WORKER: optionalUrl,
-});
+export const workerEnvSchema = z
+  .object({
+    ...common,
+    ...publicUrls,
+    /**
+     * The worker connects as `app_worker` (ADR-021), the only role that may claim outbox events
+     * across organisations (ADR-028). Its own variable, not `DATABASE_URL`: locally one `.env`
+     * serves every app, and the worker must never hold the API's credential, nor the API its.
+     */
+    DATABASE_URL_WORKER: url,
+    DATABASE_POOL_MAX: database.DATABASE_POOL_MAX,
+    ...valkey,
+    ...storage,
+    ...ai,
+    ...aiJobs,
+    ...mail,
+    ...whatsapp,
+    WORKER_HEALTH_PORT: port.default(4100),
+    SENTRY_DSN_WORKER: optionalUrl,
+  })
+  .superRefine(refineAiProvider);
 
 /**
  * Browser-safe values. Read on the server at request time and handed to the client,

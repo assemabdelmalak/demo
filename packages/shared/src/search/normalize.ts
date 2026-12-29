@@ -81,6 +81,11 @@ export function normalizeSearchText(text: string): string {
   return Array.from(text, normalizeChar).join('');
 }
 
+/** A name reduced to what two printings of it share: no case, marks, spaces or punctuation. */
+export function nameLetters(name: string): string {
+  return normalizeSearchText(name).replace(/[^\p{L}\p{N}]/gu, '');
+}
+
 /** A word of a text, with where it sits in the original string (UTF-16 offsets). */
 export interface SearchToken {
   /** Offset of the word's first character in the original text. */
@@ -211,4 +216,20 @@ export function arabicSkeleton(norm: string): string {
     .replace(/[اويء]/g, '')
     .replace(/ه$/, '')
     .replace(/(.)\1+/g, '$1');
+}
+
+/** "330ml", "7up": a size or a brand, where the digits are digits and not Arabizi. */
+const COUNTED = /^\d+[a-z]{0,3}$/;
+
+/**
+ * A whole name by how it sounds, so that "Fattoush" and "Fatouch", or تبولة and التبولة, are one.
+ * For pointing two dishes out to a person; never for deciding alone that they are the same.
+ */
+export function nameSpelling(name: string): string {
+  return tokenize(name)
+    .map(({ norm }) => {
+      if (isArabicWord(norm)) return arabicKey(norm);
+      return COUNTED.test(norm) ? norm : latinKey(norm);
+    })
+    .join('');
 }

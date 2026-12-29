@@ -10,6 +10,7 @@ import {
   type PresignAssetInput,
   type PresignedUpload,
   UPLOAD_URL_TTL_SECONDS,
+  uploadKey,
   uploadRejection,
   type UploadRejectionReason,
   uuidv7,
@@ -38,11 +39,6 @@ function rejected(reason: UploadRejectionReason): DomainError {
 /** `image/png; charset=binary` → `image/png`, as the presign normalised the declared type. */
 function mediaType(value: string | null): string {
   return (value ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-}
-
-/** Where originals wait for the worker: never public, since phone photos can carry a location. */
-export function uploadKey(organizationId: string, assetId: string): string {
-  return `uploads/${organizationId}/${assetId}`;
 }
 
 export function toAssetView(row: AssetRow, cdnUrl: string): AssetView {

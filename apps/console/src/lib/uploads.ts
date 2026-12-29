@@ -238,6 +238,7 @@ export type UploadProblemKey =
   | 'notImage'
   | 'unreadable'
   | 'tooManyPixels'
+  | 'tooSmall'
   | 'retry'
   | 'slow'
   | 'network'
@@ -272,6 +273,8 @@ export function uploadProblemKey(problem: UploadProblem): UploadProblemKey | nul
           return 'unreadable';
         case 'too_large':
           return 'tooManyPixels';
+        case 'too_small':
+          return 'tooSmall';
         case 'missing':
         case 'size_mismatch':
         case 'processing_failed':

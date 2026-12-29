@@ -467,6 +467,26 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
         doomedInvitations.push(invite.json<{ id: string }>().id);
       }
 
+      // Imports (P6-T02.a): one import with one page, still open.
+      const importId = uuidv7();
+      const importPageId = uuidv7();
+      const pageAssetId = uuidv7();
+      await query(
+        `insert into assets (id, organization_id, kind, bucket, storage_key, mime, bytes, status)
+         values ($1, $2, 'menu_page', 'radd-private', $3, 'image/jpeg', 4, 'ready')`,
+        [pageAssetId, t.org.id, `menu-pages/${t.org.id}/${pageAssetId}.jpg`],
+      );
+      await query(
+        `insert into import_jobs (id, organization_id, restaurant_id, source_asset_ids, options, progress)
+         values ($1, $2, $3, $4, '{"targetLocales":["ar"]}', '{"pagesTotal":1,"pagesDone":0}')`,
+        [importId, t.org.id, restaurantA.id, [pageAssetId]],
+      );
+      await query(
+        `insert into import_job_pages (id, organization_id, restaurant_id, import_job_id, asset_id, page_index)
+         values ($1, $2, $3, $4, $5, 0)`,
+        [importPageId, t.org.id, restaurantA.id, importId, pageAssetId],
+      );
+
       // prettier-ignore
       const ROWS: readonly Row[] = [
         { name: 'GET /v1/me', method: 'GET', url: () => '/v1/me',
@@ -537,6 +557,51 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [200, 200, 403, 403, 403, 404, 401] },
         { name: 'GET /v1/assets/:id', method: 'GET', url: () => `/v1/assets/${assetId}`,
           expected: [200, 200, 403, 403, 403, 404, 401] },
+        // Menu imports (P6-T02.a): owners and managers only (`import.run`). Whoever may start one is
+        // told that this restaurant's import is still open.
+        { name: 'POST /v1/restaurants/:rid/imports', method: 'POST', url: () => `${menuBase}/imports`,
+          body: () => ({ assetIds: [uuidv7()] }),
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/imports/current', method: 'GET', url: () => `${menuBase}/imports/current`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/imports/:id', method: 'GET', url: () => `${menuBase}/imports/${importId}`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/imports/:id/pages/:pageId/link', method: 'GET', url: () => `${menuBase}/imports/${importId}/pages/${importPageId}/link`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        // The import is still being read, so it has no draft yet (P6-T02.c).
+        { name: 'GET /v1/restaurants/:rid/imports/:id/draft', method: 'GET', url: () => `${menuBase}/imports/${importId}/draft`,
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'PATCH /v1/restaurants/:rid/imports/:id/draft', method: 'PATCH', url: () => `${menuBase}/imports/${importId}/draft`,
+          body: () => ({ version: 1, change: { kind: 'accept_page', pageId: importPageId } }),
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/imports/:id/draft/translate', method: 'POST', url: () => `${menuBase}/imports/${importId}/draft/translate`,
+          body: () => ({ version: 1 }),
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/imports/:id/pages/:pageId/retry', method: 'POST', url: () => `${menuBase}/imports/${importId}/pages/${importPageId}/retry`,
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/imports/:id/apply', method: 'POST', url: () => `${menuBase}/imports/${importId}/apply`,
+          body: () => ({ version: 1, dishes: 1 }),
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/imports/:id/show', method: 'POST', url: () => `${menuBase}/imports/${importId}/show`,
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/imports/:id/cancel', method: 'POST', url: () => `${menuBase}/imports/${importId}/cancel`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        // Translation (P6-T04.a): the glossary is an AI setting, translating is editing the menu.
+        { name: 'GET /v1/restaurants/:rid/glossary', method: 'GET', url: () => `${menuBase}/glossary`,
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        { name: 'PUT /v1/restaurants/:rid/glossary', method: 'PUT', url: () => `${menuBase}/glossary`,
+          body: () => ({ terms: [{ term: { en: 'Mezza', ar: 'مازة' }, notes: null }] }),
+          expected: [200, 200, 403, 403, 404, 404, 401] },
+        // One at a time: the manager is told that the owner's is still on its way.
+        { name: 'POST /v1/restaurants/:rid/translate', method: 'POST', url: () => `${menuBase}/translate`,
+          body: () => ({ targetLocales: ['ar'] }),
+          expected: [202, 409, 403, 403, 404, 404, 401] },
+        // A dish nobody has translated: the words the matrix sends are not there.
+        { name: 'POST /v1/restaurants/:rid/translate/accept', method: 'POST', url: () => `${menuBase}/translate/accept`,
+          body: () => ({ of: 'category', id: categoryId, locale: 'ar', seen: { name: ['مازة', ''] } }),
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/translate/:id', method: 'GET', url: () => `${menuBase}/translate/${uuidv7()}`,
+          expected: [404, 404, 403, 403, 404, 404, 401] },
         { name: 'GET /v1/restaurants/:rid/menu', method: 'GET', url: () => `${menuBase}/menu`,
           expected: [200, 200, 200, 403, 404, 404, 401] },
         { name: 'PUT /v1/restaurants/:rid/categories/order', method: 'PUT', url: () => `${menuBase}/categories/order`,
@@ -642,8 +707,11 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           body: () => ({ itemIds: [dishId], allergen: 'sesame', status: 'contains' }),
           expected: [200, 200, 403, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/allergens/suggest', method: 'POST', url: () => `${menuBase}/allergens/suggest`,
+          // One run at a time: the manager is told that the owner's is still on its way.
           body: () => ({ itemIds: [dishId] }),
-          expected: [200, 200, 403, 403, 404, 404, 401] },
+          expected: [202, 409, 403, 403, 404, 404, 401] },
+        { name: 'GET /v1/restaurants/:rid/allergens/suggest/:id', method: 'GET', url: () => `${menuBase}/allergens/suggest/${uuidv7()}`,
+          expected: [404, 404, 403, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/modifier-options/:id/confirm-allergens', method: 'POST', url: () => `${menuBase}/modifier-options/${halloumi.id}/confirm-allergens`,
           body: () => ({ addsAllergens: ['milk'] }),
           expected: [200, 200, 403, 403, 404, 404, 401] },

@@ -1,0 +1,107 @@
+{
+  "id": "lbp-thousands",
+  "title": "Pounds printed in thousands",
+  "about": "\"450\" for 450,000 pounds, with a line at the foot that says so. The right answer is what is printed; the import asks its one question afterwards.",
+  "difficulty": "clean",
+  "pages": [
+    {
+      "file": "page-1.webp",
+      "currency": "LBP",
+      "priceNotes": ["Prices in thousands of L.L.", "الأسعار بآلاف الليرات"],
+      "categories": [
+        {
+          "names": { "en": "From the oven", "ar": "فرن" },
+          "dishes": [
+            {
+              "names": { "en": "Thyme manoushe", "ar": "منقوشة زعتر" },
+              "prices": [{ "text": "90", "amount": "90", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Cheese manoushe", "ar": "منقوشة جبنة" },
+              "prices": [{ "text": "180", "amount": "180", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Half and half manoushe", "ar": "منقوشة نص نص" },
+              "prices": [{ "text": "150", "amount": "150", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Kishk manoushe", "ar": "منقوشة كشك" },
+              "prices": [{ "text": "165", "amount": "165", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Lahm bi ajeen", "ar": "لحم بعجين" },
+              "prices": [{ "text": "220", "amount": "220", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Sandwiches", "ar": "ساندويشات" },
+          "dishes": [
+            {
+              "names": { "en": "Beef shawarma", "ar": "شاورما لحمة" },
+              "prices": [{ "text": "420", "amount": "420", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Chicken shawarma", "ar": "شاورما دجاج" },
+              "prices": [{ "text": "380", "amount": "380", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Shish taouk", "ar": "شيش طاووق" },
+              "prices": [{ "text": "400", "amount": "400", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Kafta skewers", "ar": "كفتة مشويّة" },
+              "prices": [{ "text": "410", "amount": "410", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Falafel plate", "ar": "صحن فلافل" },
+              "prices": [{ "text": "210", "amount": "210", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Batata harra", "ar": "بطاطا حرّة" },
+              "prices": [{ "text": "200", "amount": "200", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Breakfast", "ar": "ترويقة" },
+          "dishes": [
+            {
+              "names": { "en": "Foul moudammas", "ar": "فول مدمّس" },
+              "prices": [{ "text": "270", "amount": "270", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Chickpea fatteh", "ar": "فتّة حمّص" },
+              "prices": [{ "text": "340", "amount": "340", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Labneh with garlic", "ar": "لبنة بالتوم" },
+              "prices": [{ "text": "225", "amount": "225", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Omelette", "ar": "عجّة بيض" },
+              "prices": [{ "text": "260", "amount": "260", "currency": "LBP" }]
+            }
+          ]
+        },
+        {
+          "names": { "en": "Drinks", "ar": "مشروبات" },
+          "dishes": [
+            {
+              "names": { "en": "Mineral water", "ar": "مياه معدنيّة" },
+              "prices": [{ "text": "45", "amount": "45", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Ayran", "ar": "عيران" },
+              "prices": [{ "text": "95", "amount": "95", "currency": "LBP" }]
+            },
+            {
+              "names": { "en": "Soft drink", "ar": "مشروب غازي" },
+              "prices": [{ "text": "120", "amount": "120", "currency": "LBP" }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

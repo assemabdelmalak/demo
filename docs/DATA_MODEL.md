@@ -33,7 +33,7 @@ allergen_status       : 'contains' | 'may_contain' | 'free' | 'unknown'
 suggestion_source     : 'ai' | 'import_text' | 'owner'
 diet_tag              : 'vegetarian' | 'vegan' | 'pescatarian' | 'halal' | 'alcohol' | 'contains_pork'
 item_tag              : 'new' | 'chef_pick' | 'popular' | 'signature' | 'seasonal' | 'free'   -- 'free': every price exactly 0 (ADR-038, migration 0009)
-asset_kind            : 'image' | 'pdf' | 'spreadsheet' | 'export' | 'other'
+asset_kind            : 'image' | 'pdf' | 'spreadsheet' | 'export' | 'other' | 'menu_page'
 import_status         : 'queued' | 'processing' | 'needs_review' | 'applying' | 'applied' | 'failed' | 'cancelled'
 session_status        : 'open' | 'bill_requested' | 'closed' | 'abandoned'
 participant_role      : 'host' | 'guest'
@@ -190,7 +190,8 @@ width integer null, height integer null, thumbhash text null,
 variants jsonb not null default '[]'   -- [{ format:'avif'|'webp', width, key, bytes }]
 status text not null default 'pending' -- pending | ready | failed
 failure_reason text null               -- set exactly when status = 'failed' (ADR-040): missing | size_mismatch |
-                                       -- type_mismatch | too_large | unreadable | processing_failed
+                                       -- type_mismatch | too_large | unreadable | processing_failed | too_small
+page_count integer null                -- pages an import reads from it: 1 for a menu page, a CSV file's parts (ADR-076)
 original_filename text, uploaded_by_user_id null, created_at, deleted_at
 ```
 
@@ -237,7 +238,7 @@ diet_tags               diet_tag[] not null default '{}'
 item_tags               item_tag[] not null default '{}'
 prep_minutes            smallint null
 kitchen_station_id      uuid null
-translation_meta        jsonb default '{}'              -- { name:{ar:'owner',en:'machine'}, ... }
+translation_meta        jsonb default '{}'              -- { name:{ar:'machine'}, variants:{…} }: no mark = the owner's (ADR-079)
 allergens_confirmed_at  timestamptz null   -- denormalised: all 14 explicitly set & confirmed
 allergens_confirmed_by  uuid null
 allergens_need_review   boolean not null default true   -- true when invalidated by changes
@@ -286,15 +287,16 @@ status               allergen_status not null default 'unknown'   -- the OWNER-S
 status_set_at        timestamptz null      -- when the owner explicitly set it (ADR-039, migration 0009)
 confirmed_at         timestamptz null      -- set when owner confirms (null ⇒ diners see 'unknown')
 confirmed_by_user_id uuid null
-suggested_status     allergen_status null  -- AI / import suggestion, never shown to diners
+suggested_status     allergen_status null  -- AI / import suggestion, contains or may_contain only, never shown to diners
 suggestion_source    suggestion_source null
-suggestion_reason    text null             -- short evidence, e.g. "tahini (sesame) in description"
-suggestion_confidence real null
+suggestion_reason    jsonb LocalizedText null  -- short evidence, e.g. "The description names tahini" (migration 0030)
+suggestion_confidence real null            -- unused by AI (ADR-080)
 notes                jsonb LocalizedText null  -- optional owner note shown to diners
 updated_at
 PRIMARY KEY (item_id, allergen)
 CHECK (status = 'unknown' OR status_set_at IS NOT NULL)          -- a set status says when
 CHECK (confirmed_at IS NULL OR status_set_at IS NOT NULL)         -- only a set status is confirmed
+CHECK (a suggestion is 'contains' or 'may_contain', and has a source exactly when it has a status)   -- migration 0030
 ```
 
 A confirmation is cleared, on the dish and its 14 rows, by `reconcileAllergenConfirmation` whenever its basis changes (ADR-039).
@@ -309,7 +311,9 @@ diner_status = (confirmed_at IS NOT NULL) ? status : 'unknown'
 
 ```
 id, organization_id, restaurant_id, name jsonb LocalizedText, min_select smallint default 0,
-max_select smallint default 1, position int, created_at, updated_at, deleted_at
+max_select smallint default 1, position int,
+translation_meta jsonb not null default '{}',   -- name, options (ADR-079, migration 0029)
+created_at, updated_at, deleted_at
 CHECK (max_select >= min_select AND max_select >= 1)
 ```
 
@@ -568,15 +572,32 @@ draft jsonb null,               -- merged ImportedMenu (editable in review)
 warnings jsonb not null default '[]',
 error jsonb null,
 usage jsonb not null default '{}',      -- { inputTokens, outputTokens, cacheReadTokens, costMicros, models:[] }
-created_by_user_id, created_at, updated_at, applied_at null
+created_by_user_id, created_at, updated_at, applied_at null,
+draft_version integer not null default 0,
+delete_files_at timestamptz not null default now() + 30 days,   -- moved on whenever the import is touched
+files_deleted_at timestamptz null
+UNIQUE (restaurant_id) WHERE status in ('queued','processing','needs_review','applying')   -- one open import
 ```
+
+As built (P6-T02.a, ADR-076, migration `0027`): at `delete_files_at` the worker's daily `db.maintenance` deletes the files, clears `draft`, `warnings`, `error` and the pages' `result` and `error`, soft-deletes the assets without their file names and sets `files_deleted_at`; an open import becomes `cancelled`. Files of kind `menu_page`, `pdf` or `spreadsheet` in no import go 7 days after their upload. The worker finds both across organisations with `worker_imports_past_keeping(integer)` and `worker_unused_menu_files(timestamptz, integer)`, which return IDs only.
 
 ### `import_job_pages`
 
 ```
 id, organization_id, restaurant_id, import_job_id, asset_id, page_index int, status text, result jsonb null, error jsonb null,
-model text, usage jsonb, attempts smallint default 0, updated_at
+model text, usage jsonb, attempts smallint default 0, updated_at,
+retries smallint not null default 0   -- times the owner had it read again; each counts as a page of the day
+UNIQUE (asset_id, page_index)   -- a file belongs to one import; page_index is the part of that file
+CHECK status in ('queued','processing','done','failed')
 ```
+
+As built (P6-T02.b, ADR-077, no migration): `result` is `importedPageSchema` (`packages/shared/src/imports/page.ts`); `error` is `{ reason, detail? }` with a reason of `IMPORT_PAGE_FAILURES` (on `import_jobs`: `IMPORT_FAILURES`); `usage` adds up every AI call about the page, `{ inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costMicros, costUnknown, calls: [{ feature, model, ms, costMicros, failure? … }] }`, and holds no word of the menu. `import_jobs.progress.stage` is `reading` or `merging`.
+
+As built (P6-T02.c, ADR-078, migration `0028`: `retries`): `import_jobs.draft` is `importDraftSchema` (`packages/shared/src/imports/draft.ts`): the printed prices, the owner's answers, the dishes with their flags and decisions. `draft_version` is 1 for the first draft and goes up with every change and every page read again. A page whose second reading failed keeps the `result` of the first. `warnings` stays empty: the flags are in the draft and in the pages' results.
+
+As built (P6-T04.a, ADR-079, migration `0029`: `modifier_groups.translation_meta`): `import_jobs.progress.stage` can also be `translating`. The draft keeps `translationMeta` for each dish and category, and `translationFailure`. The cost of translating is added to `import_jobs.usage`; the menu's own translations are only in the month's spending (ADR-075).
+
+As built (P6-T05, ADR-080, migration `0030`): `import_jobs.progress.stage` can also be `suggesting` (translating done, suggesting not). A draft dish keeps `suggestions` (null: AI did not look at it, or its words changed since) and the draft `suggestionFailure`. On `menu_item_allergens` the worker's role may only change the `suggested_*` columns, `confirmed_at` and `confirmed_by_user_id`.
 
 ### `chat_conversations`
 
@@ -679,6 +700,25 @@ organization_id, period text ('YYYY-MM'), ai_conversations int, ai_messages int,
 import_pages int, whatsapp_messages int, PRIMARY KEY (organization_id, period)
 ```
 
+AI adds its cost here in the transaction that settles it in `ai_spend` (ADR-075). Before a call, the organisation's own limit is checked against this and its rows in `ai_spend_holds`.
+
+### `ai_spend`
+
+```
+month text PRIMARY KEY ('YYYY-MM', UTC), reserved_micros bigint, spent_micros bigint
+```
+
+What AI has cost all organisations together, in millionths of a dollar. Not a tenant table: the budget is the platform's. Only the worker reads and writes it.
+
+### `ai_spend_holds`
+
+```
+id, organization_id, month text → ai_spend, feature text, model text, max_cost_micros bigint,
+created_at, expires_at
+```
+
+One row for each AI call that is running: the most it can cost. `ai_spend.reserved_micros` is the sum of the month's rows. A row past `expires_at` belongs to a worker that died, and the next call counts it as spent.
+
 ### `feature_flags`
 
 ```
@@ -686,7 +726,7 @@ id, key text, organization_id uuid null (null = global default), enabled boolean
 UNIQUE NULLS NOT DISTINCT (key, organization_id)
 ```
 
-A primary key cannot contain a nullable column, so the pair is a unique constraint and the row has its own `id`.
+A primary key cannot contain a nullable column, so the pair is a unique constraint and the row has its own `id`. Keys and defaults: `FEATURE_FLAG_DEFAULTS` in `@radd/shared` (`ai`: every AI feature of the organisation, on by default). An organisation's own row wins over the global one.
 
 ### `audit_logs`
 

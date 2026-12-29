@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { INVITABLE_ROLES } from './dto/invitations.js';
-import { UI_LOCALES } from './i18n.js';
+import { LOCALES, UI_LOCALES } from './i18n.js';
 
 /**
  * Payload of a queue whose producer has not been built yet. Enqueueing to it fails validation, so
@@ -95,6 +95,54 @@ export const sessionJoinTimeoutPayloadSchema = z.strictObject({
  */
 export const sessionsHousekeepingPayloadSchema = z.strictObject({});
 
+/**
+ * `import.extract` (ADR-076): one page of an import to read. Queued just before the import's
+ * transaction commits, so a job that finds no page yet must fail and be tried again.
+ */
+export const importExtractPayloadSchema = z.strictObject({
+  organizationId: z.uuid(),
+  importId: z.uuid(),
+  pageId: z.uuid(),
+});
+
+/**
+ * `import.finalize` (ADR-078): puts the pages of an import that are read into its draft. Queued just
+ * before the last page's transaction commits; running it twice changes nothing.
+ */
+export const importFinalizePayloadSchema = z.strictObject({
+  organizationId: z.uuid(),
+  importId: z.uuid(),
+  /** The owner asked for the translation: dishes they changed or accepted get it too (ADR-079). */
+  translateAll: z.boolean().optional(),
+});
+
+/**
+ * `ai.translate` (ADR-079): fills the empty languages of a menu, or of some of its dishes and
+ * categories. Running it twice changes nothing that is filled.
+ */
+export const aiTranslatePayloadSchema = z.strictObject({
+  organizationId: z.uuid(),
+  restaurantId: z.uuid(),
+  /** Neither of the two: the whole menu. */
+  itemIds: z.array(z.uuid()).optional(),
+  categoryIds: z.array(z.uuid()).optional(),
+  targetLocales: z.array(z.enum(LOCALES)).min(1),
+  clearConfirmations: z.boolean(),
+});
+
+/** `ai.allergen_suggest` (ADR-080): dishes to suggest allergens for. It writes suggestions only. */
+export const aiAllergenSuggestPayloadSchema = z.strictObject({
+  organizationId: z.uuid(),
+  restaurantId: z.uuid(),
+  itemIds: z.array(z.uuid()).min(1),
+});
+
+/**
+ * `db.maintenance` (ADR-076): a scheduler tick once a day; the job carries nothing, the tables say
+ * what is past its date.
+ */
+export const dbMaintenancePayloadSchema = z.strictObject({});
+
 /** `notify.email`: one variant per template sent through the queue. */
 export const notifyEmailPayloadSchema = z.discriminatedUnion('template', [
   invitationEmailJobSchema,
@@ -133,23 +181,24 @@ export const QUEUES = {
   }),
   'import.extract': queue({
     concurrency: 3,
-    payload: notYetDefined,
+    payload: importExtractPayloadSchema,
     description: 'per-page extraction via Claude (rate-limited per org)',
   }),
   'import.finalize': queue({
-    concurrency: 2,
-    payload: notYetDefined,
-    description: 'merge, translate, suggest allergens, validate',
+    // Most of its time goes on waiting for the translation.
+    concurrency: 4,
+    payload: importFinalizePayloadSchema,
+    description: 'the pages read become one draft menu, translated',
   }),
   'ai.translate': queue({
     concurrency: 2,
-    payload: notYetDefined,
-    description: 'on-demand translation batches',
+    payload: aiTranslatePayloadSchema,
+    description: 'the empty languages of a menu, on the owner’s word',
   }),
   'ai.allergen_suggest': queue({
     concurrency: 2,
-    payload: notYetDefined,
-    description: 'on-demand allergen suggestions',
+    payload: aiAllergenSuggestPayloadSchema,
+    description: 'allergen suggestions for dishes, on the owner’s word',
   }),
   'events.flush': queue({
     concurrency: 1,
@@ -193,8 +242,8 @@ export const QUEUES = {
   }),
   'db.maintenance': queue({
     concurrency: 1,
-    payload: notYetDefined,
-    description: 'future partitions, retention purges (daily)',
+    payload: dbMaintenancePayloadSchema,
+    description: 'retention: menu files past their date (daily)',
   }),
   'subscriptions.reminders': queue({
     concurrency: 1,

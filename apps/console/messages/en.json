@@ -386,6 +386,16 @@
       "too_small": "Give the tablet a name.",
       "too_big": "Use 60 characters or fewer.",
       "invalid_format": "Use one line, without special characters."
+    },
+    "glossaryTerm": {
+      "too_big": "Use 120 characters or fewer.",
+      "custom": "This word is in your list already."
+    },
+    "glossaryEmpty": {
+      "custom": "Write the word in at least one language, or remove it."
+    },
+    "glossaryNotes": {
+      "too_big": "Use 200 characters or fewer."
     }
   },
   "errors": {
@@ -695,6 +705,7 @@
       "notImage": "This file isn't really a JPEG, PNG or WebP photo. Choose another one.",
       "unreadable": "This photo can't be opened. It may be damaged or incomplete. Choose another one.",
       "tooManyPixels": "This photo has too many pixels to prepare. Choose a smaller one.",
+      "tooSmall": "This photo is too small to read. Take it again, closer to the page.",
       "retry": "The upload didn't finish. Try again.",
       "slow": "Your photo is taking longer than usual to prepare. Check again in a minute.",
       "network": "You seem to be offline. Check your connection and try again.",
@@ -903,6 +914,7 @@
       "quickEdit": "Quick edit",
       "edit": "Edit",
       "editAllergens": "Allergens",
+      "editTranslations": "Translations",
       "delete": "Delete",
       "sizes": "{count, plural, one {# size} other {# sizes}}",
       "hidden": "Hidden from diners",
@@ -1220,6 +1232,22 @@
       "description": "the description",
       "ingredients": "the ingredients",
       "options": "the options"
+    },
+    "suggest": {
+      "action": "Suggest allergens",
+      "forSelected": "Suggest allergens for {count, plural, one {# selected dish} other {# selected dishes}}",
+      "forUnconfirmed": "Suggest allergens for {count, plural, =0 {dishes} one {# dish} other {# dishes}} not confirmed yet",
+      "hint": "AI reads the names, descriptions and ingredients on your menu. It can miss an allergen: no suggestion doesn't mean it isn't there. Nothing is set until you choose it.",
+      "allConfirmed": "Every dish is confirmed. To ask about one of them, select it below.",
+      "saveFirst": "Save your changes to {changes} first: AI reads the dish as saved.",
+      "running": "AI is looking at {count, plural, one {# dish} other {# dishes}}. This can take a few minutes, and you can go on working.",
+      "done": "{suggestions, plural, =0 {Nothing to suggest} one {# suggestion} other {# suggestions}} for {dishes, plural, one {# dish} other {# dishes}}. Check every allergen yourself.",
+      "left": "AI didn't look at {count, plural, one {# dish} other {# dishes}}.",
+      "tryAgain": "Try again for the rest.",
+      "inProgress": "AI is already looking at this menu. Reload this page in a few minutes to see its suggestions.",
+      "listTitle": "{count, plural, one {# suggestion to check} other {# suggestions to check}}",
+      "listIntro": "Tap a suggestion to use it, or choose another status in the table. Diners see none of this until you confirm the dish.",
+      "more": "Show more dishes ({count})"
     },
     "matrix": {
       "intro": "Every dish with its 14 allergens. Tap a cell to change it; each change is saved at once. Confirm each dish on its own row: diners see a dish's allergens only once it is confirmed and your menu is published.",
@@ -2172,6 +2200,433 @@
       "notInKitchen": "This dish is no longer in the kitchen.",
       "nothingToBump": "Everything on this order is already ready.",
       "sessionClosed": "This table’s visit has ended."
+    }
+  },
+  "imports": {
+    "title": "Import a menu",
+    "link": "Import a menu",
+    "back": "Back to the menu",
+    "intro": "Photograph your paper menu, or choose a PDF or CSV file. AI reads the dishes and prices into a draft for you to check. Nothing goes on your menu by itself.",
+    "lastFailed": "Your last import didn't finish",
+    "byHand": "Add dishes by hand",
+    "start": {
+      "title": "Next: add your menu",
+      "body": "Your restaurant has no dishes yet. Photograph your paper menu and AI reads it into a draft for you to check, or add the dishes by hand."
+    },
+    "note": {
+      "title": "Before you take photos",
+      "ai": "An AI service (Claude, by Anthropic) reads the pages. It may process them outside Lebanon.",
+      "people": "Photograph only the menu. Keep people, personal papers and phone numbers out of the picture.",
+      "private": "The pages stay private to your restaurant's owners and managers, and are deleted about 30 days after you last work on the import.",
+      "light": "Lay each page flat in good light and take one photo per page."
+    },
+    "compose": {
+      "title": "Pages",
+      "camera": "Take a photo",
+      "choose": "Choose files",
+      "dropHint": "You can also drop files here. Photos (JPEG, PNG or WebP), PDF or CSV, up to {limit} pages in all.",
+      "dropActive": "Drop the files here",
+      "opening": "Opening {name}…",
+      "drawing": "Preparing {name}: page {page} of {total}…",
+      "hint": "Put the pages in the order of your menu, and turn any that are sideways.",
+      "listLabel": "Pages in menu order",
+      "sortable": "sortable page",
+      "instructions": "To move a page, press Space or Enter to lift it, use the up and down arrow keys to move it, then press Space or Enter to drop it. Press Escape to cancel.",
+      "page": "Page {number}",
+      "pages": "Pages {from} to {to}",
+      "turn": "Turn {name} to the right",
+      "turned": "{name} turned.",
+      "remove": "Remove",
+      "removed": "{name} removed.",
+      "start": "Read {count, plural, one {# page} other {# pages}}",
+      "uploadingAll": "Uploading the pages… {percent}%",
+      "starting": "Starting…",
+      "stop": "Stop uploading",
+      "keepOpen": "Keep this page open until the upload ends.",
+      "uploading": "Uploading… {percent}%",
+      "preparing": "Preparing…",
+      "uploaded": "Uploaded",
+      "progressLabel": "Upload progress",
+      "fix": "Some pages weren't uploaded. Try again, or remove them.",
+      "offline": "The connection was lost. The pages already uploaded are kept. Try again when you're back online.",
+      "today": "{left, plural, =0 {Your restaurants have no pages left to import today.} one {Your restaurants can import # more page today.} other {Your restaurants can import # more pages today.}} The limit is {limit} pages in 24 hours.",
+      "retry": "Try again"
+    },
+    "fileProblem": {
+      "title": "Some files weren't added",
+      "dismiss": "Dismiss",
+      "type": "{name}: this type of file can't be used. Choose a photo (JPEG, PNG or WebP), a PDF or a CSV file.",
+      "heic": "{name}: HEIC photos can't be used. Choose it again from your photo library, which sends it as a JPEG, or save it as a JPEG first.",
+      "excel": "{name}: save the spreadsheet as a CSV or PDF file first, then choose that file.",
+      "tooLarge": "{name}: this file is larger than {limit} MB.",
+      "empty": "{name}: this file is empty.",
+      "unreadable": "{name}: this photo can't be opened. It may be damaged.",
+      "tooSmall": "{name}: this photo is too small to read. Take it again, closer to the page.",
+      "tooManyPixels": "{name}: this photo has too many pixels. Choose a smaller one.",
+      "pdfLocked": "{name}: this PDF is locked with a password. Save a copy without a password, or take photos of the pages.",
+      "pdfUnreadable": "{name}: this PDF can't be opened. Try saving it again, or take photos of the pages.",
+      "pdfPages": "{name}: {count, plural, one {page {pages} couldn't be prepared} other {pages {pages} couldn't be prepared}}. Take photos of them instead.",
+      "csvUnreadable": "{name}: no dishes could be found in this file. Check that it has one dish per row.",
+      "noRoom": "An import can have {limit} pages, so {count, plural, one {# page was} other {# pages were}} left out, starting with {name}. Import the rest afterwards."
+    },
+    "csvProblem": "This file couldn't be used. Check it and choose it again.",
+    "stage": {
+      "queued": "Waiting to start…",
+      "reading": "Reading the pages…",
+      "merging": "Putting the pages together…",
+      "translating": "Filling in the missing language…",
+      "suggesting": "Looking for allergens for you to check…",
+      "applying": "Adding the dishes to your menu…"
+    },
+    "progress": {
+      "working": "Reading your menu",
+      "count": "{done} of {total} pages done",
+      "progressLabel": "Reading progress",
+      "leave": "You can leave this page. The reading goes on, and you can come back at any time.",
+      "offline": "We can't reach Radd Menu right now. The reading goes on, and this page catches up when you're back online.",
+      "failedPages": "{count, plural, one {# page couldn't be read. Its dishes aren't in the draft.} other {# pages couldn't be read. Their dishes aren't in the draft.}}",
+      "again": "Read again",
+      "againName": "Read again: {name}",
+      "status": {
+        "queued": "Waiting",
+        "processing": "Reading…",
+        "done": "Read",
+        "failed": "Couldn't be read"
+      },
+      "table": "Part of a CSV file",
+      "tableUnreadable": "This part of the file couldn't be read. Check it, or add its dishes by hand."
+    },
+    "review": {
+      "title": "Check your menu",
+      "intro": "Compare each dish with the photo of its page, correct what is wrong, then accept it or leave it out. Every tap is saved. Nothing is on your menu yet.",
+      "loading": "Opening the draft…",
+      "loadFailed": "The draft couldn't be opened. Check your connection and try again.",
+      "outOfDate": "Someone else changed this draft. Here is how it stands now. Check it and try again.",
+      "summary": "{dishes, plural, one {# dish} other {# dishes}}: {accepted} accepted, {leftOut} left out, {pending} to check.",
+      "progressLabel": "Dishes checked",
+      "allDone": "Every dish is checked. Nothing is on your menu until you add the accepted ones.",
+      "comma": ", ",
+      "photo": {
+        "frame": "Photo of {page}, scrollable",
+        "alt": "Photo of {page} of your menu",
+        "loading": "Loading the photo…",
+        "failed": "The photo couldn't be loaded.",
+        "retry": "Try again",
+        "table": "These dishes come from a CSV file, so there is no photo. Compare them with your file.",
+        "zoom": "Zoom",
+        "in": "Zoom in",
+        "out": "Zoom out",
+        "percent": "{percent}%"
+      },
+      "questions": {
+        "title": "About the whole menu",
+        "currency": {
+          "ask": "{count, plural, one {# price has} other {# prices have}} no currency printed. Which currency is it?"
+        },
+        "thousands": {
+          "ask": "{count, plural, one {# price in pounds looks} other {# prices in pounds look}} too low. Does this menu leave out three zeros, so that 450 means 450,000?",
+          "yes": "Yes, add the zeros",
+          "no": "No, as printed"
+        },
+        "convert": {
+          "ask": "{count, plural, one {# price is} other {# prices are}} in {from}, and your menu is in {to}. Convert at your rate of {rate} pounds for $1?",
+          "yes": "Yes, convert",
+          "no": "No, I'll type them"
+        }
+      },
+      "pages": {
+        "label": "Pages of the menu",
+        "waitingShort": "{count} left",
+        "waiting": "{page}: {count, plural, one {# dish} other {# dishes}} to check",
+        "done": "{page}: all checked"
+      },
+      "againFailed": "This page couldn't be read again. Its dishes are as they were.",
+      "priceNotes": "Printed about the prices:",
+      "unreadLines": "Lines on this page that couldn't be placed:",
+      "show": "Dishes to show",
+      "filter": {
+        "all": "All ({count})",
+        "look": "Needs a look ({count})",
+        "none": "Nothing on this page needs a look."
+      },
+      "noDishes": "There are no dishes from this page in the draft.",
+      "acceptPage": "{count, plural, one {Accept the clear dish} other {Accept the # clear dishes}} on this page",
+      "acceptPageHint": "Look at them beside the photo first. Dishes that need a look are not included.",
+      "state": {
+        "accepted": "Accepted",
+        "left_out": "Left out",
+        "look": "Needs a look",
+        "clear": "To check"
+      },
+      "actionFor": "{action}: {name}",
+      "accept": "Accept",
+      "acceptChecked": "I've checked it, accept",
+      "edit": "Edit",
+      "leaveOut": "Leave out",
+      "undo": "Undo",
+      "takeIn": "Take it in",
+      "onMenu": "Your menu already has a dish with this name. Accepting it adds a second one.",
+      "onMenuLeftOut": "Your menu already has a dish with this name.",
+      "noPrice": "No price yet",
+      "printed": "Printed:",
+      "ingredients": "Ingredients:",
+      "options": "Options:",
+      "labels": "Labels:",
+      "dietPrinted": "{diet} (printed: {words})",
+      "spicy": "Spicy",
+      "claims": "Printed claim, kept out of the description:",
+      "allergens": "Allergens to check after the import, nothing is set yet:",
+      "alsoOn": "Also on: {pages}",
+      "noHeading": "No heading",
+      "categoryNeedsName": "This category needs a name in {language}.",
+      "renameCategory": "Change the name of the category: {name}",
+      "secondReading": "It read:",
+      "unsureOf": "Look at: {fields}.",
+      "field": {
+        "name": "the name",
+        "price": "the price",
+        "description": "the description",
+        "options": "the options"
+      },
+      "needs": {
+        "name": "It needs a name in {language}.",
+        "price": "It needs a price. Answer the question about the whole menu, or edit the dish.",
+        "priceOrFree": "It needs a price above 0, or the tag Free.",
+        "freePriced": "It is tagged Free, so its price must be 0.",
+        "sizeName": "Each size needs its own name in {language}.",
+        "optionName": "Each option needs its own name in {language}.",
+        "optionPrice": "An option needs a price, or 0 for no extra.",
+        "ingredientName": "Each ingredient needs its own name in {language}.",
+        "other": "Something in it still needs fixing. Edit it to see what."
+      },
+      "nextPage": "Go on to {page}",
+      "missing": {
+        "seen": "Seen by the second check, and not in this list:",
+        "add": "Add it",
+        "action": "Add a missing dish",
+        "title": "A dish missing from {page}",
+        "save": "Add to the draft",
+        "saved": "Dish added to the draft."
+      },
+      "form": {
+        "title": "Edit {name}",
+        "prices": "Prices",
+        "ingredients": "Ingredients",
+        "options": "Options",
+        "optionPriceHint": "Added to the dish's price. Type 0 for no extra.",
+        "dietsHint": "Only what the menu says, or what you know for sure.",
+        "save": "Save",
+        "saveAccept": "Save and accept",
+        "cancel": "Cancel",
+        "moved": "This dish changed while you were editing it. Save your changes, then check it again."
+      },
+      "again": {
+        "action": "Read this page again",
+        "title": "Read {page} again?",
+        "description": "A stronger AI model reads it. The dishes of this page are replaced, with the changes you made to them. The rest of the draft stays. {left, plural, =0 {Your restaurants have no pages left today.} one {Your restaurants have # page left today, and this uses it.} other {Your restaurants have # pages left today, and this uses one.}}",
+        "keep": "Keep the dishes",
+        "confirm": "Read it again"
+      },
+      "translate": {
+        "missing": "{count, plural, one {# text is} other {# texts are}} missing a language.",
+        "action": "Fill in with AI"
+      },
+      "suggestionsMissing": "AI hasn't looked for allergens in {count, plural, one {# dish} other {# dishes}}. You can ask for that on the allergens page after the import.",
+      "said": {
+        "accepted": "{name} accepted. {count, plural, =0 {All dishes are checked.} one {# dish left to check.} other {# dishes left to check.}}",
+        "left_out": "{name} left out. {count, plural, =0 {All dishes are checked.} one {# dish left to check.} other {# dishes left to check.}}",
+        "pending": "{name} is to be checked again. {count, plural, one {# dish left to check.} other {# dishes left to check.}}",
+        "saved": "{name} saved.",
+        "page": "{accepted, plural, one {# dish} other {# dishes}} accepted. {count, plural, =0 {All dishes are checked.} one {# dish left to check.} other {# dishes left to check.}}",
+        "answered": "The prices follow your answer.",
+        "category": "Category saved."
+      },
+      "add": {
+        "none": "Every dish is left out, so there is nothing to add to your menu.",
+        "action": "{count, plural, one {Add the accepted dish} other {Add the # accepted dishes}} to your menu",
+        "needsNames": "{count, plural, one {One category needs} other {# categories need}} a name in {language} before the dishes can be added.",
+        "name": "Give it a name",
+        "title": "{count, plural, one {Add # dish} other {Add # dishes}} to your menu?",
+        "pending": "{count, plural, one {# dish isn't checked yet. It won't be added, and you can't come back to it.} other {# dishes aren't checked yet. They won't be added, and you can't come back to them.}}",
+        "description": "The dishes are added hidden, so diners see nothing new until you show them and publish. This import ends then.",
+        "cancel": "Not yet",
+        "confirm": "Add to the menu",
+        "adding": "Adding…",
+        "changed": "Your menu or this draft has changed. Here is how it stands now. Check it and try again."
+      }
+    },
+    "applied": {
+      "title": "{count, plural, one {# dish} other {# dishes}} added to your menu",
+      "hidden": "{count, plural, one {# of them is hidden. Diners can't see it} other {# of them are hidden. Diners can't see them}} until you show and publish.",
+      "visible": "None of them is hidden any more. Diners see them once you publish your menu.",
+      "allergens": "The allergens of {count, plural, one {# dish} other {# dishes}} aren't confirmed yet. Diners will read \"Not confirmed, ask staff\" there.",
+      "show": "Show the imported dishes",
+      "shown": "{count, plural, one {# dish is} other {# dishes are}} shown now. Publish your menu when you're ready.",
+      "toAllergens": "Check allergens",
+      "toMenu": "Go to the menu to publish"
+    },
+    "cancel": {
+      "stop": "Stop this import",
+      "discard": "Discard this import",
+      "title": "Stop this import?",
+      "description": "What has been read is thrown away, and your menu doesn't change. The pages still count towards today's limit.",
+      "keep": "Keep it",
+      "confirm": "Yes, stop it",
+      "done": "The import was stopped. Your menu hasn't changed."
+    },
+    "refused": {
+      "aiOff": "Reading menus with AI has just been switched off. You can still add dishes by hand.",
+      "dailyLimit": "This would be more pages than your restaurants can import in 24 hours. Remove some, or try again later.",
+      "tooMany": "These are more pages than an import can have. Remove some, and import the rest afterwards.",
+      "uploadAgain": "Some pages have to be uploaded again. Try again.",
+      "inProgress": "This restaurant already has an import. Here it is.",
+      "changed": "This import has moved on. Here is how it stands now."
+    },
+    "flags": {
+      "dish": {
+        "price_missing": "No price was found.",
+        "price_unclear": "The price can't be read for sure.",
+        "price_zero": "The price is zero.",
+        "price_too_high": "The price is $1,000 or more.",
+        "price_too_low": "The price is under 1,000 LBP.",
+        "price_unusual": "The price is far from the others in this category.",
+        "several_prices": "There is more than one price, and it isn't clear what each is for.",
+        "mixed_currency": "Prices are printed in both currencies.",
+        "readers_disagree": "A second check read another price.",
+        "seen_once": "A second check didn't find this dish.",
+        "not_double_checked": "The price couldn't be checked a second time.",
+        "handwritten": "This is handwritten.",
+        "hard_to_read": "The photo is hard to read here.",
+        "unsure": "Part of this dish wasn't clear.",
+        "option_price_high": "An option costs more than the dish.",
+        "option_price_unclear": "The price of an option can't be read for sure.",
+        "allergen_claim": "The menu says something is safe or free of an allergen. Keep it only as your own note.",
+        "diet_label": "The menu gives this dish a diet label.",
+        "text_cut": "The text was too long and was shortened.",
+        "same_name": "Another dish in this category has the same name."
+      },
+      "page": {
+        "no_dishes": "No dishes were found on this page.",
+        "handwritten": "This page is handwritten. Check every dish.",
+        "hard_to_read": "This photo is hard to read. A sharper photo may help.",
+        "currency_unknown": "No currency is printed beside some prices.",
+        "mixed_currency": "This page has prices in both currencies.",
+        "maybe_thousands": "These prices may be in thousands of pounds.",
+        "dish_missed": "A second check found dishes that are not in this list.",
+        "not_double_checked": "The prices on this page couldn't be checked a second time."
+      }
+    },
+    "pageFailure": {
+      "unreadable": "This page couldn't be read. Take the photo again, straight and in good light.",
+      "ai_unavailable": "The AI service didn't answer. Try this page again later.",
+      "file_missing": "The photo of this page is gone. Upload it again.",
+      "internal": "Something went wrong with this page. Try it again.",
+      "ai_off": "Reading menus with AI is switched off, so this page wasn't read again.",
+      "ai_not_set_up": "Reading menus with AI isn't set up yet, so this page wasn't read again.",
+      "ai_limit_reached": "This month's limit for AI is reached, so this page wasn't read again."
+    },
+    "failure": {
+      "ai_off": "Reading menus with AI is switched off. You can still add dishes by hand.",
+      "ai_not_set_up": "Reading menus with AI isn't set up yet. You can still add dishes by hand.",
+      "ai_limit_reached": "This month's limit for AI is reached. Try again next month, or add dishes by hand.",
+      "ai_unavailable": "The AI service can't be used right now. Try again later.",
+      "no_page_read": "None of the pages could be read. Take the photos again, straight and in good light.",
+      "no_dishes": "No dishes were found on these pages.",
+      "internal": "Something went wrong with this import. Start it again."
+    }
+  },
+  "translationFailure": {
+    "ai_off": "Translating with AI is switched off. You can still type the words yourself.",
+    "ai_not_set_up": "Translating with AI isn't set up yet. You can still type the words yourself.",
+    "ai_limit_reached": "This month's limit for AI is reached, so some words weren't translated. You can type them yourself.",
+    "ai_unavailable": "The AI service didn't answer, so some words weren't translated. Try again later.",
+    "unusable_answer": "Some words weren't translated because the answer couldn't be used. Try again, or type them yourself.",
+    "internal": "Something went wrong, so some words weren't translated. Try again."
+  },
+  "suggestionFailure": {
+    "ai_off": "Suggestions by AI are switched off. You can still choose every status yourself.",
+    "ai_not_set_up": "Suggestions by AI aren't set up yet. You can still choose every status yourself.",
+    "ai_limit_reached": "This month's limit for AI is reached. You can still choose every status yourself.",
+    "ai_unavailable": "The AI service didn't answer. Try again later, or choose the statuses yourself.",
+    "unusable_answer": "Its answer couldn't be used. Try again, or choose the statuses yourself.",
+    "internal": "Something went wrong. Try again, or choose the statuses yourself."
+  },
+  "translation": {
+    "machine": "Machine translation, check it",
+    "title": "Translations",
+    "languages": "Diners can read your menu in {languages}.",
+    "oneLanguage": "Your menu shows one language.",
+    "toLanguages": "Turn on more in Settings",
+    "tabToCheck": "(has translations to check)",
+    "missing": {
+      "count": "{count, plural, one {# text has no translation yet.} other {# texts have no translation yet.}} That counts names, descriptions, sizes, ingredients and options.",
+      "none": "No text is missing a translation.",
+      "action": "Translate missing",
+      "hint": "AI fills only what is empty and never changes your words. Each translation is marked until you check it.",
+      "saveFirst": "Save your changes first: AI reads your menu as saved.",
+      "newDish": "Add the dish first. Then AI can translate it for you.",
+      "inCategory": "This category and its dishes",
+      "elsewhere": "AI is translating another part of your menu. You can ask again when that is done.",
+      "inProgress": "AI is already translating this menu. Reload this page in a few minutes to see the result.",
+      "running": "AI is translating. This can take a few minutes, and you can go on working.",
+      "done": "{count, plural, =0 {Nothing was translated.} one {# text translated. Check it before you publish.} other {# texts translated. Check them before you publish.}}",
+      "left": "{count, plural, one {# text is still empty.} other {# texts are still empty.}}",
+      "leftWhy": "Type these yourself. AI doesn't put a promise such as \"nut-free\" into other words, and an answer that fails our checks is left out.",
+      "waiting": "{count, plural, one {# dish with confirmed allergens has a description or ingredients to translate.} other {# dishes with confirmed allergens have a description or ingredients to translate.}} New words there mean you confirm the allergens again.",
+      "waitingAction": "Translate these too",
+      "confirmTitle": "{count, plural, one {Translate # confirmed dish?} other {Translate # confirmed dishes?}}",
+      "confirmDescription": "{count, plural, one {Its allergens will need confirming again.} other {Their allergens will need confirming again.}} If you publish before you do, diners read \"Not confirmed, ask staff\" there.",
+      "confirmCancel": "Not now",
+      "confirmAction": "Translate"
+    },
+    "check": {
+      "title": "{count, plural, =0 {No translations to check} one {# translation to check} other {# translations to check}}",
+      "intro": "AI wrote these from the words below each one. If one is good, press Looks right. If not, change it.",
+      "inDrawer": "AI wrote these, and nobody has checked them yet. If they are good, press Looks right. If not, change the words in their field and save.",
+      "more": "Show more ({count})",
+      "accept": "Looks right",
+      "edit": "Edit",
+      "changed": "These words changed meanwhile. Read them again.",
+      "for": "{action}: {name}, {language}",
+      "of": {
+        "category": "Category",
+        "item": "Dish",
+        "group": "Options"
+      },
+      "field": {
+        "name": "Name",
+        "description": "Description",
+        "variants": "Sizes",
+        "ingredients": "Ingredients",
+        "options": "Options"
+      }
+    },
+    "outdated": {
+      "name": "You changed the name, and the {language} one is still AI's translation of the old name.",
+      "description": "You changed the description, and the {language} one is still AI's translation of the old text.",
+      "empty": {
+        "name": "Empty the {language} name",
+        "description": "Empty the {language} description"
+      }
+    },
+    "glossary": {
+      "link": "Your own words",
+      "linkHint": "How you write a dish or an ingredient in each language. AI uses these words when it translates.",
+      "back": "Back to the menu",
+      "title": "Your own words",
+      "intro": "Write a word the way you want it in each language, and AI uses it when it translates. For a name that stays as it is, such as your house special, fill in one language only.",
+      "empty": "No words yet. Add the first one, such as Fatteh.",
+      "listLabel": "Your own words",
+      "word": "Word {number}",
+      "in": "In {language}",
+      "notes": "Note",
+      "notesHint": "Optional. What it is, if the word alone doesn't say, such as \"a cold yoghurt soup\".",
+      "add": "Add a word",
+      "remove": "Remove word {number}",
+      "full": "{count, plural, one {You have # word, the most there is room for.} other {You have # words, the most there is room for.}}",
+      "save": "Save",
+      "saved": "Your words are saved.",
+      "note": "This changes nothing that is on your menu already."
     }
   }
 }

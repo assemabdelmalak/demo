@@ -25,9 +25,10 @@ RUN pnpm turbo run build --filter=@radd/worker
 # Self-contained folder: dist + production dependencies, workspace packages included.
 # --ignore-scripts: the root prepare script installs git hooks and there is no git in the image.
 RUN pnpm --filter @radd/worker deploy --prod --legacy --ignore-scripts /out
-# Third-party source maps (~50 MB) and type declarations are never used at runtime; without a
-# dependency's map, --enable-source-maps shows its compiled frame. Our own packages keep theirs.
-RUN find /out/node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) \
+# Third-party source maps (~50 MB), type declarations and the TypeScript sources some packages ship
+# (8 MB, the AI SDK's and zod's) are never used at runtime; without a dependency's map,
+# --enable-source-maps shows its compiled frame. Our own packages keep theirs.
+RUN find /out/node_modules -type f \( -name '*.map' -o -name '*.ts' -o -name '*.mts' -o -name '*.cts' \) \
       -not -path '*/.pnpm/@radd+*' -delete
 
 FROM ${NODE_IMAGE} AS runtime

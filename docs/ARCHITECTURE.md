@@ -55,7 +55,7 @@
 | Diner identity | Signed device cookie + participant JWT | Anonymous, no PII, no login friction | Accounts (friction kills adoption) |
 | Storage | S3 API → Cloudflare R2 (prod), SeaweedFS (local; ADR-013) | Zero egress fees on R2, CDN-friendly, portable | AWS S3 (egress cost) |
 | Images | sharp in worker → AVIF/WebP variants + thumbhash | Fast, cheap, no third-party dependency | Cloudflare Images (paid; possible later) |
-| AI | Anthropic Claude (Haiku 5.5 / Sonnet 5.5 / Opus 5.5) via `@anthropic-ai/sdk` behind `packages/ai` | Strong Arabic, tool use with strict schemas, structured outputs, prompt caching, vision + native PDF, batch discounts. See AI_ARCHITECTURE.md | Multi-vendor gateway (added complexity now; the interface allows it later) |
+| AI | Anthropic Claude (Haiku 5.5 / Sonnet 5.6 / Opus 5.6; models are settings, AI_ARCHITECTURE §B3) via `@anthropic-ai/sdk` behind `packages/ai` | Strong Arabic, tool use with strict schemas, structured outputs, prompt caching, vision + native PDF, batch discounts. See AI_ARCHITECTURE.md | Multi-vendor gateway (added complexity now; the interface allows it later) |
 | LLM observability | Langfuse (Cloud Hobby first, self-host later; MIT core) | Traces, cost, prompt versions, eval datasets | LangSmith (closed), Phoenix |
 | Email | Resend + React Email | Simple API, good deliverability, templates in React | Postmark, SES |
 | WhatsApp | Meta WhatsApp Cloud API (direct) | No BSP margin; same platform as Radd receptionist | BSPs (Twilio, 360dialog) |
@@ -140,7 +140,9 @@ Layouts are role-gated and work on phone and tablet. Built with shadcn/ui (hand-
 
 As built in Phase 1 (ADR-030): `(auth)` holds sign-up, email verification, sign-in (password or code, then two-factor), password reset, two-factor settings, invitation acceptance and onboarding step 0. `(owner)` serves owners and managers, under `/r/{restaurant}/…` since P2-T01.a (ADR-036), the daily report at `/r/{restaurant}/reports` (P5-T05.b, ADR-074): `/` opens the restaurant used last, and an organisation without one sees "No restaurant yet". The console's server checks the role on every shell and sends a member to their own shell; super admins see `(admin)`. Shared tablets switch staff by PIN (ADR-026): the team page registers a browser as a tablet, and its `/switch` page (no sign-in) lists the members who have a PIN and shows the PIN pad (P2-T11.b, ADR-044). The tablet's three device calls go to the console's own address, which relays them to the API, so the device cookie lives on the console's host and the console's server forwards it with the session cookie when it renders pages (P2-T11.c, ADR-026 amendment).
 
-As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the first step of the UX §7 wizard; the rest needs import, P6) and, under `/r/{restaurant}/`, Settings, Menu (categories, dishes with the dish drawer, groups of options, kitchen stations, and the publish bar with Preview, Publish and the versions), Allergens (the matrix), Tables (areas, tables, new codes, the print dialog) and Team (members, invitations, PINs, tablets). Insights stays a placeholder until P8.
+As built in Phase 2: "Create your restaurant" (`/onboarding/restaurant`, the first step of the UX §7 wizard; since Phase 6 the settings page then leads to the import) and, under `/r/{restaurant}/`, Settings, Menu (categories, dishes with the dish drawer, groups of options, kitchen stations, and the publish bar with Preview, Publish and the versions), Allergens (the matrix), Tables (areas, tables, new codes, the print dialog) and Team (members, invitations, PINs, tablets). Insights stays a placeholder until P8.
+
+As built in Phase 6 (ADR-076, ADR-078, ADR-079): `/r/{restaurant}/menu/import` (putting the pages together, the reading, the draft beside its photos, the summary) and `/r/{restaurant}/menu/glossary` (the owner's own words); the menu page has a section Translations. PDF.js is loaded only when a PDF is chosen.
 
 As built in Phase 4 (ADR-060, ADR-064, ADR-065): `(staff)` holds the live floor `/floor` (orders waiting with Accept all and Review, calls, ready dishes, table tiles, the sound switch) and a table's detail `/floor/sessions/{sid}` (people, lines, add a dish for someone, a guest without a phone, move, share, void, move the party, remove, close); `(kitchen)` holds the kitchen display `/kitchen` (dark, one card per order, station filter, bump). Both read with TanStack Query and listen on `/staff` (`useStaffSocket`), reading again on every event, connect and gap. A PIN tablet reaches them through the console's own address: the console relays the floor's, the detail's and the kitchen's routes and Socket.IO's long-polling at `/socket.io` with the device cookie (ADR-026 amendment, ADR-060). Owners and managers are sent to `/r/…`, where the same floor and table detail are at `/r/{rid}/floor` (P5-T03.c, ADR-072: a default until the owner answers); `/floor` is for floor staff, the kitchen for kitchen members.
 
@@ -170,13 +172,13 @@ As built in Phase 4 (ADR-060, ADR-064, ADR-065): `(staff)` holds the live floor 
 
 | Queue | Purpose | Concurrency |
 |---|---|---|
-| `image.process` | sharp variants, thumbhash, EXIF strip | 4 |
+| `image.process` | sharp variants, thumbhash, EXIF strip; a menu page's one private copy (ADR-076) | 4 |
 | `image.logo_png` | PNG copy of a restaurant logo for the printed table tents (ADR-043) | 2 |
 | `menu.publish` | declared but unused: publishing runs in the request (§6.5, ADR-041); may carry cache warm-up later | 2 |
-| `import.extract` | per-page extraction via Claude | 3 (rate-limited per org) |
-| `import.finalize` | merge, translate, suggest allergens, validate | 2 |
-| `ai.translate` | on-demand translation batches | 2 |
-| `ai.allergen_suggest` | on-demand allergen suggestions | 2 |
+| `import.extract` | per-page extraction via Claude; two readers and a stronger one for difficult pages (P6-T02.b, ADR-077); four attempts, 10 s apart and doubling | 3 (rate-limited per org) |
+| `import.finalize` | the pages read become one draft menu (P6-T02.c, ADR-078) with its missing language filled (P6-T04.a, ADR-079) and allergens suggested (P6-T05, ADR-080) | 4 |
+| `ai.translate` | fills the empty languages of a menu on demand, one job at a time for a restaurant (P6-T04.a, ADR-079) | 2 |
+| `ai.allergen_suggest` | suggests allergens for dishes on demand, one job at a time for a restaurant; writes suggestions only (P6-T05, ADR-080) | 2 |
 | `events.flush` | batch-insert analytics events from a Valkey stream | 1 |
 | `chat.classify` | nightly: submit and poll a Message Batch | 1 |
 | `insights.daily` | nightly rollups | 1 |
@@ -184,7 +186,7 @@ As built in Phase 4 (ADR-060, ADR-064, ADR-065): `(staff)` holds the live floor 
 | `notify.email` / `notify.whatsapp` | outbound messages | 4 / 2 |
 | `sessions.housekeeping` | abandon idle sessions with nothing sent (90 min) every 5 min; as built (P4-T12, ADR-065) the floor flags long-open tables from `openedAt` itself, so the job writes nothing for them | 1 |
 | `sessions.join_timeout` | turn away a join request nobody answered in 120 s (delayed job, ADR-059) | 4 |
-| `db.maintenance` | create future partitions, purge retained data (daily) | 1 |
+| `db.maintenance` | daily at 03:00 UTC: menu files and drafts past their date (ADR-076); other retention later (partitions are made by `events.flush`'s worker, ADR-056) | 1 |
 | `subscriptions.reminders` | expiry reminders, downgrade after grace (daily) | 1 |
 | `outbox.dispatch` | reliable domain events → sockets / integrations | 2 |
 
@@ -265,9 +267,9 @@ In short:
 
 ### 6.4 Menu import
 
-1. Console uploads files (presigned) → `POST /v1/restaurants/{rid}/imports` → `import.extract` jobs, one per page/file.
-2. `import.finalize` runs merge → translation → allergen suggestions → validation, then sets the job to `needs_review`.
-3. Progress events go over `/staff` socket room `org:{orgId}:imports`.
+1. Console uploads the pages (presigned, kind `menu_page`; the browser turns a PDF into pictures with `pdfjs-dist`; ✅ P6-T03.a, **Menu → Import**) or a CSV file; the worker keeps one clean private copy of each and deletes the original → `POST /v1/restaurants/{rid}/imports` → `import.extract` jobs, one per page or CSV part (ADR-076).
+2. The last page's job queues `import.finalize`, which merges the pages into the draft (✅ P6-T02.c, ADR-078), has the missing language translated (✅ P6-T04.a, ADR-079) and allergens suggested (✅ P6-T05, ADR-080), side by side and with no transaction open, and sets the job to `needs_review` whatever became of either.
+3. Progress events go over `/staff` socket room `org:{orgId}:imports`: `import.progress`, `import.failed`, `import.ready`.
 4. The owner reviews and applies. Draft items are created; allergen rows are created as suggestions only.
 
 ### 6.5 Publish
@@ -350,7 +352,7 @@ The seed publishes with the same code (`publishMenuVersion` in `packages/db`). T
 
 - **UI locales:** `en` (default, LTR), `ar` (RTL). `fr` messages are added in a later phase.
 - **Locale resolution (ADR-009, "always English first"):** the `NEXT_LOCALE` cookie (set when the diner taps the language switch) → the restaurant's `default_locale` → `en`. `Accept-Language` is not used. The console and pages with no restaurant (sign-in, `/offline`, errors) use cookie → `en`.
-- **Content:** `LocalizedText = { ar?: string; en?: string; fr?: string }` in JSONB, with a per-field `source` (`owner` | `machine`) map in `translation_meta`.
+- **Content:** `LocalizedText = { ar?: string; en?: string; fr?: string }` in JSONB, with the languages a machine wrote marked per field in `translation_meta` (ADR-079).
 - **Fallback order:** requested → restaurant default → `en` → first available in the order en, ar, fr. Missing UI messages fall back to the English string at runtime; CI still fails on missing `ar` or `en` keys.
 - **Numbers:** Western digits by default. Currency formats live in `packages/shared/money`.
 - **Search normalisation** (`packages/shared/search`):
@@ -372,14 +374,14 @@ The seed publishes with the same code (`publishMenuVersion` in `packages/db`). T
   - at most 100 megapixels; a failed asset records why (`assets.failure_reason`)
 - **Buckets:**
   - `radd-assets` (public) — served at `cdn.<domain>`, immutable keys `/{orgId}/{assetId}/{variant}.{ext}`
-  - `radd-private` — upload originals (`uploads/{orgId}/{assetId}`), imports and exports (backups use their own `radd-backups` bucket, DEPLOYMENT §7)
+  - `radd-private` — upload originals (`uploads/{orgId}/{assetId}`), menu pages to import (`menu-pages/{orgId}/{assetId}.jpg`, shown through links signed for 10 minutes, deleted at their date, ADR-076) and exports (backups use their own `radd-backups` bucket, DEPLOYMENT §7)
 
 ## 12. Observability
 
 - **Logs:** pino JSON with `requestId`, `orgId`, `restaurantId`, `sessionId`, `userId`. No PII or tokens. Coolify keeps them; ship to Loki/Grafana later.
 - **Errors:** Sentry in all four apps. Release version = git SHA. Source maps uploaded in CI.
 - **Health:** `/v1/health/live` (process) and `/v1/health/ready` (DB, Valkey, queue ping). Uptime monitor on these plus the diner home.
-- **AI:** Langfuse trace per chat turn or import job (model, tokens, cache hits, cost, latency, tool calls, guard actions). Daily cost alert per organisation and globally.
+- **AI:** as built in Phase 6, the model, tokens and cost of every page are on its row (`import_job_pages`), an import's on the import, each organisation's month in `usage_counters` and the platform's in `ai_spend`; no menu text in any log. From Phase 7: a Langfuse trace per chat turn (model, tokens, cache hits, cost, latency, tool calls, guard actions) and a daily cost alert per organisation and globally.
 - **Business metrics:** `daily_metrics` tables power insights and the admin dashboard.
 
 ## 13. Environments

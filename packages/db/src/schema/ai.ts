@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -7,6 +9,7 @@ import {
   smallint,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -46,6 +49,8 @@ export const importJobs = pgTable(
     progress: jsonb('progress').$type<Record<string, unknown>>().notNull().default({}),
     /** The merged imported menu, editable in review. */
     draft: jsonb('draft').$type<Record<string, unknown>>(),
+    /** Goes up with every change of the draft, so two editors cannot overwrite each other. */
+    draftVersion: integer('draft_version').notNull().default(0),
     warnings: jsonb('warnings').$type<unknown[]>().notNull().default([]),
     error: jsonb('error').$type<Record<string, unknown>>(),
     /** `{ inputTokens, outputTokens, cacheReadTokens, costMicros, models }` */
@@ -53,11 +58,25 @@ export const importJobs = pgTable(
     createdByUserId: uuid('created_by_user_id').references(() => user.id, { onDelete: 'set null' }),
     ...timestamps(),
     appliedAt: tstz('applied_at'),
+    /** When the files and what was read from them go; moved on whenever the import is touched. */
+    deleteFilesAt: tstz('delete_files_at')
+      .notNull()
+      .default(sql`now() + interval '30 days'`),
+    /** Set once they are gone; counts, cost and dates stay. */
+    filesDeletedAt: tstz('files_deleted_at'),
   },
   (t) => [
     orgIdUnique('import_jobs', t),
     tenantFk('import_jobs_restaurant_fk', t, t.restaurantId, (): TenantParent => restaurants),
     index('import_jobs_restaurant_id_idx').on(t.restaurantId),
+    // One import at a time (ADR-076): the API checks first and answers in words.
+    uniqueIndex('import_jobs_one_open_uq')
+      .on(t.restaurantId)
+      .where(sql`${t.status} in ('queued', 'processing', 'needs_review', 'applying')`),
+    index('import_jobs_delete_files_at_idx')
+      .on(t.deleteFilesAt)
+      .where(sql`${t.filesDeletedAt} is null`),
+    check('import_jobs_draft_version_check', sql`${t.draftVersion} >= 0`),
   ],
 );
 
@@ -70,6 +89,7 @@ export const importJobPages = pgTable(
     restaurantId: restaurantId(),
     importJobId: uuid('import_job_id').notNull(),
     assetId: uuid('asset_id').notNull(),
+    /** Which part of its file: 0 for a photo, 0, 1, 2 … for a CSV file. */
     pageIndex: integer('page_index').notNull(),
     status: text('status').notNull().default('queued'),
     result: jsonb('result').$type<Record<string, unknown>>(),
@@ -77,6 +97,8 @@ export const importJobPages = pgTable(
     model: text('model'),
     usage: jsonb('usage').$type<Record<string, unknown>>().notNull().default({}),
     attempts: smallint('attempts').notNull().default(0),
+    /** Times the owner had the page read again; each counts as a page of the day (ADR-078). */
+    retries: smallint('retries').notNull().default(0),
     updatedAt: tstz('updated_at').notNull().defaultNow(),
   },
   (t) => [
@@ -89,8 +111,14 @@ export const importJobPages = pgTable(
       'cascade',
     ),
     tenantFk('import_job_pages_asset_fk', t, t.assetId, (): TenantParent => assets),
-    unique('import_job_pages_job_asset_page_uq').on(t.importJobId, t.assetId, t.pageIndex),
-    index('import_job_pages_asset_id_idx').on(t.assetId),
+    // A file belongs to one import, whose end decides when it is deleted (ADR-076).
+    unique('import_job_pages_asset_page_uq').on(t.assetId, t.pageIndex),
+    index('import_job_pages_import_job_id_idx').on(t.importJobId),
+    check(
+      'import_job_pages_status_check',
+      sql`${t.status} in ('queued', 'processing', 'done', 'failed')`,
+    ),
+    check('import_job_pages_page_index_check', sql`${t.pageIndex} >= 0`),
   ],
 );
 

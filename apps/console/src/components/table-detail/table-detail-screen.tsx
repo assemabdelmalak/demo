@@ -47,9 +47,9 @@ import {
   type TableDetail,
   voidNeeds,
 } from '@/lib/table-detail';
+import { useNow } from '@/lib/use-now';
 import { useStaffSocket } from '@/lib/use-staff-socket';
 
-const TICK_MS = 15_000;
 const REFRESH_DELAY_MS = 80;
 
 export interface TableDetailScreenProps {
@@ -58,6 +58,8 @@ export interface TableDetailScreenProps {
   /** The restaurant's, for the times payments were recorded at. */
   timeZone: string;
   initial: TableDetail;
+  /** The server's clock when it made the page (`useNow`). */
+  renderedAt: number;
   apiUrl: string;
   pinSession: boolean;
   billPowers: BillPowers;
@@ -76,6 +78,7 @@ export function TableDetailScreen({
   currency,
   timeZone,
   initial,
+  renderedAt,
   apiUrl,
   pinSession,
   billPowers,
@@ -87,7 +90,7 @@ export function TableDetailScreen({
   const refresh = useRefreshTable(restaurantId, sid);
   const refreshMenu = useRefreshStaffMenu(restaurantId);
   const detail = query.data;
-  const [now, setNow] = useState(() => Date.now());
+  const now = useNow(renderedAt);
   const [tab, setTab] = useState(() => (waitsForBill(initial.session) ? 'bill' : 'order'));
   const [addFor, setAddFor] = useState<DetailPerson | null>(null);
   const [lineAction, setLineAction] = useState<{ line: DetailLine; action: LineAction } | null>(
@@ -117,15 +120,12 @@ export function TableDetailScreen({
     failed(result.failure);
   };
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, TICK_MS);
-    return () => {
-      window.clearInterval(timer);
+  useEffect(
+    () => () => {
       window.clearTimeout(pending.current);
-    };
-  }, []);
+    },
+    [],
+  );
 
   const live = useStaffSocket({
     apiUrl,

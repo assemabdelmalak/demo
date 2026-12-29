@@ -22,6 +22,8 @@ import {
   DomainError,
   ingredientIssues,
   type Locale,
+  type LocalizedText,
+  marksAfterEdit,
   type MemberActor,
   type MenuItemAvailabilityInput,
   type MenuItemList,
@@ -102,6 +104,19 @@ function ingredientKey(
     })),
   );
 }
+
+/** Which languages of a list are still the machine's after this save (ADR-079). */
+const listMarks = (
+  current: MenuItemRow,
+  field: 'variants' | 'ingredients',
+  next: readonly { name: LocalizedText }[],
+) =>
+  marksAfterEdit(
+    current.translationMeta,
+    field,
+    current[field].map(({ name }) => name),
+    next.map(({ name }) => name),
+  );
 
 interface MenuRules {
   defaultLocale: Locale;
@@ -339,6 +354,21 @@ export class MenuItemsService {
       await this.items.replaceIngredients(restaurantId, itemId, nextIngredients);
     }
     if (groupsChanged) await this.items.replaceModifierGroups(restaurantId, itemId, nextGroupIds);
+    await this.items.mark(restaurantId, itemId, {
+      ...(changes.name
+        ? marksAfterEdit(current.translationMeta, 'name', [current.name], [changes.name])
+        : {}),
+      ...(changes.description === undefined
+        ? {}
+        : marksAfterEdit(
+            current.translationMeta,
+            'description',
+            [current.description],
+            [changes.description],
+          )),
+      ...(variantsChanged ? listMarks(current, 'variants', nextVariants) : {}),
+      ...(ingredientsChanged ? listMarks(current, 'ingredients', nextIngredients) : {}),
+    });
     const invalidated =
       changes.description !== undefined || ingredientsChanged || groupsChanged
         ? (await this.allergens.reconcile([itemId])).includes(itemId)
@@ -473,6 +503,7 @@ export class MenuItemsService {
     ]);
 
     await this.items.replaceVariants(restaurantId, itemId, input.variants);
+    await this.items.mark(restaurantId, itemId, listMarks(current, 'variants', input.variants));
     await this.items.bumpContent(restaurantId, itemId);
     const after = await this.view(restaurantId, itemId);
     await this.audit.record(

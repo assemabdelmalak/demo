@@ -110,7 +110,7 @@ When specs conflict, the earlier one in this list wins:
 | Cache / queues / pub-sub | Valkey 8 (Redis-compatible, BSD licence) |
 | Auth | Better Auth (email+password, email OTP, organization plugin with roles). Custom signed participant tokens for anonymous diners. |
 | Storage | S3-compatible: Cloudflare R2 in production, SeaweedFS locally (ADR-013). Images processed with sharp. |
-| AI | Anthropic Claude via the official SDK `@anthropic-ai/sdk`, behind `packages/ai`. Haiku 5.5 for diner chat and classification; Sonnet 5.5 for import, translation and summaries; Opus 5.5 as import fallback. Model IDs come from env. Langfuse for tracing and evals. |
+| AI | Anthropic Claude via the official SDK `@anthropic-ai/sdk`, behind `packages/ai`. Haiku 5.5 for diner chat and classification; Sonnet 5.6 for import and translation, Opus 5.6 for difficult menu pages (Phase 6, ADR-075); Sonnet 5.5 for summaries. Model IDs come from env. Langfuse for tracing and evals. |
 | Messaging | Resend + React Email. Meta WhatsApp Cloud API (Phase 9). |
 | Observability | Sentry, pino JSON logs, health endpoints, Langfuse |
 | Testing | Vitest, Testcontainers, Playwright, fast-check, axe-core, k6, Lighthouse CI |
@@ -158,7 +158,8 @@ radd-menu/
 | `pnpm test` | unit tests (no Docker, no network) |
 | `pnpm test:int` | integration tests (Testcontainers; needs Docker; always runs in CI) |
 | `pnpm test:e2e` | Playwright end-to-end tests |
-| `pnpm eval:chat` / `pnpm eval:import` | AI evals against the real API. **These cost money**; capped by `EVAL_BUDGET_USD`. |
+| `pnpm eval:import` | how well menus are read: free with a simulated reader; `--live` asks the real API and **costs money**, capped by `EVAL_BUDGET_USD`. Never run `--live` without the owner's word for that run. |
+| `pnpm eval:chat` | AI evals of the chat against the real API (Phase 7). **These cost money**; capped by `EVAL_BUDGET_USD`. |
 | `pnpm openapi` | regenerate the OpenAPI spec and `packages/api-client` |
 
 If Docker is not available in your environment, write integration tests anyway. They run in GitHub Actions; note this in `PROGRESS.md`.

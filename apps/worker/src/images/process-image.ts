@@ -22,7 +22,7 @@ export const ENCODERS = {
 } as const satisfies Record<ImageVariantFormat, object>;
 
 /** No single sharp pipeline may run longer than this; a stuck decode must not hold a worker. */
-const PIPELINE_TIMEOUT_SECONDS = 30;
+export const PIPELINE_TIMEOUT_SECONDS = 30;
 
 /** The largest edge of the thumbhash source; the format allows at most 100. */
 const THUMBHASH_EDGE = 100;
@@ -61,6 +61,27 @@ const swapsAxes = (orientation: number | undefined) =>
   orientation !== undefined && orientation >= 5 && orientation <= 8;
 
 /**
+ * An uploaded picture's size once turned upright, from its header alone. Throws `AssetRejection`
+ * when it is not a picture of its declared type or decodes to an enormous canvas.
+ */
+export async function uprightSize(
+  bytes: Uint8Array,
+  mime: string,
+): Promise<{ width: number; height: number }> {
+  // Without the pixel limit, so an oversized image is named as such below.
+  const metadata = await sharp(bytes, { limitInputPixels: false })
+    .metadata()
+    .catch(() => {
+      throw new AssetRejection('unreadable');
+    });
+  if (metadata.format !== SHARP_FORMATS[mime]) throw new AssetRejection('type_mismatch');
+  if (metadata.width * metadata.height > MAX_IMAGE_PIXELS) throw new AssetRejection('too_large');
+  return swapsAxes(metadata.orientation)
+    ? { width: metadata.height, height: metadata.width }
+    : { width: metadata.width, height: metadata.height };
+}
+
+/**
  * Turns an uploaded photo into what diners download (ARCHITECTURE §11): upright, in sRGB, every
  * width of `IMAGE_VARIANT_WIDTHS` up to the original's, in AVIF and WebP, and a thumbhash. Only
  * decoded pixels are re-encoded, so nothing of the original file survives: no EXIF (the place a
@@ -77,17 +98,7 @@ export async function processImage(bytes: Uint8Array, mime: string): Promise<Pro
       seconds: PIPELINE_TIMEOUT_SECONDS,
     });
 
-  // The header alone, without the pixel limit, so an oversized image is named as such below.
-  const metadata = await sharp(bytes, { limitInputPixels: false })
-    .metadata()
-    .catch(() => {
-      throw new AssetRejection('unreadable');
-    });
-  if (metadata.format !== SHARP_FORMATS[mime]) throw new AssetRejection('type_mismatch');
-  if (metadata.width * metadata.height > MAX_IMAGE_PIXELS) throw new AssetRejection('too_large');
-
-  const width = swapsAxes(metadata.orientation) ? metadata.height : metadata.width;
-  const height = swapsAxes(metadata.orientation) ? metadata.width : metadata.height;
+  const { width, height } = await uprightSize(bytes, mime);
 
   // Decode once, upright and no wider than the largest variant; every output starts from here.
   const largest = Math.min(width, Math.max(...IMAGE_VARIANT_WIDTHS));

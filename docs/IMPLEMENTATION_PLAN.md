@@ -951,9 +951,12 @@ Spec: AI §B1–B3, B7.
 
 **Test:** unit (cost calc, retry policy with fake timers, budget guard). Integration with the mock.
 
+*As built (ADR-075, P6-T01.a):* the client, its stand-in, the stop reasons, retries and time limits, with every unit test on a faked API; used by the worker only. *(P6-T01.b)* the price table, the monthly limit set aside before each call, `usage_counters`, `AI_ENABLED`, the switch per organisation and `AI_PROVIDER=mock`; quotas per plan are Phase 9. No Langfuse before Phase 7. The live call waits for P6-T06 and the owner's key.
+
 ### P6-T02 Import pipeline (worker)
 
 **Do:**
+- *As built (ADR-076, P6-T02.a):* uploading private menu pages and CSV files, starting, reading and cancelling an import, page links, the limits (30 pages an import, 60 a day for an organisation, one import at a time) and the deletion job. *(ADR-077, P6-T02.b)* reading a page: exact prices, a second reader, flags, the stronger model, progress events, failures. *(ADR-078, P6-T02.c)* one draft from the pages, three questions for the whole menu, reading and changing the draft, reading a page again. The models are Sonnet 5.6, Opus 5.6 and Haiku 5.5; the daily limit is the same for every organisation until plans exist (Phase 9).
 - Create an import job → preprocess files (AI §B7.1) → `import.extract` per page (structured output schema §B7.2, Sonnet 5.5, Opus 5.5 fallback rules) → `import.finalize` (merge §B7.3, translate §B7.4, allergen suggestions §B7.5, validation) → `needs_review`.
 - Progress events on `org:{oid}:imports`.
 - Limits: 30 pages per import; per-org daily page quota by plan.
@@ -985,6 +988,8 @@ Spec: AI §B1–B3, B7.
 - No item is visible to diners until the owner publishes.
 - No allergen is confirmed by import.
 
+- *As built (ADR-076, P6-T03.a section):* upload and progress. *(ADR-078, P6-T03.b section):* the review. *(ADR-078, P6-T03.c section):* Apply and **Show the imported dishes**. No options before the start and no wizard step: a new restaurant's settings page leads to the import.
+
 **Test:** E2E with the mock LLM. Integration on apply.
 
 ### P6-T04 Translation tools
@@ -994,6 +999,8 @@ Spec: AI §B1–B3, B7.
 - `translation_meta` marks machine translations. The console shows a "Machine translation — review" badge, and editing it clears the badge.
 
 **Accept:** owner text is never overwritten.
+
+- *As built (ADR-079, P6-T04.a):* the `ai.translate` job, the glossary and translate routes, translation inside the import, marks on dishes, categories and option groups. *(ADR-079, P6-T04.b section):* the screens: "Translate missing" for the menu, a category and a dish, the badge with "Looks right", the glossary's page.
 
 **Test:** integration.
 
@@ -1005,6 +1012,8 @@ Spec: AI §B1–B3, B7.
 
 **Accept:** suggestions never change `status` or `confirmed_at`.
 
+- *As built (ADR-080):* a queued job, and a step of the import beside the translation; only "contains" and "may contain"; the worker's database role cannot write a status; the matrix lists its suggestions above the grid.
+
 **Test:** integration (invariant).
 
 ### P6-T06 Import evals
@@ -1014,6 +1023,8 @@ Spec: AI §B1–B3, B7.
 - `pnpm eval:import` produces a report (item recall, price accuracy, category accuracy, cost, time).
 
 **Accept:** thresholds per AI §B9 on the synthetic set. The report is committed.
+
+**As built (2026-12-28, ADR-081):** ten different made-up menus instead of Beit Tayta; `pnpm eval:import` is free, `--live` is the paid run. **The paid run and its report are still owed:** they need the owner's key and word, and come before the phase's PR.
 
 **Demo checkpoint P6:**
 - Photograph a real Lebanese menu (Arabic + English) with an S24.

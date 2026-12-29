@@ -35,6 +35,14 @@ describe('uploadRejection (ADR-040)', () => {
     expect(uploadRejection('spreadsheet', 'text/csv', 5 * MB + 1)).toBe('too_large');
   });
 
+  it('takes the same photos as a menu page as for a dish, and no other file (ADR-076)', () => {
+    expect(ASSET_UPLOAD_RULES.menu_page.mimes).toEqual(ASSET_UPLOAD_RULES.image.mimes);
+    expect(uploadRejection('menu_page', 'image/jpeg', 10 * MB)).toBeNull();
+    expect(uploadRejection('menu_page', 'image/jpeg', 10 * MB + 1)).toBe('too_large');
+    expect(uploadRejection('menu_page', 'image/heic', 1_000)).toBe('heic_not_supported');
+    expect(uploadRejection('menu_page', 'application/pdf', 1_000)).toBe('type_not_allowed');
+  });
+
   it('refuses HEIC with its own reason, and any other type', () => {
     for (const heic of ['image/heic', 'image/heif', 'image/heic-sequence']) {
       expect(uploadRejection('image', heic, 1_000)).toBe('heic_not_supported');
@@ -53,6 +61,8 @@ describe('uploadRejection (ADR-040)', () => {
     for (const kind of kinds) {
       for (const other of kinds.filter((candidate) => candidate !== kind)) {
         for (const mime of ASSET_UPLOAD_RULES[other].mimes) {
+          // A menu page is a photo too: those two kinds take the same types (ADR-076).
+          if ((ASSET_UPLOAD_RULES[kind].mimes as readonly string[]).includes(mime)) continue;
           expect(uploadRejection(kind, mime, 1)).toBe('type_not_allowed');
         }
       }

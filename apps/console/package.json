@@ -5,8 +5,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3001",
-    "build": "next build && cp -r .next/static .next/standalone/apps/console/.next/ && cp -r public .next/standalone/apps/console/",
+    "dev": "node scripts/pdfjs-assets.mjs && next dev --port 3001",
+    "build": "node scripts/pdfjs-assets.mjs && next build && cp -r .next/static .next/standalone/apps/console/.next/ && cp -r public .next/standalone/apps/console/",
     "start": "PORT=3001 HOSTNAME=0.0.0.0 node --env-file-if-exists=../../.env .next/standalone/apps/console/server.js",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
@@ -30,6 +30,7 @@
     "lucide-react": "1.87.0",
     "next": "16.4.6",
     "next-intl": "4.14.9",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.92.0",
