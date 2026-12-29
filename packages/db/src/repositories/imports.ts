@@ -418,6 +418,14 @@ export class ImportsRepository extends BaseTenantRepository {
       .where(this.byId(restaurantId, importId));
   }
 
+  /** Its accepted dishes are on the menu. The files stay for the usual days, in case a price is questioned. */
+  async markApplied(restaurantId: string, importId: string): Promise<void> {
+    await this.tx
+      .update(importJobs)
+      .set({ status: 'applied', deleteFilesAt: keptUntil })
+      .where(this.byId(restaurantId, importId));
+  }
+
   // ── The worker's reading (P6-T02.b, ADR-077) ──────────────────────────────────────────────
 
   /** The import, locked: its pages finish one after another, so none is counted twice. */

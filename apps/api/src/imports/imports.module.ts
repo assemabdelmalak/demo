@@ -1,6 +1,12 @@
 import { Module } from '@nestjs/common';
 
-import { ImportsRepository, MenuItemsRepository, RestaurantsRepository } from '@radd/db';
+import {
+  ImportedDishesRepository,
+  ImportsRepository,
+  MenuCategoriesRepository,
+  MenuItemsRepository,
+  RestaurantsRepository,
+} from '@radd/db';
 
 import { ImportsController } from './imports.controller';
 import { ImportsService } from './imports.service';
@@ -12,6 +18,8 @@ import { ImportsService } from './imports.service';
   providers: [
     ImportsService,
     { provide: ImportsRepository, useValue: new ImportsRepository() },
+    { provide: ImportedDishesRepository, useValue: new ImportedDishesRepository() },
+    { provide: MenuCategoriesRepository, useValue: new MenuCategoriesRepository() },
     { provide: MenuItemsRepository, useValue: new MenuItemsRepository() },
     { provide: RestaurantsRepository, useValue: new RestaurantsRepository() },
   ],

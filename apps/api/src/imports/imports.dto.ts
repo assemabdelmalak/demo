@@ -1,10 +1,12 @@
 import { createZodDto } from 'nestjs-zod';
 
 import {
+  applyImportSchema,
   createImportSchema,
   currentImportSchema,
   editImportDraftSchema,
   importDraftViewSchema,
+  importedDishesSchema,
   importPageLinkSchema,
   importPageParamsSchema,
   importParamsSchema,
@@ -22,3 +24,5 @@ export class ImportPageLinkDto extends createZodDto(importPageLinkSchema) {}
 export class ImportDraftDto extends createZodDto(importDraftViewSchema) {}
 export class TranslateImportDraftDto extends createZodDto(translateImportDraftSchema) {}
 export class EditImportDraftDto extends createZodDto(editImportDraftSchema) {}
+export class ApplyImportDto extends createZodDto(applyImportSchema) {}
+export class ImportedDishesDto extends createZodDto(importedDishesSchema) {}

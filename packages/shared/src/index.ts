@@ -17,6 +17,7 @@ export * from './feature-flags.js';
 export * from './imports/csv.js';
 export * from './imports/draft.js';
 export * from './imports/draft-allergens.js';
+export * from './imports/draft-apply.js';
 export * from './imports/draft-edit.js';
 export * from './imports/draft-translate.js';
 export * from './imports/merge.js';

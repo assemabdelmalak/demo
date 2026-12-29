@@ -484,9 +484,11 @@ export function draftDishIssues(
     ...unknown('prices', dish.prices),
     ...unknown('options', dish.options),
   ];
-  // Sizes as the menu keeps them; one price is the dish's own, whatever is printed beside it.
+  // Sizes as the menu keeps them. One price is the dish's own, unless the menu says what it is for
+  // ("the kilo"): then it is its only size, and those words need the first language too.
+  const [only] = dish.prices;
   const variants =
-    dish.prices.length < 2
+    dish.prices.length < 2 && !Object.values(only?.label ?? {}).some((words) => words.trim())
       ? []
       : dish.prices.map(({ label, minor }, index) => ({
           name: label,

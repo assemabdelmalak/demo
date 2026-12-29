@@ -26,6 +26,7 @@ export * from './report-queries.js';
 export * from './repositories/assets.js';
 export * from './repositories/dining.js';
 export * from './repositories/glossary.js';
+export * from './repositories/imported-dishes.js';
 export * from './repositories/imports.js';
 export * from './repositories/kitchen-stations.js';
 export * from './repositories/menu-allergens.js';

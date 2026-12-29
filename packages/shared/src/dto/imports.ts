@@ -133,6 +133,17 @@ export const importSchema = z.object({
 });
 export type ImportView = z.infer<typeof importSchema>;
 
+/** What an applied import added to the menu, as it is now; dishes deleted since are not counted. */
+export const importedDishesSchema = z.object({
+  importId: z.uuid(),
+  dishes: z.int(),
+  /** Still hidden, as every one is at first: diners cannot see them, published or not. */
+  hidden: z.int(),
+  /** Whose allergens the owner has not confirmed. */
+  unconfirmed: z.int(),
+});
+export type ImportedDishes = z.infer<typeof importedDishesSchema>;
+
 /** `GET …/imports/current`: what the import page opens with. */
 export const currentImportSchema = z.object({
   /** False while AI is switched off, for everyone or for this organisation. */
@@ -141,6 +152,8 @@ export const currentImportSchema = z.object({
   pagesLeft: z.int(),
   /** The newest import, unless it was applied or cancelled or its files are deleted. */
   import: importSchema.nullable(),
+  /** What the newest import added, when it was applied; null once its files are deleted. */
+  applied: importedDishesSchema.nullable(),
 });
 export type CurrentImport = z.infer<typeof currentImportSchema>;
 
@@ -300,6 +313,16 @@ export type ImportDraftChange = z.infer<typeof importDraftChangeSchema>;
 /** `POST …/imports/{id}/draft/translate`: names the version the owner saw. */
 export const translateImportDraftSchema = z.strictObject({ version: z.int().min(1) });
 export type TranslateImportDraftInput = z.infer<typeof translateImportDraftSchema>;
+
+/**
+ * `POST …/imports/{id}/apply`: names the version the owner saw, and how many dishes were accepted in it.
+ * The restaurant's currency or menu can change what is accepted without a new version.
+ */
+export const applyImportSchema = z.strictObject({
+  version: z.int().min(1),
+  dishes: z.int().min(1),
+});
+export type ApplyImportInput = z.infer<typeof applyImportSchema>;
 
 /** `PATCH …/imports/{id}/draft`: one change, made to the version the owner saw. */
 export const editImportDraftSchema = z.strictObject({

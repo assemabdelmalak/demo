@@ -4,6 +4,7 @@ import { ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/s
 import {
   type CurrentImport,
   type ImportDraftView,
+  type ImportedDishes,
   type ImportPageLink,
   type ImportView,
   type MemberActor,
@@ -13,11 +14,13 @@ import { CurrentActor, RequirePermission } from '../authz/access.decorators';
 import { IDEMPOTENCY_HEADER, Idempotent } from '../idempotency/idempotent.decorator';
 import { RestaurantParamsDto } from '../restaurants/restaurants.dto';
 import {
+  ApplyImportDto,
   CreateImportDto,
   CurrentImportDto,
   EditImportDraftDto,
   ImportDraftDto,
   ImportDto,
+  ImportedDishesDto,
   ImportPageLinkDto,
   ImportPageParamsDto,
   ImportParamsDto,
@@ -51,7 +54,8 @@ export class ImportsController {
 
   /**
    * What the import page opens with (owner or manager): the import that is going on or waits for
-   * review, or the last one when it failed; whether AI is on; the pages left today.
+   * review, or the last one when it failed; what the last one added when it was applied; whether AI is
+   * on; the pages left today.
    */
   @Get('current')
   @RequirePermission('import.run')
@@ -168,5 +172,42 @@ export class ImportsController {
     @Param() params: ImportPageParamsDto,
   ): Promise<ImportView> {
     return this.service.retryPage(actor, params.rid, params.id, params.pageId);
+  }
+
+  /**
+   * Adds the accepted dishes to the menu, hidden, and ends the import (owner or manager, ADR-078).
+   * Applying twice adds once. `409 DRAFT_OUT_OF_DATE` when the draft, or how many dishes are accepted
+   * in it, is not what the request names; `400` on `categories.{id}.name.{locale}` for a category
+   * without a name; `409 IMPORT_NOT_READY`, `409 IMPORT_ENDED`.
+   */
+  @Post(':id/apply')
+  @HttpCode(200)
+  @RequirePermission('import.run')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: ImportedDishesDto })
+  apply(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: ImportParamsDto,
+    @Body() body: ApplyImportDto,
+  ): Promise<ImportedDishes> {
+    return this.service.apply(actor, params.rid, params.id, body);
+  }
+
+  /**
+   * Shows the dishes of an applied import that are still hidden (owner or manager). Diners see them at
+   * the next publish. `409 IMPORT_ENDED` or `IMPORT_NOT_READY` for an import that was not applied.
+   */
+  @Post(':id/show')
+  @HttpCode(200)
+  @RequirePermission('import.run')
+  @Idempotent()
+  @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'UUID' })
+  @ApiOkResponse({ type: ImportedDishesDto })
+  show(
+    @CurrentActor() actor: MemberActor,
+    @Param() params: ImportParamsDto,
+  ): Promise<ImportedDishes> {
+    return this.service.show(actor, params.rid, params.id);
   }
 }

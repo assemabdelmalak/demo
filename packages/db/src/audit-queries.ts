@@ -28,3 +28,16 @@ export interface AuditLogInsert {
 export async function insertAuditLog(db: DbExecutor, entry: AuditLogInsert): Promise<void> {
   await db.insert(auditLogs).values(entry);
 }
+
+/** Entries of one statement: far under PostgreSQL's 65,535 values. */
+const ENTRIES_AT_ONCE = 1_000;
+
+/** Appends many entries about one act, in their order. */
+export async function insertAuditLogs(
+  db: DbExecutor,
+  entries: readonly AuditLogInsert[],
+): Promise<void> {
+  for (let at = 0; at < entries.length; at += ENTRIES_AT_ONCE) {
+    await db.insert(auditLogs).values(entries.slice(at, at + ENTRIES_AT_ONCE));
+  }
+}

@@ -11,6 +11,7 @@ import { createDb, type DbHandle } from '@radd/db';
 import { createTestDatabase, type TestDatabase } from '@radd/db/testing';
 import { MemoryMailer } from '@radd/mail';
 import {
+  ALLERGEN_CODES,
   type AssetFailureReason,
   type AssetKind,
   type Currency,
@@ -25,9 +26,13 @@ import {
   type ImportPageLink,
   type ImportStatus,
   type ImportView,
+  type LocalizedText,
+  type MenuCategoryView,
+  type MenuItemView,
   menuLookup,
   menuPageKey,
   mergePages,
+  type ModifierGroupView,
   printedPriceMinor,
   uuidv7,
 } from '@radd/shared';
@@ -443,10 +448,15 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
       expect(res.statusCode, res.body).toBe(200);
       return res.json<CurrentImport>();
     };
-    expect(await current()).toEqual({ aiOn: true, pagesLeft: IMPORT_DAILY_PAGES, import: null });
+    expect(await current()).toEqual({
+      aiOn: true,
+      pagesLeft: IMPORT_DAILY_PAGES,
+      import: null,
+      applied: null,
+    });
 
     const view = await started(a, [await csv(a, 4)]);
-    expect(await current()).toEqual({ aiOn: true, pagesLeft: 56, import: view });
+    expect(await current()).toEqual({ aiOn: true, pagesLeft: 56, import: view, applied: null });
     // The day's pages are the organisation's, the import is the restaurant's.
     const sibling = await restaurant(a.client);
     expect(await current(a, sibling)).toMatchObject({ pagesLeft: 56, import: null });
@@ -460,7 +470,7 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
     ]);
     expect((await current()).import).toMatchObject({ status: 'failed', failure: 'no_page_read' });
     await setStatus(view.id, 'applied');
-    expect((await current()).import).toBeNull();
+    expect(await current()).toMatchObject({ import: null, applied: { importId: view.id } });
     await setStatus(view.id, 'needs_review');
     expect((await current()).import).toMatchObject({ id: view.id, status: 'needs_review' });
     await query('update import_jobs set files_deleted_at = now() where id = $1', [view.id]);
@@ -1014,6 +1024,386 @@ describe.skipIf(!runtime.ready)('menu imports: files and jobs (P6-T02.a, ADR-076
       const again = await b.client.post(`${path}/pages/${pageId}/retry`, undefined, key());
       expect(again.statusCode).toBe(404);
       expect((await read(a, id)).version).toBe(1);
+    });
+
+    describe('adding the accepted dishes to the menu (P6-T03.c, ADR-078)', () => {
+      const apply = (a: Owner, id: string, dishes: number, version = 2) =>
+        a.client.post(`${base(a, id)}/apply`, { version, dishes }, key());
+      const show = (a: Owner, id: string) => a.client.post(`${base(a, id)}/show`, undefined, key());
+      const current = async (a: Owner) =>
+        (await a.client.get(`/v1/restaurants/${a.rid}/imports/current`)).json<CurrentImport>();
+      const menuOf = async (a: Owner) =>
+        (await a.client.get(`/v1/restaurants/${a.rid}/menu`)).json<{
+          categories: MenuCategoryView[];
+          items: MenuItemView[];
+          modifierGroups: ModifierGroupView[];
+        }>();
+      const draftMenu = async (a: Owner) =>
+        (await a.client.get(`/v1/restaurants/${a.rid}/menu/draft`)).json<{
+          unpublishedChanges: boolean;
+          draft: { diff: { added: { name: LocalizedText }[] } };
+        }>();
+      const publish = (a: Owner) =>
+        a.client.post(`/v1/restaurants/${a.rid}/menu/publish`, undefined, key());
+
+      async function addByHand(a: Owner, category: string, name: string): Promise<string> {
+        const made = await a.client.post(
+          `/v1/restaurants/${a.rid}/categories`,
+          { name: { en: category } },
+          key(),
+        );
+        const res = await a.client.post(
+          `/v1/restaurants/${a.rid}/items`,
+          {
+            categoryId: made.json<{ id: string }>().id,
+            name: { en: name },
+            basePriceMinor: 700,
+          },
+          key(),
+        );
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      }
+
+      /** An import whose clear dishes are all accepted: version 2 of its draft. */
+      async function accepted(a: Owner, read: ImportedPage): Promise<string> {
+        const { id, pages } = await reviewed(a, [read]);
+        const res = await patch(a, id, 1, { kind: 'accept_page', pageId: pages[0]?.id ?? '' });
+        expect(res.statusCode, res.body).toBe(200);
+        return id;
+      }
+
+      it('adds them hidden, with allergens unknown, and leaves the menu as it was', async () => {
+        const a = await owner('apply');
+        const byHand = await addByHand(a, 'Mezza', 'Batata harra');
+        expect((await publish(a)).statusCode).toBe(200);
+        const before = await menuOf(a);
+
+        const { id, pages } = await reviewed(a, [
+          page([], {
+            categories: [
+              {
+                names: { en: 'MEZZA' },
+                dishes: [
+                  {
+                    ...dish('Hummus', '4.50', 'USD'),
+                    descriptions: { en: 'Chickpeas and tahini' },
+                    ingredients: ['Chickpeas', 'Tahini'],
+                    options: [{ name: 'Meat', price: dish('x', '3', 'USD').prices[0] ?? null }],
+                    spicy: true,
+                    allergens: [{ allergen: 'sesame', status: 'contains', words: 'sesame' }],
+                    claims: ['gluten-free'],
+                  },
+                  dish('Labneh', '4', 'USD', ['readers_disagree']),
+                ],
+              },
+              {
+                names: { en: 'Drinks' },
+                dishes: [
+                  {
+                    ...dish('Lemonade', '3', 'USD'),
+                    prices: ['3', '4.50'].map((amount, index) => ({
+                      label: index === 0 ? 'Small' : 'Large',
+                      text: amount,
+                      amount,
+                      currency: 'USD' as const,
+                      minor: printedPriceMinor(amount, 'USD'),
+                    })),
+                  },
+                ],
+              },
+            ],
+          }),
+        ]);
+        const pageId = pages[0]?.id ?? '';
+        expect((await patch(a, id, 1, { kind: 'accept_page', pageId })).statusCode).toBe(200);
+
+        const res = await apply(a, id, 2);
+        expect(res.statusCode, res.body).toBe(200);
+        const added = { importId: id, dishes: 2, hidden: 2, unconfirmed: 2 };
+        expect(res.json()).toEqual(added);
+        expect(await current(a)).toMatchObject({ import: null, applied: added });
+
+        const after = await menuOf(a);
+        // The category of the menu took the dish, after its own; the other one is new, at the end.
+        expect(
+          after.categories.map(({ name, position, isVisible, itemCount }) => [
+            name.en,
+            position,
+            isVisible,
+            itemCount,
+          ]),
+        ).toEqual([
+          ['Mezza', 0, true, 2],
+          ['Drinks', 1, true, 1],
+        ]);
+        expect(after.items[0]).toEqual(before.items[0]);
+        const [, hummus, lemonade] = after.items;
+        const [group] = after.modifierGroups;
+        expect(hummus).toMatchObject({
+          name: { en: 'Hummus' },
+          description: { en: 'Chickpeas and tahini' },
+          basePriceMinor: 450,
+          position: 1,
+          isVisible: false,
+          isAvailable: true,
+          spiceLevel: 2,
+          variants: [],
+          modifierGroupIds: [group?.id],
+          allergensConfirmedAt: null,
+        });
+        expect(hummus?.ingredients.map(({ name }) => name.en)).toEqual(['Chickpeas', 'Tahini']);
+        expect(
+          lemonade?.variants.map((one) => [one.name.en, one.priceMinor, one.isDefault]),
+        ).toEqual([
+          ['Small', 300, true],
+          ['Large', 450, false],
+        ]);
+        expect(group).toMatchObject({
+          name: { en: 'Extras', ar: 'إضافات' },
+          minSelect: 0,
+          maxSelect: 1,
+          options: [{ name: { en: 'Meat' }, priceDeltaMinor: 300, addsAllergensConfirmedAt: null }],
+        });
+
+        // Suggestions only: no status, none chosen, none confirmed, for any of the 14.
+        const rows = await query<Record<string, unknown>>(
+          `select r.allergen, r.status, r.status_set_at, r.confirmed_at, r.suggested_status,
+                  r.suggestion_source, r.suggestion_reason
+             from menu_item_allergens r join menu_items i on i.id = r.item_id
+            where i.source_import_job_id = $1`,
+          [id],
+        );
+        expect(rows).toHaveLength(2 * ALLERGEN_CODES.length);
+        expect(
+          rows.every(
+            (one) =>
+              one.status === 'unknown' && one.status_set_at === null && one.confirmed_at === null,
+          ),
+        ).toBe(true);
+        expect(rows.filter((one) => one.suggested_status !== null)).toEqual([
+          expect.objectContaining({
+            allergen: 'sesame',
+            suggested_status: 'contains',
+            suggestion_source: 'import_text',
+            suggestion_reason: { en: 'sesame' },
+          }),
+        ]);
+
+        // Diners see what they saw, and there is nothing to publish until the dishes are shown.
+        expect((await draftMenu(a)).unpublishedChanges).toBe(false);
+        expect((await publish(a)).json()).toMatchObject({ code: 'NOTHING_TO_PUBLISH' });
+        const shown = await show(a, id);
+        expect(shown.statusCode, shown.body).toBe(200);
+        expect(shown.json()).toEqual({ ...added, hidden: 0 });
+        expect((await draftMenu(a)).draft.diff.added.map(({ name }) => name.en)).toEqual([
+          'Hummus',
+          'Lemonade',
+        ]);
+
+        const audits = await query<{ action: string; entity_id: string; after: unknown }>(
+          `select action, entity_id, after from audit_logs
+            where organization_id = $1 and (after->>'sourceImportJobId' = $2 or entity_id = $2)
+              and action not like 'import.draft%' order by id`,
+          [a.orgId, id],
+        );
+        expect(audits.map(({ action }) => action).sort()).toEqual([
+          'import.apply',
+          'import.create',
+          'import.show',
+          'menu.category.create',
+          'menu.item.create',
+          'menu.item.create',
+          'menu.modifier_group.create',
+        ]);
+        expect(audits.find(({ action }) => action === 'import.apply')?.after).toEqual({
+          status: 'applied',
+          version: 2,
+          dishes: 2,
+          categories: 1,
+          optionGroups: 1,
+          notAdded: 1,
+        });
+        // Showing again changes nothing, and is not in the log a second time.
+        expect((await show(a, id)).json()).toEqual({ ...added, hidden: 0 });
+        const updates = await query<{ entity_id: string }>(
+          `select entity_id from audit_logs
+            where organization_id = $1 and action = 'menu.item.update'`,
+          [a.orgId],
+        );
+        expect(updates.map((one) => one.entity_id).sort()).toEqual(
+          [hummus?.id, lemonade?.id].sort(),
+        );
+        expect(byHand).toBe(after.items[0]?.id);
+
+        // A deleted dish is not one of the import's any more, and a new import takes its place.
+        await a.client.delete(`/v1/restaurants/${a.rid}/items/${hummus?.id ?? ''}`, key());
+        expect((await current(a)).applied).toMatchObject({ dishes: 1 });
+        await started(a, await photos(a, 1));
+        expect((await current(a)).applied).toBeNull();
+      });
+
+      it('adds them once, however often and at how many places it is pressed', async () => {
+        const a = await owner('apply-twice');
+        const id = await accepted(
+          a,
+          page([dish('Hummus', '4.50', 'USD'), dish('Ayran', '2', 'USD')]),
+        );
+        const answers = await Promise.all([1, 2, 3, 4].map(() => apply(a, id, 2)));
+        for (const res of answers) {
+          expect(res.statusCode, res.body).toBe(200);
+          expect(res.json()).toEqual({ importId: id, dishes: 2, hidden: 2, unconfirmed: 2 });
+        }
+        expect((await menuOf(a)).items).toHaveLength(2);
+        const applied = await query(
+          `select id from audit_logs where entity_id = $1 and action = 'import.apply'`,
+          [id],
+        );
+        expect(applied).toHaveLength(1);
+        // It is over: the draft is only to look at, and the pages stay another 30 days.
+        expect(
+          (await a.client.post(`${base(a, id)}/cancel`, undefined, key())).json(),
+        ).toMatchObject({ code: 'IMPORT_ENDED' });
+        const kept = await read(a, id);
+        expect(kept).toMatchObject({ status: 'applied', summary: { accepted: 2, leftOut: 0 } });
+        const [row] = await query<{ days: number }>(
+          `select round(extract(epoch from delete_files_at - now()) / 86400)::int as days
+             from import_jobs where id = $1`,
+          [id],
+        );
+        expect(row).toEqual({ days: IMPORT_KEEP_DAYS });
+      });
+
+      it('adds nothing at all when one part fails, and can be tried again', async () => {
+        const a = await owner('apply-fails');
+        const id = await accepted(a, page([dish('Hummus', '4.50', 'USD')]));
+        // The last rows of the plan are refused, when all the others are written.
+        await query(`create function refuse_import() returns trigger language plpgsql as
+                     $$ begin raise exception 'refused by a test'; end $$`);
+        await query(`create trigger refuse_import before insert on menu_item_allergens
+                     for each row when (new.restaurant_id = '${a.rid}') execute function refuse_import()`);
+        try {
+          expect((await apply(a, id, 1)).statusCode).toBe(500);
+        } finally {
+          await query('drop trigger refuse_import on menu_item_allergens');
+          await query('drop function refuse_import()');
+        }
+        expect(await menuOf(a)).toMatchObject({ categories: [], items: [], modifierGroups: [] });
+        expect(await read(a, id)).toMatchObject({ status: 'needs_review', version: 2 });
+        expect((await apply(a, id, 1)).json()).toMatchObject({ dishes: 1 });
+      });
+
+      it('adds only what the owner saw as accepted', async () => {
+        const a = await owner('apply-seen');
+        const id = await accepted(
+          a,
+          page([dish('Hummus', '4.50', 'USD'), dish('Labneh', '4', 'USD')]),
+        );
+        const stale = { code: 'DRAFT_OUT_OF_DATE', version: 2 };
+        expect((await apply(a, id, 2, 1)).json()).toMatchObject(stale);
+        expect((await apply(a, id, 1)).json()).toMatchObject(stale);
+        // Somebody adds one of them by hand: it is left out now, and the owner sees that first.
+        const item = await addByHand(a, 'Starters', 'Hommos');
+        expect((await apply(a, id, 2)).json()).toMatchObject(stale);
+        const view = await read(a, id);
+        expect(view.summary).toMatchObject({ accepted: 1, leftOut: 1 });
+        expect(dishesOf(view)[0]).toMatchObject({ menuItemId: item, decision: 'left_out' });
+        // Another currency: nobody has seen these prices in it.
+        await query(`update restaurants set base_currency = 'LBP' where id = $1`, [a.rid]);
+        expect((await apply(a, id, 1)).json()).toMatchObject(stale);
+        await query(`update restaurants set base_currency = 'USD' where id = $1`, [a.rid]);
+        // Taken in all the same, it is added a second time.
+        const both = await patch(a, id, 2, {
+          kind: 'dish',
+          dishId: dishesOf(view)[0]?.id ?? '',
+          decision: 'accepted',
+        });
+        expect(both.json()).toMatchObject({ version: 3, summary: { accepted: 2 } });
+        expect((await apply(a, id, 2, 3)).json()).toMatchObject({ dishes: 2 });
+        expect((await menuOf(a)).items.map(({ name }) => name.en)).toEqual([
+          'Hommos',
+          'Hummus',
+          'Labneh',
+        ]);
+      });
+
+      it('asks for the name of a category first', async () => {
+        const a = await owner('apply-name');
+        const id = await accepted(
+          a,
+          page([], {
+            categories: [{ names: { ar: 'مازة' }, dishes: [dish('Hummus', '4.50', 'USD')] }],
+          }),
+        );
+        const [category] = (await read(a, id)).categories;
+        const refused = await apply(a, id, 1);
+        expect(refused.statusCode).toBe(400);
+        expect(refused.json()).toMatchObject({
+          code: 'VALIDATION_FAILED',
+          errors: [{ path: `categories.${category?.id ?? ''}.name.en` }],
+        });
+        const named = await patch(a, id, 2, {
+          kind: 'category',
+          categoryId: category?.id ?? '',
+          name: { en: 'Mezza', ar: 'مازة' },
+        });
+        expect(named.statusCode, named.body).toBe(200);
+        expect((await apply(a, id, 1, 3)).statusCode).toBe(200);
+      });
+
+      it('waits for the pages, needs no AI, and is nobody else’s', async () => {
+        const a = await owner('apply-states');
+        const b = await owner('apply-stranger');
+        const id = await accepted(a, page([dish('Hummus', '4.50', 'USD')]));
+        for (const route of ['apply', 'show']) {
+          const res = await b.client.post(
+            `/v1/restaurants/${b.rid}/imports/${id}/${route}`,
+            route === 'apply' ? { version: 2, dishes: 1 } : undefined,
+            key(),
+          );
+          expect(res.statusCode).toBe(404);
+        }
+        expect((await apply(a, id, 0)).statusCode).toBe(400);
+        // Not on the menu yet, so there is nothing to show.
+        expect((await show(a, id)).json()).toMatchObject({ code: 'IMPORT_ENDED' });
+        await setStatus(id, 'processing');
+        for (const res of [await apply(a, id, 1), await show(a, id)]) {
+          expect(res.json()).toMatchObject({ code: 'IMPORT_NOT_READY' });
+        }
+        await setStatus(id, 'cancelled');
+        expect((await apply(a, id, 1)).json()).toMatchObject({ code: 'IMPORT_ENDED' });
+        expect((await menuOf(a)).items).toEqual([]);
+        await setStatus(id, 'needs_review');
+        await query(
+          `insert into feature_flags (id, key, organization_id, enabled)
+           values (gen_random_uuid(), 'ai', $1, false)`,
+          [a.orgId],
+        );
+        expect((await apply(a, id, 1)).json()).toMatchObject({ dishes: 1, hidden: 1 });
+      });
+
+      it('takes a whole menu at once', async () => {
+        const a = await owner('apply-large');
+        const many = Array.from({ length: 1_200 }, (_, index) => ({
+          ...dish(`Dish ${String(index)}`, '4.50', 'USD'),
+          ingredients: ['Olive oil', 'Lemon'],
+        }));
+        const id = await accepted(
+          a,
+          page([], {
+            categories: Array.from({ length: 24 }, (_, index) => ({
+              names: { en: `Category ${String(index)}` },
+              dishes: many.slice(index * 50, (index + 1) * 50),
+            })),
+          }),
+        );
+        const res = await apply(a, id, many.length);
+        expect(res.json()).toMatchObject({ dishes: many.length, hidden: many.length });
+        const { items, categories } = await menuOf(a);
+        // In the order of the paper menu.
+        expect(items.map(({ name }) => name)).toEqual(many.map(({ names }) => names));
+        expect(categories).toHaveLength(24);
+      }, 60_000);
     });
   });
 });

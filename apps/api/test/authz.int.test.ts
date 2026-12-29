@@ -579,6 +579,11 @@ describe.skipIf(!runtime.ready)('authorisation layer (ADR-024, ADR-025)', () => 
           expected: [409, 409, 403, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/imports/:id/pages/:pageId/retry', method: 'POST', url: () => `${menuBase}/imports/${importId}/pages/${importPageId}/retry`,
           expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/imports/:id/apply', method: 'POST', url: () => `${menuBase}/imports/${importId}/apply`,
+          body: () => ({ version: 1, dishes: 1 }),
+          expected: [409, 409, 403, 403, 404, 404, 401] },
+        { name: 'POST /v1/restaurants/:rid/imports/:id/show', method: 'POST', url: () => `${menuBase}/imports/${importId}/show`,
+          expected: [409, 409, 403, 403, 404, 404, 401] },
         { name: 'POST /v1/restaurants/:rid/imports/:id/cancel', method: 'POST', url: () => `${menuBase}/imports/${importId}/cancel`,
           expected: [200, 200, 403, 403, 404, 404, 401] },
         // Translation (P6-T04.a): the glossary is an AI setting, translating is editing the menu.

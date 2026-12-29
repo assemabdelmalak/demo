@@ -3,18 +3,22 @@ import { isDeepStrictEqual } from 'node:util';
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
+  ImportedDishesRepository,
   type ImportDraftRow,
   type ImportJobRow,
   type ImportPageRow,
   ImportsRepository,
+  MenuCategoriesRepository,
   type MenuFileRow,
   MenuItemsRepository,
   type RestaurantDetailRow,
   RestaurantsRepository,
 } from '@radd/db';
 import {
+  type ApplyImportInput,
   assertCan,
   CANCELLABLE_IMPORT_STATUSES,
+  categoriesToName,
   type CreateImportInput,
   type CurrentImport,
   DomainError,
@@ -30,6 +34,7 @@ import {
   type ImportDraftChange,
   importDraftSchema,
   type ImportDraftView,
+  type ImportedDishes,
   importLocales,
   importOptionsSchema,
   isImportAiStage,
@@ -38,8 +43,12 @@ import {
   type ImportView,
   type MemberActor,
   menuLookup,
+  type OnMenu,
+  OPEN_IMPORT_STATUSES,
+  planImport,
   settleDraft,
   type TranslateImportDraftInput,
+  withMenuNow,
 } from '@radd/shared';
 import { type ObjectStorage } from '@radd/storage';
 
@@ -170,6 +179,8 @@ export class ImportsService {
     private readonly imports: ImportsRepository,
     private readonly restaurants: RestaurantsRepository,
     private readonly items: MenuItemsRepository,
+    private readonly categories: MenuCategoriesRepository,
+    private readonly imported: ImportedDishesRepository,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     @Inject(API_ENV) private readonly env: ApiEnv,
     private readonly audit: AuditService,
@@ -278,6 +289,7 @@ export class ImportsService {
       aiOn: await isAiOn(this.env),
       pagesLeft: Math.max(0, IMPORT_DAILY_PAGES - (await this.imports.pagesOfTheDay())),
       import: over ? null : toImportView(job, await this.imports.pages(job.id)),
+      applied: job?.status === 'applied' ? await this.importedDishes(restaurantId, job.id) : null,
     };
   }
 
@@ -346,18 +358,23 @@ export class ImportsService {
     return restaurant;
   }
 
+  /** The draft as it is kept, with the menu as it is now. */
   private async draftRow(
     restaurantId: string,
     importId: string,
     options: { forUpdate?: boolean } = {},
-  ): Promise<ImportDraftRow & { draft: ImportDraft }> {
+  ): Promise<ImportDraftRow & { draft: ImportDraft; onMenu: OnMenu }> {
     const row = await this.imports.findDraft(restaurantId, importId, options);
     if (!row) throw importNotFound();
     if (row.filesDeletedAt) {
       throw new DomainError('GONE', { detail: 'The draft of this import was deleted' });
     }
     if (row.draft === null) throw this.notOpen(row.status);
-    return { ...row, draft: importDraftSchema.parse(row.draft) };
+    const draft = importDraftSchema.parse(row.draft);
+    // Once it is over, its own dishes are on the menu.
+    const open = (OPEN_IMPORT_STATUSES as readonly string[]).includes(row.status);
+    const onMenu = open ? menuLookup(await this.items.names(restaurantId)) : () => null;
+    return { ...row, draft: withMenuNow(draft, onMenu), onMenu };
   }
 
   /** Why a draft cannot be changed, or is not there. */
@@ -406,7 +423,7 @@ export class ImportsService {
         step: restaurant.lbpRoundingStep,
         mode: restaurant.lbpRoundingMode === 'up' ? 'up' : 'nearest',
       },
-      onMenu: menuLookup(await this.items.names(restaurantId)),
+      onMenu: row.onMenu,
     });
     if (!result.ok) throw refusal(result);
     // A save that changes nothing writes and audits nothing.
@@ -504,5 +521,126 @@ export class ImportsService {
       { restaurantId },
     );
     return this.read(actor, restaurantId, importId);
+  }
+
+  // ── On the menu (P6-T03.c, ADR-078) ───────────────────────────────────────────────────────
+
+  private async importedDishes(restaurantId: string, importId: string): Promise<ImportedDishes> {
+    return { importId, ...(await this.imported.counts(restaurantId, importId)) };
+  }
+
+  /**
+   * Adds the accepted dishes to the menu, all hidden, and ends the import: in this one transaction and
+   * once, so asking again, or somebody else asking at the same moment, answers what was added. Nothing
+   * on the menu changes, and nothing is published. It needs no AI.
+   */
+  async apply(
+    actor: MemberActor,
+    restaurantId: string,
+    importId: string,
+    { version, dishes }: ApplyImportInput,
+  ): Promise<ImportedDishes> {
+    assertCan(actor, 'import.run');
+    assertCan(actor, 'menu.edit');
+    // The import first and then the restaurant: whoever writes the draft locks in that order too.
+    const job = await this.imports.findForUpdate(restaurantId, importId);
+    if (!job) throw importNotFound();
+    if (job.status === 'applied') return this.importedDishes(restaurantId, importId);
+    if (!(await this.categories.lockRestaurant(restaurantId))) {
+      throw new DomainError('NOT_FOUND', { detail: 'Restaurant not found' });
+    }
+    const row = await this.draftRow(restaurantId, importId);
+    if (row.status !== 'needs_review') throw this.notOpen(row.status);
+    const { baseCurrency: currency, defaultLocale } = await this.restaurant(restaurantId);
+    const draft = settleDraft(row.draft, { currency, defaultLocale });
+    const accepted = draftDishes(draft).filter(({ decision }) => decision === 'accepted').length;
+    // The menu or the restaurant changed what is accepted: the owner looks at it first.
+    if (row.version !== version || accepted !== dishes) {
+      throw new DomainError('DRAFT_OUT_OF_DATE', { extensions: { version: row.version } });
+    }
+    const unnamed = categoriesToName(draft.categories, defaultLocale);
+    if (unnamed.length > 0) {
+      throw new DomainError('VALIDATION_FAILED', {
+        errors: unnamed.map(({ id }) => ({
+          path: `categories.${id}.name.${defaultLocale}`,
+          message: "This category needs a name in the restaurant's default language",
+        })),
+      });
+    }
+
+    const plan = planImport(draft, await this.categories.list(restaurantId));
+    await this.imported.add(restaurantId, importId, plan);
+    await this.imports.markApplied(restaurantId, importId);
+    const history = { sourceImportJobId: importId };
+    await this.audit.recordAll(
+      [
+        {
+          action: 'import.apply',
+          entityType: 'import_job',
+          entityId: importId,
+          before: { status: job.status },
+          after: {
+            status: 'applied',
+            version,
+            dishes: plan.dishes.length,
+            categories: plan.categories.length,
+            optionGroups: plan.optionGroups.length,
+            notAdded: draftDishes(draft).length - plan.dishes.length,
+          },
+        },
+        ...plan.categories.map(({ id, ...category }) => ({
+          action: 'menu.category.create',
+          entityType: 'menu_category',
+          entityId: id,
+          after: { ...category, ...history },
+        })),
+        ...plan.optionGroups.map(({ id, ...group }) => ({
+          action: 'menu.modifier_group.create',
+          entityType: 'modifier_group',
+          entityId: id,
+          after: { ...group, ...history },
+        })),
+        ...plan.dishes.map(({ id, ...dish }) => ({
+          action: 'menu.item.create',
+          entityType: 'menu_item',
+          entityId: id,
+          after: { ...dish, isVisible: false, ...history },
+        })),
+      ],
+      { restaurantId },
+    );
+    return this.importedDishes(restaurantId, importId);
+  }
+
+  /** Shows the import's dishes that are still hidden. Diners see them at the next publish. */
+  async show(actor: MemberActor, restaurantId: string, importId: string): Promise<ImportedDishes> {
+    assertCan(actor, 'import.run');
+    assertCan(actor, 'menu.edit');
+    const job = await this.imports.find(restaurantId, importId);
+    if (!job) throw importNotFound();
+    if (job.status !== 'applied') throw this.notOpen(job.status);
+    const hidden = await this.imported.hiddenIds(restaurantId, importId);
+    const shown = await this.items.setFlag(restaurantId, hidden, 'isVisible', true);
+    if (shown.length > 0) {
+      await this.audit.recordAll(
+        [
+          {
+            action: 'import.show',
+            entityType: 'import_job',
+            entityId: importId,
+            after: { dishes: shown.length },
+          },
+          ...shown.map((itemId) => ({
+            action: 'menu.item.update',
+            entityType: 'menu_item',
+            entityId: itemId,
+            before: { isVisible: false },
+            after: { isVisible: true },
+          })),
+        ],
+        { restaurantId },
+      );
+    }
+    return this.importedDishes(restaurantId, importId);
   }
 }
