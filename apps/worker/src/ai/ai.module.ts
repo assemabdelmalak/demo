@@ -28,7 +28,13 @@ export class AiModule {
               provide: LLM_CLIENT,
               inject: [WORKER_ENV, WORKER_DB],
               useFactory: (env: WorkerEnv, db: DbHandle) =>
-                createConfiguredLlmClient(env, new AiSpendLedger(db, env.AI_MONTHLY_BUDGET_USD)),
+                createConfiguredLlmClient(
+                  env,
+                  new AiSpendLedger(db, {
+                    platformUsd: env.AI_MONTHLY_BUDGET_USD,
+                    organizationUsd: env.AI_MONTHLY_BUDGET_PER_ORG_USD,
+                  }),
+                ),
             },
       ],
       exports: [LLM_CLIENT],

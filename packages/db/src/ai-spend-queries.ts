@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { type DbExecutor } from './client.js';
 import { aiSpend, aiSpendHolds, usageCounters } from './schema/platform.js';
@@ -14,43 +14,71 @@ export interface NewAiSpendHold {
   feature: string;
   model: string;
   maxCostMicros: bigint;
+  /** For every organisation together. */
   budgetMicros: bigint;
+  /** The most of it that one organisation may use. */
+  organizationBudgetMicros: bigint;
   /** How long the call can run at most. */
   holdMs: number;
 }
 
+/** `limit`: whose budget does not cover the call. */
+export type AiSpendReservation =
+  { ok: true; holdId: string } | { ok: false; limit: 'platform' | 'organization' };
+
 /**
- * Sets a call's highest cost aside, or returns null when that would pass the month's budget. The
- * check and the change are one statement on the month's row: calls that start at the same moment
- * queue for it, and each one sees what the one before has set aside.
+ * Sets a call's highest cost aside, unless that would pass the month's budget or the
+ * organisation's part of it. The month's row is locked first: calls that start at the same moment
+ * queue for it, and each one then reads what the ones before have set aside.
  */
 export async function reserveAiSpend(
   tx: DbExecutor,
-  { budgetMicros, holdMs, ...hold }: NewAiSpendHold,
-): Promise<string | null> {
+  { budgetMicros, organizationBudgetMicros, holdMs, ...hold }: NewAiSpendHold,
+): Promise<AiSpendReservation> {
   const month = sql<string>`to_char(now() at time zone 'utc', 'YYYY-MM')`;
   await tx.insert(aiSpend).values({ month }).onConflictDoNothing();
-  const [reserved] = await tx
+  const [platform] = await tx.select().from(aiSpend).where(eq(aiSpend.month, month)).for('update');
+  if (!platform) throw new Error('month insert left no row');
+  const own = await organizationAiSpend(tx, hold.organizationId, platform.month);
+  if (own + hold.maxCostMicros > organizationBudgetMicros) {
+    return { ok: false, limit: 'organization' };
+  }
+  if (platform.spentMicros + platform.reservedMicros + hold.maxCostMicros > budgetMicros) {
+    return { ok: false, limit: 'platform' };
+  }
+  await tx
     .update(aiSpend)
     .set({ reservedMicros: sql`${aiSpend.reservedMicros} + ${hold.maxCostMicros}` })
-    .where(
-      and(
-        eq(aiSpend.month, month),
-        sql`${aiSpend.spentMicros} + ${aiSpend.reservedMicros} + ${hold.maxCostMicros} <= ${budgetMicros}`,
-      ),
-    )
-    .returning({ month: aiSpend.month });
-  if (!reserved) return null;
+    .where(eq(aiSpend.month, platform.month));
   const [row] = await tx
     .insert(aiSpendHolds)
     .values({
       ...hold,
-      month: reserved.month,
+      month: platform.month,
       expiresAt: sql`now() + make_interval(secs => ${holdMs / 1000})`,
     })
     .returning({ id: aiSpendHolds.id });
   if (!row) throw new Error('hold insert returned no row');
-  return row.id;
+  return { ok: true, holdId: row.id };
+}
+
+/** What an organisation has spent in a month, with what its running calls have set aside. */
+async function organizationAiSpend(
+  tx: DbExecutor,
+  organizationId: string,
+  month: string,
+): Promise<bigint> {
+  // One statement: a call settled meanwhile is either still held or already spent, never neither.
+  const { rows } = await tx.execute<{ total: string }>(sql`
+    select (
+      coalesce((select ${usageCounters.aiCostMicros} from ${usageCounters}
+                 where ${usageCounters.organizationId} = ${organizationId}
+                   and ${usageCounters.period} = ${month}), 0)
+      + coalesce((select sum(${aiSpendHolds.maxCostMicros}) from ${aiSpendHolds}
+                   where ${aiSpendHolds.organizationId} = ${organizationId}
+                     and ${aiSpendHolds.month} = ${month}), 0)
+    )::text as total`);
+  return BigInt(rows[0]?.total ?? 0);
 }
 
 export interface AiSpendSettlement {

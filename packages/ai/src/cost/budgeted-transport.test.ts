@@ -94,7 +94,7 @@ describe('BudgetedTransport', () => {
     expect(books.settle.mock.calls).toEqual([[ORG, 'hold-1', null]]);
   });
 
-  it.each(['limit_reached', 'organization_off'] as const)(
+  it.each(['limit_reached', 'organization_limit_reached', 'organization_off'] as const)(
     'sends nothing when the ledger says %s',
     async (reason) => {
       const { ask, books, transport } = guarded();

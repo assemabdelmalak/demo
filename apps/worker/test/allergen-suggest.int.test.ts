@@ -314,6 +314,7 @@ describe.skipIf(!runtime.ready)('ai.allergen_suggest (P6-T05, ADR-080)', () => {
     ['switched_off', 'ai_off'],
     ['no_key', 'ai_not_set_up'],
     ['limit_reached', 'ai_limit_reached'],
+    ['organization_limit_reached', 'ai_limit_reached'],
   ] as const)('ends at once, and says why, when AI is off: %s', async (reason, failure) => {
     const at = await menu();
     await expect(suggest(at, new DisabledLlmClient(reason))).resolves.toEqual({

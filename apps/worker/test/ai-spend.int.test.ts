@@ -47,10 +47,15 @@ describe.skipIf(!runtime.ready)('the AI spending limit (P6-T01.b, ADR-075)', () 
     ...change,
   });
   const good = () => new MockTransport({ 'import.read': () => ({ data: { dishes: 3 } }) });
-  const clientOn = (transport: LlmTransport, budgetUsd = 20) =>
-    new StructuredLlmClient(new BudgetedTransport(transport, new AiSpendLedger(worker, budgetUsd)));
+  // One organisation's part is out of the way, except in its own tests.
+  const clientOn = (transport: LlmTransport, platformUsd = 20, organizationUsd = 1_000) =>
+    new StructuredLlmClient(
+      new BudgetedTransport(transport, new AiSpendLedger(worker, { platformUsd, organizationUsd })),
+    );
   const ask = (transport: LlmTransport, budgetUsd?: number, change?: Partial<LlmRequest>) =>
     clientOn(transport, budgetUsd).createStructured(request(change), Answer);
+  const askWithin = (organizationUsd: number, transport: LlmTransport, organizationId = org) =>
+    clientOn(transport, 20, organizationUsd).createStructured(request({ organizationId }), Answer);
 
   const books = async (of = month) => {
     const { rows } = await admin.pool.query<{ reserved: number; spent: number }>(
@@ -77,7 +82,12 @@ describe.skipIf(!runtime.ready)('the AI spending limit (P6-T01.b, ADR-075)', () 
   const spend = (micros: number, of = month) =>
     admin.pool.query('insert into ai_spend (month, spent_micros) values ($1, $2)', [of, micros]);
   /** What a worker leaves behind when it dies during a call. */
-  const leaveHold = async (options: { micros: number; expiresIn: string; month?: string }) => {
+  const leaveHold = async (options: {
+    micros: number;
+    expiresIn: string;
+    month?: string;
+    organizationId?: string;
+  }) => {
     const of = options.month ?? month;
     await admin.pool.query(
       `insert into ai_spend (month, reserved_micros) values ($1, $2)
@@ -89,7 +99,7 @@ describe.skipIf(!runtime.ready)('the AI spending limit (P6-T01.b, ADR-075)', () 
          (id, organization_id, month, feature, model, max_cost_micros, expires_at)
        values (gen_random_uuid(), $1, $2, 'import.read', 'claude-sonnet-5-6', $3,
                now() + $4::interval)`,
-      [org, of, options.micros, options.expiresIn],
+      [options.organizationId ?? org, of, options.micros, options.expiresIn],
     );
   };
 
@@ -143,7 +153,15 @@ describe.skipIf(!runtime.ready)('the AI spending limit (P6-T01.b, ADR-075)', () 
     expect(during).toEqual({ reserved: Number(highest), spent: 0 });
   });
 
-  it('never lets twenty calls at once pass the limit', async () => {
+  it.each([
+    { whose: 'the month’s limit', platformUsd: 1, organizationUsd: 1_000, reason: 'limit_reached' },
+    {
+      whose: 'their organisation’s part of it',
+      platformUsd: 20,
+      organizationUsd: 1,
+      reason: 'organization_limit_reached',
+    },
+  ])('never lets twenty calls at once pass $whose', async (limit) => {
     const highest = Number(highestCostMicros(request(), {}));
     // One dollar covers fewer than twenty of them at their highest cost.
     const fits = Math.floor(MICROS / highest);
@@ -171,7 +189,7 @@ describe.skipIf(!runtime.ready)('the AI spending limit (P6-T01.b, ADR-075)', () 
         };
       },
     });
-    const client = clientOn(transport, 1);
+    const client = clientOn(transport, limit.platformUsd, limit.organizationUsd);
     const results = await Promise.all(
       Array.from({ length: 20 }, () =>
         client.createStructured(request(), Answer).then(
@@ -187,7 +205,7 @@ describe.skipIf(!runtime.ready)('the AI spending limit (P6-T01.b, ADR-075)', () 
     const answered = results.filter((result) => result === 'answered').length;
     expect(answered).toBeGreaterThan(0);
     expect(answered).toBeLessThanOrEqual(fits);
-    expect(results.filter((result) => result === 'limit_reached')).toHaveLength(20 - answered);
+    expect(results.filter((result) => result === limit.reason)).toHaveLength(20 - answered);
     expect(transport.calls).toHaveLength(answered);
     expect(reservedAtWorst).toBeLessThanOrEqual(MICROS);
     const after = await books();
@@ -226,6 +244,52 @@ describe.skipIf(!runtime.ready)('the AI spending limit (P6-T01.b, ADR-075)', () 
     expect(await usageOf(org, '2026-01')).toBe(700);
   });
 
+  describe("one organisation's part of the limit", () => {
+    const used = (micros: number, period = month) =>
+      admin.pool.query(
+        `insert into usage_counters (organization_id, period, ai_cost_micros) values ($1, $2, $3)`,
+        [org, period, micros],
+      );
+    const reached = { code: 'AI_DISABLED', reason: 'organization_limit_reached' };
+
+    it('stops that organisation alone, before anything is sent or set aside', async () => {
+      const other = (await createOrganization(admin.db)).id;
+      await spend(5 * MICROS - 1);
+      await used(5 * MICROS - 1);
+      const refused = good();
+      await expect(askWithin(5, refused)).rejects.toMatchObject(reached);
+      expect(refused.calls).toHaveLength(0);
+      expect(await books()).toEqual({ reserved: 0, spent: 5 * MICROS - 1 });
+      expect(await holds()).toBe(0);
+
+      await expect(askWithin(5, good(), other)).resolves.toMatchObject({ data: { dishes: 3 } });
+      expect(await usageOf(other)).toBe(MOCK_COST);
+    });
+
+    it('starts again with the next month', async () => {
+      await used(5 * MICROS, '2026-01');
+      await expect(askWithin(5, good())).resolves.toBeDefined();
+    });
+
+    it('counts its own running calls, and nobody else’s', async () => {
+      const other = (await createOrganization(admin.db)).id;
+      await leaveHold({ micros: 4_990_000, expiresIn: '1 minute', organizationId: other });
+      await expect(askWithin(5, good())).resolves.toBeDefined();
+      await expect(askWithin(5, good(), other)).rejects.toMatchObject(reached);
+    });
+
+    it('counts in full a call whose worker died', async () => {
+      await leaveHold({ micros: 4_990_000, expiresIn: '-1 second' });
+      await expect(askWithin(5, good())).rejects.toMatchObject(reached);
+      expect(await usageOf(org)).toBe(4_990_000);
+    });
+
+    it('does not widen the limit for all', async () => {
+      await spend(20 * MICROS - 1);
+      await expect(askWithin(5, good())).rejects.toMatchObject({ reason: 'limit_reached' });
+    });
+  });
+
   it('leaves the hold of a call that is still running alone', async () => {
     await leaveHold({ micros: 19_900_000, expiresIn: '1 minute' });
     await expect(ask(good())).rejects.toMatchObject({ reason: 'limit_reached' });
@@ -233,7 +297,7 @@ describe.skipIf(!runtime.ready)('the AI spending limit (P6-T01.b, ADR-075)', () 
   });
 
   it('counts a call once, however often it is settled', async () => {
-    const ledger = new AiSpendLedger(worker, 20);
+    const ledger = new AiSpendLedger(worker, { platformUsd: 20, organizationUsd: 5 });
     const hold = await ledger.reserve({
       organizationId: org,
       feature: 'translate',

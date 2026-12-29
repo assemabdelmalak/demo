@@ -84,6 +84,8 @@ const ai = {
   AI_CACHE_TTL: z.enum(['5m', '1h']).default('5m'),
   /** For every organisation together, each calendar month (UTC). The owner's limit, 2026-12-28. */
   AI_MONTHLY_BUDGET_USD: positiveInt.default(20),
+  /** The most of it that one organisation may use. The owner's limit, 2026-12-29. */
+  AI_MONTHLY_BUDGET_PER_ORG_USD: positiveInt.default(5),
   LANGFUSE_PUBLIC_KEY: optionalString,
   LANGFUSE_SECRET_KEY: optionalString,
   LANGFUSE_HOST: optionalUrl,

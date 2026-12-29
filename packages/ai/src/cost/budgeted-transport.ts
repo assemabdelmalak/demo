@@ -23,7 +23,13 @@ export interface SpendRequest {
 
 export type Reservation =
   | { ok: true; holdId: string }
-  | { ok: false; reason: Extract<AiOffReason, 'organization_off' | 'limit_reached'> };
+  | {
+      ok: false;
+      reason: Extract<
+        AiOffReason,
+        'organization_off' | 'limit_reached' | 'organization_limit_reached'
+      >;
+    };
 
 /** Where the month's spending is kept. The worker's is in PostgreSQL. */
 export interface SpendLedger {
@@ -37,7 +43,8 @@ export interface SpendLedger {
 
 /**
  * The money guard (ADR-075): an attempt is sent only after its highest possible cost was set
- * aside within the month's budget, so calls running side by side cannot pass it together.
+ * aside within the month's budget and the organisation's part of it, so calls running side by side
+ * cannot pass either together.
  */
 export class BudgetedTransport implements LlmTransport {
   constructor(

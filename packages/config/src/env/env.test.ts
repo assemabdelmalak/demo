@@ -118,6 +118,7 @@ describe('parseEnv', () => {
       AI_ENABLED: '',
       AI_PROVIDER: '',
       AI_MONTHLY_BUDGET_USD: '',
+      AI_MONTHLY_BUDGET_PER_ORG_USD: '',
       AI_MODEL_IMPORT_CHECK: '',
       AI_EFFORT_TRANSLATE: '',
       AI_JOB_TIMEOUT_MS: '',
@@ -129,6 +130,7 @@ describe('parseEnv', () => {
     expect(result.env.AI_ENABLED).toBe(true);
     expect(result.env.AI_PROVIDER).toBe('anthropic');
     expect(result.env.AI_MONTHLY_BUDGET_USD).toBe(20);
+    expect(result.env.AI_MONTHLY_BUDGET_PER_ORG_USD).toBe(5);
     expect(result.env.AI_MODEL_IMPORT_CHECK).toBe('claude-haiku-5-5');
     expect(result.env.AI_EFFORT_TRANSLATE).toBe('low');
     expect(result.env.AI_JOB_TIMEOUT_MS).toBe(120_000);
@@ -297,7 +299,8 @@ describe("the AI's stand-in (ADR-075)", () => {
     ]);
   });
 
-  it("starts from the owner's limit in the example file", () => {
+  it("starts from the owner's limits in the example file", () => {
     expect(example.AI_MONTHLY_BUDGET_USD).toBe('20');
+    expect(example.AI_MONTHLY_BUDGET_PER_ORG_USD).toBe('5');
   });
 });

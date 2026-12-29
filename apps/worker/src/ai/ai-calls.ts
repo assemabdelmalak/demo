@@ -11,6 +11,7 @@ export const OFF: Record<AiOffReason, ImportFailure & ImportPageFailure & AiRunF
   no_key: 'ai_not_set_up',
   no_price: 'ai_not_set_up',
   limit_reached: 'ai_limit_reached',
+  organization_limit_reached: 'ai_limit_reached',
   spend_unknown: 'ai_unavailable',
 };
 

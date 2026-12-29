@@ -15,32 +15,44 @@ import {
 const SETTLE_MARGIN_MS = 60_000;
 const EXPIRED_BATCH = 100;
 
+/** Whole dollars for a calendar month (UTC). */
+export interface AiBudgets {
+  /** For every organisation together. */
+  platformUsd: number;
+  /** The most of it that one organisation may use. */
+  organizationUsd: number;
+}
+
+const micros = (usd: number) => BigInt(usd) * 1_000_000n;
+
 /** The month's AI spending in PostgreSQL, shared by every worker process (ADR-075). */
 export class AiSpendLedger implements SpendLedger {
   private readonly logger = new Logger(AiSpendLedger.name);
-  private readonly budgetMicros: bigint;
 
   constructor(
     private readonly handle: DbHandle,
-    budgetUsd: number,
-  ) {
-    this.budgetMicros = BigInt(budgetUsd) * 1_000_000n;
-  }
+    private readonly budgets: AiBudgets,
+  ) {}
 
   async reserve(request: SpendRequest): Promise<Reservation> {
     await this.settleExpired();
     const { organizationId, feature, model, maxCostMicros, timeoutMs } = request;
     return withTenant(this.handle.db, organizationId, async (tx): Promise<Reservation> => {
       if (!(await isFeatureEnabled(tx, 'ai'))) return { ok: false, reason: 'organization_off' };
-      const holdId = await reserveAiSpend(tx, {
+      const reserved = await reserveAiSpend(tx, {
         organizationId,
         feature,
         model,
         maxCostMicros,
-        budgetMicros: this.budgetMicros,
+        budgetMicros: micros(this.budgets.platformUsd),
+        organizationBudgetMicros: micros(this.budgets.organizationUsd),
         holdMs: timeoutMs + SETTLE_MARGIN_MS,
       });
-      return holdId === null ? { ok: false, reason: 'limit_reached' } : { ok: true, holdId };
+      if (reserved.ok) return reserved;
+      return {
+        ok: false,
+        reason: reserved.limit === 'platform' ? 'limit_reached' : 'organization_limit_reached',
+      };
     });
   }
 

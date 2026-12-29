@@ -156,6 +156,7 @@ export class LlmError extends Error {
  * - `no_key`: no key is set;
  * - `organization_off`: this organisation's switch;
  * - `limit_reached`: what is left of this month's budget does not cover the call;
+ * - `organization_limit_reached`: what is left of this organisation's part of it does not;
  * - `spend_unknown`: the month's spending could not be read or written;
  * - `no_price`: the model has no entry in the price table.
  */
@@ -164,6 +165,7 @@ export const AI_OFF_REASONS = [
   'no_key',
   'organization_off',
   'limit_reached',
+  'organization_limit_reached',
   'spend_unknown',
   'no_price',
 ] as const;

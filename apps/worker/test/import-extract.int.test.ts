@@ -406,6 +406,7 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
     ['no_key', 'ai_not_set_up'],
     ['no_price', 'ai_not_set_up'],
     ['limit_reached', 'ai_limit_reached'],
+    ['organization_limit_reached', 'ai_limit_reached'],
   ] as const)('ends the import and says why when AI is off: %s', async (reason, shown) => {
     const at = await imported(['photo', 'photo']);
     await run(at, 0);
@@ -980,6 +981,7 @@ describe.skipIf(!runtime.ready)('import.extract: reading a menu page (P6-T02.b, 
         ['switched_off', 'ai_off'],
         ['no_key', 'ai_not_set_up'],
         ['limit_reached', 'ai_limit_reached'],
+        ['organization_limit_reached', 'ai_limit_reached'],
       ] as const)('opens for review all the same when AI is off: %s', async (reason, shown) => {
         const at = await imported();
         await run(at, 0);
