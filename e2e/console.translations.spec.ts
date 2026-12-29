@@ -1,5 +1,3 @@
-import { mkdirSync } from 'node:fs';
-
 import { type Locator, type Page } from '@playwright/test';
 
 import {
@@ -41,18 +39,6 @@ const missing = (within: Locator) => within.getByTestId('translate-missing');
 const button = (within: Locator, name: string) => within.getByRole('button', { name, exact: true });
 /** "Looks right: Hummus, Arabic", whatever the name. */
 const looksRight = (within: Locator) => within.locator('button[data-check]');
-
-/** Temporary: CI prints these pictures into its log. */
-async function look(page: Page, name: string, fullPage = true) {
-  const folder = 'test-results/new-references/e2e/look';
-  mkdirSync(folder, { recursive: true });
-  await page.screenshot({
-    path: `${folder}/${test.info().project.name}-${name}.png`,
-    scale: 'css',
-    fullPage,
-    animations: 'disabled',
-  });
-}
 
 test.describe('translations @smoke', () => {
   test('fills what is missing, and a person checks it', async ({
@@ -121,7 +107,6 @@ test.describe('translations @smoke', () => {
     await expect(section(page)).toContainText(formatCount('translation.check.title', 0));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
-    await look(page, '1-missing');
     await button(menuWide, text('translation.missing.action')).click();
     await expect(menuWide).toContainText(formatCount('translation.missing.done', 6), {
       timeout: 30_000,
@@ -139,7 +124,6 @@ test.describe('translations @smoke', () => {
     await expectAccessible();
     await expectNoHorizontalScroll(page);
 
-    await look(page, '2-to-check');
     // The category's is right: its mark goes, also after a reload, and the focus moves on.
     await looksRight(toCheck(page).first()).focus();
     await page.keyboard.press('Enter');
@@ -162,7 +146,6 @@ test.describe('translations @smoke', () => {
     );
     await expectAccessible();
     await expectNoHorizontalScroll(page);
-    await look(page, '3-drawer', false);
     const nameIn = (locale: 'en' | 'ar') =>
       drawer.getByLabel(format('menu.dish.name', { language: text(`contentLanguage.${locale}`) }), {
         exact: true,
@@ -197,7 +180,6 @@ test.describe('translations @smoke', () => {
     const question = page.getByRole('alertdialog');
     await expect(question).toContainText(formatCount('translation.missing.confirmDescription', 1));
     await expectAccessible();
-    await look(page, '4-question', false);
     await button(question, text('translation.missing.confirmCancel')).click();
     await expect(question).toBeHidden();
     expect((await readDish(labneh.id)).allergensConfirmedAt).not.toBeNull();
@@ -244,7 +226,6 @@ test.describe('translations @smoke', () => {
     await expect(page.getByText(text('validation.glossaryTerm.custom'))).toBeVisible();
     await expectAccessible();
     await expectNoHorizontalScroll(page);
-    await look(page, '5-words');
     await page
       .getByRole('button', { name: format('translation.glossary.remove', { number: 2 }) })
       .click();
@@ -262,7 +243,6 @@ test.describe('translations @smoke', () => {
     await nameIn(main).fill(pick(FATTEH));
     const language = text(`contentLanguage.${other()}`);
     await expect(drawer).toContainText(format('translation.outdated.name', { language }));
-    await look(page, '6-outdated', false);
     await button(drawer, format('translation.outdated.empty.name', { language })).click();
     await expect(drawer).not.toContainText(format('translation.outdated.name', { language }));
     await save();
