@@ -164,7 +164,9 @@ function PageStates({
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="font-semibold">{name}</span>
                 {page.filename ? (
-                  <bdi className="truncate text-caption text-muted">{page.filename}</bdi>
+                  <span className="truncate text-caption text-muted">
+                    <bdi>{page.filename}</bdi>
+                  </span>
                 ) : null}
                 {page.source === 'table' ? (
                   <span className="inline-flex items-center gap-1 text-caption text-muted">

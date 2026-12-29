@@ -2273,7 +2273,7 @@
       "draft": "The dishes are kept as a draft for you to check. Nothing is on your menu yet.",
       "failedPages": "{count, plural, one {# page couldn't be read. Its dishes aren't in the draft.} other {# pages couldn't be read. Their dishes aren't in the draft.}}",
       "again": "Read again",
-      "againName": "Read {name} again",
+      "againName": "Read again: {name}",
       "status": {
         "queued": "Waiting",
         "processing": "Reading…",

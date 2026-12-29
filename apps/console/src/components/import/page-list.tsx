@@ -190,7 +190,9 @@ function PageRow({
         </span>
         <span className="flex min-w-0 flex-1 flex-col ps-1">
           <span className="font-semibold">{name}</span>
-          <bdi className="truncate text-caption text-muted">{page.filename}</bdi>
+          <span className="truncate text-caption text-muted">
+            <bdi>{page.filename}</bdi>
+          </span>
           <UploadState page={page} />
         </span>
         {page.source === 'photo' ? (
