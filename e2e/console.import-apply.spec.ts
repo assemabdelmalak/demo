@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs';
 
 import { type Page } from '@playwright/test';
 
-import { API_URL, expectNoHorizontalScroll, format, localeOf, text } from './console-helpers';
+import {
+  API_URL,
+  expectNoHorizontalScroll,
+  format,
+  formatCount,
+  localeOf,
+  text,
+} from './console-helpers';
 import { expect, test } from './fixtures';
 import { chooser, openImport, photo, read, startButton } from './import-helpers';
 
@@ -60,7 +67,7 @@ test.describe('adding an imported menu @smoke', () => {
     expectAccessible,
     allowFailedRequests,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(150_000);
     allowFailedRequests(429, 409);
     const rid = await openImport(page, 'Apply');
     const api = `${API_URL}/v1/restaurants/${rid}`;
@@ -85,18 +92,21 @@ test.describe('adding an imported menu @smoke', () => {
       .click();
     await expect(addButton(page)).toBeVisible();
 
-    // A category without a name in the restaurant's first language is named first, where it stands.
+    // A category without a name in the restaurant's first language, the one it was created in, is named first, where it stands.
     const current = (await (await page.request.get(`${api}/imports/current`)).json()) as {
       import: { id: string };
     };
     const draftUrl = `${api}/imports/${current.import.id}/draft`;
     const draft = (await (await page.request.get(draftUrl)).json()) as Draft;
     const mezza = draft.categories[0];
+    const names = { en: 'Cold mezza', ar: 'مازة باردة' };
+    const main = localeOf();
+    const other = main === 'ar' ? 'en' : 'ar';
     const unnamed = await page.request.patch(draftUrl, {
       headers: headers(page),
       data: {
         version: draft.version,
-        change: { kind: 'category', categoryId: mezza?.id, name: { ar: 'مازة باردة' } },
+        change: { kind: 'category', categoryId: mezza?.id, name: { [other]: names[other] } },
       },
     });
     expect(unnamed.status()).toBe(200);
@@ -107,17 +117,17 @@ test.describe('adding an imported menu @smoke', () => {
       .getByRole('button', { name: `${review('add.name')}: ` })
       .click();
     const nameField = page.getByLabel(
-      format('menu.category.name', { language: text('contentLanguage.en') }),
+      format('menu.category.name', { language: text(`contentLanguage.${main}`) }),
       { exact: true },
     );
-    await nameField.fill('Cold mezza');
+    await nameField.fill(names[main]);
     await nameField.press('Enter');
 
     // Two dishes still wait: the question says that they stay behind.
     await expect(addButton(page)).toBeVisible();
     await addButton(page).click();
     const question = page.getByRole('alertdialog');
-    await expect(question).toContainText(format('imports.review.add.pending', { count: 2 }));
+    await expect(question).toContainText(formatCount('imports.review.add.pending', 2));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
     await shot(page, '3-question');
@@ -149,10 +159,10 @@ test.describe('adding an imported menu @smoke', () => {
     await expect(applied(page)).toBeVisible();
     await expect(applied(page).getByRole('heading')).toBeFocused();
     await expect(applied(page).getByRole('heading')).toHaveText(
-      format('imports.applied.title', { count: 5 }),
+      formatCount('imports.applied.title', 5),
     );
-    await expect(applied(page)).toContainText(format('imports.applied.hidden', { count: 5 }));
-    await expect(applied(page)).toContainText(format('imports.applied.allergens', { count: 5 }));
+    await expect(applied(page)).toContainText(formatCount('imports.applied.hidden', 5));
+    await expect(applied(page)).toContainText(formatCount('imports.applied.allergens', 5));
     await expectAccessible();
     await expectNoHorizontalScroll(page);
     await shot(page, '4-applied');
@@ -205,7 +215,7 @@ test.describe('adding an imported menu @smoke', () => {
       page.getByText(format('publish.dialog.published', { version: 1 }), { exact: true }),
     ).toBeVisible();
     const { slug } = (await (await page.request.get(api)).json()) as { slug: string };
-    for (const [locale, names] of [
+    for (const [locale, dishes] of [
       ['en', ['Hummus', 'Lemonade', 'Ayran']],
       ['ar', ['حمّص', 'ليموناضة', 'عيران']],
     ] as const) {
@@ -214,19 +224,17 @@ test.describe('adding an imported menu @smoke', () => {
       const phone = await diner.newPage();
       await phone.goto(`${DINER_URL}/r/${slug}`);
       await expect(phone.getByTestId('menu-dish')).toHaveCount(6);
-      for (const name of names) {
+      for (const name of dishes) {
         await expect(phone.getByTestId('menu-dish').filter({ hasText: name })).toHaveCount(1);
       }
       await expect(phone.getByText('Labneh')).toHaveCount(0);
       await phone
         .getByTestId('menu-dish')
-        .filter({ hasText: names[0] })
+        .filter({ hasText: dishes[0] })
         .getByRole('link')
         .first()
         .click();
-      await expect(phone.getByTestId('dish-allergens').last()).toContainText(
-        dinerText(locale, 'never'),
-      );
+      await expect(phone.getByTestId('dish-details')).toContainText(dinerText(locale, 'never'));
       await diner.close();
     }
 

@@ -78,6 +78,24 @@ export function format(key: string, values: Record<string, string | number>, loc
   );
 }
 
+/** As `format`, for a message whose words follow `{count, plural, …}`. */
+export function formatCount(key: string, count: number, locale = localeOf()): string {
+  return text(key, locale).replace(
+    /\{count, plural, ((?:(?:=\d+|\w+) \{[^{}]*\} ?)+)\}/g,
+    (_, forms: string) => {
+      const byName = new Map(
+        [...forms.matchAll(/(=\d+|\w+) \{([^{}]*)\}/g)].map(([, name, words]) => [name, words]),
+      );
+      const words =
+        byName.get(`=${String(count)}`) ??
+        byName.get(new Intl.PluralRules(locale).select(count)) ??
+        byName.get('other') ??
+        '';
+      return words.replaceAll('#', String(count));
+    },
+  );
+}
+
 export function uniqueEmail(label: string): string {
   return `e2e.${label}.${String(Date.now())}.${String(Math.floor(Math.random() * 1e6))}@radd.test`;
 }
